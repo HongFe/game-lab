@@ -44,6 +44,14 @@ canvas{display:block;width:100%;touch-action:none;border-radius:14px}
 .g-acts{width:100%;gap:var(--ui-s2)}
 .ui-level .ui-stars .off{color:var(--ui-muted);opacity:.35}
 .ui-level.lock .ui-icon{width:var(--ui-t4);height:var(--ui-t4)}
+/* 챕터 탭 (10레벨씩) */
+.g-chap{gap:var(--ui-s3)}
+.g-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--ui-s2)}
+.g-tab{padding:0;min-height:44px;font-size:var(--ui-t4);font-variant-numeric:tabular-nums;background:var(--ui-surface)}
+.ui-kid .g-tab{min-height:48px}
+.g-tab.on{background:var(--ui-surface2);box-shadow:inset 0 0 0 2px var(--ui-text)}
+.g-tab:disabled{opacity:.45}
+.g-chap .ui-line .ui-icon{color:var(--ui-accent)}
 .g-scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity 195ms var(--ui-out)}
 .g-scrim.on{opacity:1;pointer-events:auto;transition:opacity 225ms var(--ui-in)}
 .ui-sheet .ui-list{margin:var(--ui-s4) 0 var(--ui-s5)}
@@ -459,8 +467,21 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 
 <script>
 "use strict";
-const LEVELS = /*LEVELS_START*/[{"cars":[[2,1,2,"H","ME"],[1,4,2,"V","N"],[1,1,3,"H","P"],[0,2,2,"H","P"],[4,2,2,"H","P"],[3,2,2,"H","N"],[5,2,3,"H","P"],[1,0,3,"V","N"],[4,1,2,"V","N"],[3,4,2,"H","N"],[1,5,2,"V","N"]],"opt_calls":0,"opt_moves":3,"diff":3,"n":1},{"cars":[[2,0,2,"H","ME"],[1,4,2,"V","N"],[5,1,2,"H","N"],[1,5,2,"V","N"],[1,2,2,"V","N"],[1,3,2,"V","N"],[0,1,2,"V","P"],[4,0,3,"H","N"],[4,3,2,"V","P"],[4,5,2,"V","N"]],"opt_calls":0,"opt_moves":5,"diff":5,"n":2},{"cars":[[2,0,2,"H","ME"],[4,1,3,"H","P"],[3,1,2,"H","P"],[2,3,2,"V","P"],[2,5,2,"V","N"],[1,1,2,"H","N"],[0,2,2,"H","N"],[3,0,2,"V","P"],[4,4,2,"V","N"],[0,5,2,"V","P"]],"opt_calls":1,"opt_moves":4,"diff":8,"n":3},{"cars":[[2,0,2,"H","ME"],[4,3,2,"V","P"],[3,2,2,"V","N"],[4,1,2,"V","P"],[0,4,3,"V","N"],[0,0,3,"H","N"],[1,0,2,"H","N"],[1,2,2,"V","N"],[3,5,2,"V","N"],[0,5,2,"V","N"],[3,0,2,"V","P"]],"opt_calls":0,"opt_moves":9,"diff":9,"n":4},{"cars":[[2,1,2,"H","ME"],[1,2,2,"H","N"],[4,3,2,"H","P"],[3,2,2,"V","N"],[0,4,2,"V","N"],[5,2,2,"H","N"],[2,4,2,"V","N"],[0,1,2,"H","N"]],"opt_calls":1,"opt_moves":6,"diff":10,"n":5},{"cars":[[2,1,2,"H","ME"],[3,0,2,"V","N"],[0,2,3,"H","P"],[1,3,3,"V","N"],[4,1,3,"H","N"],[5,4,2,"H","N"],[0,1,2,"V","N"],[2,4,2,"V","N"],[1,0,2,"V","N"],[5,0,2,"H","N"],[0,5,2,"V","N"],[3,1,2,"H","N"],[2,5,2,"V","P"]],"opt_calls":1,"opt_moves":7,"diff":11,"n":6},{"cars":[[2,0,2,"H","ME"],[0,3,3,"V","N"],[3,3,2,"H","N"],[0,4,2,"H","N"],[3,5,2,"V","N"],[3,0,2,"H","N"],[1,5,2,"V","N"],[5,4,2,"H","P"],[0,2,3,"V","N"]],"opt_calls":1,"opt_moves":8,"diff":12,"n":7},{"cars":[[2,1,2,"H","ME"],[1,3,3,"V","P"],[0,1,2,"V","P"],[0,0,2,"V","P"],[3,1,3,"V","N"],[5,2,2,"H","N"],[1,4,2,"V","P"],[0,3,2,"H","N"],[2,0,2,"V","N"],[3,2,2,"V","N"],[1,5,2,"V","N"],[4,0,2,"V","P"],[4,4,2,"H","N"]],"opt_calls":2,"opt_moves":6,"diff":14,"n":8},{"cars":[[2,0,2,"H","ME"],[5,1,2,"H","N"],[4,3,2,"V","N"],[1,3,2,"H","N"],[0,2,3,"V","N"],[1,5,3,"V","N"],[3,1,3,"H","N"],[4,4,2,"V","P"],[4,0,2,"H","N"],[0,4,2,"H","P"],[0,0,2,"H","N"]],"opt_calls":1,"opt_moves":10,"diff":14,"n":9},{"cars":[[2,0,2,"H","ME"],[3,4,2,"V","N"],[3,0,2,"V","N"],[5,3,2,"H","N"],[1,3,2,"V","N"],[4,1,2,"H","N"],[0,4,2,"H","N"],[1,2,3,"V","N"],[1,4,2,"V","N"]],"opt_calls":0,"opt_moves":14,"diff":14,"n":10},{"cars":[[2,0,2,"H","ME"],[5,1,2,"H","P"],[4,2,2,"H","N"],[0,2,3,"H","N"],[3,0,2,"V","N"],[0,0,2,"H","P"],[2,2,2,"V","P"],[4,5,2,"V","P"],[1,4,3,"V","N"],[1,3,2,"V","N"],[0,5,2,"V","N"]],"opt_calls":1,"opt_moves":11,"diff":15,"n":11},{"cars":[[2,0,2,"H","ME"],[0,3,2,"H","P"],[3,0,2,"V","N"],[2,3,2,"V","P"],[4,1,2,"H","N"],[1,4,2,"V","N"],[1,5,2,"V","N"],[1,1,2,"H","N"],[0,0,2,"V","N"],[0,1,2,"H","N"],[4,4,2,"H","N"]],"opt_calls":2,"opt_moves":8,"diff":16,"n":12},{"cars":[[2,0,2,"H","ME"],[0,0,2,"V","N"],[4,1,2,"V","N"],[2,4,3,"V","N"],[4,2,2,"H","N"],[0,3,3,"H","P"],[1,5,3,"V","P"],[1,3,3,"V","N"]],"opt_calls":1,"opt_moves":12,"diff":16,"n":13},{"cars":[[2,0,2,"H","ME"],[1,5,3,"V","N"],[2,4,3,"V","N"],[5,4,2,"H","N"],[1,2,2,"V","P"],[5,2,2,"H","N"],[3,0,2,"V","N"],[0,2,3,"H","N"],[0,0,2,"V","N"],[3,2,2,"H","P"],[4,2,2,"H","N"],[1,3,2,"V","N"]],"opt_calls":2,"opt_moves":10,"diff":18,"n":14},{"cars":[[2,1,2,"H","ME"],[4,3,2,"H","N"],[5,3,2,"H","N"],[2,5,3,"V","P"],[2,0,3,"V","P"],[0,1,2,"V","N"],[0,3,2,"H","N"],[5,0,2,"H","N"],[0,0,2,"V","N"],[1,4,3,"V","N"],[3,2,2,"V","N"],[3,1,2,"V","N"]],"opt_calls":2,"opt_moves":12,"diff":20,"n":15},{"cars":[[2,0,2,"H","ME"],[1,4,2,"H","N"],[1,1,2,"H","P"],[0,1,2,"H","N"],[4,2,2,"V","P"],[4,3,2,"H","N"],[4,0,2,"V","P"],[1,3,2,"V","P"],[2,5,2,"V","N"],[3,0,2,"H","N"],[2,4,2,"V","N"],[5,3,2,"H","N"],[0,4,2,"H","P"]],"opt_calls":3,"opt_moves":8,"diff":20,"n":16},{"cars":[[2,0,2,"H","ME"],[0,5,3,"V","N"],[3,4,2,"H","P"],[4,2,2,"H","P"],[1,1,2,"H","P"],[0,4,3,"V","N"],[2,3,2,"V","N"],[3,0,2,"V","N"],[5,1,2,"H","N"],[2,2,2,"V","N"],[0,0,3,"H","N"]],"opt_calls":2,"opt_moves":15,"diff":23,"n":17},{"cars":[[2,0,2,"H","ME"],[4,2,2,"H","P"],[5,2,2,"H","N"],[0,1,2,"V","N"],[2,5,2,"V","N"],[1,2,3,"V","P"],[4,0,2,"H","P"],[5,0,2,"H","N"],[1,3,3,"H","P"],[4,4,2,"V","N"],[0,4,2,"H","N"]],"opt_calls":3,"opt_moves":11,"diff":23,"n":18},{"cars":[[2,1,2,"H","ME"],[2,3,2,"V","P"],[0,2,2,"V","N"],[0,5,2,"V","P"],[1,3,2,"H","P"],[4,1,2,"V","N"],[4,5,2,"V","N"],[3,2,2,"V","P"],[4,3,2,"H","N"],[0,0,2,"H","N"],[3,0,2,"V","N"],[5,2,2,"H","N"]],"opt_calls":2,"opt_moves":17,"diff":25,"n":19},{"cars":[[2,0,2,"H","ME"],[1,3,2,"V","P"],[5,3,2,"H","N"],[3,0,2,"V","P"],[1,2,3,"V","N"],[5,1,2,"H","N"],[1,4,2,"V","N"],[3,4,2,"V","P"],[4,2,2,"H","N"],[0,4,2,"H","N"]],"opt_calls":3,"opt_moves":15,"diff":27,"n":20}]/*LEVELS_END*/;
-const W = 6, H = 6, EXIT_ROW = 2, START_MIN = 5 * 60, LIMIT = 60, CALL_MIN = 10;
+const LEVELS = /*LEVELS_START*/[{"cars":[[2,1,2,"H","ME"],[1,4,2,"V","N"],[1,1,3,"H","P"],[0,2,2,"H","P"],[4,2,2,"H","P"],[3,2,2,"H","N"],[5,2,3,"H","P"],[1,0,3,"V","N"],[4,1,2,"V","N"],[3,4,2,"H","N"],[1,5,2,"V","N"]],"opt_calls":0,"opt_moves":3,"diff":3,"n":1},{"cars":[[2,0,2,"H","ME"],[1,4,2,"V","N"],[5,1,2,"H","N"],[1,5,2,"V","N"],[1,2,2,"V","N"],[1,3,2,"V","N"],[0,1,2,"V","P"],[4,0,3,"H","N"],[4,3,2,"V","P"],[4,5,2,"V","N"]],"opt_calls":0,"opt_moves":5,"diff":5,"n":2},{"cars":[[2,0,2,"H","ME"],[4,1,3,"H","P"],[3,1,2,"H","P"],[2,3,2,"V","P"],[2,5,2,"V","N"],[1,1,2,"H","N"],[0,2,2,"H","N"],[3,0,2,"V","P"],[4,4,2,"V","N"],[0,5,2,"V","P"]],"opt_calls":1,"opt_moves":4,"diff":8,"n":3},{"cars":[[2,0,2,"H","ME"],[4,3,2,"V","P"],[3,2,2,"V","N"],[4,1,2,"V","P"],[0,4,3,"V","N"],[0,0,3,"H","N"],[1,0,2,"H","N"],[1,2,2,"V","N"],[3,5,2,"V","N"],[0,5,2,"V","N"],[3,0,2,"V","P"]],"opt_calls":0,"opt_moves":9,"diff":9,"n":4},{"cars":[[2,1,2,"H","ME"],[1,2,2,"H","N"],[4,3,2,"H","P"],[3,2,2,"V","N"],[0,4,2,"V","N"],[5,2,2,"H","N"],[2,4,2,"V","N"],[0,1,2,"H","N"]],"opt_calls":1,"opt_moves":6,"diff":10,"n":5},{"cars":[[2,1,2,"H","ME"],[3,0,2,"V","N"],[0,2,3,"H","P"],[1,3,3,"V","N"],[4,1,3,"H","N"],[5,4,2,"H","N"],[0,1,2,"V","N"],[2,4,2,"V","N"],[1,0,2,"V","N"],[5,0,2,"H","N"],[0,5,2,"V","N"],[3,1,2,"H","N"],[2,5,2,"V","P"]],"opt_calls":1,"opt_moves":7,"diff":11,"n":6},{"cars":[[2,0,2,"H","ME"],[0,3,3,"V","N"],[3,3,2,"H","N"],[0,4,2,"H","N"],[3,5,2,"V","N"],[3,0,2,"H","N"],[1,5,2,"V","N"],[5,4,2,"H","P"],[0,2,3,"V","N"]],"opt_calls":1,"opt_moves":8,"diff":12,"n":7},{"cars":[[2,1,2,"H","ME"],[1,3,3,"V","P"],[0,1,2,"V","P"],[0,0,2,"V","P"],[3,1,3,"V","N"],[5,2,2,"H","N"],[1,4,2,"V","P"],[0,3,2,"H","N"],[2,0,2,"V","N"],[3,2,2,"V","N"],[1,5,2,"V","N"],[4,0,2,"V","P"],[4,4,2,"H","N"]],"opt_calls":2,"opt_moves":6,"diff":14,"n":8},{"cars":[[2,0,2,"H","ME"],[5,1,2,"H","N"],[4,3,2,"V","N"],[1,3,2,"H","N"],[0,2,3,"V","N"],[1,5,3,"V","N"],[3,1,3,"H","N"],[4,4,2,"V","P"],[4,0,2,"H","N"],[0,4,2,"H","P"],[0,0,2,"H","N"]],"opt_calls":1,"opt_moves":10,"diff":14,"n":9},{"cars":[[2,0,2,"H","ME"],[3,4,2,"V","N"],[3,0,2,"V","N"],[5,3,2,"H","N"],[1,3,2,"V","N"],[4,1,2,"H","N"],[0,4,2,"H","N"],[1,2,3,"V","N"],[1,4,2,"V","N"]],"opt_calls":0,"opt_moves":14,"diff":14,"n":10},{"cars":[[2,0,2,"H","ME"],[5,1,2,"H","P"],[4,2,2,"H","N"],[0,2,3,"H","N"],[3,0,2,"V","N"],[0,0,2,"H","P"],[2,2,2,"V","P"],[4,5,2,"V","P"],[1,4,3,"V","N"],[1,3,2,"V","N"],[0,5,2,"V","N"]],"opt_calls":1,"opt_moves":11,"diff":15,"n":11},{"cars":[[2,0,2,"H","ME"],[0,3,2,"H","P"],[3,0,2,"V","N"],[2,3,2,"V","P"],[4,1,2,"H","N"],[1,4,2,"V","N"],[1,5,2,"V","N"],[1,1,2,"H","N"],[0,0,2,"V","N"],[0,1,2,"H","N"],[4,4,2,"H","N"]],"opt_calls":2,"opt_moves":8,"diff":16,"n":12},{"cars":[[2,0,2,"H","ME"],[0,0,2,"V","N"],[4,1,2,"V","N"],[2,4,3,"V","N"],[4,2,2,"H","N"],[0,3,3,"H","P"],[1,5,3,"V","P"],[1,3,3,"V","N"]],"opt_calls":1,"opt_moves":12,"diff":16,"n":13},{"cars":[[2,0,2,"H","ME"],[1,5,3,"V","N"],[2,4,3,"V","N"],[5,4,2,"H","N"],[1,2,2,"V","P"],[5,2,2,"H","N"],[3,0,2,"V","N"],[0,2,3,"H","N"],[0,0,2,"V","N"],[3,2,2,"H","P"],[4,2,2,"H","N"],[1,3,2,"V","N"]],"opt_calls":2,"opt_moves":10,"diff":18,"n":14},{"cars":[[2,1,2,"H","ME"],[4,3,2,"H","N"],[5,3,2,"H","N"],[2,5,3,"V","P"],[2,0,3,"V","P"],[0,1,2,"V","N"],[0,3,2,"H","N"],[5,0,2,"H","N"],[0,0,2,"V","N"],[1,4,3,"V","N"],[3,2,2,"V","N"],[3,1,2,"V","N"]],"opt_calls":2,"opt_moves":12,"diff":20,"n":15},{"cars":[[2,0,2,"H","ME"],[1,4,2,"H","N"],[1,1,2,"H","P"],[0,1,2,"H","N"],[4,2,2,"V","P"],[4,3,2,"H","N"],[4,0,2,"V","P"],[1,3,2,"V","P"],[2,5,2,"V","N"],[3,0,2,"H","N"],[2,4,2,"V","N"],[5,3,2,"H","N"],[0,4,2,"H","P"]],"opt_calls":3,"opt_moves":8,"diff":20,"n":16},{"cars":[[2,0,2,"H","ME"],[0,5,3,"V","N"],[3,4,2,"H","P"],[4,2,2,"H","P"],[1,1,2,"H","P"],[0,4,3,"V","N"],[2,3,2,"V","N"],[3,0,2,"V","N"],[5,1,2,"H","N"],[2,2,2,"V","N"],[0,0,3,"H","N"]],"opt_calls":2,"opt_moves":15,"diff":23,"n":17},{"cars":[[2,0,2,"H","ME"],[4,2,2,"H","P"],[5,2,2,"H","N"],[0,1,2,"V","N"],[2,5,2,"V","N"],[1,2,3,"V","P"],[4,0,2,"H","P"],[5,0,2,"H","N"],[1,3,3,"H","P"],[4,4,2,"V","N"],[0,4,2,"H","N"]],"opt_calls":3,"opt_moves":11,"diff":23,"n":18},{"cars":[[2,1,2,"H","ME"],[2,3,2,"V","P"],[0,2,2,"V","N"],[0,5,2,"V","P"],[1,3,2,"H","P"],[4,1,2,"V","N"],[4,5,2,"V","N"],[3,2,2,"V","P"],[4,3,2,"H","N"],[0,0,2,"H","N"],[3,0,2,"V","N"],[5,2,2,"H","N"]],"opt_calls":2,"opt_moves":17,"diff":25,"n":19},{"cars":[[2,0,2,"H","ME"],[1,3,2,"V","P"],[5,3,2,"H","N"],[3,0,2,"V","P"],[1,2,3,"V","N"],[5,1,2,"H","N"],[1,4,2,"V","N"],[3,4,2,"V","P"],[4,2,2,"H","N"],[0,4,2,"H","N"]],"opt_calls":3,"opt_moves":15,"diff":27,"n":20},{"cars":[[1,0,2,"H","ME"],[3,1,2,"V","N"],[5,2,2,"H","N"],[0,3,2,"H","N"],[3,4,2,"H","N"],[4,0,2,"V","P"],[2,1,3,"H","P"],[4,5,2,"V","N"],[1,4,2,"V","N"],[3,3,2,"V","N"],[3,2,2,"V","P"],[0,1,2,"H","P"],[2,0,2,"V","N"]],"opt_calls":1,"opt_moves":13,"diff":17,"w":6,"h":6,"exit":1,"n":21},{"cars":[[3,0,2,"H","ME"],[3,3,2,"V","N"],[1,2,3,"H","N"],[2,4,2,"V","P"],[0,0,2,"V","N"],[5,3,3,"H","N"],[5,1,2,"H","N"],[0,2,2,"H","P"],[4,0,3,"H","P"],[0,5,2,"V","N"],[2,5,2,"V","N"],[2,2,2,"H","P"],[2,0,2,"H","N"]],"opt_calls":2,"opt_moves":12,"diff":20,"w":6,"h":6,"exit":3,"n":22},{"cars":[[1,1,2,"H","ME"],[5,3,2,"H","P"],[3,3,2,"H","N"],[2,5,2,"V","P"],[4,3,3,"H","N"],[0,4,2,"H","N"],[2,0,2,"V","N"],[3,2,3,"V","N"],[2,1,3,"H","N"],[4,1,2,"V","P"],[0,3,2,"V","N"]],"opt_calls":1,"opt_moves":15,"diff":19,"w":6,"h":6,"exit":1,"n":23},{"cars":[[3,0,2,"H","ME"],[0,3,2,"V","P"],[4,1,2,"V","N"],[2,1,2,"H","N"],[1,4,3,"V","N"],[5,2,2,"H","N"],[4,4,2,"V","P"],[3,3,2,"V","N"],[0,0,2,"V","N"],[1,5,3,"V","P"]],"opt_calls":2,"opt_moves":14,"diff":22,"w":6,"h":6,"exit":3,"n":24},{"cars":[[1,1,2,"H","ME"],[1,3,2,"V","P"],[2,4,2,"H","N"],[0,0,2,"V","N"],[3,3,2,"H","N"],[4,4,2,"V","N"],[2,1,3,"V","N"],[5,1,2,"H","N"],[4,0,2,"V","N"],[3,5,3,"V","N"],[0,1,2,"H","P"],[0,3,2,"H","N"]],"opt_calls":1,"opt_moves":17,"diff":21,"w":6,"h":6,"exit":1,"n":25},{"cars":[[4,0,2,"H","ME"],[2,0,2,"V","N"],[2,2,3,"V","N"],[1,2,3,"H","P"],[0,0,2,"V","N"],[5,0,3,"H","N"],[3,3,2,"V","N"],[0,5,3,"V","P"],[4,4,2,"V","N"],[0,3,2,"H","P"],[0,1,3,"V","P"],[3,4,2,"H","N"]],"opt_calls":2,"opt_moves":16,"diff":24,"w":6,"h":6,"exit":4,"n":26},{"cars":[[4,0,2,"H","ME"],[5,4,2,"H","N"],[4,3,2,"V","N"],[0,3,2,"V","N"],[1,4,2,"H","N"],[2,5,3,"V","P"],[0,2,2,"V","N"],[3,4,2,"V","N"],[2,2,3,"H","N"],[0,0,2,"H","P"],[3,1,2,"H","N"]],"opt_calls":1,"opt_moves":18,"diff":22,"w":6,"h":6,"exit":4,"n":27},{"cars":[[1,0,2,"H","ME"],[3,1,3,"H","N"],[4,0,2,"V","N"],[5,4,2,"H","N"],[0,5,2,"V","N"],[2,5,2,"V","N"],[2,0,2,"V","P"],[4,1,2,"H","P"],[0,0,2,"H","P"],[2,4,2,"V","N"],[5,2,2,"H","N"],[0,2,2,"V","N"],[2,2,2,"H","N"]],"opt_calls":2,"opt_moves":18,"diff":26,"w":6,"h":6,"exit":1,"n":28},{"cars":[[3,1,2,"H","ME"],[3,3,3,"V","N"],[3,0,2,"V","N"],[5,4,2,"H","N"],[4,4,2,"H","P"],[1,1,2,"V","N"],[1,2,2,"V","N"],[0,4,2,"V","N"],[2,3,2,"H","N"],[0,1,2,"H","N"],[0,5,2,"V","P"],[5,1,2,"H","N"],[2,5,2,"V","N"]],"opt_calls":1,"opt_moves":20,"diff":24,"w":6,"h":6,"exit":3,"n":29},{"cars":[[1,1,2,"H","ME"],[0,3,2,"V","N"],[5,0,3,"H","N"],[3,4,2,"H","N"],[0,4,3,"V","N"],[2,1,3,"H","P"],[4,5,2,"V","P"],[1,0,3,"V","N"],[3,2,2,"H","N"],[4,0,2,"H","N"],[5,3,2,"H","N"],[0,0,2,"H","N"]],"opt_calls":2,"opt_moves":20,"diff":28,"w":6,"h":6,"exit":1,"n":30},{"cars":[[3,2,2,"H","ME"],[0,0,3,"H","N"],[6,2,3,"H","N"],[2,2,2,"H","N"],[6,5,2,"H","P"],[0,3,2,"V","N"],[1,0,2,"H","N"],[5,2,2,"H","N"],[2,6,2,"V","N"],[4,0,3,"H","N"],[1,4,2,"H","P"],[2,0,2,"H","N"],[4,5,2,"H","P"],[4,4,2,"V","N"],[5,1,2,"V","N"],[2,4,2,"V","N"],[0,5,2,"H","N"]],"opt_calls":1,"opt_moves":14,"diff":18,"w":7,"h":7,"exit":3,"n":31},{"cars":[[3,4,2,"H","ME"],[1,1,3,"H","N"],[3,2,3,"V","N"],[1,0,2,"V","N"],[4,0,3,"V","N"],[3,6,2,"V","N"],[2,3,2,"V","N"],[0,5,2,"H","N"],[6,1,3,"H","N"],[4,5,3,"V","N"],[1,4,2,"V","N"],[0,2,3,"H","P"],[0,0,2,"H","N"],[4,3,2,"V","N"],[2,1,3,"V","N"],[2,5,2,"H","P"],[5,6,2,"V","N"]],"opt_calls":1,"opt_moves":16,"diff":20,"w":7,"h":7,"exit":3,"n":32},{"cars":[[3,2,2,"H","ME"],[1,4,3,"V","N"],[0,4,2,"H","N"],[0,0,2,"V","N"],[4,4,3,"V","N"],[6,1,3,"H","N"],[2,1,2,"V","P"],[5,1,2,"H","P"],[1,1,2,"H","N"],[0,3,3,"V","N"],[2,5,2,"V","N"],[5,0,2,"V","N"],[5,5,2,"V","N"],[3,6,3,"V","P"],[4,2,2,"H","P"],[0,6,3,"V","N"]],"opt_calls":2,"opt_moves":16,"diff":24,"w":7,"h":7,"exit":3,"n":33},{"cars":[[3,0,2,"H","ME"],[6,4,3,"H","N"],[5,0,2,"V","N"],[1,3,2,"V","P"],[5,3,2,"V","N"],[4,0,3,"H","N"],[5,4,2,"H","N"],[4,3,2,"H","N"],[2,4,2,"V","N"],[0,0,2,"V","P"],[0,2,3,"V","N"],[1,5,2,"V","N"],[3,5,2,"V","N"],[0,6,2,"V","P"],[0,4,2,"V","N"],[2,6,2,"V","N"],[0,1,3,"V","N"],[6,1,2,"H","N"]],"opt_calls":1,"opt_moves":19,"diff":23,"w":7,"h":7,"exit":3,"n":34},{"cars":[[3,4,2,"H","ME"],[4,0,2,"V","P"],[6,3,3,"H","N"],[3,2,2,"V","N"],[4,5,2,"H","N"],[1,0,3,"V","P"],[3,3,2,"V","N"],[2,1,2,"H","N"],[2,3,2,"H","N"],[4,4,2,"V","P"],[0,6,2,"V","N"],[5,2,2,"H","P"],[5,5,2,"H","N"],[2,6,2,"V","N"],[1,5,2,"V","N"],[3,1,3,"V","N"],[0,3,2,"V","N"]],"opt_calls":2,"opt_moves":18,"diff":26,"w":7,"h":7,"exit":3,"n":35},{"cars":[[3,1,2,"H","ME"],[6,0,2,"H","N"],[4,0,3,"H","N"],[4,5,2,"H","N"],[2,4,2,"V","N"],[1,0,2,"V","N"],[0,6,2,"V","P"],[0,1,3,"V","P"],[2,6,2,"V","N"],[5,1,2,"H","N"],[5,4,3,"H","N"],[0,2,2,"V","N"],[1,5,2,"V","N"],[6,4,3,"H","N"],[1,3,2,"H","N"]],"opt_calls":1,"opt_moves":21,"diff":25,"w":7,"h":7,"exit":3,"n":36},{"cars":[[3,2,2,"H","ME"],[5,4,2,"V","N"],[4,0,2,"V","P"],[1,2,2,"V","N"],[4,3,2,"V","N"],[1,4,2,"H","N"],[4,1,2,"H","P"],[1,1,3,"V","N"],[0,0,2,"H","N"],[0,3,2,"H","N"],[3,6,3,"V","N"],[0,5,2,"H","N"],[6,2,2,"H","P"],[2,4,3,"V","P"],[1,0,2,"V","P"],[1,6,2,"V","N"]],"opt_calls":2,"opt_moves":20,"diff":28,"w":7,"h":7,"exit":3,"n":37},{"cars":[[3,3,2,"H","ME"],[4,3,3,"V","N"],[4,4,2,"H","N"],[2,5,2,"V","N"],[3,0,2,"V","N"],[0,1,3,"H","N"],[2,1,3,"H","N"],[5,4,2,"H","N"],[0,4,3,"V","N"],[4,6,2,"V","N"],[5,1,2,"H","N"],[3,1,2,"V","N"],[0,5,2,"V","P"],[5,0,2,"V","N"]],"opt_calls":1,"opt_moves":23,"diff":27,"w":7,"h":7,"exit":3,"n":38},{"cars":[[3,1,2,"H","ME"],[4,4,2,"H","N"],[1,3,2,"H","N"],[4,1,3,"H","P"],[0,1,3,"H","N"],[2,5,2,"V","N"],[5,0,3,"H","N"],[5,3,3,"H","P"],[2,3,2,"V","N"],[2,0,3,"H","N"],[3,0,2,"V","N"],[2,4,2,"V","N"],[1,5,2,"H","N"],[6,3,3,"H","P"],[6,1,2,"H","N"],[0,4,2,"H","N"]],"opt_calls":2,"opt_moves":22,"diff":30,"w":7,"h":7,"exit":3,"n":39},{"cars":[[3,1,2,"H","ME"],[6,3,3,"H","P"],[1,2,3,"H","N"],[5,6,2,"V","P"],[4,5,2,"V","N"],[4,2,3,"V","N"],[0,4,3,"H","N"],[3,6,2,"V","N"],[2,5,2,"V","N"],[0,1,2,"V","N"],[0,2,2,"H","P"],[2,4,2,"V","N"],[2,3,2,"V","P"],[2,0,3,"H","N"],[4,3,2,"H","N"]],"opt_calls":2,"opt_moves":24,"diff":32,"w":7,"h":7,"exit":3,"n":40},{"cars":[[3,0,2,"H","ME"],[0,1,4,"H","N"],[1,5,2,"V","N"],[3,2,2,"V","N"],[4,3,4,"H","N"],[1,6,3,"V","N"],[5,2,2,"H","N"],[6,0,2,"H","N"],[5,4,3,"H","N"],[0,5,2,"H","N"],[1,3,2,"H","N"],[4,0,2,"V","N"],[6,2,3,"H","N"],[0,0,2,"V","P"],[4,1,2,"V","P"],[2,2,2,"H","N"],[1,1,2,"H","N"]],"opt_calls":1,"opt_moves":17,"diff":21,"w":7,"h":7,"exit":3,"n":41},{"cars":[[3,0,2,"H","ME"],[4,3,4,"H","N"],[0,3,3,"H","N"],[5,3,2,"V","P"],[3,2,2,"V","N"],[5,2,2,"V","N"],[1,1,3,"H","N"],[5,4,3,"H","N"],[6,4,3,"H","P"],[1,0,2,"V","N"],[0,1,2,"H","N"],[2,1,2,"H","P"],[0,6,2,"V","N"],[2,3,2,"H","N"],[1,5,3,"V","N"]],"opt_calls":1,"opt_moves":19,"diff":23,"w":7,"h":7,"exit":3,"n":42},{"cars":[[2,0,2,"H","ME"],[0,2,4,"V","N"],[5,1,2,"H","N"],[3,1,2,"V","N"],[5,6,2,"V","N"],[3,5,2,"H","P"],[5,4,2,"H","N"],[0,4,2,"H","N"],[4,2,2,"H","N"],[2,3,2,"V","P"],[4,5,2,"H","N"],[1,3,4,"H","P"],[3,0,2,"V","N"],[5,0,2,"V","N"]],"opt_calls":2,"opt_moves":19,"diff":27,"w":7,"h":7,"exit":2,"n":43},{"cars":[[4,1,2,"H","ME"],[5,0,4,"H","N"],[4,5,3,"V","N"],[0,4,2,"H","N"],[0,2,2,"H","P"],[2,5,2,"H","N"],[1,4,2,"V","N"],[3,4,3,"H","N"],[1,1,3,"H","P"],[0,6,2,"V","N"],[0,0,2,"H","P"],[6,3,2,"H","N"],[2,3,2,"V","N"],[3,0,2,"V","N"],[1,0,2,"V","N"],[4,6,2,"V","N"],[6,0,3,"H","N"]],"opt_calls":1,"opt_moves":22,"diff":26,"w":7,"h":7,"exit":4,"n":44},{"cars":[[2,3,2,"H","ME"],[0,5,4,"V","N"],[4,0,2,"V","P"],[0,6,4,"V","N"],[2,2,3,"V","N"],[0,3,2,"H","N"],[3,3,2,"H","P"],[1,2,2,"H","N"],[4,5,2,"H","P"],[0,0,3,"V","N"],[4,1,3,"V","N"],[6,4,3,"H","N"],[1,1,2,"V","N"],[4,4,2,"V","N"],[3,0,2,"H","N"],[5,2,2,"H","N"]],"opt_calls":2,"opt_moves":21,"diff":29,"w":7,"h":7,"exit":2,"n":45},{"cars":[[2,2,2,"H","ME"],[2,4,4,"V","N"],[0,1,4,"H","N"],[2,5,2,"V","N"],[4,0,2,"V","N"],[4,5,2,"H","N"],[0,5,2,"H","P"],[5,1,2,"H","N"],[1,5,2,"H","N"],[1,1,3,"H","N"],[4,3,3,"V","N"],[3,2,2,"V","P"],[3,0,2,"H","N"],[0,0,2,"V","N"],[6,0,2,"H","N"],[5,6,2,"V","P"],[6,4,2,"H","N"]],"opt_calls":1,"opt_moves":24,"diff":28,"w":7,"h":7,"exit":2,"n":46},{"cars":[[2,1,2,"H","ME"],[5,3,4,"H","N"],[0,1,3,"H","N"],[4,2,4,"H","N"],[0,5,2,"H","N"],[2,0,2,"V","N"],[5,2,2,"V","N"],[3,6,2,"V","N"],[1,1,2,"H","P"],[1,3,3,"H","N"],[4,0,2,"H","N"],[2,3,2,"V","P"],[1,6,2,"V","P"]],"opt_calls":2,"opt_moves":23,"diff":31,"w":7,"h":7,"exit":2,"n":47},{"cars":[[4,0,2,"H","ME"],[2,2,4,"H","N"],[3,0,2,"H","N"],[4,3,2,"V","N"],[1,0,2,"V","N"],[1,1,2,"H","N"],[0,3,3,"H","N"],[6,3,3,"H","P"],[5,5,2,"H","N"],[3,4,3,"V","N"],[3,2,2,"H","N"],[1,3,2,"H","N"],[2,6,3,"V","N"],[5,1,2,"H","N"],[6,1,2,"H","P"]],"opt_calls":1,"opt_moves":26,"diff":30,"w":7,"h":7,"exit":4,"n":48},{"cars":[[4,0,2,"H","ME"],[2,3,3,"V","P"],[6,3,4,"H","N"],[0,3,3,"H","N"],[1,2,2,"H","N"],[5,0,2,"V","N"],[4,2,2,"V","N"],[4,4,2,"V","P"],[1,6,2,"V","P"],[3,4,3,"H","N"],[6,1,2,"H","N"],[4,6,2,"V","N"],[1,5,2,"V","N"],[2,2,2,"V","N"],[2,1,2,"V","N"],[0,0,2,"H","P"],[4,5,2,"V","N"]],"opt_calls":2,"opt_moves":25,"diff":33,"w":7,"h":7,"exit":4,"n":49},{"cars":[[4,0,2,"H","ME"],[2,4,4,"V","P"],[3,6,4,"V","N"],[1,2,2,"V","N"],[2,5,2,"H","N"],[1,3,2,"V","N"],[0,1,2,"H","N"],[6,1,3,"H","N"],[1,5,2,"H","N"],[0,0,2,"V","N"],[3,1,2,"H","N"],[4,2,2,"V","P"],[0,3,2,"H","N"],[3,5,2,"V","N"],[3,3,2,"V","N"],[5,5,2,"V","N"]],"opt_calls":2,"opt_moves":27,"diff":35,"w":7,"h":7,"exit":4,"n":50}]/*LEVELS_END*/;
+const VERSION = "2026-11-30 · 레벨 50";
+// 판 크기·출구 줄은 레벨마다 (없으면 6×6, 출구 2행). 규칙은 모든 레벨이 같다
+let W = 6, H = 6, EXIT_ROW = 2;
+const START_MIN = 5 * 60, LIMIT = 60, CALL_MIN = 10;
+// 10레벨마다 한 챕터, 챕터마다 새 요소 하나 (규칙은 그대로)
+const CHAPTERS = [
+  { name: "첫 새벽", tip: "" },
+  { name: "전화 여러 통", tip: "" },
+  { name: "출구가 옮겨졌어요", tip: "출구 자리가 바뀌었어요", icon: "flag" },
+  { name: "넓은 주차장", tip: "7×7 넓은 주차장이에요", icon: "map" },
+  { name: "4칸 버스", tip: "긴 버스도 밀 수 있어요", icon: "car" }
+];
+const CH_LEN = 10, chOf = i => Math.floor(i / CH_LEN);
+const dimsOf = lv => ({ w: lv.w || 6, h: lv.h || 6, exit: lv.exit ?? 2 });
 const OWNER_LINES = [
   "아 네~ 지금 내려가요 (라고 한 지 10분)", "누구세요? …아 차요? 잠시만요", "거기 원래 제 자리인데요?",
   "새벽에 전화하시면 어떡해요…", "아 죄송해요 사이드 풀어 놨어요", "저 지금 꿈속인데요",
@@ -546,13 +567,15 @@ function carRect(k) { return { x: PAD + k.x * S + 4, y: PAD + k.y * S + 4, w: (k
 
 function load(n) {
   L = Math.max(0, Math.min(LEVELS.length - 1, n));
-  const lv = LEVELS[L];
+  const lv = LEVELS[L], dm = dimsOf(lv), resized = dm.w !== W || dm.h !== H;
+  W = dm.w; H = dm.h; EXIT_ROW = dm.exit;
   cars = lv.cars.map(([r, c, len, dir, kind], i) => ({ r, c, len, dir, kind, called: false, col: kind === "ME" ? "#ff5d5d" : PAL[i % PAL.length], x: c, y: r }));
   moves = 0; calls = 0; minutes = 0; hist = []; over = false; drag = null; exiting = null; busy = false;
   fx.parts = []; fx.car = {}; fx.shake = 0; fx.flash = null;
   emit("level_start", { level: L + 1 });
   $("ov").classList.remove("on");
   coachSetup();
+  if (resized) resize();
   hud(); draw();
 }
 
@@ -586,6 +609,7 @@ function coach() {
   if (COACH && !over) {
     if (L === 0 && save.unlocked <= 1) { if (!moves) { msg = "N 차를 끌어서 밀어요"; icon = "hand"; a = coachAct; } else { msg = "빨간 내 차를 출구로"; icon = "car"; } }
     else if (L === CALL_LV && save.unlocked <= L + 1 && !calls) { msg = "P 차는 눌러서 전화해요"; icon = "phone"; a = busy ? null : coachAct; }
+    else if (L % CH_LEN === 0 && CHAPTERS[chOf(L)].tip && save.unlocked <= L + 1 && !moves && !calls) { msg = CHAPTERS[chOf(L)].tip; icon = CHAPTERS[chOf(L)].icon; }   // 새 챕터 첫 판: 새 요소 한 줄
   }
   const html = msg ? `<div class="ui-tip ui-enter">${UI.icon(icon, "lg")}<span>${msg}</span></div>` : "";
   if (slot.dataset.msg !== msg) { slot.innerHTML = html; slot.dataset.msg = msg; }
@@ -636,7 +660,8 @@ function draw() {
   ctx.fillStyle = "#1a1d27"; rr(0, 0, w, hh, 14); ctx.fill();
   // 주차선
   ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1;
-  for (let i = 0; i <= W; i++) { ctx.beginPath(); ctx.moveTo(PAD + i * S, PAD); ctx.lineTo(PAD + i * S, PAD + H * S); ctx.stroke(); ctx.beginPath(); ctx.moveTo(PAD, PAD + i * S); ctx.lineTo(PAD + W * S, PAD + i * S); ctx.stroke(); }
+  for (let i = 0; i <= W; i++) { ctx.beginPath(); ctx.moveTo(PAD + i * S, PAD); ctx.lineTo(PAD + i * S, PAD + H * S); ctx.stroke(); }
+  for (let i = 0; i <= H; i++) { ctx.beginPath(); ctx.moveTo(PAD, PAD + i * S); ctx.lineTo(PAD + W * S, PAD + i * S); ctx.stroke(); }
   // 출구
   const ex = PAD + W * S, ey = PAD + EXIT_ROW * S;
   ctx.fillStyle = "rgba(255,204,77,.18)"; ctx.fillRect(ex, ey + 4, w - ex, S - 8);
@@ -662,6 +687,13 @@ function draw() {
     ctx.fillStyle = "rgba(18,20,28,.45)";
     if (k.dir === "H") { rr(x + cw - S * .42, y + ch * .18, S * .2, ch * .64, 4); ctx.fill(); rr(x + S * .16, y + ch * .2, S * .14, ch * .6, 4); ctx.fill(); }
     else { rr(x + cw * .18, y + S * .2, cw * .64, S * .2, 4); ctx.fill(); rr(x + cw * .2, y + ch - S * .32, cw * .6, S * .14, 4); ctx.fill(); }
+    if (k.len >= 4) {   // 버스: 긴 옆 창문 띠 + 창틀
+      ctx.fillStyle = "rgba(18,20,28,.32)";
+      if (k.dir === "H") rr(x + S * .5, y + ch * .1, cw - S * 1.15, ch * .2, 4); else rr(x + cw * .1, y + S * .5, cw * .2, ch - S * 1.15, 4);
+      ctx.fill();
+      ctx.fillStyle = k.kind === "P" && !k.called ? "#b8bccb" : k.col;
+      for (let j = 1; j < k.len - 1; j++) { if (k.dir === "H") ctx.fillRect(x + j * S + S * .2 - 1, y + ch * .1, 2, ch * .2); else ctx.fillRect(x + cw * .1, y + j * S + S * .2 - 1, cw * .2, 2); }
+    }
     // 표시
     ctx.fillStyle = "#151515"; ctx.font = `900 ${Math.round(S * .34)}px sans-serif`;
     const label = k.kind === "ME" ? "나" : locked ? "P" : "N";
@@ -804,19 +836,32 @@ function overlay(html, dim = true) {
   hud();
 }
 
-// ── 시작 화면: 대표 그림 + 제목 + 한 줄 + 레벨 격자 + 주 버튼 하나 (+ 하는 법) ──
-function menu() {
+// ── 시작 화면: 대표 그림 + 제목 + 한 줄 + 챕터 탭 + 레벨 격자(챕터 10칸) + 주 버튼 하나 (+ 하는 법) ──
+let menuCh = -1;
+function menu(ch) {
   over = true; drag = null; $("hand").classList.remove("on");
-  const cur = Math.min(save.unlocked, LEVELS.length) - 1;
-  const cells = LEVELS.map((lv, i) => i < save.unlocked
+  const cur = Math.min(save.unlocked, LEVELS.length) - 1, nCh = Math.ceil(LEVELS.length / CH_LEN);
+  menuCh = ch === undefined ? chOf(cur) : Math.max(0, Math.min(nCh - 1, ch));
+  const tabs = Array.from({ length: nCh }, (_, c) => {
+    const open = c * CH_LEN < save.unlocked;
+    return open ? `<button class="ui-btn g-tab${c === menuCh ? " on" : ""}" data-c="${c}" aria-label="${c + 1}장 ${CHAPTERS[c].name}"${c === menuCh ? ' aria-current="true"' : ""}>${c + 1}</button>`
+      : `<button class="ui-btn g-tab" disabled aria-label="${c + 1}장 잠김">${UI.icon("lock", "sm")}</button>`;
+  }).join("");
+  const from = menuCh * CH_LEN, to = Math.min(LEVELS.length, from + CH_LEN);
+  let got = 0; for (let i = from; i < to; i++) got += save.stars[i] || 0;
+  const cells = [];
+  for (let i = from; i < to; i++) cells.push(i < save.unlocked
     ? `<button class="ui-level ${i === cur ? "cur" : ""}" data-l="${i}" aria-label="레벨 ${i + 1}, 별 ${save.stars[i] || 0}">${i + 1}${UI.stars(save.stars[i] || 0)}</button>`
-    : `<button class="ui-level lock" disabled aria-label="레벨 ${i + 1} 잠김">${UI.icon("lock")}</button>`).join("");
+    : `<button class="ui-level lock" disabled aria-label="레벨 ${i + 1} 잠김">${UI.icon("lock")}</button>`);
   overlay(`<div class="ui-col ui-center ui-enter"><div class="ui-hero" aria-hidden="true">🚗</div><h1 class="ui-title">이중주차 탈출</h1><p class="ui-sub">6시 전에 내 차를 빼요</p></div>
-    <div class="ui-levels ui-enter-2">${cells}</div>
+    <div class="ui-col g-chap ui-enter-2"><div class="g-tabs" role="tablist">${tabs}</div>
+    <div class="ui-line"><span class="ui-grow">${menuCh + 1}장 · ${CHAPTERS[menuCh].name}</span>${UI.icon("star", "sm fill")}<b>${got}<span class="g-lim">/${(to - from) * 3}</span></b></div>
+    <div class="ui-levels five">${cells.join("")}</div></div>
     <div class="ui-row g-acts ui-enter-3"><button class="ui-btn primary" style="flex:1" id="go">${UI.icon("play", "lg")}레벨 ${cur + 1} 시작</button><button class="ui-btn icon" id="helpBtn" aria-label="하는 법">${UI.icon("circle-help")}</button></div>`, false);
   $("go").onclick = () => load(cur);
   $("helpBtn").onclick = () => sheet(true);
   $("ovbox").querySelectorAll(".ui-level[data-l]").forEach(b => b.onclick = () => load(Number(b.dataset.l)));
+  $("ovbox").querySelectorAll(".g-tab[data-c]").forEach(b => b.onclick = () => { beep(660, .04, "sine", .03); menu(Number(b.dataset.c)); });
 }
 function sheet(on) { $("sheet").classList.toggle("on", on); $("scrim").classList.toggle("on", on); }
 $("sheetOk").onclick = () => sheet(false);
@@ -834,34 +879,60 @@ $("reset").onclick = () => load(L);
 window.addEventListener("resize", resize);
 
 // ── 자동 풀이 봇: 자체 검사(?selftest)와 자동 플레이 녹화(?autoplay=N, 자동화 파이프라인 P1)용 ──
+// 최적해: 전화 최소가 먼저, 그다음 이동 최소.
+// 부를 P 차 묶음을 적은 것부터 정하고(전화는 이동 수와 상관없으니 처음에 다 건다), 그 묶음으로 BFS → 묶음 크기가 같으면 이동이 가장 적은 것
 function solve(lvIdx) {
-  const cs = LEVELS[lvIdx].cars, n = cs.length, CALLC = 1000;
+  const lv = LEVELS[lvIdx], cs = lv.cars, n = cs.length, dm = dimsOf(lv), w = dm.w, hgt = dm.h;
   const fixed = cs.map(([r, c, ln, d]) => d === "H" ? r : c), start = cs.map(([r, c, ln, d]) => d === "H" ? c : r);
-  const pm = cs.reduce((m, x, i) => x[4] === "P" ? m | (1 << i) : m, 0);
-  const key = (p, m) => p.join(",") + "|" + m;
-  const dist = new Map(), prev = new Map(), pq = [[0, start, 0]];
-  dist.set(key(start, 0), 0);
-  const push = (c, p, m, from, act) => { const k = key(p, m); if (c < (dist.get(k) ?? Infinity)) { dist.set(k, c); prev.set(k, [from, act]); pq.push([c, p, m]); } };
-  while (pq.length) {
-    let bi = 0; for (let j = 1; j < pq.length; j++) if (pq[j][0] < pq[bi][0]) bi = j;
-    const [cost, pos, mask] = pq.splice(bi, 1)[0], k0 = key(pos, mask);
-    if (cost > dist.get(k0)) continue;
-    if (pos[0] + cs[0][2] === W) {
-      const acts = []; let k = k0;
-      while (prev.has(k)) { const [f, a] = prev.get(k); acts.push(a); k = f; }
-      return acts.reverse();
-    }
-    const g = Array.from({ length: H }, () => Array(W).fill(-1));
-    for (let i = 0; i < n; i++) for (let j = 0; j < cs[i][2]; j++) { const h = cs[i][3] === "H"; g[h ? fixed[i] : pos[i] + j][h ? pos[i] + j : fixed[i]] = i; }
-    for (let i = 0; i < n; i++) {
-      if ((pm >> i & 1) && !(mask >> i & 1)) { push(cost + CALLC, pos, mask | (1 << i), k0, { t: "call", i }); continue; }
-      const ln = cs[i][2], h = cs[i][3] === "H", f = fixed[i];
-      for (const st of [-1, 1]) for (let v = pos[i] + st; ; v += st) {
-        const head = st < 0 ? v : v + ln - 1; if (head < 0 || head >= W) break;
-        if ((h ? g[f][head] : g[head][f]) !== -1) break;
-        const np = pos.slice(); np[i] = v; push(cost + 1, np, mask, k0, { t: "move", i, to: v });
+  const hz = cs.map(x => x[3] === "H"), len = cs.map(x => x[2]), goal = w - len[0], B = Math.max(w, hgt);
+  const P = cs.map((x, i) => x[4] === "P" ? i : -1).filter(i => i >= 0);
+  const enc = p => { let k = 0; for (let i = 0; i < n; i++) k = k * B + p[i]; return k; };
+  const grid = new Int8Array(w * hgt);
+  function bfs(mov, limit) {
+    const k0 = enc(start), prev = new Map([[k0, null]]);
+    let fr = [start], d = 0;
+    while (fr.length && d < limit) {
+      d++; const nf = [];
+      for (const p of fr) {
+        grid.fill(-1);
+        for (let i = 0; i < n; i++) for (let j = 0; j < len[i]; j++) grid[hz[i] ? fixed[i] * w + p[i] + j : (p[i] + j) * w + fixed[i]] = i;
+        const kp = enc(p);
+        for (let i = 0; i < n; i++) {
+          if (!mov[i]) continue;
+          const lim = hz[i] ? w : hgt, f = fixed[i], ln = len[i];
+          for (const st of [-1, 1]) for (let v = p[i] + st; ; v += st) {
+            const head = st < 0 ? v : v + ln - 1; if (head < 0 || head >= lim) break;
+            if (grid[hz[i] ? f * w + head : head * w + f] !== -1) break;
+            const np = p.slice(); np[i] = v; const k = enc(np);
+            if (prev.has(k)) continue;
+            prev.set(k, [kp, i, v]);
+            if (i === 0 && v === goal) {
+              const acts = []; let e = prev.get(k);
+              while (e) { acts.push({ t: "move", i: e[1], to: e[2] }); e = prev.get(e[0]); }
+              return acts.reverse();
+            }
+            nf.push(np);
+          }
+        }
       }
+      fr = nf;
     }
+    return null;
+  }
+  if (start[0] === goal) return [];
+  for (let c = 0; c <= P.length; c++) {
+    let best = null;
+    const pickSet = (from, chosen) => {
+      if (chosen.length === c) {
+        const mov = cs.map((x, i) => x[4] !== "P" || chosen.includes(i));
+        const r = bfs(mov, best ? best.moves.length : Infinity);
+        if (r && (!best || r.length < best.moves.length)) best = { calls: chosen.slice(), moves: r };
+        return;
+      }
+      for (let j = from; j < P.length; j++) { chosen.push(P[j]); pickSet(j + 1, chosen); chosen.pop(); }
+    };
+    pickSet(0, []);
+    if (best) return best.calls.map(i => ({ t: "call", i })).concat(best.moves);
   }
   return null;
 }
@@ -871,21 +942,60 @@ function apply(a) {
   else { hist.push({ i: a.i, from: k.dir === "H" ? k.c : k.r, calls, minutes, moves, called: null }); if (k.dir === "H") k.c = a.to; else k.r = a.to; k.x = k.c; k.y = k.r; moves++; minutes += 1; }
 }
 
-window.__g001 = { load: n => load(n - 1), solve: n => solve(n - 1), state: () => ({ level: L + 1, cars: cars.map(k => ({ ...k })), moves, calls, minutes, over }), lastResult: null };
+window.__g001 = { version: VERSION, load: n => load(n - 1), solve: n => solve(n - 1), state: () => ({ level: L + 1, cars: cars.map(k => ({ ...k })), moves, calls, minutes, over }), lastResult: null };
 
 const q = new URLSearchParams(location.search);
 if (q.has("selftest")) {
-  const rows = []; let ok = 0;
+  // [A] 풀림·최소 수 일치(봇의 해를 게임 apply 로 재생) · [B] 6시 안 · [C] 챕터 새 요소 · [D] 곡선 · [E] 기존 1~20 그대로 · [F] 별 기준 · [G] 레벨 선택 375px · [H] 속도
+  const rows = []; let ok = 0, total = 0;
+  const T = (pass, line) => { total++; if (pass) ok++; rows.push(`${pass ? "OK  " : "FAIL"}\t${line}`); };
+  let solveMs = 0, slowMs = 0, slowLv = 0;
   for (let n = 0; n < LEVELS.length; n++) {
-    load(n); const acts = solve(n);
+    load(n); const t1 = performance.now(), acts = solve(n), dt = performance.now() - t1; solveMs += dt;
+    if (dt > slowMs) { slowMs = dt; slowLv = n + 1; }
     if (acts) acts.forEach(apply);
     const me = cars[0], won = !!acts && me.c + me.len === W, lv = LEVELS[n];
-    const match = won && calls === lv.opt_calls && moves === lv.opt_moves && minutes < LIMIT;
-    if (match) ok++;
-    rows.push(`${n + 1}\t${match ? "OK" : "FAIL"}\t전화 ${calls}/${lv.opt_calls}\t이동 ${moves}/${lv.opt_moves}\t${minutes}분`);
+    T(won && calls === lv.opt_calls && moves === lv.opt_moves, `${n + 1}\t[A] ${W}×${H} 출구${EXIT_ROW + 1}행 · 전화 ${calls}/${lv.opt_calls} · 이동 ${moves}/${lv.opt_moves}`);
+    T(minutes < LIMIT && lv.opt_moves + lv.opt_calls * CALL_MIN <= 48, `${n + 1}\t[B] 최적 ${minutes}분 (여유 ${LIMIT - minutes}분)`);
+    const dm = dimsOf(lv), ch = chOf(n), bus = lv.cars.some(c => c[2] >= 4), busMoves = !!acts && acts.some(a => a.t === "move" && lv.cars[a.i][2] >= 4);
+    const elem = ch <= 1 ? dm.w === 6 && dm.h === 6 && dm.exit === 2 && !bus
+      : ch === 2 ? dm.w === 6 && dm.h === 6 && dm.exit !== 2 && !bus
+      : ch === 3 ? dm.w === 7 && dm.h === 7 && !bus
+      : dm.w === 7 && dm.h === 7 && busMoves;
+    const meOk = lv.cars[0][0] === dm.exit && lv.cars[0][3] === "H" && !lv.cars.some((c, i) => i && c[3] === "H" && c[0] === dm.exit);
+    T(elem && meOk, `${n + 1}\t[C] ${ch + 1}장 ${CHAPTERS[ch].name}${ch === 4 ? (busMoves ? " · 버스 움직임" : " · 버스 안 움직임") : ""}`);
   }
-  document.body.insertAdjacentHTML("beforeend", `<pre id="selftest">${rows.join("\n")}</pre>`);
-  document.title = `SELFTEST ${ok}/${LEVELS.length}`;
+  // [D] 곡선: 챕터 평균 최소 이동이 오른다 · 3장부터 챕터 안에서 뒤 5판 평균 ≥ 앞 5판 · 판 크기 오름 · 50레벨 최소 이동 ≥ 20레벨
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, chs = [];
+  for (let c = 0; c * CH_LEN < LEVELS.length; c++) chs.push(LEVELS.slice(c * CH_LEN, c * CH_LEN + CH_LEN));
+  const chAvg = chs.map(l => avg(l.map(x => x.opt_moves)));
+  T(chAvg.every((v, i) => !i || v > chAvg[i - 1]), `[D] 챕터 평균 최소 이동 ${chAvg.map(v => v.toFixed(1)).join(" → ")}`);
+  const halves = chs.slice(2).map(l => [avg(l.slice(0, 5).map(x => x.opt_moves)), avg(l.slice(5).map(x => x.opt_moves))]);
+  T(halves.every(([a, b]) => b >= a), `[D] 3~5장 앞/뒤 5판 ${halves.map(([a, b]) => a.toFixed(1) + "/" + b.toFixed(1)).join(" · ")}`);
+  const cellsOf = lv => dimsOf(lv).w * dimsOf(lv).h;
+  T(LEVELS.every((lv, i) => !i || cellsOf(lv) >= cellsOf(LEVELS[i - 1])) && LEVELS[LEVELS.length - 1].opt_moves >= LEVELS[19].opt_moves + 5,
+    `[D] 판 크기 ${[...new Set(LEVELS.map(l => dimsOf(l).w + "×" + dimsOf(l).h))].join(" → ")} · 마지막 최소 이동 ${LEVELS[LEVELS.length - 1].opt_moves}`);
+  // [E] 기존 레벨 1~20 그대로 (진행 저장이 같은 판을 가리킴)
+  const fp = JSON.stringify(LEVELS.slice(0, 20).map(l => [l.cars, l.opt_calls, l.opt_moves])); let hsh = 2166136261;
+  for (let i = 0; i < fp.length; i++) { hsh ^= fp.charCodeAt(i); hsh = Math.imul(hsh, 16777619) >>> 0; }
+  T(hsh.toString(16) === "c9f0fbbc" && LEVELS.length === 50, `[E] 레벨 ${LEVELS.length}개 · 1~20 지문 ${hsh.toString(16)}`);
+  // [F] 별: 최적 = 3개, 최적+3 이동 = 2개 (최소 이동 기준)
+  let starOk = true;
+  for (const n of [0, Math.floor(LEVELS.length / 2), LEVELS.length - 1]) { load(n); moves = LEVELS[n].opt_moves; calls = LEVELS[n].opt_calls; if (stars() !== 3) starOk = false; moves += 3; if (stars() !== 2) starOk = false; }
+  T(starOk, `[F] 별 기준 최소 이동 기반 (★★★ ≤ 최소+2, ★★ ≤ 최소+6)`);
+  // [G] 레벨 선택: 모든 챕터 화면이 가로로 넘치지 않고 버튼 40px 이상
+  save = { stars: {}, unlocked: LEVELS.length }; let menuOk = true, minBtn = 999;
+  for (let c = 0; c < chs.length; c++) {
+    menu(c);
+    $("ovbox").querySelectorAll("button").forEach(b => { const r = b.getBoundingClientRect(); minBtn = Math.min(minBtn, r.width, r.height); if (r.right > innerWidth + .5 || r.left < -.5) menuOk = false; });
+    if ($("ov").scrollWidth > $("ov").clientWidth + 1) menuOk = false;
+  }
+  T(menuOk && minBtn >= 40, `[G] 레벨 선택 ${chs.length}장 · 화면 ${innerWidth}px 안 · 가장 작은 버튼 ${Math.round(minBtn)}px`);
+  save = store.get(); save.stars = save.stars || {}; save.unlocked = save.unlocked || 1;
+  // 게임 중 풀이는 손짓(1레벨·첫 전화 레벨)과 ?autoplay 한 판뿐 → 한 판 2초 안이면 된다
+  T(slowMs < 2000 && solveMs < 10000, `[H] ${LEVELS.length}레벨 풀이 ${solveMs.toFixed(0)}ms · 가장 느린 판 ${slowLv}레벨 ${slowMs.toFixed(0)}ms`);
+  document.body.insertAdjacentHTML("beforeend", `<pre id="selftest">${VERSION}\n${rows.join("\n")}</pre>`);
+  document.title = `SELFTEST ${ok}/${total}`;
   load(0);
 } else if (q.has("autoplay")) {
   const n = Number(q.get("autoplay")) - 1; load(n);

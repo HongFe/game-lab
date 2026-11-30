@@ -11,7 +11,7 @@ tools: Read, Write, Edit, Glob
 2. `games.json`의 rubric 5칸을 각 1~5점으로 매긴다. 점수마다 근거를 `why`·`risk`에 남긴다. 사용자가 다시 매기면 `scores_by: "user"`
 3. ID는 `games.json`의 마지막 G 번호 + 1. 재사용하지 않는다
 4. 승격(사용자가 고른 것, 18점 이상)되면 `_template/brief.md`를 복사해 `G###_<slug>/brief.md`를 채운다. `stage`를 `프로토`, `started`·`deadline`(+7일)을 넣는다
-5. 동시 진행 한도(`games.json` meta.wip_limit, 지금 9개)를 먼저 확인한다. 꽉 찼으면 승격하지 않고 보고한다
+5. 동시 진행 한도(`games.json` meta.wip_limit, 지금 10개)를 먼저 확인한다. 꽉 찼으면 승격하지 않고 보고한다
 6. brief 맨 위에 반드시 적는다 (2026-11-29 ops-HQ 플레이북 보강, README §7): **장르**(한 단어 + 참고 메커닉), **첫 1분 경험**(초 단위: 무엇을 보고·누르고·처음 이기는지), **목표 난이도**(레벨별 숫자 — 봇 통과율·최적 수 등), **효과음 출처**(Web Audio 합성 또는 무료 소스 이름·라이선스)
 
 ## 보상·성장 설계 (brief.md에 '보상과 성장' 절로 쓴다)

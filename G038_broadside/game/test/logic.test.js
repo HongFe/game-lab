@@ -1,0 +1,20 @@
+// G038 일제사격 해전 — 로직 단위 테스트 (브라우저 없이)
+//   node test/logic.test.js            전부: 규칙[A] · 조합 리그[L] · 꼼수[C] · 온라인 규약(가짜 통신망)[N]  (약 15초)
+//   node test/logic.test.js --only=AN  칸 골라 돌리기
+// index.html 의 '// ── logic:start' ~ '// ── logic:end' 구간(규칙·전투·봇·리그·통신 규약, DOM 없음)만 떼어 돌린다
+"use strict";
+const fs = require("fs"), path = require("path");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const a = html.indexOf("// ── logic:start"), b = html.indexOf("// ── logic:end");
+if (a < 0 || b < 0) throw new Error("logic 구간 표시를 찾지 못함");
+const names = ["newMatch", "step", "botInput", "simMatch", "league", "mixedLeague", "planMatch", "partyHint", "makeOnline", "memHub", "encodeSnap", "applySnap", "SHIPS", "WEAPONS", "MULT", "COMBOS", "selftestRun"];
+const api = new Function(html.slice(a, b) + "\nreturn {" + names.join(",") + "};")();
+module.exports = api;
+
+if (require.main === module) {
+  const only = (process.argv.slice(2).find(x => x.startsWith("--only=")) || "").slice(7) || undefined;
+  const t0 = Date.now(), r = api.selftestRun(only);
+  console.log(r.out.join("\n"));
+  console.log(`\n결과 ${r.pass}/${r.total} (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+  process.exit(r.pass === r.total ? 0 : 1);
+}
