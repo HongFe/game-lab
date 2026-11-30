@@ -221,6 +221,189 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .g-hide{display:none!important}
 #sel{position:fixed;inset:0;background:#111;color:#9f9;font:12px/1.4 monospace;white-space:pre-wrap;overflow:auto;padding:10px;z-index:200}
 </style>
+<!-- nhc-feel:start -->
+<script data-shared="game-feel.js">
+/* NHC game-lab 손맛(game-feel) v1 (2026-11-27) — 가볍게 치고 받는 느낌. 과한 연출 금지
+   원칙: 흔들림 ≤0.2초·≤6px, 번쩍임은 대상 요소만 0.1초(풀스크린 금지), 파티클 없음(코인 최대 6개)
+   transform 을 덮어쓰지 않도록 개별 속성(translate·scale)과 Web Animations 로만 움직인다 → 게임 CSS와 충돌 없음
+   prefers-reduced-motion 이면 흔들림·날아가기는 끄고 팝업은 짧은 페이드만
+
+   쓰는 법 (대상은 요소 또는 화면 좌표 {x,y}. 캔버스 좌표는 GameFeel.at(canvas, x, y) 로 바꾼다)
+     GameFeel.shake()                    충돌·실패·중요 이벤트 (기본 0.15초 4px). shake({px:3}) 더 약하게
+     GameFeel.flash(el)                  성공·점수 대상 0.1초 흰 번쩍임 (brightness 2)
+     GameFeel.scorePop(target, "+10")    위로 뜨며 사라지는 숫자 (0.5초). 옵션 {color, size}
+     GameFeel.coinFly(from, to, {n:3})   코인이 호를 그리며 HUD로 → Promise (도착하면 to 가 톡 튐)
+     GameFeel.stars(el)                  el 안의 채워진 별(.ui-stars 또는 ★ 글자)을 0.3초 간격으로 하나씩 채움
+     GameFeel.bump(el)                   HUD 숫자 톡 (scale 1→1.15→1)
+     GameFeel.setRoot(el)                흔들 대상 (기본: [data-feel-root] → 첫 canvas 의 부모 → body 첫 요소)
+   버튼: 모든 <button>·.ui-btn 에 hover scale(1.05)·누름 scale(.96). 위 1px 하이라이트는 .ui-btn(ghost 제외)과 .gf-hl. 빼려면 data-feel="off" */
+(function () {
+  if (window.GameFeel) return;
+  var RM = false;
+  try { RM = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var root = null, layer = null, live = 0;
+
+  var CSS =   /* 전부 :where() 안 → 명시도 0. 게임이 자기 버튼 스타일을 정하면 게임 쪽이 이긴다 */
+    "@media (hover:hover){:where(button:not([data-feel=off]):not(:disabled),.ui-btn:not([data-feel=off])):hover{scale:1.05}}" +
+    ":where(button:not([data-feel=off]),.ui-btn:not([data-feel=off])){transition:scale .1s ease-out,filter .1s ease-out}" +
+    ":where(button:not(.ui-btn):not(.ui-item):not([data-feel=off]):not(:disabled)):active{scale:.96;transition-duration:.08s}" +
+    ":where(.ui-btn,button.ui-item):active{scale:1}" +   /* 키트가 이미 transform 으로 누름 처리 → 겹치지 않게 */
+    ":where(.ui-btn:not(.ghost):not([data-feel=off]),.gf-hl){box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}" +
+    ".ui-btn.primary:not([data-feel=off]){box-shadow:inset 0 1px 0 rgba(255,255,255,.28),var(--ui-shadow1,0 2px 6px rgba(0,0,0,.25))}" +
+    ".gf-layer{position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden}" +
+    ".gf-pop{position:absolute;left:0;top:0;font:800 18px/1 var(--ui-font,system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif);" +
+    "font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.35);will-change:transform,opacity}" +
+    ".gf-coin{position:absolute;left:0;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;" +
+    "background:radial-gradient(circle at 35% 30%,#fff6c8 0 18%,#ffd34d 19% 62%,#d99a12 63%);box-shadow:inset 0 0 0 1.5px #b9790c,0 1px 2px rgba(0,0,0,.35);will-change:transform}" +
+    ".gf-star-wait{opacity:.22;filter:grayscale(1)}";
+
+  function ready(fn) { if (document.body) fn(); else document.addEventListener("DOMContentLoaded", fn); }
+  ready(function () {
+    var st = document.createElement("style"); st.id = "nhc-game-feel"; st.textContent = CSS;
+    (document.head || document.body).appendChild(st);
+  });
+
+  function getLayer() {
+    if (layer && layer.isConnected) return layer;
+    layer = document.createElement("div"); layer.className = "gf-layer"; layer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(layer); return layer;
+  }
+  function pt(t) {   // 요소 → 가운데 좌표, {x,y} → 그대로
+    if (!t) return { x: innerWidth / 2, y: innerHeight / 2 };
+    if (typeof t.getBoundingClientRect === "function") { var r = t.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    return { x: +t.x || 0, y: +t.y || 0 };
+  }
+  function anim(el, kf, opt) { try { return el.animate(kf, opt); } catch (e) { return null; } }
+  function getRoot() {
+    if (root && root.isConnected) return root;
+    var r = document.querySelector("[data-feel-root]");
+    if (!r) { var c = document.querySelector("canvas"); r = c ? c.parentElement : null; }
+    if (!r || r === document.body || r === document.documentElement) r = document.body.firstElementChild;
+    return r || document.body;
+  }
+
+  var shakeAnim = null;
+  function shake(o) {
+    if (RM) return;
+    o = o || {};
+    var px = Math.max(1, Math.min(6, o.px || 4)), ms = Math.max(60, Math.min(200, o.ms || 150));
+    var el = o.el || getRoot(), kf = [], n = 6;
+    for (var i = 0; i <= n; i++) {
+      var k = i === n ? 0 : px * (1 - i / n);
+      var a = Math.random() * Math.PI * 2;
+      kf.push({ translate: i === n ? "0px 0px" : (Math.cos(a) * k).toFixed(1) + "px " + (Math.sin(a) * k).toFixed(1) + "px" });
+    }
+    if (shakeAnim) try { shakeAnim.cancel(); } catch (e) {}
+    shakeAnim = anim(el, kf, { duration: ms, easing: "linear" });
+  }
+
+  function flash(el, ms) {
+    if (!el || !el.animate) return;
+    anim(el, [{ filter: "brightness(2)" }, { filter: "brightness(1)" }], { duration: ms || 100, easing: "ease-out" });
+  }
+  function bump(el, s) {
+    if (!el || !el.animate || RM) return;
+    anim(el, [{ scale: "1" }, { scale: String(s || 1.15) }, { scale: "1" }], { duration: 180, easing: "ease-out" });
+  }
+
+  function scorePop(target, text, o) {
+    o = o || {};
+    if (live > 14) return null;    // 한꺼번에 너무 많이 뜨지 않게
+    var p = pt(target), d = document.createElement("div");
+    d.className = "gf-pop"; d.textContent = text == null ? "" : String(text);
+    if (o.color) d.style.color = o.color;
+    if (o.size) d.style.fontSize = o.size + "px";
+    getLayer().appendChild(d); live++;
+    var x = Math.round(p.x), y = Math.round(p.y + (o.dy || -8));
+    var w = d.offsetWidth, h = d.offsetHeight;
+    x = Math.max(w / 2 + 4, Math.min(innerWidth - w / 2 - 4, x));
+    var b = "translate(" + (x - w / 2) + "px," + (y - h / 2) + "px)";
+    var kf = RM ? [{ transform: b, opacity: 1 }, { transform: b, opacity: 0 }]
+      : [{ transform: b + " translateY(4px) scale(.8)", opacity: 0 }, { transform: b + " scale(1.08)", opacity: 1, offset: .2 },
+         { transform: b + " translateY(-14px) scale(1)", opacity: 1, offset: .55 }, { transform: b + " translateY(-28px)", opacity: 0 }];
+    var a = anim(d, kf, { duration: o.ms || 500, easing: "ease-out", fill: "forwards" });
+    var done = function () { if (d.parentNode) d.parentNode.removeChild(d); live--; };
+    if (a) a.onfinish = done; else setTimeout(done, 500);
+    return d;
+  }
+
+  function coinFly(from, to, o) {
+    o = o || {};
+    var n = Math.max(1, Math.min(6, o.n || 1)), toEl = to && to.getBoundingClientRect ? to : null;
+    return new Promise(function (res) {
+      if (RM) { if (toEl) flash(toEl); res(); return; }
+      var a = pt(from), left = n;
+      for (var i = 0; i < n; i++) (function (i) {
+        setTimeout(function () {
+          var b = pt(to), c = document.createElement("div"); c.className = "gf-coin";
+          getLayer().appendChild(c);
+          var sx = a.x + (Math.random() - .5) * 18, sy = a.y + (Math.random() - .5) * 10;
+          var mx = (sx + b.x) / 2 + (sx < b.x ? -40 : 40), my = Math.min(sy, b.y) - 80;   // 위로 솟는 호
+          var kf = [];
+          for (var k = 0; k <= 10; k++) {
+            var t = k / 10, u = 1 - t;
+            var x = u * u * sx + 2 * u * t * mx + t * t * b.x, y = u * u * sy + 2 * u * t * my + t * t * b.y;
+            var s = t < .15 ? .6 + t * 3 : 1 - t * .35;
+            kf.push({ transform: "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) scale(" + s.toFixed(2) + ")" });
+          }
+          var an = anim(c, kf, { duration: o.ms || 550, easing: "cubic-bezier(.4,0,.7,1)", fill: "forwards" });
+          var end = function () {
+            if (c.parentNode) c.parentNode.removeChild(c);
+            if (toEl) { flash(toEl); bump(toEl, 1.12); }
+            if (o.onEach) try { o.onEach(i); } catch (e) {}
+            if (--left === 0) res();
+          };
+          if (an) an.onfinish = end; else setTimeout(end, 550);
+        }, i * 70);
+      })(i);
+    });
+  }
+
+  // el 안의 별을 하나씩 채운다. .ui-stars(아이콘) 또는 "★★☆" 글자 둘 다
+  function stars(el, o) {
+    o = o || {};
+    if (!el) return Promise.resolve();
+    var step = o.step || 300, list = [];
+    var icons = el.querySelectorAll(".ui-icon");
+    if (icons.length) {
+      for (var i = 0; i < icons.length; i++) if (!icons[i].classList.contains("off")) list.push(icons[i]);
+    } else if (!el.children.length && /[★☆]/.test(el.textContent)) {
+      var tx = el.textContent; el.textContent = "";
+      for (var j = 0; j < tx.length; j++) {
+        var sp = document.createElement("span"); sp.textContent = tx[j]; sp.style.display = "inline-block";
+        el.appendChild(sp); if (tx[j] === "★") list.push(sp);
+      }
+    } else {
+      for (var m = 0; m < el.children.length; m++) list.push(el.children[m]);
+    }
+    if (o.count != null) list = list.slice(0, o.count);
+    if (RM || !list.length) return Promise.resolve();
+    list.forEach(function (s) { s.classList.add("gf-star-wait"); });
+    return new Promise(function (res) {
+      list.forEach(function (s, k) {
+        setTimeout(function () {
+          s.classList.remove("gf-star-wait");
+          anim(s, [{ scale: ".4", filter: "brightness(2)" }, { scale: "1.25", filter: "brightness(1.5)", offset: .55 }, { scale: "1", filter: "brightness(1)" }],
+            { duration: 280, easing: "ease-out" });
+          if (o.onEach) try { o.onEach(k); } catch (e) {}
+          if (k === list.length - 1) setTimeout(res, 280);
+        }, (o.delay || 150) + k * step);
+      });
+    });
+  }
+
+  // 캔버스 안 좌표(그리기 좌표) → 화면 좌표
+  function at(canvas, x, y, w, h) {
+    var r = canvas.getBoundingClientRect();
+    var cw = w || canvas.width, ch = h || canvas.height;
+    return { x: r.left + x * r.width / cw, y: r.top + y * r.height / ch };
+  }
+
+  window.GameFeel = { shake: shake, flash: flash, bump: bump, scorePop: scorePop, coinFly: coinFly, stars: stars, at: at,
+    setRoot: function (el) { root = el; }, reduced: RM, version: 1 };
+})();
+</script>
+<!-- nhc-feel:end -->
 </head>
 <body>
 <!-- nhc-ui-kit:start -->
@@ -282,7 +465,7 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .ui-spacer{flex:1}
 
 /* 버튼: 주 버튼은 화면에 하나 */
-.ui-btn{appearance:none;border:0;margin:0;font:700 var(--ui-t3)/1 var(--ui-font);color:var(--ui-text);background:var(--ui-surface2);min-height:var(--ui-touch);padding:0 var(--ui-s5);border-radius:var(--ui-r2);display:inline-flex;align-items:center;justify-content:center;gap:var(--ui-s2);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 90ms var(--ui-in),filter 90ms var(--ui-in)}
+.ui-btn{appearance:none;border:0;margin:0;font:700 var(--ui-t3)/1 var(--ui-font);color:var(--ui-text);background:var(--ui-surface2);min-height:var(--ui-touch);padding:0 var(--ui-s5);border-radius:var(--ui-r2);display:inline-flex;align-items:center;justify-content:center;gap:var(--ui-s2);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 90ms var(--ui-in),filter 90ms var(--ui-in),scale 100ms ease-out}
 .ui-btn:active{transform:scale(.96)}
 .ui-btn:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
 .ui-btn.primary{background:var(--ui-accent);color:var(--ui-on-accent);box-shadow:var(--ui-shadow1);min-height:calc(var(--ui-touch) + 8px);font-size:var(--ui-t4)}
@@ -422,7 +605,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 <symbol id="g-move" viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></symbol>
 <symbol id="g-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></symbol>
 </svg>
-<div id="app">
+<div id="app" data-feel-root>
   <canvas id="cv"></canvas>
   <div class="g-top" id="hud" hidden>
     <div class="g-row">
@@ -1906,9 +2089,13 @@ function fxStep() {
     else { fx.save(); fx.translate(p.x, p.y); fx.rotate(p.rot); fx.fillStyle = p.c; fx.fillRect(-p.r, -p.r * .6, p.r * 2, p.r * 1.2); fx.restore(); } }
   fx.globalAlpha = 1; parts = parts.filter(p => p.life > 0);
 }
-function shake() { if (!JUICE) return; const a = $("app"); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); }
-function flash(c, a) { if (!JUICE) return; const f = $("flash"); f.style.background = c || "#fff"; f.style.transition = "none"; f.style.opacity = a || .6; requestAnimationFrame(() => { f.style.transition = "opacity .45s"; f.style.opacity = 0; }); }
-function bump(el) { if (!JUICE || !el) return; el.classList.remove("g-bump"); void el.offsetWidth; el.classList.add("g-bump"); }
+// 손맛은 공용 GameFeel 로 (흔들림 0.15초·대상 요소만 번쩍·transform 을 덮지 않는 톡)
+let shakeT = 0;
+function shake(px) { if (!JUICE || !window.GameFeel) return; const t = performance.now(); if (t - shakeT < 250) return; shakeT = t; GameFeel.shake({ px: px || 4 }); }
+function flash(el) { if (!JUICE || !window.GameFeel || !el) return; GameFeel.flash(el); }
+function bump(el) { if (!JUICE || !el || !window.GameFeel) return; GameFeel.bump(el, 1.14); }
+function gain(el) { flash(el); bump(el); }   // 돈·값이 올랐을 때 HUD 숫자 톡 + 번쩍
+function coinsTo(from, n) { if (!JUICE || !window.GameFeel || SELFTEST) return; const to = $("cCash"); if (!to || $("hud").hidden) return; GameFeel.coinFly(from, to, { n: n || 3 }); }
 
 /* ---------- 상태 ---------- */
 let G = null, view = "title", SW = 375, SH = 667, DPR = 1, cam = { x: 0, y: 0 }, cache = null, cacheKey = "", rc = null, trans = null, tut = 0, notesQ = [], busy = false;
@@ -2106,7 +2293,7 @@ function doOffer(L, k) {
 function shakeSheet() { if (!JUICE) return; const s = $("sheet"); s.animate && s.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 280 }); }
 function stampFx(host) {
   const s = $("sheet"); const d = document.createElement("div"); d.className = "g-stamp"; d.textContent = "계약"; (host || s).appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
-  setTimeout(() => { SFX.stamp(); shake(); flash("#ffd9cf", .5); const r = d.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18); }, 200);
+  setTimeout(() => { SFX.stamp(); shake(); flash(d); const r = d.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18); }, 200);
 }
 
 /* ---------- 계약서 (대출 슬라이더) ---------- */
@@ -2152,7 +2339,7 @@ function signContract() {
   if (!save.firstBuy) { save.firstBuy = 1; }
   setTimeout(() => {
     closeSheet(); if (view === "office") { $("office").classList.add("off"); ofCv = null; }
-    const lot = LOT[L.lot]; view = "map"; setHudVisible(true); cache = null; centerOn(lot.x + lot.w / 2, lot.y + lot.d / 2, true);
+    const lot = LOT[L.lot]; view = "map"; setHudVisible(true); cache = null; centerOn(lot.x + lot.w / 2, lot.y + lot.d / 2, true); setTimeout(() => gain($("nwChip")), 250);
     if (h.trait !== "none" && !L.seen) notesQ.push({ ic: TRAITS[h.trait].bad ? "triangle-alert" : "sparkles", txt: "숨은 특성: " + TRAITS[h.trait].n });
     if (tut === 5) { G.inv.plant = (G.inv.plant || 0) + 1; notesQ.push({ ic: "gift", txt: "선물: 작은 화분" }); }
     setTimeout(() => enterHome(h, lot), 260);
@@ -2324,6 +2511,7 @@ function startCompare(h, before, v0) {
   cmpX = .15; $("roomBot").hidden = true; $("selBar").hidden = true;
   $("cmpBar").hidden = false; $("cmpBar").innerHTML = `<div class="ui-chip">${I("trending-up")}시세 ${won(v0)} → <b class="ui-num">${won(hv(G, h))}</b></div><button class="ui-btn primary" id="cmpOk" style="width:100%;max-width:360px">${I("check")}좋아요</button>`;
   $("cmpOk").onclick = () => { SFX.tap(); $("cmpBar").hidden = true; rc = rc.back; renderRoomUI(); };
+  setTimeout(() => { const b = $("cmpBar").querySelector("b"); if (b && !$("cmpBar").hidden) gain(b); }, 1100 / SPEED);
   $("rTitle").innerHTML = "<b>전 · 후</b><small>좌우로 끌어 비교</small>";
 }
 function drawCompare(c, now) {
@@ -2348,7 +2536,7 @@ function openLease(h) {
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">세입자 고르기</b><span class="ui-cap">2년(8턴) · 발걸음 1</span></div>${closeBtn()}</div>
   <div class="g-stack">${offers.map((o, i) => `<button class="ui-item" data-i="${i}"><canvas width="64" height="72" style="width:56px;height:63px"></canvas><span class="ui-grow"><b>${o.who} · ${o.k === "j" ? "전세" : "월세"}</b><small>${esc(o.tr)}</small><small class="ui-num">${o.k === "j" ? "보증금 " + won(o.dep) : "보증금 " + won(o.dep) + " · 분기 " + won(o.rent)}</small></span><span class="ui-val">${I("heart", "sm")}${o.sat}</span></button>`).join("")}
   <p class="ui-cap">아늑함 ★4 이상이면 재계약 +25%p</p></div>`);
-  document.querySelectorAll("[data-i]").forEach(b => { kongPortrait(b.querySelector("canvas"), { body: ["#9edbc5", "#f5b5c3"][+b.dataset.i], hair: ["#6b5348", "#4a3b36"][+b.dataset.i], skin: "#ffe0c4" }, "smile", 56); b.onclick = () => { if (!lease(G, h, +b.dataset.i)) return SFX.no(); SFX.keys(); SFX.coin(); const r = b.getBoundingClientRect(); floatText(r.left + r.width / 2, r.top, "+" + won(h.lease.dep), "#2f8a57"); closeSheet(); cache = null; renderRoomUI(); hud(); persist(); syncTerms(); }; });
+  document.querySelectorAll("[data-i]").forEach(b => { kongPortrait(b.querySelector("canvas"), { body: ["#9edbc5", "#f5b5c3"][+b.dataset.i], hair: ["#6b5348", "#4a3b36"][+b.dataset.i], skin: "#ffe0c4" }, "smile", 56); b.onclick = () => { if (!lease(G, h, +b.dataset.i)) return SFX.no(); SFX.keys(); SFX.coin(); const r = b.getBoundingClientRect(); floatText(r.left + r.width / 2, r.top, "+" + won(h.lease.dep), "#2f8a57"); closeSheet(); cache = null; renderRoomUI(); hud(); persist(); syncTerms(); if (h.lease.dep > 0) coinsTo({ x: r.left + r.width / 2, y: r.top }, 3); }; });
 }
 function openLoan(h) {
   const mx = refiMax(G, h), cm = clMax(G);
@@ -2376,7 +2564,7 @@ function openSell(h) {
   <div class="g-need ${q.net >= 0 ? "" : "bad"}"><span>손에 남는 돈</span><b class="ui-num">${won(q.net)}</b></div>
   ${q.blocked ? '<p class="ui-cap ui-bad">관리처분 뒤엔 준공까지 못 팔아요</p>' : q.held < 8 ? '<p class="ui-cap">2년(8턴) 채우면 1주택 비과세</p>' : ""}
   <button class="ui-btn primary" id="slGo" ${q.blocked ? "disabled" : ""}>${I("coins")}팔기</button></div>`);
-  $("slGo").onclick = () => { const r = sell(G, h); if (!r) return SFX.no(); SFX.stamp(); shake(); SFX.coin(); closeSheet(); cache = null; syncTerms(); persist(); exitRoom(); UI.toast("팔았어요 · " + won(r.net, 1), 2000, "top"); hud(); };
+  $("slGo").onclick = () => { const r = sell(G, h); if (!r) return SFX.no(); SFX.stamp(); shake(); SFX.coin(); closeSheet(); cache = null; syncTerms(); persist(); exitRoom(); UI.toast("팔았어요 · " + won(r.net, 1), 2000, "top"); hud(); if (r.net > 0) coinsTo({ x: innerWidth / 2, y: innerHeight * .5 }, 4); };
 }
 
 /* ---------- 경매 · 청약 · 보스 보상 ---------- */
@@ -2456,9 +2644,10 @@ async function showSettle(rep) {
   if (!rep.lines.length) ldg.innerHTML = '<div class="g-line"><span>변동 없음</span></div>';
   const mvs = $("mvs");
   for (const h of rep.homes) { const up = h.pct > .0005, dn = h.pct < -.0005; const s = document.createElement("span"); s.className = "g-mv " + (up ? "up" : dn ? "dn" : ""); const lot = LOT[h.id.split("-")[0]]; s.innerHTML = I(up ? "trending-up" : dn ? "trending-down" : "minus") + TYPES[lot.type].n + " " + pct(h.pct, 1); mvs.appendChild(s); if (up) SFX.tick(10 + k++); else if (dn) SFX.tick(2); await wait(140); }
-  for (const e of rep.ev) { if (e.k === "mt" || e.k === "forced" || e.k === "bankrupt") { const d = document.createElement("div"); d.className = "g-line neg"; d.innerHTML = I("triangle-alert") + "<span>" + (e.k === "mt" ? "마이너스 통장 개설 · 경고 1" : e.k === "forced" ? "급매 강제 · 경고 2" : "파산") + "</span>"; ldg.appendChild(d); SFX.bad(); shake(); flash("#ffd0cc", .45); await wait(500); } }
+  for (const e of rep.ev) { if (e.k === "mt" || e.k === "forced" || e.k === "bankrupt") { const d = document.createElement("div"); d.className = "g-line neg"; d.innerHTML = I("triangle-alert") + "<span>" + (e.k === "mt" ? "마이너스 통장 개설 · 경고 1" : e.k === "forced" ? "급매 강제 · 경고 2" : "파산") + "</span>"; ldg.appendChild(d); SFX.bad(); shake(5); flash(d); await wait(500); } }
   await roll($("nwBig"), rep.nw0, rep.nw1, 900, v => won(v), 0, true);
-  if (rep.s1 > rep.s0) { $("stBox").innerHTML = UI.stars(rep.s1, 3, "big"); bump($("stBox")); SFX.star(); const r = $("stBox").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 34); flash("#fff3c4", .5); }
+  if (rep.nw1 > rep.nw0 && !skipAnim) gain($("nwBig"));
+  if (rep.s1 > rep.s0) { $("stBox").innerHTML = UI.stars(rep.s1, 3, "big"); if (JUICE && window.GameFeel && !skipAnim) GameFeel.stars($("stBox"), { delay: 60, step: 250 }); SFX.star(); const r = $("stBox").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 34); }
   const go = $("stGo"); go.style.visibility = "visible"; go.classList.add("ui-pop");
   if (AUTO) { await wait(900); } else await new Promise(r => go.onclick = () => { SFX.tap(); r(); });
   el.classList.add("off"); el.onclick = null;
@@ -2518,7 +2707,7 @@ function startPlay(fresh) {
 }
 $("bOffice").onclick = () => { if (busy) return; handOff(); openOffice(G.list.some(L => L.b === "g" && !L.gone) ? "g" : "m"); };
 $("bHome").onclick = () => { if (busy) return; SFX.tap(); const h = liveHome(G) || G.homes[0]; if (h) enterHome(h, LOT[h.lot]); else enterRent(); };
-$("bSide").onclick = () => { if (busy) return; const a = sideJob(G); if (!a) { SFX.no(); return UI.toast(G.sideT === G.t ? "부업은 분기에 한 번" : "발걸음이 없어요", 1400, "top"); } SFX.coin(); const r = $("bSide").getBoundingClientRect(); floatText(r.left + r.width / 2, r.top - 6, "+" + won(a), "#2f8a57"); burst(r.left + r.width / 2, r.top, 8); hud(); persist(); };
+$("bSide").onclick = () => { if (busy) return; const a = sideJob(G); if (!a) { SFX.no(); return UI.toast(G.sideT === G.t ? "부업은 분기에 한 번" : "발걸음이 없어요", 1400, "top"); } SFX.coin(); const r = $("bSide").getBoundingClientRect(); floatText(r.left + r.width / 2, r.top - 6, "+" + won(a), "#2f8a57"); burst(r.left + r.width / 2, r.top, 8); hud(); persist(); coinsTo($("bSide"), 3); };
 let tutT2 = false;
 $("bEnd").onclick = () => { if (busy) return; SFX.tap(); if (tut) { tutT2 = G.t === 1; tut = 0; save.tutDone = 1; } endTurnFlow(); };
 $("bDex").onclick = () => { SFX.tap(); $("bDex").innerHTML = I("book-open"); openDex(() => { $("scr2").classList.add("off"); toMap(); }); };
@@ -2551,7 +2740,7 @@ function finish() {
   $("rsAgain").onclick = () => { SFX.good(); el.classList.add("off"); newRun(); };
   $("rsDex").onclick = () => { SFX.tap(); openDex(() => finishBack()); };
   $("rsLearn").onclick = () => { SFX.tap(); openDex(() => finishBack(), lk); };
-  if (!G.fxDone) { G.fxDone = 1; if (!G.failed && st) { SFX.star(); burst(SW / 2, SH * .25, 40); } else if (G.failed) { SFX.bad(); } }
+  if (!G.fxDone) { G.fxDone = 1; if (!G.failed && st) { SFX.star(); burst(SW / 2, SH * .25, 40); if (JUICE && window.GameFeel) GameFeel.stars($("rsSt"), { delay: 250 }); } else if (G.failed) { SFX.bad(); } }
   if (AUTO) setTimeout(() => { el.classList.add("off"); autoStart(autoN + 1); }, 6000);
 }
 function finishBack() { $("scr2").classList.add("off"); finish(); }
