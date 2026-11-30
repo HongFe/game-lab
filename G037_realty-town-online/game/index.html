@@ -2125,7 +2125,7 @@ function interiorScore(h, room) { return rd(cozyPts(h || { trait: "none", remod:
 const ID_CH = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 function newId(prefix, rnd) { let s = prefix + "-"; for (let i = 0; i < 5; i++) s += ID_CH[Math.floor(rnd() * ID_CH.length)]; return s; }
 const NB_TOWNS = [{ id: "D-DY24K", rv: 0 }, { id: "D-MS58R", rv: 1 }, { id: "D-HG73P", rv: 2 }];
-function parseId(s) { s = String(s || "").toUpperCase().replace(/[\s_]+/g, ""); const m = s.match(/^D-?([2-9A-HJKMNP-Z]{5})(?:-(\d{1,2}))?$/); return m ? { town: "D-" + m[1], house: m[2] ? +m[2] : null } : null; }
+function parseId(s) { s = String(s || "").toUpperCase().replace(/[\s_]+/g, ""); const m = s.match(/^(TEST-)?D-?([2-9A-HJKMNP-Z]{5})(?:-(\d{1,2}))?$/); return m ? { town: (m[1] || "") + "D-" + m[2], house: m[3] ? +m[3] : null } : null; }
 const NICK_A = ["살구", "민트", "보리", "노을", "솔방울", "호박", "두부", "구름", "라떼", "밤톨", "모과", "자두"];
 const NICK_B = ["콩주민", "이웃", "집사", "목수", "정원사", "화가"];
 function nickFrom(rnd) { return NICK_A[Math.floor(rnd() * NICK_A.length)] + " " + NICK_B[Math.floor(rnd() * NICK_B.length)] + " " + (10 + Math.floor(rnd() * 90)); }
@@ -2363,7 +2363,7 @@ function makeRealtime(url, key, WS) {
       const t = "realtime:" + topic, jr = String(++ref);
       subs[t] = m => {
         if (m.event === "phx_reply" && m.ref === jr) on({ kind: "join", ok: m.payload && m.payload.status === "ok", why: m.payload && m.payload.response });
-        else if (m.event === "broadcast" && m.payload) { const d = m.payload.payload || {}; if (m.payload.event === "chat") { const c = chatCheck(d.text); if (c.ok) on({ kind: "chat", nick: String(d.nick || "").slice(0, 16), text: c.text, quick: !!d.quick, from: String(d.anon || "") }); } else on({ kind: "ev", ev: m.payload.event, data: d }); }
+        else if (m.event === "broadcast" && m.payload) { const d = m.payload.payload || {}; if (m.payload.event === "chat") { const c = chatCheck(d.text); if (c.ok) on({ kind: "chat", nick: String(d.nick || "").slice(0, 16), text: c.text, quick: !!d.quick, from: String(d.anon || ""), sid: /^[0-9a-f-]{36}$/i.test(d.sid || "") ? d.sid : "" }); } else on({ kind: "ev", ev: m.payload.event, data: d }); }
         else if (m.event === "presence_state") on({ kind: "presence", state: m.payload });
         else if (m.event === "presence_diff") on({ kind: "presence_diff", joins: m.payload.joins, leaves: m.payload.leaves });
         else if (m.event === "phx_error" || m.event === "phx_close") on({ kind: "closed" });
@@ -2384,6 +2384,8 @@ function makeRealtime(url, key, WS) {
    supabase: G037_realty-town-online/online.sql 함수(rpc)를 부르는 코드. 기본 꺼짐 — 사용자 확인 전에는 켜지 않는다
    hooks: 나중에 광고·활성 사용자(DAU) 측정을 붙일 자리. 지금은 아무 데도 보내지 않는다 */
 const NET_CFG = { mode: "local", url: "", key: "" };
+// 온라인 베타: 주소에 ?online=1 일 때만 켠다(오락실과 같은 Supabase 프로젝트, anon 공개 키 · 표 직접 읽기 없음). 2단계는 솔내(s1)만 연다
+const NET_SUPA = { mode: "supabase", url: "https://uwcwcwyzeakhzyszkeyb.supabase.co", key: "sb_publishable_br0xfMhnTRTJCZ_LtHiW5A_vCQGEhds", open: ["s1"] };
 function makeNet(cfg, io) {
   io = io || {};
   const net = { mode: cfg.mode === "supabase" && cfg.url && cfg.key ? "supabase" : "local", hooks: [], counts: {} };
@@ -2402,26 +2404,85 @@ function makeNet(cfg, io) {
     net.marketOpen = async () => [];
     return net;
   }
-  // supabase: 표는 직접 읽지 않고 함수로만(online.sql). anon 공개 키만 쓴다. 이 프로토에서는 부르지 않는다
-  const SV = () => (io.server ? io.server() : "s1");
-  const rpc = async (fn, args) => { const r = await fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }); if (!r.ok) throw new Error(fn + " " + r.status); return r.json(); };
-  net.servers = async () => { const r = await rpc("g037_servers", {}); return SERVERS.map(x => Object.assign({}, x, { open: true, users: x.local ? 1 : ((r || []).find(y => y.server_id === x.id) || {}).users || 0 })); };
-  // 서버 기준 선거: 내 표를 넣고 그 서버·그 주·k번째 선거의 집계(나 제외)를 받는다 → tallyElection({ real })
-  net.vote = async (server, week, k, anon, camp) => rpc("g037_vote", { p_server: server, p_week: week, p_k: k, p_anon: anon, p_camp: camp });
-  net.townOf = async id => { const p = parseId(id); if (!p) return { err: "id" }; const t = await rpc("g037_town", { p_server: SV(), p_town: p.town }); return t ? { kind: "remote", snap: t, house: p.house } : { err: "none" }; };
-  net.publish = async snap => rpc("g037_publish_town", { p_server: SV(), p_anon: snap.anon, p_town: snap.town, p_snap: snap.snap });
-  // 채팅·접속 표시: 표 없이 Realtime 방송(지난 말은 남지 않음). 채널 이름 = 'g037-' + 동네 ID
+  // supabase: 표는 직접 읽지 않고 함수로만(online.sql). anon 공개 키만 쓴다. ?online=1 일 때만
+  // 서버가 거부하면(형식이 표 검사에 어긋남 → HTTP 4xx, 상한·횟수 → false/null/빈 목록) 던지지 않고 { err } 로 돌려준다 → 게임은 멈추지 않는다
+  const SV = () => (io.server ? io.server() : "s1"), ANON = () => (io.anon ? io.anon() : ""), TOWN = () => (io.myTown ? io.myTown() : "");
+  net.fails = {};
+  const rpc = async (fn, args) => {
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null, to = ctl ? setTimeout(() => ctl.abort(), cfg.timeout || 8000) : 0;
+    try {
+      const r = await fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined });
+      const txt = await r.text(); let v = null; try { v = txt ? JSON.parse(txt) : null; } catch (e) { v = null; }
+      if (!r.ok) { net.fails[fn] = r.status; return { err: r.status >= 500 ? "server" : "reject", status: r.status, code: v && v.code }; }
+      return { ok: true, v };
+    } catch (e) { net.fails[fn] = "net"; return { err: "offline" }; } finally { if (to) clearTimeout(to); }
+  };
+  const row0 = v => (Array.isArray(v) ? v[0] : v) || null;
+  const uuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+  const okAnon = a => /^(TEST-)?[TD]-[2-9A-HJKMNP-Z]{5}$/.test(a || ""), okTown = t => /^(TEST-)?D-[2-9A-HJKMNP-Z]{5}$/.test(t || ""), okNick = n => /^[가-힣]{1,4} [가-힣]{1,4} [0-9]{2}$/.test(n || "");
+  const okSrv = s => /^s[1-3]$/.test(s || ""), bad = { err: "bad" };
+  net.servers = async () => { const r = await rpc("g037_servers", {}); if (r.err) throw new Error("servers " + r.err); const open = cfg.open || ["s1", "s2", "s3"]; return SERVERS.map(x => Object.assign({}, x, { open: !!x.local || open.includes(x.id), users: x.local ? 1 : ((r.v || []).find(y => y.server_id === x.id) || {}).users || 0 })); };
+  // 접속 알림(최근 10분 인원·활성 사용자) + 친구가 찾아올 수 있게 동네 스냅샷 올리기. 스냅샷은 집 코드만(글자 없음)
+  net.hello = async () => { if (!okSrv(SV()) || !okAnon(ANON()) || !okTown(TOWN())) return bad; const nick = io.nick ? io.nick() : ""; const r = await rpc("g037_hello", { p_server: SV(), p_anon: ANON(), p_town: TOWN(), p_nick: okNick(nick) ? nick : null }); return r.err ? r : r.v === true ? { ok: true } : { err: "deny" }; };
+  net.publish = async snap => { if (!okSrv(SV()) || !okAnon(ANON()) || !okTown(TOWN()) || !snap) return bad; const r = await rpc("g037_publish_town", { p_server: SV(), p_anon: ANON(), p_town: TOWN(), p_snap: snap }); return r.err ? r : r.v === true ? { ok: true } : { err: "deny" }; };
+  net.townOf = async id => { const p = parseId(id); if (!p) return { err: "id" }; if (p.town === TOWN()) return { kind: "me", house: p.house }; const nb = NB_TOWNS.find(t => t.id === p.town); if (nb) return { kind: "nb", rv: nb.rv, house: p.house };
+    const r = await rpc("g037_town", { p_server: SV(), p_town: p.town }); if (r.err) return { err: r.err === "reject" ? "none" : "offline" }; return r.v && Array.isArray(r.v.homes) ? { kind: "remote", snap: r.v, house: p.house, town: p.town } : { err: "none" }; };
+  // 선거: 내 표를 넣고 그 서버·그 주·k번째 선거의 실제 표(나 제외)를 받는다 → tallyElection({ real }). rpc 는 표 한 줄을 배열로 돌려준다
+  net.vote = async (server, week, k, anon, camp) => { if (!okSrv(server) || !okAnon(anon) || !/^\d{4}-W\d{2}$/.test(week) || !(k >= 0 && k <= 2)) return null; const r = await rpc("g037_vote", { p_server: server, p_week: week, p_k: k | 0, p_anon: anon, p_camp: camp === "cons" || camp === "prog" ? camp : "none" }); const x = r.ok && row0(r.v); return x ? { cons: x.cons | 0, prog: x.prog | 0 } : null; };
+  // 채팅: 지난 말·신고 근거는 rpc(g037_chat_post, 서버가 거르고 빈도 검사) → 받은 id 를 붙여 Realtime 방송. 방송만 받는 쪽도 다시 거른다
   let rt = null, chan = null, chanName = "";
   net.chatJoin = (ch, me, on) => { if (!rt) rt = makeRealtime(cfg.url, cfg.key, io.WS); if (!rt) return false; if (chan && chanName === ch) return true; if (chan) chan.leave(); chanName = ch; chan = rt.join("g037-" + ch, me, on); chan.track({ nick: io.nick ? io.nick() : "" }); return true; };
-  net.chatPost = async (ch, m) => { if (!chan || chanName !== ch) return { err: "join" }; chan.say("chat", { anon: m.anon, nick: m.nick, text: m.text, quick: !!m.quick }); return { ok: true }; };
+  net.chatPost = async (ch, m) => {
+    const town = m.town || String(ch).replace(/^s\d-/, ""); if (!okSrv(SV()) || !okAnon(ANON()) || !okTown(town) && town !== "plaza" && !NB_TOWNS.some(t => t.id === town)) return bad;
+    const r = await rpc("g037_chat_post", { p_server: SV(), p_town: town, p_anon: ANON(), p_nick: okNick(m.nick) ? m.nick : null, p_text: String(m.text || "").slice(0, 40), p_quick: m.quick ? 1 : 0 });
+    if (r.err) return r; if (!uuid(r.v)) return { err: "deny" };
+    if (chan && chanName === ch) chan.say("chat", { anon: TOWN(), nick: m.nick, text: m.text, quick: !!m.quick, sid: r.v }); return { ok: true, sid: r.v };
+  };
+  net.chatSince = async (town, since) => { const r = await rpc("g037_chat_since", { p_server: SV(), p_town: town, p_since: new Date(since || 0).toISOString() }); return r.ok && Array.isArray(r.v) ? r.v : []; };
   net.chatList = async () => [];
   net.close = () => { if (rt) rt.close(); rt = null; chan = null; };
-  net.report = async (m, why) => rpc("g037_report", { p_server: SV(), p_msg: m.id, p_anon: m.reporter, p_why: why });
-  net.rank = async (kind, week) => rpc("g037_rank", { p_server: SV(), p_week: week, p_kind: kind });
-  net.jobsOpen = async () => rpc("g037_jobs_open", { p_server: SV() });
-  net.marketOpen = async () => rpc("g037_market_open", { p_server: SV() });
+  net.report = async (m, why) => { if (!uuid(m && m.sid) || !okAnon(ANON())) return { err: "noid" }; const r = await rpc("g037_report", { p_server: SV(), p_msg: m.sid, p_anon: ANON(), p_why: String(why || "").slice(0, 20) }); return r.err ? r : { ok: r.v === true }; };
+  // 랭킹: 제출(서버가 턴당 상한 검사) · 조회(이름만, anon_id 는 안 내려옴)
+  net.score = async (week, s) => { if (!okSrv(SV()) || !okAnon(ANON())) return bad; const nick = io.nick ? io.nick() : "";
+    const r = await rpc("g037_score_submit", { p_server: SV(), p_week: week, p_anon: ANON(), p_nick: okNick(nick) ? nick : null, p_nw: clamp(Math.round(s.nw || 0), -200000, 400000), p_inter: clamp(Math.round(s.inter || 0), 0, 999), p_turn: clamp(Math.round(s.turn || 1), 1, 25) }); return r.err ? r : r.v === true ? { ok: true } : { err: "deny" }; };
+  net.rank = async (kind, week, mine) => {
+    const r = await rpc("g037_rank", { p_server: SV(), p_week: week, p_kind: RANK_KINDS[kind] ? kind : "nw" });
+    if (r.err || !Array.isArray(r.v)) return rankTable(kind, (mine || []).slice(0, 1)).map(x => Object.assign(x, { off: 1 }));
+    const nick = io.nick ? io.nick() : ""; let meSeen = false;
+    return r.v.map((x, i) => { const me = !meSeen && x.n === nick; if (me) meSeen = true; return { n: x.n || "이웃", nw: x.nw | 0, inter: x.inter | 0, rate: +x.rate || 0, rn: x.rn | 0, me: me ? 1 : 0, rank: i + 1, place: "" }; });
+  };
+  // 장터(서버가 기준): 올리기 → id · 열린 매물 · 사기(한 문장 update 로 한 명만) → { f, price } · 판 돈은 판매자 inbox 로
+  net.marketPost = async (f, price) => { if (!okSrv(SV()) || !okAnon(ANON()) || !FURN[f] || price !== Math.round(price) || price < 1 || price > sellCap(f)) return bad; const r = await rpc("g037_market_post", { p_server: SV(), p_anon: ANON(), p_f: f, p_price: price }); return r.err ? r : uuid(r.v) ? { ok: true, id: r.v } : { err: "deny" }; };
+  net.marketOpen = async () => { const r = await rpc("g037_market_open", { p_server: SV() }); return r.ok && Array.isArray(r.v) ? r.v.filter(x => FURN[x.f] && x.price >= 1 && x.price <= sellCap(x.f)) : []; };
+  net.marketBuy = async id => { if (!uuid(id) || !okAnon(ANON())) return bad; const r = await rpc("g037_market_buy", { p_server: SV(), p_anon: ANON(), p_id: id }); const x = r.ok && row0(r.v); return r.err ? r : x && FURN[x.f] ? { ok: true, f: x.f, price: x.price | 0 } : { err: "sold" }; };
+  // 일감(의뢰): 올리기 → id · 열린 의뢰 · 수락 → 집 코드 · 제출(쓴 예산) · 별점 → { result, spent } · 수수료는 일한 사람 inbox 로
+  const okCode = c => /^K1[0-9A-Z]{4,100}$/.test(c || "") && !!houseDecode(c);
+  net.jobPost = async (mood, budget, code) => { if (!okSrv(SV()) || !okAnon(ANON()) || !MOODS[mood] || budget !== Math.round(budget) || budget < 40 || budget > 300 || !okCode(code)) return bad; const r = await rpc("g037_job_post", { p_server: SV(), p_anon: ANON(), p_mood: mood, p_budget: budget, p_code: code }); return r.err ? r : uuid(r.v) ? { ok: true, id: r.v } : { err: "deny" }; };
+  net.jobsOpen = async () => { const r = await rpc("g037_jobs_open", { p_server: SV() }); return r.ok && Array.isArray(r.v) ? r.v.filter(x => MOODS[x.mood] && okCode(x.code)) : []; };
+  net.jobAccept = async id => { if (!uuid(id) || !okAnon(ANON())) return bad; const r = await rpc("g037_job_accept", { p_server: SV(), p_anon: ANON(), p_id: id }); return r.err ? r : okCode(r.v) ? { ok: true, code: r.v } : { err: "taken" }; };
+  net.jobSubmit = async (id, code, spent) => { if (!uuid(id) || !okAnon(ANON()) || !okCode(code) || spent !== Math.round(spent) || spent < 1 || spent > 300) return bad; const r = await rpc("g037_job_submit", { p_server: SV(), p_anon: ANON(), p_id: id, p_result: code, p_spent: spent }); return r.err ? r : r.v === true ? { ok: true } : { err: "state" }; };
+  net.jobRate = async (id, stars) => { if (!uuid(id) || !okAnon(ANON())) return bad; const r = await rpc("g037_job_rate", { p_server: SV(), p_anon: ANON(), p_id: id, p_stars: clamp(Math.round(stars), 1, 5) }); const x = r.ok && row0(r.v); return r.err ? r : x && okCode(x.result) ? { ok: true, result: x.result, spent: x.spent | 0 } : { err: "state" }; };
+  // 알바 급여: 서버가 횟수·상한 안에서 정한 값(0 = 오늘 끝)
+  net.alba = async (game, ev, stars) => { if (!okSrv(SV()) || !okAnon(ANON()) || !ALBA.some(a => a.g === game) || (ev !== "level_clear" && ev !== "fail")) return bad; const r = await rpc("g037_alba", { p_server: SV(), p_anon: ANON(), p_game: game, p_ev: ev, p_stars: stars == null ? null : clamp(Math.round(+stars) || 0, 0, 3) }); return r.err ? r : { ok: true, pay: clamp(r.v | 0, 0, ALBA_CAP) }; };
+  // 받을 돈: 서버가 한 번만 내준다. 금액 상한은 게임 쪽에서도 다시 검사(netInbox)
+  net.inbox = async () => { if (!okSrv(SV()) || !okAnon(ANON())) return []; const r = await rpc("g037_inbox_claim", { p_server: SV(), p_anon: ANON() }); return r.ok && Array.isArray(r.v) ? r.v : []; };
   return net;
 }
+// 서버 inbox 를 내 세계에 넣는다(한 번 · 상한 재검사: 판매 ≤ 가구 상한, 수수료 ≤ 120)
+function netInbox(G, rows) {
+  let got = 0; const T = TW(G), seen = T.inboxSeen || (T.inboxSeen = []);
+  for (const m of rows || []) { if (!m || !m.ref || seen.includes(m.ref)) continue; const cap = m.kind === "pay" ? 120 : m.kind === "sold" ? 70 : m.kind === "refund" ? 300 : 0; const a = clamp(m.amount | 0, 0, cap); if (!a) continue;
+    seen.push(m.ref); if (seen.length > 200) seen.shift(); addCash(G, a, m.kind === "pay" ? "job" : m.kind === "sold" ? "usedsale" : "jobpost"); got += a;
+    if (m.kind === "sold") { const L = T.sell.find(x => x.sid === m.ref); if (L) L.state = "sold"; } T.log.push({ t: G.t, k: m.kind, a }); }
+  return got;
+}
+// 친구 동네 스냅샷: { homes:[{ lot, live, code }], inter, turn } — 집 코드만(이름·글자 없음), 8KB 아래
+function townSnap(G) {
+  const homes = G.homes.slice(0, 12).map(h => ({ lot: h.lot, live: h.live ? 1 : 0, code: houseCode(h.room, h.W, h.D, h.remod) }));
+  if (!homes.some(h => h.live)) homes.unshift({ lot: "rent", live: 1, code: houseCode(G.rentRoom, 4, 4, {}) });
+  return { homes, inter: worldInteriorE(G), turn: G.t };
+}
+function worldInteriorE(g) { let best = interiorScore({ trait: "none", remod: {} }, g.rentRoom); for (const h of g.homes) best = Math.max(best, interiorScore(h)); return best; }
 
 /* ---------- 가짜 서버(테스트용 Net) — online.sql 규칙을 그대로 흉내 ----------
    판매자≠구매자 · 한 매물은 한 번만 팔림 · 가격 범위 · 자기 의뢰 수락 금지 · 쓴 예산은 서버가 코드 차이로 다시 셈 · 별점은 한 번
@@ -3858,7 +3919,7 @@ async function endTurnFlow() {
   await showSettle(rep);
   if (rep.failed) { busy = false; return finish(); }
   if (G.done) { busy = false; return finish(); }
-  const tn = townAfterTurn(); persist(); cache = null; hud();
+  const tn = townAfterTurn(); persist(); cache = null; hud(); netSync();
   // 계절 바뀜
   showSeason(); await wait(1100);
   const evs = turnEvents(); if (evs.cut && save.cut !== false) await cutscene(evs.cut);
@@ -4026,7 +4087,7 @@ function openElection() {
   $("sheet").querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const v = b.dataset.v; SFX.stamp(); doVote(v === "skip" ? null : v); });
 }
 async function doVote(me) {
-  if (Net.mode !== "local" && G.server && G.server !== "solo" && G.elec && !G.elec.done) { try { const r = await Net.vote(G.server, weekKey(Date.now()), G.elec.k, save.ids.town, me); if (r) { G.realVotes = G.realVotes || {}; G.realVotes[G.elec.k] = { cons: r.cons | 0, prog: r.prog | 0 }; } } catch (e) { } }
+  if (Net.mode !== "local" && G.server && G.server !== "solo" && G.elec && !G.elec.done) { try { const r = await Net.vote(G.server, weekKey(Date.now()), G.elec.k, save.ids.anon, me); if (r) { G.realVotes = G.realVotes || {}; G.realVotes[G.elec.k] = { cons: r.cons | 0, prog: r.prog | 0 }; } } catch (e) { } }
   const res = castVote(G, me); if (!res) return closeSheet(); elecRes = res; persist(); syncTerms();
   const C = CAMPS[res.winner], dec = (() => { const e = G.polHist[G.polHist.length - 1]; const a = tallyElection({ seed: G.seed, k: G.elec.k, lean: e.lean, votes: e.votes, me: "cons" }), b = tallyElection({ seed: G.seed, k: G.elec.k, lean: e.lean, votes: e.votes, me: "prog" }); return me && a.winner !== b.winner; })();
   const ballots = res.res.map(v => ({ v, who: "" })).concat(res.rivals.map((v, i) => ({ v, who: "rv", i }))).concat(me ? [{ v: me, who: "me" }] : []);
@@ -4077,6 +4138,7 @@ function newRun(seed) {
   tut = 0; wt = save.tutDone ? 0 : 1; if (wt) G.inv.plant = 1; visit = null; me.x = SPAWN.x; me.y = SPAWN.y; autoPath = null; persist(); emit("level_start", { level: 1 }); startPlay(true);
 }
 function startPlay(fresh) {
+  netSync();
   view = "map"; setHudVisible(true); cache = null; centerOn(7.6, 7.2, true); clampCam(); hud();
   $("bPhone").innerHTML = I("g-phone") + "<span>폰</span>"; $("bChat").innerHTML = I("g-chat") + "<span>채팅</span>";
   $("bDex").innerHTML = I("book-open"); $("bSet").innerHTML = I("settings");
@@ -4102,7 +4164,7 @@ function openSettings() {
 
 /* ---------- 결과 ---------- */
 function finish() {
-  saveWeek(); Net.track("run_end", { failed: G.failed }); Net.track("ad_slot", { where: "result" });   // 광고 자리 표시만 · SDK 없음
+  saveWeek(); netScore(); Net.track("run_end", { failed: G.failed }); Net.track("ad_slot", { where: "result" });   // 광고 자리 표시만 · SDK 없음
   const v = nw(G), st = G.failed ? 0 : starsOf(v);
   if (!G.endSent) { G.endSent = 1; // 판당 1번만(결과 → 도감 → 뒤로 반복해도 다시 안 보냄)
     if (G.failed) { failSent = true; emit("fail", { score: Math.round(v), turn: G.t, nw_eok: Math.round(v / 1000) / 10 }); }
@@ -4266,17 +4328,21 @@ function renderRoomUI2() {
 }
 
 /* ===================== G037 동네 걷기 · 방문 · 채팅 · 랭킹 · 일감 · 장터 · 알바 단말 · 안내 ===================== */
-const Net = makeNet(NET_CFG, { myTown: () => save.ids && save.ids.town, server: () => (G && G.server) || save.server || "solo", nick: () => save.nick });
+const NET_ON = !BOT && Q.get("online") === "1";
+const Net = makeNet(NET_ON ? NET_SUPA : NET_CFG, { myTown: () => save.ids && save.ids.town, anon: () => save.ids && save.ids.anon, server: () => (G && G.server) || save.server || "solo", nick: () => save.nick });
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function ensureIds() {
   if (!save.ids || !save.ids.town) { const r = R((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0); save.ids = { town: newId("D", r) }; }
+  if (!save.ids.anon) save.ids.anon = newId("T", R((Date.now() ^ Math.floor(Math.random() * 1e9) ^ 0x5bd1e995) >>> 0));   // 서버용 테스터 번호(동네 ID와 따로)
   if (!save.nick) save.nick = nickFrom(R(hash(save.ids.town, "nick")));
   for (const [k, v] of [["tips", {}], ["chat", {}], ["blocked", []], ["reported", []], ["albaDay", { d: "", n: 0 }], ["week", {}]]) if (!save[k]) save[k] = v;
 }
-ensureIds();
+ensureIds(); store.set(save);
 const sheetOpen = () => $("sheet").classList.contains("on");
 const WG = () => (visit && G && G.rv ? G.rv[visit.rv].G : G);
-const chName = () => (save.server || "solo") + "-" + (visit ? NB_TOWNS[visit.rv].id : save.ids.town);
+// 온라인 서버에서는 같은 서버 사람이 만나는 광장 채널(plaza), 이웃 동네에 가 있으면 그 동네 채널
+const chTown = () => visit ? NB_TOWNS[visit.rv].id : online() ? "plaza" : save.ids.town;
+const chName = () => (save.server || "solo") + "-" + chTown();
 const srvName = () => (SERVERS.find(x => x.id === (G && G.server || save.server || "solo")) || SERVERS[0]).n;
 
 /* ---------- 사람들 ---------- */
@@ -4497,6 +4563,17 @@ function openPhone() {
   $("pRank").onclick = () => { SFX.tap(); openRank("nw"); }; $("pVisit").onclick = () => { SFX.tap(); openVisit(); }; $("pCode").onclick = () => { SFX.tap(); openCode(); }; $("pMoney").onclick = () => { SFX.tap(); sheetBack = null; openMoney("me"); };
 }
 
+/* ---------- 온라인(?online=1): 접속 알림 · 동네 올리기 · 받을 돈 · 랭킹 제출 — 실패해도 게임은 혼자 서버처럼 계속 ---------- */
+const online = () => Net.mode === "supabase" && !!G && !!G.server && G.server !== "solo";
+let netWarned = false;
+function netWarn(r) { if (r && r.err && r.err !== "deny" && !netWarned) { netWarned = true; UI.toast("온라인 연결이 불안해요 · 혼자 계속", 1800, "top"); } return r; }
+async function netSync() {
+  if (!online()) return; const h = netWarn(await Net.hello()); if (h.err) return;
+  netWarn(await Net.publish(townSnap(G))); await netClaim(); await netScore();
+}
+async function netClaim() { if (!online()) return 0; const got = netInbox(G, await Net.inbox()); if (got) { persist(); hud(); SFX.coin(); UI.toast("받은 돈 +" + won(got), 1600, "top"); } return got; }
+async function netScore() { if (!online()) return; saveWeek(); return Net.score(weekKey(Date.now()), { nw: G.failed ? 0 : nw(G), inter: worldInterior(G), turn: G.t }); }
+
 /* ---------- 채팅 ---------- */
 const chatSt = {};
 function pushMsg(m) {
@@ -4507,15 +4584,22 @@ function pushMsg(m) {
 }
 function visibleMsgs() { return (save.chat[chName()] || []).filter(m => !m.rep && !(m.who !== "me" && save.blocked.includes(m.nick))); }
 function openChat() {
-  if (Net.chatJoin) Net.chatJoin(chName(), save.ids.town, m => { if (m.kind === "chat" && m.from !== save.ids.town && !save.blocked.includes(m.nick)) { pushMsg({ who: "user", nick: m.nick, kong: "tenant", text: m.text }); } });   // 온라인: 같은 서버·같은 동네 방송
+  if (Net.chatJoin && online()) { const ch = chName(); Net.chatJoin(ch, save.ids.town, m => { if (m.kind === "chat" && m.from !== save.ids.town && !save.blocked.includes(m.nick) && !(m.sid && (save.chat[ch] || []).some(x => x.sid === m.sid))) { pushMsg({ who: "user", nick: m.nick, kong: "tenant", text: m.text, sid: m.sid }); } }); chatHistory(ch); }   // 온라인: 같은 서버·같은 동네 방송 + 지난 말
   sheetBack = openChat; const bd = $("bChat").querySelector(".ui-badge"); if (bd) bd.remove();
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${visit ? esc(RIVALS[visit.rv].n) + "네 동네" : "솔내동"} 채팅</b><span class="ui-cap">이름·번호·학교는 쓰지 않아요</span></div>${helpBtn("chat")}${closeBtn()}</div>
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${visit ? esc(RIVALS[visit.rv].n) + "네 동네" : online() ? esc(srvName()) + " 광장" : "솔내동"} 채팅</b><span class="ui-cap">이름·번호·학교는 쓰지 않아요</span></div>${helpBtn("chat")}${closeBtn()}</div>
   <div class="g-stack"><div class="g-chatlog" id="chLog"></div>
   <div class="g-quick">${QUICK.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div class="g-inrow"><input class="g-in" id="chIn" maxlength="${CHAT_MAX}" placeholder="짧게 한마디 (40자)" autocomplete="off" enterkeyhint="send"><button class="ui-btn primary" id="chGo" aria-label="보내기">${I("arrow-right")}</button></div></div>`);
   renderChatLog(); bindHelp($("sheet"));
   $("sheet").querySelectorAll("[data-q]").forEach(b => b.onclick = () => sendChat(b.dataset.q, true));
   $("chGo").onclick = () => sendChat($("chIn").value);
+}
+async function chatHistory(ch) {
+  const list = save.chat[ch] || [], since = list.reduce((a, m) => m.sid && m.ts > a ? m.ts : a, 0), rows = await Net.chatSince(chTown(), since ? since - 1000 : 0); let n = 0;
+  for (const r of rows) { const L = save.chat[ch] = save.chat[ch] || []; if (L.some(x => x.sid === r.id)) continue; const c = chatCheck(r.text); if (!c.ok) continue; const mine = r.nick === save.nick && L.some(x => x.who === "me" && x.text === c.text && !x.sid);
+    if (mine) { const x = L.find(x => x.who === "me" && x.text === c.text && !x.sid); x.sid = r.id; continue; }
+    L.push({ who: r.nick === save.nick ? "me" : "user", nick: String(r.nick || "이웃").slice(0, 16), kong: r.nick === save.nick ? "me" : "tenant", text: c.text, sid: r.id, id: "s" + r.id.slice(0, 8), ts: Date.parse(r.created_at) || Date.now() }); n++; }
+  if (n) { const L = save.chat[ch]; L.sort((a, b) => a.ts - b.ts); while (L.length > 40) L.shift(); store.set(save); renderChatLog(); }
 }
 function renderChatLog() {
   const el = $("chLog"); if (!el) return; const ms = visibleMsgs();
@@ -4528,7 +4612,7 @@ function sendChat(text, quick) {
   if (!chk.ok) { SFX.no(); return UI.toast(CHAT_WHY[chk.why], 1500, "top"); }
   if (!chatRate(chatSt, Date.now())) { SFX.no(); return UI.toast(CHAT_WHY.fast, 1200, "top"); }
   const m = pushMsg({ who: "me", nick: save.nick, kong: "me", text: chk.text, quick: !!quick });
-  Net.chatPost(ch, { anon: save.ids.town, nick: save.nick, text: chk.text, quick: !!quick, id: m.id }).catch(() => { });
+  Net.chatPost(ch, { nick: save.nick, text: chk.text, quick: !!quick, id: m.id, town: chTown() }).then(r => { if (r && r.ok && r.sid) { m.sid = r.sid; store.set(save); } else if (r && r.err === "deny") { m.rep = 1; store.set(save); renderChatLog(); UI.toast("서버가 막았어요 · 천천히, 고운 말로", 1600, "top"); } }).catch(() => { });
   SFX.pick(); say(me, chk.text); if ($("chIn")) $("chIn").value = ""; renderChatLog(); Net.track("chat", { quick: !!quick });
   const cands = npcs.filter(n => !save.blocked.includes(n.name)); if (!cands.length) return;
   const n = cands.slice().sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], rep = NPC_SAY[chk.text];
@@ -4540,7 +4624,7 @@ function openReport(id) {
   <div class="g-stack"><button class="ui-item" id="rpBad"><span class="ui-em">${I("flag")}</span><span class="ui-grow"><b>신고하기</b><small>나쁜 말 · 연락처 요구 · 도배</small></span></button>
   <button class="ui-item" id="rpBlock"><span class="ui-em">${I("user-x")}</span><span class="ui-grow"><b>차단하기</b><small>이 사람 말이 안 보여요</small></span></button>
   <button class="ui-btn" id="rpBack">${I("chevron-left")}채팅으로</button></div>`);
-  $("rpBad").onclick = () => { m.rep = 1; save.reported.push(id); store.set(save); Net.report(Object.assign({ reporter: save.ids.town }, m), "abuse").catch(() => { }); SFX.tap(); UI.toast("신고했어요 · 가려 둘게요", 1500, "top"); openChat(); };
+  $("rpBad").onclick = () => { m.rep = 1; save.reported.push(id); store.set(save); Net.report(m, "abuse").catch(() => { }); SFX.tap(); UI.toast("신고했어요 · 가려 둘게요", 1500, "top"); openChat(); };
   $("rpBlock").onclick = () => { if (!save.blocked.includes(m.nick)) save.blocked.push(m.nick); store.set(save); SFX.tap(); UI.toast("차단했어요", 1300, "top"); openChat(); };
   $("rpBack").onclick = () => { SFX.tap(); openChat(); };
 }
@@ -4563,7 +4647,7 @@ function worldInterior(g) { let best = interiorScore({ trait: "none", remod: {} 
 function openVisit() {
   sheetBack = openVisit;
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">친구 동네 가기</b><span class="ui-cap">동네 ID 또는 집 ID</span></div>${closeBtn()}</div>
-  <div class="g-stack"><div class="g-inrow"><input class="g-in" id="viIn" maxlength="12" placeholder="D-XXXXX" autocomplete="off" autocapitalize="characters"><button class="ui-btn primary" id="viGo">${I("arrow-right")}가기</button></div>
+  <div class="g-stack"><div class="g-inrow"><input class="g-in" id="viIn" maxlength="16" placeholder="D-XXXXX" autocomplete="off" autocapitalize="characters"><button class="ui-btn primary" id="viGo">${I("arrow-right")}가기</button></div>
   <span class="ui-cap">이웃 동네</span>
   ${NB_TOWNS.map(t => `<button class="ui-item" data-rv="${t.rv}"><span class="ui-em"><canvas data-kong="rv${t.rv}" style="width:30px;height:34px"></canvas></span><span class="ui-grow"><b>${RIVALS[t.rv].n}네 동네</b><small class="ui-num">${t.id} · ${RIVALS[t.rv].tag}</small></span>${I("chevron-right")}</button>`).join("")}
   <button class="ui-btn" id="viBack">${I("chevron-left")}폰</button></div>`);
@@ -4575,7 +4659,9 @@ function openVisit() {
     if (r.err === "id") { SFX.no(); return UI.toast("ID 모양을 확인해요 (D-XXXXX)", 1600, "top"); }
     if (r.kind === "me") { SFX.no(); return UI.toast("우리 동네예요", 1300, "top"); }
     if (r.kind === "nb") { SFX.good(); return goVisit(r.rv, r.house != null); }
-    SFX.no(); UI.toast("온라인이 열리면 갈 수 있어요 · 지금은 집 코드로", 2200, "top");
+    if (r.kind === "remote") { const hs = r.snap.homes, h = (r.house != null && hs[r.house - 1]) || hs.find(x => x.live) || hs[0], d = h && houseDecode(h.code); if (!d) { SFX.no(); return UI.toast("그 집을 열 수 없어요", 1600, "top"); }
+      SFX.good(); closeSheet(); rc = { kind: "visit", room: d.room, W: d.W, D: d.D, remod: d.remod, owner: r.town, kong: "tenant" }; startRoom(null); Net.track("visit", { remote: 1 }); return; }
+    SFX.no(); UI.toast(!online() ? "온라인이 열리면 갈 수 있어요 · 지금은 집 코드로" : r.err === "offline" ? "연결이 안 돼요 · 잠시 뒤에" : "이 서버에 없는 동네예요", 2200, "top");
   };
 }
 function goVisit(rv, house) {
@@ -4623,8 +4709,9 @@ function saveWeek() { if (!G) return; const wk = weekKey(Date.now()), w = save.w
 async function openRank(kind) {
   saveWeek(); sheetBack = () => openRank(kind); const wk = weekKey(Date.now());
   const mine = [myRankRow()].concat((G.rv || []).map((R2, i) => ({ n: RIVALS[i].n, kong: "rv" + i, nw: nw(R2.G), inter: worldInterior(R2.G), rate: [4.6, 4.1, 4.4][i], rn: 3 + i, failed: R2.G.failed, place: "솔내동" })));
+  if (online()) await netScore();
   const rows = await Net.rank(kind, wk, mine), val = r => kind === "nw" ? (r.failed ? "파산" : won(r.nw)) : kind === "inter" ? r.inter + "점" : (r.rn ? r.rate.toFixed(1) : "—");
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">주간 랭킹</b><span class="ui-cap ui-num">${wk} · ${Net.mode === "local" ? "이웃·가까운 동네" : "전체"}</span></div>${closeBtn()}</div>
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">주간 랭킹</b><span class="ui-cap ui-num">${wk} · ${Net.mode === "local" ? "이웃·가까운 동네" : rows.length && rows[0].off ? "연결 안 됨" : esc(srvName()) + " 서버"}</span></div>${closeBtn()}</div>
   <div class="g-stack"><div class="g-seg">${Object.keys(RANK_KINDS).map(k => `<button data-k="${k}" class="${k === kind ? "on" : ""}">${RANK_KINDS[k].n}</button>`).join("")}</div>
   <div class="g-ranks">${rows.slice(0, 10).map(r => `<div class="g-rrow ${r.me ? "me" : ""}"><span class="g-rn">${r.rank}</span><canvas data-kong="${r.me ? "me" : r.kong || "tenant"}"></canvas><span class="g-grow"><b>${esc(r.n)}</b><small>${esc(r.me ? "나" : r.place || "")}</small></span><b>${val(r)}</b></div>`).join("")}</div>
   <p class="ui-cap" style="text-align:center">월요일마다 새로 · 게임 돈 기준</p><button class="ui-btn ghost" id="rkBack">${I("chevron-left")}폰</button></div>`);
@@ -4674,6 +4761,8 @@ function openBoard(tab) {
     body = (T.work ? `<button class="ui-item" id="jbResume"><span class="ui-em">${I("hammer")}</span><span class="ui-grow"><b>${esc(T.work.client)}네 집 이어 하기</b><small>예산 ${won(T.work.budget - T.work.spent)} 남음</small></span>${I("chevron-right")}</button>` : "")
       + offers.map(o => `<div class="g-job ${o.taken ? "done" : ""}"><canvas data-kong="${o.kong}"></canvas><span class="g-grow"><b>${esc(o.client)}네 ${TYPES[o.type].n}</b><small>${I(MOODS[o.mood].ic)}${MOODS[o.mood].n} · 예산 ${won(o.budget)}</small><small>${I("coins")}수수료 최대 ${won(o.fee)} · ${o.km}km</small></span><button class="ui-btn" data-j="${o.id}" ${o.taken || T.work || left <= 0 || G.steps < 1 ? "disabled" : ""}>${o.taken ? "완료" : I("footprints") + "받기"}</button></div>`).join("")
       + `<p class="ui-cap" style="text-align:center">이번 분기 ${Math.max(0, left)}건 더 · 발걸음 1</p>`;
+    if (online()) { if (Date.now() - jbNet.at > 5000) { jbNet.at = Date.now(); Net.jobsOpen().then(l => { jbNet.list = l; if (boardTab === "jobs" && $("sheet").querySelector("#jbNet")) openBoard("jobs"); }); }
+      body = `<span class="ui-cap" id="jbNet">${I("users", "sm")} ${esc(srvName())} 서버 의뢰</span>` + (jbNet.list.length ? jbNet.list.map(o => `<div class="g-job"><canvas data-kong="tenant"></canvas><span class="g-grow"><b>이웃 주민네 방</b><small>${I(MOODS[o.mood].ic)}${MOODS[o.mood].n} · 예산 ${won(o.budget)}</small><small>${I("coins")}수수료 ${won(o.fee)} · 별점 뒤 지급</small></span><button class="ui-btn" data-nj="${o.id}" ${T.work || left <= 0 || G.steps < 1 ? "disabled" : ""}>${I("footprints")}받기</button></div>`).join("") : '<p class="ui-cap" style="text-align:center">아직 올라온 의뢰가 없어요</p>') + '<span class="ui-cap">가까운 동네</span>' + body; }
   } else if (boardTab === "alba") {
     const why = albaCan(G, save.albaDay, today()), dayN = save.albaDay.d === today() ? save.albaDay.n : 0;
     body = `<div class="ui-row" style="gap:12px;align-items:center"><div class="g-mini" aria-hidden="true"></div><div class="ui-col" style="gap:4px;align-items:flex-start;text-align:left"><b>일감 단말</b><span class="ui-cap">미니게임 한 판 = 일 한 번 · 잘하면 급여↑</span><span class="ui-cap ui-num">분기 ${ALBA_T}번 · 오늘 ${dayN}/${ALBA_DAY}</span></div></div>`
@@ -4697,6 +4786,10 @@ function openBoard(tab) {
   const S = $("sheet"); paintKongs(S); bindHelp(S);
   S.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { SFX.tap(); openBoard(b.dataset.t); });
   S.querySelectorAll("[data-j]").forEach(b => b.onclick = () => takeJob(b.dataset.j));
+  S.querySelectorAll("[data-nj]").forEach(b => b.onclick = async () => { const o = jbNet.list.find(x => x.id === b.dataset.nj); if (!o || T.work || G.steps < 1) return SFX.no(); b.disabled = true;
+    const r = await Net.jobAccept(o.id); jbNet.list = jbNet.list.filter(x => x.id !== o.id); const d = r.ok && houseDecode(r.code); if (!d) { SFX.no(); UI.toast(r.err === "taken" ? "다른 사람이 먼저 받았어요" : "연결이 안 돼요", 1500, "top"); return openBoard("jobs"); }
+    G.steps--; T.jobN[G.t] = (T.jobN[G.t] || 0) + 1; T.work = { id: "n" + o.id.slice(0, 8), rid: o.id, client: "이웃 주민", kong: "tenant", mood: o.mood, budget: o.budget, fee: o.fee, W: d.W, D: d.D, room: d.room, remod: d.remod, base: cozyPts({ trait: "none", remod: {} }, d.room), start: d.room.items.map(it => it.f), inv: {}, spent: 0, t: G.t, state: "work", net: 1 };
+    SFX.keys(); hud(); persist(); closeSheet(); rc = { kind: "job", J: T.work }; startRoom(null); Net.track("job_take", { net: 1 }); });
   if ($("jbResume")) $("jbResume").onclick = () => { SFX.tap(); closeSheet(); rc = { kind: "job", J: TW(G).work }; startRoom(null); };
   S.querySelectorAll("[data-a]").forEach(b => b.onclick = () => openAlba(b.dataset.a));
   if ($("sdJob")) $("sdJob").onclick = () => { const a = sideJob(G); if (!a) return SFX.no(); SFX.coin(); hud(); persist(); UI.toast("+" + won(a), 1200, "top"); openBoard("alba"); };
@@ -4711,7 +4804,14 @@ function takeJob(id) {
   const J = jobTake(G, id); if (!J) { SFX.no(); return UI.toast(G.steps < 1 ? "발걸음이 없어요" : "지금은 받을 수 없어요", 1400, "top"); }
   SFX.keys(); hud(); persist(); closeSheet(); rc = { kind: "job", J }; startRoom(null); Net.track("job_take", {});
 }
+async function submitNetJob(J) {
+  if (J.sending) return; if (!(J.spent >= 1)) { SFX.no(); return UI.toast("가구를 하나 이상 사서 놓아요", 1500, "top"); }
+  J.sending = 1; const r = await Net.jobSubmit(J.rid, houseCode(J.room, J.W, J.D, J.remod), J.spent); J.sending = 0;
+  if (!r.ok) { SFX.no(); return UI.toast(r.err === "state" ? "이미 끝난 의뢰예요" : "연결이 안 돼요 · 다시 눌러요", 1600, "top"); }
+  J.state = "sent"; TW(G).work = null; persist(); hud(); Net.track("job_done", { net: 1 }); SFX.stamp(); UI.toast("보냈어요 · 의뢰인이 별점을 주면 수수료가 들어와요", 2200, "top"); exitRoom();
+}
 function submitJob() {
+  if (rc && rc.J && rc.J.net) return submitNetJob(rc.J);
   const J = rc && rc.J; const e = jobSubmit(G, J);
   if (!e) return; if (e.err) { SFX.no(); return UI.toast("가구를 하나 이상 더 놓아요", 1500, "top"); }
   persist(); hud(); Net.track("job_done", { stars: e.stars });
@@ -4732,14 +4832,17 @@ function openMarket(tab) {
   mkTab = tab || mkTab; sheetBack = () => openMarket(mkTab); const T = TW(G);
   const tabs = `<div class="g-seg"><button data-t="buy" class="${mkTab === "buy" ? "on" : ""}">사기</button><button data-t="sell" class="${mkTab === "sell" ? "on" : ""}">팔기</button></div>`;
   let body = "";
-  if (mkTab === "buy") body = marketNpc(G).map(L => `<div class="g-job ${L.sold ? "done" : ""}"><canvas data-f="${L.f}"></canvas><span class="g-grow"><b>${FURN[L.f].n} <span class="ui-num">${won(L.price)}</span></b><small>${I("map")}${L.place} ${L.km}km · ${esc(L.seller)} · <span class="g-old ui-num">${won(FURN[L.f].price)}</span></small></span><button class="ui-btn" data-b="${L.id}" ${L.sold || G.cash < L.price ? "disabled" : ""}>${L.sold ? "팔림" : "사기"}</button></div>`).join("");
+  const NT = online() ? T.sell.filter(x => x.state === "net") : [];
+  if (mkTab === "buy" && online()) { if (Date.now() - mkNet.at > 5000) { mkNet.at = Date.now(); Net.marketOpen().then(l => { mkNet.list = l; if (mkTab === "buy" && $("sheet").querySelector("#mkNet")) openMarket("buy"); }); }
+    body = `<span class="ui-cap" id="mkNet">${I("users", "sm")} ${esc(srvName())} 서버 사람들</span>` + (mkNet.list.length ? mkNet.list.map(L => { const mine = NT.some(x => x.sid === L.id); return `<div class="g-job"><canvas data-f="${L.f}"></canvas><span class="g-grow"><b>${FURN[L.f].n} <span class="ui-num">${won(L.price)}</span></b><small>${mine ? "내 매물" : "같은 서버 이웃"} · <span class="g-old ui-num">${won(FURN[L.f].price)}</span></small></span><button class="ui-btn" data-nb="${L.id}" ${mine || G.cash < L.price ? "disabled" : ""}>사기</button></div>`; }).join("") : '<p class="ui-cap" style="text-align:center">아직 올라온 가구가 없어요</p>') + '<span class="ui-cap">가까운 동네</span>'; }
+  if (mkTab === "buy") body += marketNpc(G).map(L => `<div class="g-job ${L.sold ? "done" : ""}"><canvas data-f="${L.f}"></canvas><span class="g-grow"><b>${FURN[L.f].n} <span class="ui-num">${won(L.price)}</span></b><small>${I("map")}${L.place} ${L.km}km · ${esc(L.seller)} · <span class="g-old ui-num">${won(FURN[L.f].price)}</span></small></span><button class="ui-btn" data-b="${L.id}" ${L.sold || G.cash < L.price ? "disabled" : ""}>${L.sold ? "팔림" : "사기"}</button></div>`).join("");
   else {
     const inv = FURN_IDS.filter(f => G.inv[f] > 0), open = T.sell.filter(x => x.state === "open");
-    body = open.map(L => `<div class="g-job"><canvas data-f="${L.f}"></canvas><span class="g-grow"><b>${FURN[L.f].n} <span class="ui-num">${won(L.price)}</span></b><small>${I("hourglass")}다음 분기 팔릴 확률 ${rd(sellP(L) * 100)}%</small></span><button class="ui-btn" data-x="${L.id}">거두기</button></div>`).join("")
-      + (inv.length ? `<span class="ui-cap">서랍 속 가구 · 눌러서 내놓기 (${open.length}/${SELL_OPEN})</span><div class="g-pick">${inv.map(f => `<button class="g-fi own ${sellSel === f ? "on" : ""}" data-s="${f}" style="${sellSel === f ? "box-shadow:inset 0 0 0 2px var(--ui-text)" : ""}"><canvas></canvas><span>×${G.inv[f]}</span></button>`).join("")}</div>` : '<p class="ui-cap" style="text-align:center">서랍에 가구가 없어요 · 방에서 가구를 서랍에 넣으면 팔 수 있어요</p>');
+    body = NT.map(L => `<div class="g-job"><canvas data-f="${L.f}"></canvas><span class="g-grow"><b>${FURN[L.f].n} <span class="ui-num">${won(L.price)}</span></b><small>${I("users")}서버 장터 · 팔리면 돈이 들어와요</small></span></div>`).join("") + open.map(L => `<div class="g-job"><canvas data-f="${L.f}"></canvas><span class="g-grow"><b>${FURN[L.f].n} <span class="ui-num">${won(L.price)}</span></b><small>${I("hourglass")}다음 분기 팔릴 확률 ${rd(sellP(L) * 100)}%</small></span><button class="ui-btn" data-x="${L.id}">거두기</button></div>`).join("")
+      + (inv.length ? `<span class="ui-cap">서랍 속 가구 · 눌러서 내놓기 (${open.length + NT.length}/${SELL_OPEN})</span><div class="g-pick">${inv.map(f => `<button class="g-fi own ${sellSel === f ? "on" : ""}" data-s="${f}" style="${sellSel === f ? "box-shadow:inset 0 0 0 2px var(--ui-text)" : ""}"><canvas></canvas><span>×${G.inv[f]}</span></button>`).join("")}</div>` : '<p class="ui-cap" style="text-align:center">서랍에 가구가 없어요 · 방에서 가구를 서랍에 넣으면 팔 수 있어요</p>');
     if (sellSel && G.inv[sellSel] > 0) { const mn = sellMin(sellSel), mx = sellCap(sellSel), v = clamp(mkPrice[sellSel] || Math.round((mn + mx) / 2), mn, mx);
       body += `<div class="g-kv"><span>${FURN[sellSel].n} 값</span><b class="ui-num" id="slV">${won(v)}</b></div><input type="range" class="g-range" id="slR" min="${mn}" max="${mx}" step="1" value="${v}" style="--p:${mx > mn ? (v - mn) / (mx - mn) * 100 : 100}%">
-      <div class="g-need"><span>다음 분기 팔릴 확률</span><b class="ui-num" id="slP">${rd(sellP({ f: sellSel, price: v }) * 100)}%</b></div><button class="ui-btn primary" id="slGo" ${open.length >= SELL_OPEN ? "disabled" : ""}>${I("store")}내놓기</button>`; }
+      <div class="g-need"><span>다음 분기 팔릴 확률</span><b class="ui-num" id="slP">${rd(sellP({ f: sellSel, price: v }) * 100)}%</b></div><button class="ui-btn primary" id="slGo" ${open.length + NT.length >= SELL_OPEN ? "disabled" : ""}>${I("store")}내놓기</button>`; }
   }
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">동네 장터</b><span class="ui-cap">가까운 동네 먼저 · 중고 가구</span></div>${helpBtn("market")}${closeBtn()}</div><div class="g-stack">${tabs}${body}</div>`);
   const S = $("sheet"); bindHelp(S);
@@ -4750,9 +4853,15 @@ function openMarket(tab) {
   S.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { if (marketCancel(G, T.sell.find(x => x.id === b.dataset.x))) { SFX.pick(); persist(); openMarket("sell"); } });
   S.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { SFX.tap(); sellSel = b.dataset.s; openMarket("sell"); });
   if ($("slR")) $("slR").oninput = e => { const v = +e.target.value, mn = +e.target.min, mx = +e.target.max; mkPrice[sellSel] = v; e.target.style.setProperty("--p", (mx > mn ? (v - mn) / (mx - mn) * 100 : 100) + "%"); $("slV").textContent = won(v); $("slP").textContent = rd(sellP({ f: sellSel, price: v }) * 100) + "%"; };
-  if ($("slGo")) $("slGo").onclick = () => { const r = marketSell(G, sellSel, +$("slR").value); if (r.err) { SFX.no(); return UI.toast(r.err === "full" ? "한 번에 3개까지" : "값을 확인해요", 1400, "top"); } SFX.stamp(); persist(); UI.toast("내놓았어요 · 다음 분기에 결과", 1500, "top"); sellSel = null; Net.track("market_sell", {}); openMarket("sell"); };
+  S.querySelectorAll("[data-nb]").forEach(b => b.onclick = async () => { const L = mkNet.list.find(x => x.id === b.dataset.nb); if (!L || G.cash < L.price) return SFX.no(); b.disabled = true;
+    const r = await Net.marketBuy(L.id); mkNet.list = mkNet.list.filter(x => x.id !== L.id); if (!r.ok) { SFX.no(); UI.toast(r.err === "sold" ? "이미 팔렸어요" : "연결이 안 돼요", 1400, "top"); return openMarket("buy"); }
+    addCash(G, -r.price, "used"); G.inv[r.f] = (G.inv[r.f] || 0) + 1; SFX.coin(); hud(); persist(); UI.toast(FURN[r.f].n + " · 서랍에 넣었어요", 1500, "top"); Net.track("market_buy", { net: 1 }); openMarket("buy"); });
+  if ($("slGo") && online()) $("slGo").onclick = async () => { const f = sellSel, price = Math.round(+$("slR").value); if (!(G.inv[f] > 0) || T.sell.filter(x => x.state === "open" || x.state === "net").length >= SELL_OPEN) return SFX.no(); $("slGo").disabled = true;
+    const r = await Net.marketPost(f, price); if (!r.ok) { SFX.no(); UI.toast(r.err === "deny" ? "한 번에 3개까지 · 값 확인" : "연결이 안 돼요", 1500, "top"); return openMarket("sell"); }
+    G.inv[f]--; T.sell.push({ id: "n" + r.id.slice(0, 8), sid: r.id, f, price, t: G.t, state: "net", seller: "me" }); SFX.stamp(); persist(); UI.toast("서버 장터에 올렸어요", 1500, "top"); sellSel = null; Net.track("market_sell", { net: 1 }); openMarket("sell"); };
+  else if ($("slGo")) $("slGo").onclick = () => { const r = marketSell(G, sellSel, +$("slR").value); if (r.err) { SFX.no(); return UI.toast(r.err === "full" ? "한 번에 3개까지" : "값을 확인해요", 1400, "top"); } SFX.stamp(); persist(); UI.toast("내놓았어요 · 다음 분기에 결과", 1500, "top"); sellSel = null; Net.track("market_sell", {}); openMarket("sell"); };
 }
-const mkPrice = {};
+const mkPrice = {}, mkNet = { at: 0, list: [] }, jbNet = { at: 0, list: [] };
 
 /* ---------- 알바 단말(형제 게임 iframe) ---------- */
 let devS = null;
@@ -4777,6 +4886,7 @@ function albaMsg(e) {
   if (d.ev !== "level_clear" && d.ev !== "fail") return false;
   const p = albaFinish(G, devS.S, d.ev, d.data || {}); if (!devS.S.done) return false;
   persist(); hud(); Net.track("alba_done", { g: devS.A.g, ev: d.ev });
+  if (online()) Net.alba(devS.A.g, d.ev, d.data && d.data.stars).then(r => { if (r.ok && r.pay < p && G) { addCash(G, r.pay - p, "alba"); persist(); hud(); UI.toast("서버 급여 " + won(r.pay) + (r.pay ? "" : " · 오늘 알바 끝"), 1800, "top"); } });
   const scr = $("dvScr"); if (scr) { scr.innerHTML = `<div class="g-msgc"><span class="ui-em">${I(d.ev === "level_clear" ? "sparkles" : "coffee", "lg")}</span><b>${d.ev === "level_clear" ? "일 잘했어요!" : "수고했어요"}</b><div class="ui-big ui-num">+${won(p)}</div><span class="ui-cap">${d.ev === "level_clear" ? "성과급 포함" : "기본 수고비"}</span><button class="ui-btn primary" id="dvOk">${I("check")}동네로</button></div>`; $("dvOk").onclick = closeDevice; SFX.star(); const r = scr.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 24); }
   devS.frame = null; return true;
 }
@@ -4801,7 +4911,7 @@ async function renderServers() {
   let list; try { list = await Net.servers(); } catch (e) { list = SERVERS.map(x => Object.assign({}, x, { open: !!x.local })); }
   if (!list.find(x => x.id === save.server && x.open)) save.server = "solo";
   el.innerHTML = list.map(x => `<button data-s="${x.id}" class="${save.server === x.id ? "on" : ""}" ${x.open ? "" : "disabled"} role="radio" aria-checked="${save.server === x.id}">${esc(x.n)}</button>`).join("");
-  $("tSrvCap").innerHTML = Net.mode === "local" ? I("lock", "sm") + " 온라인 서버는 준비 중 · 지금은 혼자 서버" : I("users", "sm") + " " + list.filter(x => !x.local).map(x => x.n + " " + (x.users || 0) + "명").join(" · ");
+  $("tSrvCap").innerHTML = Net.mode === "local" ? I("lock", "sm") + " 온라인 서버는 준비 중 · 지금은 혼자 서버" : I("users", "sm") + " " + list.filter(x => !x.local).map(x => x.n + " " + (x.open ? (x.users || 0) + "명" : "준비 중")).join(" · ");
   el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { SFX.tap(); save.server = b.dataset.s; store.set(save); renderServers(); });
 }
 

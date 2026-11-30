@@ -49,33 +49,41 @@ alter table g038_ratings     enable row level security;
 drop policy if exists g038_ratings_read on g038_ratings;
 create policy g038_ratings_read on g038_ratings for select to anon, authenticated using (true);
 
--- 결과 제출: 확인되면 그 판 사람 전원의 랭크를 한 번만 바꾼다
+-- 2026-11-30 수정: 3명 이상 판에서 확인 뒤에 낸 사람도 기록·반영되도록(이미 확인된 판이면 같은 해시를 낸 그 사람만 반영)
 create or replace function g038_submit_result(
   p_mid text, p_server smallint, p_player text, p_name text, p_h text,
   p_team smallint, p_outcome smallint, p_humans smallint
 ) returns text
 language plpgsql security definer set search_path = public as $$
 declare
-  n_same int; n_all int; r record; d int;
+  n_same int; n_all int; r record; m_h text; dup boolean;
 begin
-  if exists (select 1 from g038_matches where mid = p_mid) then return 'already'; end if;
   select count(*) into n_all from g038_submissions where mid = p_mid;
   if n_all >= 6 then return 'full'; end if;
   if exists (select 1 from g038_submissions where mid = p_mid and created_at < now() - interval '2 hours') then return 'expired'; end if;
   insert into g038_submissions (mid, server, player_id, result_h, team, outcome, humans)
     values (p_mid, p_server, p_player, p_h, p_team, p_outcome, p_humans)
     on conflict (mid, player_id) do nothing;
+  dup := not found;                                                 -- 이 사람은 이미 냈음(재확인 요청)
   insert into g038_ratings (server, player_id, name) values (p_server, p_player, left(coalesce(p_name, '선장'), 16))
     on conflict (server, player_id) do update set name = excluded.name;
   if p_humans < 2 then return 'unranked'; end if;
+  select result_h into m_h from g038_matches where mid = p_mid;
+  if m_h is not null then                                           -- 이미 확인된 판
+    if dup then return 'already'; end if;                           -- 재확인: 확인 끝남
+    if m_h <> p_h then return 'mismatch'; end if;
+    update g038_ratings set rating = greatest(0, rating + case p_outcome when 1 then 20 when 0 then -15 else 0 end),
+      games = games + 1, wins = wins + (p_outcome = 1)::int, updated_at = now()
+      where server = p_server and player_id = p_player;
+    return 'confirmed';
+  end if;
   select count(*) into n_same from g038_submissions where mid = p_mid and result_h = p_h;
-  if n_same < 2 then return 'pending'; end if;
+  if n_same < 2 or dup and n_same < 2 then return 'pending'; end if;
   insert into g038_matches (mid, server, result_h) values (p_mid, p_server, p_h) on conflict do nothing;
-  if not found then return 'already'; end if;
-  -- 확인된 해시를 낸 사람만 반영(다른 해시를 낸 사람은 제외)
+  if not found then return 'pending'; end if;                       -- 동시에 다른 사람이 확인 처리 중 → 다시 물으면 already
   for r in select * from g038_submissions where mid = p_mid and result_h = p_h loop
-    d := case r.outcome when 1 then 20 when 0 then -15 else 0 end;
-    update g038_ratings set rating = greatest(0, rating + d), games = games + 1, wins = wins + (r.outcome = 1)::int, updated_at = now()
+    update g038_ratings set rating = greatest(0, rating + case r.outcome when 1 then 20 when 0 then -15 else 0 end),
+      games = games + 1, wins = wins + (r.outcome = 1)::int, updated_at = now()
       where server = r.server and player_id = r.player_id;
   end loop;
   return 'confirmed';
@@ -88,3 +96,6 @@ grant execute on function g038_submit_result(text, smallint, text, text, text, s
 create or replace view g038_leaderboard as
   select server, name, rating, games, wins, rank() over (partition by server order by rating desc) as rk
   from g038_ratings where games > 0;
+
+-- 2026-11-30 적용 후 확인: 이 프로젝트는 새 표·뷰를 anon에 자동 공개하지 않는다 → 랭킹 읽기 권한을 직접 준다(읽기만)
+grant select on g038_leaderboard to anon, authenticated;

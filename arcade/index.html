@@ -373,7 +373,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 <script src="../_shared/coin-system.js"></script>
 <script src="../_shared/rewarded-ad.js"></script>
 <script src="config.js"></script>
-<script src="catalog.js"></script>
+<script>document.write('<script src="catalog.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 "use strict";
 const CFG = window.ARCADE_CONFIG || { feedback: "local" };
@@ -545,7 +545,7 @@ function renderStage() {
         <button class="pill pri" data-act="fb">의견</button>
       </div>
       ${two ? `<div class="tabs">${slots.map((x, j) => `<button class="${j === active ? "on" : ""}" data-tab="${j}">${"AB"[j]} · ${esc(x.g.title)}</button>`).join("")}</div>` : ""}
-      <iframe src="${esc(sl.g.path)}" title="${esc(sl.g.title)}" allow="autoplay; fullscreen"></iframe>
+      <iframe src="${esc(sl.g.path + "?v=" + encodeURIComponent(sl.g.version))}" title="${esc(sl.g.title)}" allow="autoplay; fullscreen"></iframe>
       <div class="stats" id="st${i}"></div>
     </div>`).join("");
   $("stage").querySelectorAll(".slot").forEach(el => {

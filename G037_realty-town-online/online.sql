@@ -231,3 +231,24 @@ grant execute on function g037_servers(), g037_hello(text,text,text,text), g037_
   g037_job_post(text,text,text,int,text), g037_jobs_open(text), g037_job_accept(text,text,uuid), g037_job_submit(text,text,uuid,text,int), g037_job_rate(text,text,uuid,int),
   g037_alba(text,text,text,text,int), g037_inbox_claim(text,text) to anon, authenticated;
 -- Realtime 채팅 방송 채널 이름: 'g037-<서버>-<동네 ID>' (표 없음, 지난 말 안 남음). 'private channels only'를 켜면 채널 권한 정책이 따로 필요
+
+-- 2026-11-30 실제 접속 시험 뒤 보강: 의뢰·매물 거두기(영구 잠김 방지), 내 의뢰 상태, hello 형식 검사
+create or replace function g037_job_cancel(p_server text, p_anon text, p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$ begin
+  update g037_jobs set state = 'cancel' where id = p_id and server_id = p_server and client = p_anon
+    and (state = 'open' or (state = 'taken' and created_at < now() - interval '1 day')); return found; end $$;
+create or replace function g037_market_cancel(p_server text, p_anon text, p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$ begin
+  update g037_market set state = 'cancel' where id = p_id and server_id = p_server and seller = p_anon and state = 'open'; return found; end $$;
+create or replace function g037_my_jobs(p_server text, p_anon text) returns table (id uuid, state text, mood text, budget int, fee int, spent int, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select id, state, mood, budget, fee, spent, created_at from g037_jobs where server_id = p_server and client = p_anon and state in ('open','taken','review') order by created_at desc limit 5 $$;
+create or replace function g037_hello(p_server text, p_anon text, p_town text, p_nick text) returns boolean
+language plpgsql security definer set search_path = public as $$ begin
+  if not g037_ok_server(p_server) or not g037_ok_anon(p_anon) then return false; end if;
+  if p_town !~ '^(TEST-)?D-[2-9A-HJKMNP-Z]{5}$' or (p_nick is not null and p_nick !~ '^[가-힣]{1,4} [가-힣]{1,4} [0-9]{2}$') then return false; end if;
+  insert into g037_players (server_id, anon_id, town_id, nick) values (p_server, p_anon, p_town, p_nick)
+  on conflict (server_id, anon_id) do update set last_seen = now(), nick = excluded.nick;
+  return true; end $$;
+revoke all on function g037_job_cancel(text,text,uuid), g037_market_cancel(text,text,uuid), g037_my_jobs(text,text) from public;
+grant execute on function g037_job_cancel(text,text,uuid), g037_market_cancel(text,text,uuid), g037_my_jobs(text,text) to anon, authenticated;

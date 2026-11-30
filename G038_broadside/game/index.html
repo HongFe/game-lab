@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- G038 일제사격 해전 v0.2.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
+<!-- G038 일제사격 해전 v0.2.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -60,6 +60,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;dis
 .g-mem canvas{width:36px;height:36px;flex:none}
 .g-mem .nm{flex:1;min-width:0;font-weight:700;font-size:var(--ui-t3)}
 .g-mem .nm small{display:block;font-weight:400;font-size:var(--ui-t1);color:var(--ui-muted)}
+.g-rk .rk{flex:none;width:32px;text-align:center;font-size:var(--ui-t3);font-variant-numeric:tabular-nums;color:var(--ui-muted)}
+.g-rk .pt{flex:none;font-size:var(--ui-t3);font-variant-numeric:tabular-nums}
+.g-rk.me{outline:2px solid var(--ui-accent,#ffcf4d);outline-offset:-2px}
 .g-mem .ui-icon{color:var(--ui-accent)}
 .g-mem.empty{background:transparent;outline:1px dashed var(--ui-line);outline-offset:-1px;color:var(--ui-muted);box-shadow:none}
 .g-code{font:700 var(--ui-t5)/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--ui-text);text-align:center}
@@ -988,11 +991,48 @@ function botRosterFill(roster, R, q = .7) { // 팀마다 3칸이 차도록 봇
   return roster;
 }
 
+// 판 결과 기록 (online.sql 의 g038_submit_result 와 짝). 사람 2명 이상 판만 보낸다
+//   rpc(name, body, cb(err, data)) 는 바깥(Supabase fetch · 테스트용 가짜)이 준다. 어떤 실패(4xx·끊김·이상한 답·무응답)도 'error' 로 끝나고 판 진행은 막지 않는다
+const RANK = { ST: ["pending", "confirmed", "already", "unranked", "full", "expired"], TIMEOUT: 8, RETRY: [3, 6, 10] };
+function rankArgs(M, meId, server, name) {
+  if (!M || !M.end || !M.roster || !(M.end.h != null)) return null;
+  const i = M.roster.findIndex(p => p.id === meId); if (i < 0) return null;
+  const team = M.roster[i].team, w = M.end.win, humans = M.roster.filter(p => !p.bot).length;
+  const a = { p_mid: String(M.mid), p_server: server | 0, p_player: String(meId), p_name: String(name || "선장").slice(0, 16), p_h: String(M.end.h).padStart(4, "0").slice(0, 20), p_team: team === 1 ? 1 : 0, p_outcome: w === -1 ? -1 : w === team ? 1 : 0, p_humans: clamp(humans, 1, 6) };
+  const okLen = (v, lo, hi) => v.length >= lo && v.length <= hi;
+  if (!okLen(a.p_player, 4, 40) || !okLen(a.p_mid, 4, 80) || a.p_server < 1 || a.p_server > 9) return null;
+  return a;
+}
+
 // 한 클라이언트의 온라인 상태 기계. clock() 초 단위. on(ev, data) 로 화면에 알린다.
 function makeOnline(tp, opt) {
   const P = opt.prefix || "g038", me = { id: opt.id, name: opt.name || "선장", lo: opt.lo || { s: "cr", w: "gun" } }, clock = opt.clock, R = opt.R || Math.random;
   const on = opt.on || (() => {});
   const O = { me, server: 0, counts: {}, party: null, queue: null, match: null, lobbies: {} };
+  const timers = [], later = (sec, fn) => timers.push({ at: clock() + sec, fn });
+  // 판 결과 제출: pending 이면 조금 뒤 다시 물어 확인 여부를 본다(같은 값 재제출은 서버에서 무시됨)
+  function submitRank(M) {
+    if (M.rank || !opt.rpc) return;
+    const a = rankArgs(M, me.id, O.server || 1, me.name), mid = M.mid;
+    if (!a) { M.rank = { st: "error", tries: 0 }; on("rank", { mid, st: "error" }); return; }
+    if (a.p_humans < 2) { M.rank = { st: "unranked", tries: 0 }; on("rank", { mid, st: "unranked" }); return; }
+    const R = M.rank = { st: "sending", tries: 0 };
+    on("rank", { mid, st: "sending" });
+    const go = () => {
+      const k = ++R.tries; let done = false;
+      const fin = st => {
+        if (done) return; done = true;
+        if (st === "already" && k > 1) st = "confirmed";   // 기다리는 사이 다른 사람 제출로 확인됨
+        if (st === "pending" && k <= RANK.RETRY.length) later(RANK.RETRY[k - 1], go);
+        else if (st === "pending") st = "lonely";            // 끝까지 같은 결과를 낸 사람이 없음
+        R.st = st; on("rank", { mid, st, tries: k });
+      };
+      later(RANK.TIMEOUT, () => fin("error"));
+      try { opt.rpc("g038_submit_result", a, (err, data) => fin(!err && RANK.ST.includes(data) ? data : "error")); } catch (e) { fin("error"); }
+    };
+    go();
+  }
+  O.rankOf = mid => O.match && O.match.mid === mid && O.match.rank ? O.match.rank.st : null;
   // 서버 로비: 모든 서버 인원을 보고, 고른 서버에만 내 자리를 표시
   O.watchServers = function () {
     for (const n of NET.SERVERS) if (!O.lobbies[n]) { const ch = tp.channel(`${P}-s${n}`, me.id); O.lobbies[n] = ch; ch.onPresence(list => { O.counts[n] = list.length; on("counts", Object.assign({}, O.counts)); }); }
@@ -1040,7 +1080,7 @@ function makeOnline(tp, opt) {
     const plan = planMatch(es, clock());
     if (plan && plan.maker === Q.pid) {
       const lead = es.find(e => e.pid === Q.pid);
-      const p = { mid: Q.pid + Math.floor(clock() * 10).toString(36), host: lead ? lead.leader : me.id, seed: Math.floor(R() * 1e6), A: plan.A, B: plan.B, humans: plan.humans };
+      const p = { mid: (opt.midTag || "") + Q.pid + Math.floor(clock() * 10).toString(36), host: lead ? lead.leader : me.id, seed: Math.floor(R() * 1e6), A: plan.A, B: plan.B, humans: plan.humans };
       Q.ch.send("match", p);
       const go = { code: Q.pid, mid: p.mid, host: p.host, seed: p.seed, team: 0, humans: p.humans };
       if (O.party) O.party.ch.send("go", go);
@@ -1060,7 +1100,7 @@ function makeOnline(tp, opt) {
       if (ev === "start" && !M.host && M.phase !== "play") { M.roster = p.roster; M.seed = p.seed; M.phase = "play"; M.view = viewFromRoster(M.roster); M.lastSnap = clock(); on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: false }); }
       if (ev === "in" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) { const prev = M.inputs[i] || {}; M.inputs[i] = { mx: clamp(+p.mx || 0, -1, 1), my: clamp(+p.my || 0, -1, 1), sk: (p.k || 0) > (prev.k || 0), k: p.k || 0 }; M.seen[i] = clock(); if (M.roster[i].away) { M.roster[i].away = 0; M.m.ships[i].bot = false; on("peer", { i, back: 1 }); } } }
       if (ev === "s" && !M.host && M.phase === "play") { M.lastSnap = clock(); const v = viewFromRoster(M.roster); applySnap(v, p); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
-      if (ev === "end" && !M.host) { M.phase = "end"; M.end = p; const mine = { mid: M.mid, h: p.h, id: me.id }; ch.send("rc", mine); on("end", p); }
+      if (ev === "end" && !M.host) { M.phase = "end"; M.end = p; const mine = { mid: M.mid, h: p.h, id: me.id }; ch.send("rc", mine); on("end", p); submitRank(M); }
       if (ev === "rc" && M.host) { M.confirms[p.id] = p.h; on("confirm", { n: Object.keys(M.confirms).length }); }
       if (ev === "bye" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) M.seen[i] = -1e9; }
       if (ev === "bye" && !M.host && p.id === M.hostId) { M.phase = "lost"; on("hostLost", {}); }
@@ -1091,12 +1131,13 @@ function makeOnline(tp, opt) {
     step(m, inp, (k, d) => { M.ev.push([k, Math.round(d.x || 0), Math.round(d.y || 0), d.i == null ? -1 : d.i, d.by == null ? -1 : d.by, d.d || 0, d.w || d.sk || "", d.strong ? 1 : d.weak ? 2 : 0]); if (onEv) onEv(k, d); });
     M.snapAcc += DT;
     if (M.snapAcc >= 1 / NET.SNAP_HZ || m.over) { M.snapAcc = 0; M.ch.send("s", encodeSnap(m, ++M.seq, M.ev.splice(0, 40))); M.ev.length = 0; }
-    if (m.over && M.phase === "play") { M.phase = "end"; const h = resultHash(M.mid, m); M.end = { win: m.win, score: m.score, h, stats: m.ships.map(s => [s.kills, s.deaths, Math.round(s.dmg)]) }; M.confirms[me.id] = h; M.ch.send("end", M.end); on("end", M.end); }
+    if (m.over && M.phase === "play") { M.phase = "end"; const h = resultHash(M.mid, m); M.end = { win: m.win, score: m.score, h, stats: m.ships.map(s => [s.kills, s.deaths, Math.round(s.dmg)]) }; M.confirms[me.id] = h; M.ch.send("end", M.end); on("end", M.end); submitRank(M); }
     return m;
   };
   // 참가자: 내 입력을 초당 10번(스킬은 누른 횟수로) 보낸다
   O.clientInput = function (inp) { const M = O.match; if (!M) return; M.myIn.mx = inp.mx; M.myIn.my = inp.my; if (inp.sk) M.skSeq++; };
   O.tick = function (dt) {
+    for (let i = 0; i < timers.length; i++) if (timers[i].at <= clock()) { const t = timers.splice(i--, 1)[0]; try { t.fn(); } catch (e) {} }
     queueTick();
     const M = O.match; if (!M) return;
     if (M.host && M.phase === "hello") { const need = M.humans || 1; if (Object.keys(M.hellos).length >= need || clock() - M.t0 >= NET.HELLO_WAIT) hostStart(M); }
@@ -1253,12 +1294,62 @@ function selftestRun(only) {
     ok(pl && pl.A.join() === "x,z" && pl.B.join() === "y", "짝짓기: 2+1 대 3 (다 차면 바로)");
     ok(planMatch([{ pid: "x", n: 1, t: 0 }], 5) === null && !!planMatch([{ pid: "x", n: 1, t: 0 }], NET.FILL_WAIT), "짝짓기: 덜 차면 대기 → 시간 지나면 시작");
   } catch (e) { ok(false, "온라인 규약 검사 중 오류", String(e && e.message || e)); }
+  if (want("R")) try { // 판 결과 기록(가짜 Net·가짜 DB): 어떤 응답이 와도 판은 끝나고 다음 판으로 간다
+    const M0 = { mid: "TESTm1", end: { win: 1, h: "7" }, roster: [{ id: "u1aaaa", team: 0 }, { id: "u2bbbb", team: 1 }, { id: "bot1", team: 1, bot: true }] };
+    const r0 = rankArgs(M0, "u1aaaa", 2, "아주아주긴이름을가진선장님입니다"), r1 = rankArgs(M0, "u2bbbb", 2, "b");
+    ok(r0 && r0.p_outcome === 0 && r1.p_outcome === 1 && r0.p_humans === 2 && r0.p_h === "0007" && r0.p_name.length <= 16 && r0.p_server === 2 && rankArgs(M0, "zz", 1, "x") === null, "기록 인자: 승패·사람 수·해시 4자 이상·이름 16자", JSON.stringify(r0));
+    // 가짜 DB: online.sql 과 같은 규칙(같은 해시 2명 → confirmed, 이미 확인 → already, 사람 1명 → unranked)
+    const fakeDb = (clock, lat) => { const subs = {}, done = {}, q = []; const D = { calls: 0, q };
+      D.rpc = (name, b, cb) => { D.calls++; q.push({ at: clock() + lat, fn: () => {
+        if (done[b.p_mid]) return cb(null, "already");
+        const L = subs[b.p_mid] || (subs[b.p_mid] = {}); if (!L[b.p_player]) L[b.p_player] = b.p_h;
+        if (b.p_humans < 2) return cb(null, "unranked");
+        if (Object.values(L).filter(h => h === b.p_h).length < 2) return cb(null, "pending");
+        done[b.p_mid] = 1; cb(null, "confirmed"); } }); };
+      D.pump = () => { const n = clock(); for (let i = 0; i < q.length; i++) if (q[i].at <= n) q.splice(i--, 1)[0].fn(); }; return D; };
+    // 사람 2명 판 하나를 끝까지: 파티(A 방장 + B) → 매칭 → 판 끝
+    const duel = (rpcA, rpcB, extra) => {
+      let now = 0; const clock = () => now, hub = memHub(clock, .05), ev = { a: [], b: [] };
+      const mk = (id, rpc) => makeOnline(hub, { id, name: id, lo: { s: "cr", w: "gun" }, clock, prefix: "r", midTag: "TEST", R: mulberry32(id.length * 7), rpc: rpc && rpc(clock), on: (k, d) => ev[id[0]].push([k, d]) });
+      const A = mk("aaaa", rpcA), B = mk("bbbb", rpcB);
+      const run = (sec, f) => { for (let i = 0; i < sec / DT; i++) { now += DT; hub.pump(); if (extra) extra.forEach(x => x.pump && x.pump()); [A, B].forEach(o => o.tick(DT)); if (A.match && A.match.host && A.match.phase === "play") A.hostStep({ mx: 0, my: 0 }); if (f) f(); } };
+      A.selectServer(2); B.selectServer(2); const code = A.openParty(); B.openParty(code); run(.4); A.joinQueue();
+      run(NET.FILL_WAIT + NET.HELLO_WAIT + 1);
+      if (A.match && A.match.m) { A.match.m.t = MATCH_T - .01; A.match.m.score = [2, 1]; }
+      run(.5);
+      return { A, B, ev, run, mid: A.match && A.match.mid };
+    };
+    const last = (L, k) => { const e = L.filter(x => x[0] === k).pop(); return e ? e[1] : null; };
+    let db, D = duel(c => (db = fakeDb(c, .2), db.rpc), () => (...x) => db.rpc(...x), []);
+    D.run(.1, () => db.pump()); D.run(RANK.RETRY[0] + 1, () => db.pump());
+    const ra = last(D.ev.a, "rank"), rb = last(D.ev.b, "rank");
+    ok(D.mid && D.mid.startsWith("TEST") && ra && rb && ra.st === "confirmed" && rb.st === "confirmed" && ra.mid === D.mid, "기록: 두 사람 같은 해시 → 양쪽 다 '확인됨'(먼저 낸 쪽은 다시 물어 확인)", `방장 ${ra && ra.st}(${ra && ra.tries}회) · 참가자 ${rb && rb.st}`);
+    const bad = [["4xx 오류", () => (n, b, cb) => cb(400)], ["즉시 예외", () => () => { throw new Error("net"); }], ["이상한 답", () => (n, b, cb) => cb(null, { code: "23514" })], ["무응답", () => () => {}]];
+    for (const [nm, mkRpc] of bad) {
+      const E = duel(mkRpc, mkRpc); E.run(RANK.TIMEOUT + .5);
+      const ea = last(E.ev.a, "rank"), eb = last(E.ev.b, "rank");
+      const ended = E.ev.a.some(x => x[0] === "end") && E.ev.b.some(x => x[0] === "end");
+      E.A.leaveMatch(); E.B.leaveMatch(); E.A.joinQueue(); E.run(NET.FILL_WAIT + NET.HELLO_WAIT + 1);
+      ok(ended && ea && eb && ea.st === "error" && eb.st === "error" && E.A.match && E.A.match.phase === "play" && E.B.match && E.B.match.mid === E.A.match.mid, `기록 실패(${nm}) → '실패' 표시 · 판 끝·다음 판 정상`, `${ea && ea.st}/${eb && eb.st}`);
+    }
+    // 끝까지 혼자 낸 경우: 다시 물어도 pending → '확인 없음'
+    const P = duel(() => (n, b, cb) => cb(null, "pending"), null); P.run(RANK.RETRY.reduce((x, y) => x + y, 0) + 1);
+    const pa = last(P.ev.a, "rank");
+    ok(pa && pa.st === "lonely" && pa.tries === RANK.RETRY.length + 1, "기록: 확인해 줄 사람이 끝까지 없으면 '확인 없음'으로 멈춤", pa ? `${pa.st} · ${pa.tries}회` : "-");
+    // 사람 1명 판(나머지 AI)은 보내지 않음
+    let now = 0, calls = 0; const clock = () => now, hub = memHub(clock, .05), es = [];
+    const S = makeOnline(hub, { id: "solo1", name: "s", clock, prefix: "r1", R: mulberry32(5), rpc: (n, b, cb) => { calls++; cb(null, "unranked"); }, on: (k, d) => es.push([k, d]) });
+    S.selectServer(1); S.joinQueue(); for (let i = 0; i < (NET.FILL_WAIT + NET.HELLO_WAIT + 1) / DT; i++) { now += DT; hub.pump(); S.tick(DT); }
+    if (S.match && S.match.m) { S.match.m.t = MATCH_T - .01; S.match.m.score = [1, 0]; } for (let i = 0; i < 10; i++) { now += DT; hub.pump(); S.tick(DT); S.hostStep({ mx: 0, my: 0 }); }
+    const su = last(es, "rank");
+    ok(su && su.st === "unranked" && calls === 0, "기록: 사람 1명 판은 보내지 않고 '랭크 제외'", su ? su.st : "-");
+  } catch (e) { ok(false, "결과 기록 검사 중 오류", String(e && e.message || e)); }
   return { out, pass, total, res };
 }
 // ── logic:end ──
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const VER = "0.2.0";
+const VER = "0.2.1";
 const QS = new URLSearchParams(location.search);
 const AUTO = QS.has("autoplay"), TEST = QS.has("selftest");
 
@@ -1463,12 +1554,24 @@ const NETMODE = QS.get("net") === "bc" ? "bc" : (QS.has("online") ? QS.get("onli
 const NET_PREFIX = QS.get("netprefix") || "g038";
 if (+QS.get("fillwait") > 0) NET.FILL_WAIT = Math.max(2, +QS.get("fillwait")); // 검사용: 대기열 봇 채움 시간
 let hub = null, online = null;
-const myId = (() => { let id = null; try { id = sessionStorage.getItem("g038id"); } catch (e) {} if (!id) { id = "u" + Math.random().toString(36).slice(2, 9); try { sessionStorage.setItem("g038id", id); } catch (e) {} } return id; })();
+const ID_TAG = /^[A-Z]{3,8}$/.test(QS.get("idtag") || "") ? QS.get("idtag") : ""; // 검사용: 판 id·사람 id 앞에 붙는 표시(정리하기 쉽게)
+const myId = (() => { let id = null; try { id = sessionStorage.getItem("g038id"); } catch (e) {} if (!id || !id.startsWith(ID_TAG)) { id = ID_TAG + "u" + Math.random().toString(36).slice(2, 9); try { sessionStorage.setItem("g038id", id); } catch (e) {} } return id; })();
+if (ID_TAG) save.name = ID_TAG + " " + myId.slice(-3);
+// Supabase rpc · 표 읽기 (anon 공개 키). 실패는 cb(err) 로만 알린다
+const SUPA_H = { apikey: SUPA.key, Authorization: "Bearer " + SUPA.key, "Content-Type": "application/json" };
+function supaRpc(name, body, cb) {
+  fetch(`${SUPA.url}/rest/v1/rpc/${name}`, { method: "POST", headers: SUPA_H, body: JSON.stringify(body) })
+    .then(r => r.ok ? r.json().then(d => cb(null, d), () => cb("json")) : cb(r.status)).catch(e => cb(e || "net"));
+}
+function supaBoard(server, cb) {
+  fetch(`${SUPA.url}/rest/v1/g038_leaderboard?select=name,rating,games,wins,rk&server=eq.${server | 0}&order=rk.asc,rating.desc&limit=50`, { headers: SUPA_H })
+    .then(r => r.ok ? r.json().then(d => cb(null, Array.isArray(d) ? d : []), () => cb("json")) : cb(r.status)).catch(e => cb(e || "net"));
+}
 function ensureOnline() {
   if (NETMODE === "off") return null;
   if (online) return online;
   hub = NETMODE === "bc" ? bcHub() : supaHub(SUPA.url, SUPA.key);
-  online = makeOnline(hub, { id: myId, name: save.name, lo: save.lo, prefix: NET_PREFIX, clock: () => Date.now() / 1000, on: onNet });
+  online = makeOnline(hub, { id: myId, name: save.name, lo: save.lo, prefix: NET_PREFIX, midTag: ID_TAG, rpc: NETMODE === "supa" ? supaRpc : null, clock: () => Date.now() / 1000, on: onNet });
   online.watchServers(); online.selectServer(save.server || 1);
   return online;
 }
@@ -1660,7 +1763,7 @@ function finishMatch(info) {
   const key = comboKey({ s: me.s, w: me.w }), prev = save.best[key] || 0;
   if (won) { save.wins++; save.best[key] = Math.max(prev, stars); }
   let rd = 0; const humansOpp = roster.filter(p => p.team !== me.team && !p.bot).length;
-  if (matchKind !== "local" && !info.lost) { const sv = "s" + (online && online.server || 1); rd = ratingDelta(won ? 1 : draw ? .5 : 0, humansOpp === 0); save.rating[sv] = Math.max(0, (save.rating[sv] || 1000) + rd); }
+  if (matchKind !== "local" && !info.lost && NETMODE !== "supa") { const sv = "s" + (online && online.server || 1); rd = ratingDelta(won ? 1 : draw ? .5 : 0, humansOpp === 0); save.rating[sv] = Math.max(0, (save.rating[sv] || 1000) + rd); }
   persist();
   const ci = COMBOS.findIndex(c => c.s === me.s && c.w === me.w) + 1, data = { level: ci, stars, kills: me.kills, deaths: me.deaths, score: info.score.join(":"), mode: matchKind === "local" ? "local" : "online" };
   if (won) emit("level_clear", data); else emit("fail", Object.assign(data, { why: draw ? "draw" : info.lost ? "host_lost" : "lose" }));
@@ -1673,7 +1776,7 @@ function showResult(info, won, draw, stars, rd) {
   const me = view.ships[meIdx], mvp = mvpIdx(view);
   const title = info.lost ? "연결 끊김" : won ? "승리" : draw ? "무승부" : "패배";
   const back = online && online.party ? `<button class="ui-btn ghost" id="bParty">${I("users")}파티로</button>` : `<button class="ui-btn ghost" id="bLo">${I("ship")}배 바꾸기</button>`;
-  const confirm = matchKind !== "local" && !info.lost ? `<p class="g-line ui-enter-3" id="rcLine">${I("check")}결과 확인 <b id="rcN">${online && online.match ? Object.keys(online.match.confirms || {}).length : 0}</b>명${rd ? ` · 랭크 <b>${rd > 0 ? "+" : ""}${rd}</b>` : ""}</p>` : "";
+  const confirm = matchKind === "local" || info.lost ? "" : NETMODE === "supa" ? `<p class="g-line ui-enter-3" id="rkLine">${rankLine(online && online.match ? online.rankOf(online.match.mid) : null)}</p>` : `<p class="g-line ui-enter-3" id="rcLine">${I("check")}결과 확인 <b id="rcN">${online && online.match ? Object.keys(online.match.confirms || {}).length : 0}</b>명${rd ? ` · 랭크 <b>${rd > 0 ? "+" : ""}${rd}</b>` : ""}</p>`;
   openOv(`<div class="ui-center">
     <p class="g-big ${won ? "win" : "lose"} ui-enter">${title}</p>
     <div class="ui-enter-2" id="stars">${UI.stars(stars, 3, "big")}</div>
@@ -1691,6 +1794,9 @@ function showResult(info, won, draw, stars, rd) {
   if ($("bParty")) $("bParty").onclick = () => { SFX.click(); if (online && online.match) online.leaveMatch(); partyScreen(); };
   if ($("adBtn")) { refreshAd(); $("adBtn").onclick = () => { const s = RewardedAd.status(); if (!s.canShow) return; RewardedAd.show({ coins: AD_COINS, onComplete: c => { UI.toast(`코인 +${c}`, 1400); $("adBtn").disabled = true; }, onSkipped: () => refreshAd() }); }; }
 }
+// 판 결과 기록 상태 한 줄 (아이콘 + 글)
+const RANK_LINE = { sending: ["hourglass", "랭크 기록 중"], pending: ["hourglass", "결과 확인 기다리는 중"], confirmed: ["circle-check", "랭크 반영"], already: ["circle-check", "이미 기록된 판"], unranked: ["user-x", "AI 판 · 랭크 제외"], lonely: ["hourglass", "확인한 사람 없음 · 미반영"], full: ["circle-x", "기록 마감된 판"], expired: ["clock", "기록 시간 지남"], error: ["triangle-alert", "기록 실패 · 랭크 미반영"] };
+function rankLine(st) { const L = RANK_LINE[st || "sending"] || RANK_LINE.error; return `${I(L[0])}<span>${L[1]}</span>`; }
 function mvpIdx(v) { let b = 0, bs = -1; v.ships.forEach((s, i) => { const x = s.kills * 100 + s.dmg - s.deaths * 30; if (x > bs) { bs = x; b = i; } }); return b; }
 
 // ───────── 코인 (공용 모듈, 결과 화면 광고만 · 판에는 영향 없음) ─────────
@@ -1753,9 +1859,24 @@ function serverSheet() {
   const o = ensureOnline(); SFX.click();
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">서버</span><span class="ui-spacer"></span></div>
   ${NET.SERVERS.map(n => `<button class="ui-card g-srv ui-item" data-sv="${n}" aria-pressed="${o.server === n}">${I("server")}<b>서버 ${n}</b><span class="ui-val">${I("users")}<span data-cnt="${n}">${o.counts[n] != null ? o.counts[n] : "…"}</span></span></button>`).join("")}
-  <p class="g-line">${I("trophy")}랭크 <b>${save.rating["s" + o.server] || 1000}</b></p>`);
+  ${NETMODE === "supa" ? `<button class="ui-btn ghost" id="bRank">${I("trophy")}서버 ${o.server} 랭킹</button>` : `<p class="g-line">${I("trophy")}랭크 <b>${save.rating["s" + o.server] || 1000}</b></p>`}`);
+  if ($("bRank")) $("bRank").onclick = () => { SFX.click(); rankSheet(o.server); };
   document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { const n = +b.dataset.sv; o.selectServer(n); save.server = n; persist(); SFX.click(); serverSheet(); });
   $("bBack").onclick = () => { SFX.click(); menu(); };
+}
+// 서버 랭킹 (g038_leaderboard 상위 50)
+let rankReq = 0;
+function rankSheet(server) {
+  const my = ++rankReq;
+  openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">서버 ${server} 랭킹</span><span class="ui-spacer"></span></div>
+  <div id="rkList" style="width:100%;display:flex;flex-direction:column;gap:var(--ui-s2)"><p class="g-line">${I("hourglass")}불러오는 중</p></div>`);
+  $("bBack").onclick = () => { SFX.click(); serverSheet(); };
+  supaBoard(server, (err, rows) => {
+    const el = $("rkList"); if (my !== rankReq || !el) return;
+    if (err) { el.innerHTML = `<p class="g-line">${I("triangle-alert")}불러오지 못했어요</p><button class="ui-btn ghost" id="bRetry">${I("rotate-ccw")}다시</button>`; $("bRetry").onclick = () => { SFX.click(); rankSheet(server); }; return; }
+    if (!rows.length) { el.innerHTML = `<p class="g-line">${I("trophy")}아직 기록이 없어요</p>`; return; }
+    el.innerHTML = rows.map(r => `<div class="ui-card g-mem g-rk${r.name === save.name ? " me" : ""}"><b class="rk">${r.rk}</b><div class="nm">${esc(r.name)}<small>${r.games}판 · ${r.wins}승</small></div><b class="pt">${r.rating}</b></div>`).join("");
+  });
 }
 let partyInfo = null, queueInfo = null;
 function partyScreen() {
@@ -1824,6 +1945,7 @@ function onNet(k, d) {
   else if (k === "start") { const kind = d.host ? "host" : "client"; beginMatch(kind, online.match.seed, d.roster, Math.max(0, d.me), d.host ? online.match.m : null); }
   else if (k === "end") { if (mode === "play") finishMatch({ win: d.win, score: d.score, h: d.h }); }
   else if (k === "confirm") { const el = $("rcN"); if (el) el.textContent = d.n; }
+  else if (k === "rank") { const el = $("rkLine"); if (el && online && online.match && online.match.mid === d.mid) { el.innerHTML = rankLine(d.st); if (d.st === "confirmed" && GF) GF.bump(el, 1.08); } }
   else if (k === "peer") { const p = roster && roster[d.i]; if (p && mode === "play") UI.toast(`${p.name} ${d.away ? "연결 끊김 · AI가 대신" : "돌아옴"}`, 1800, "top"); }
   else if (k === "hostLost") { if (mode === "play") finishMatch({ win: -2, score: view.score.slice(), lost: true }); else if (mode !== "menu") { UI.toast("방장 연결 끊김", 1800); partyScreen(); } }
 }
