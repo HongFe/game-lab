@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G003 폭락 러너 v2.0.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
+<!-- G003 폭락 러너 v3.0.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
-<meta name="version" content="2.0.0">
+<meta name="version" content="3.0.1">
 <title>폭락 러너</title>
 <style>
 /* 게임 화면 색 (캔버스·팝업용) */
@@ -20,8 +20,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 /* ── HUD: 수익률(큰 숫자) · 레버리지 칩 / 깃발 막대 · 목표 칩 / 아이템 칩 ── 글자 30·14·12 */
 .hud{position:absolute;left:0;right:0;top:0;padding:0 var(--ui-s3);padding-top:env(safe-area-inset-top);pointer-events:none;display:flex;flex-direction:column;gap:var(--ui-s2)}
 .ticker{height:var(--ui-s5);overflow:hidden;white-space:nowrap;font-size:var(--ui-t1);color:var(--ui-muted);margin:0 calc(-1 * var(--ui-s3));background:color-mix(in srgb,var(--ui-bg) 80%,transparent);box-shadow:inset 0 -1px 0 var(--ui-line)}
-.ticker span{display:inline-block;padding-left:100%;animation:tick 28s linear infinite;line-height:var(--ui-s5)}
+.ticker>span{display:inline-block;padding-left:100%;animation:tick 40s linear infinite;line-height:var(--ui-s5)}
 @keyframes tick{to{transform:translateX(-100%)}}
+.ticker b{color:var(--ui-text);font-weight:600}
 .hrow{display:flex;align-items:center;gap:var(--ui-s2)}
 .hrow .ui-meter{flex:1}
 #goal.reach .ui-meter>i{background:var(--ui-accent)}
@@ -47,6 +48,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #cash.pre{background:var(--ui-surface2);color:var(--ui-text);box-shadow:var(--ui-shadow1)}
 #cash.pre small{color:var(--ui-muted)}
 #cash.go{animation:glow 1s ease-in-out infinite}
+#cash.lock{opacity:.55}
+#cash.hold{background:conic-gradient(var(--ui-accent) var(--h,0deg),var(--ui-surface2) 0)}
 @keyframes glow{50%{box-shadow:var(--ui-shadow1),0 0 30px 8px rgba(255,204,77,.75)}}
 
 /* ── 첫 안내 한 줄 · 토스트 · 용어 카드 ── */
@@ -137,6 +140,47 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .g-flags{gap:var(--ui-s1)}
 .g-flags .ui-badge{display:inline-flex;gap:var(--ui-s1);height:24px}
 .g-flags .ui-badge .ui-icon{width:14px;height:14px;color:var(--ui-muted)}
+
+/* ── 3.0 장세 · 보스 · 러너 · 미션 · 레벨 ── */
+#goal .ui-meter{position:relative}
+#goal .g-tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ui-bg)}
+#secrow{min-height:28px}
+#secchip{height:28px;padding:0 var(--ui-s2);gap:var(--ui-s1);font-size:var(--ui-t1);color:var(--g-th,var(--ui-text));transition:color .3s}
+#bossm{flex:1;height:8px;background:rgba(255,255,255,.12)}
+#bossm>i{background:var(--g-th,#ff4d5e);transition:width 120ms linear}
+#bossm.hit{animation:bhit .18s}
+@keyframes bhit{50%{transform:scaleY(1.6)}}
+.g-runners{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--ui-s2);width:100%}
+.g-rn{appearance:none;border:0;margin:0;border-radius:var(--ui-r2);background:var(--ui-surface2);color:var(--ui-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:var(--ui-s2) 0;font:700 var(--ui-t1)/1.25 var(--ui-font);min-height:96px;cursor:pointer;touch-action:manipulation;position:relative;transition:transform 90ms var(--ui-in)}
+.g-rn:active{transform:scale(.95)}
+.g-rn img{width:52px;height:52px;display:block}
+.g-rn.on{box-shadow:inset 0 0 0 2px var(--ui-text)}
+.g-rn.lock img{filter:grayscale(1) brightness(.45)}
+.g-rn.lock{color:var(--ui-muted)}
+.g-rn .ui-icon{position:absolute;top:var(--ui-s1);right:var(--ui-s1);width:14px;height:14px;color:var(--ui-muted)}
+.g-rn .ui-badge{position:absolute;top:-6px;right:-4px}
+.g-days{display:flex;align-items:center;gap:2px;flex-wrap:wrap;width:100%}
+.g-day{display:inline-flex;align-items:center;gap:1px;height:32px;padding:0 6px;border-radius:999px;background:var(--ui-surface2);font:700 var(--ui-t2)/1 var(--ui-font);letter-spacing:-.04em}
+.g-day.flag{background:transparent;box-shadow:inset 0 0 0 1px var(--ui-line)}
+.g-days>.ui-icon{width:12px;height:12px;color:var(--ui-muted);flex:none}
+.g-mis{display:flex;align-items:center;gap:var(--ui-s2);width:100%;font-size:var(--ui-t2);line-height:1.25;text-align:left}
+.g-mis .g-ic .ui-icon{color:var(--ui-muted)}
+.g-mis .g-mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--ui-s1)}
+.g-mis .ui-meter{height:4px}
+.g-mis .ui-meter>i{background:var(--ui-text)}
+.g-mis .g-mv{color:var(--ui-muted);font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+.g-mis.done .g-mv,.g-mis.done .g-ic .ui-icon{color:var(--ui-good)}
+.g-mis.done .ui-meter>i{background:var(--ui-good)}
+.g-lv{display:flex;align-items:center;gap:var(--ui-s2);width:100%;font:700 var(--ui-t2)/1.25 var(--ui-font);font-variant-numeric:tabular-nums}
+.g-lv .ui-meter{flex:1;height:8px}
+.g-lv .ui-meter>i{transition:width .9s var(--ui-in)}
+.g-lv span{color:var(--ui-muted);font-weight:400}
+.g-lvup,.ui-chip.g-lvup{color:var(--ui-accent)}
+.g-prog{display:flex;flex-direction:column;gap:var(--ui-s2);width:100%}
+.g-hero-img{width:64px;height:64px;display:block}
+#toPrep{appearance:none;border:0;margin:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;background:var(--ui-surface2);box-shadow:inset 0 0 0 2px var(--ui-accent)}
+#box .ui-btn.g-mute{position:absolute;left:0;top:0}
+.g-top{position:relative;min-height:36px}
 </style>
 <!-- nhc-shared:start -->
 <script data-shared="coin-system.js">
@@ -698,7 +742,8 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
       <span class="ui-chip g-gold" id="goldc" aria-label="골드"><svg class="ui-icon" aria-hidden="true"><use href="#i-gold"/></svg><span id="goldn">0</span></span>
       <span class="ui-chip" id="lev" aria-label="레버리지"><svg class="ui-icon" aria-hidden="true"><use href="#i-zap"/></svg><span id="levn">x1</span></span>
     </div>
-    <div class="hrow" id="goal"><div class="ui-meter"><i id="goalbar"></i></div><span class="ui-chip" id="goaltx"></span></div>
+    <div class="hrow" id="goal"><div class="ui-meter" id="goalm"><i id="goalbar"></i></div><span class="ui-chip" id="goaltx"></span></div>
+    <div class="hrow" id="secrow"><span class="ui-chip" id="secchip"></span><div class="ui-meter" id="bossm" hidden><i id="bossbar"></i></div></div>
     <div id="buffs"></div>
   </div>
   <div class="tip" id="tip">탭 점프 · <i class="sw u"></i>+ <i class="sw d"></i>−</div>
@@ -714,7 +759,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 const CW = 28, G = 1500, JV1 = 560, JV2 = 500, STEP = 12, HALF = 9, DT = 1 / 120;
 const UP = "#ff4d5e", DN = "#3d8bff";
 const LEV_EVERY = 8, MAX_LEV = 10, START_GRACE = 3;
-const VER = "2.0.0 (2026-11-30)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
+const VER = "3.0.1 (2026-12-01)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
 // 강화 아이템(시간 제한): 지속 시간(초). mag·hedge·x2·boost 는 2026-11-30 개편 — 단계를 처음 깰 때 하나씩 해금되어 모든 단계에 나온다
 const DUR = { up: 4, stop: 8, water: 5, cb: 3, hold: 6, mag: 7, hedge: 8, x2: 6, boost: 2.2 };
 const PCOL = { up: "#ff4d5e", stop: "#5fe0a0", water: "#4fc3ff", cb: "#ffa24d", hold: "#c39bff", mag: "#ffe066", hedge: "#d6e2ff", x2: "#ff4fd8", boost: "#9dff5c" };
@@ -743,6 +788,94 @@ const STAGES = [
 ];
 const ENDLESS = { n: 7, name: "무한 장", tier: 4, goal: 0, need: 0, d0: 0, seq: ["bear", "knife", "cat", "rumor", "bull", "force"], mobs: ALLM, pseq: ["up"], pws: ALLP, fomc: 140, swan: 320, rush: 80, fork: 200, vi: 260, shk: 420 };
 const ZONE_EVERY = 300; // 구간 이벤트(상한가 질주·갈림길·VI·세력 털기)는 처음 나온 뒤 300~420캔들마다 다시
+
+// ───────── 3.0 오늘의 장세 (판마다 순서가 섞이는 장 + 장 끝 보스) ─────────
+// 장(구간)은 같은 길이로 나뉘고, 시드로 4가지 장세의 순서를 섞는다. 장의 뒤쪽 40%가 보스 구간:
+// 골드·밟기·아슬아슬·아이템으로 보스 HP를 깎는다. 격파하면 골드 + 작은 수익률 보너스(목표의 5%). 보스 구간엔 보스 몹이 먼저 나온다(그 단계에 있을 때만)
+const THEMES = {
+  bull: { e: "🔥", n: "불장", be: "🐂", bn: "황소 대장", bm: "bull", pref: ["bull", "cat"], acc: "#ff4d5e", sky: ["#2a0c16", "#160a10"], bpm: 150, key: 0, pat: [0, 0, 7, 0, 5, 5, 7, 12], minor: false },
+  side: { e: "😐", n: "횡보장", be: "🖐️", bn: "세력 대장", bm: "force", pref: ["rumor", "force"], acc: "#aab3c7", sky: ["#171a22", "#101319"], bpm: 112, key: -2, pat: [0, 0, 0, 0, 5, 5, 3, 3], minor: true },
+  crash: { e: "🧊", n: "폭락장", be: "🐻", bn: "곰 대장", bm: "bear", pref: ["bear", "knife"], acc: "#3d8bff", sky: ["#0a1631", "#080e1c"], bpm: 132, key: -5, pat: [0, 0, 3, 0, -2, -2, 3, 5], minor: true },
+  delist: { e: "⚠️", n: "상폐 위기", be: "😱", bn: "공포 지수", bm: "knife", pref: ["knife", "cat"], acc: "#ff3b2f", sky: ["#220a0a", "#120607"], bpm: 168, key: 1, pat: [0, 1, 0, 1, 0, 1, 6, 6], minor: true },
+};
+const THEME_KEYS = ["bull", "side", "crash", "delist"];
+const SEC_K = [2, 2, 3, 3, 4, 4], SEC_ENDLESS = 120, BOSS_AT = .6, BOSS_HPF = .5, BOSS_GOLD = 10, BOSS_RETF = .05; // 깃발까지 장 수 · 보스 구간 시작(장의 60%) · 보스 HP = 보스 구간 캔들 × 0.5
+// 보스 격파 보상: 골드 +10, 수익률 + 그 단계 목표의 5% (무한 장은 +1%×레버리지) — 보스를 잡을 이유. 보스 HP 는 골드·밟기 등으로만 깎인다
+const bossRet = st => st.W.cfg.need ? BOSS_RETF * st.W.cfg.need : .01 * lev(st);
+// 보스 HP 깎는 값: 골드 = 골드 가치, 나머지는 아래 표
+const BOSS_DMG = { coin: 2, stomp: 5, smash: 5, near: 3, power: 4, grip: 4, bull: 3, rumorReal: 2 };
+function sectionsFor(seed, cfg) {
+  const R = rng(seed * 17 + cfg.n * 3 + 11), len = cfg.goal ? Math.round(cfg.goal / SEC_K[cfg.n - 1]) : SEC_ENDLESS, secs = [];
+  let bag = [], last = "";
+  for (let k = 0; k < 90; k++) {
+    if (!bag.length) { bag = THEME_KEYS.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === last) bag.push(bag.shift()); }
+    let t = bag.shift(); if (k === 0 && t === "delist") { bag.push(t); t = bag.shift(); } // 첫 장은 상폐 위기가 아니게 (첫 30초는 쉽게)
+    const i0 = k * len, i1 = i0 + len - 1, b0 = i0 + Math.round(len * BOSS_AT);
+    secs.push({ k, t, i0, i1, b0, hp: Math.max(8, Math.round((i1 - b0 + 1) * BOSS_HPF)) }); last = t;
+  }
+  return { secs, len };
+}
+
+// ───────── 3.0 러너 (투자자 유형): 레벨로 해금, 판 전에 고른다 ─────────
+// 능력은 골드·콤보·생존·속도 쪽(수익 배율은 건드리지 않음) → 자체 검사 [M]에서 ★3 증가를 잰다
+const RUNNERS = [
+  { id: "basic", e: "💼", n: "출근러", s: "골드 자석", lv: 1, col: "#e8a33d" },
+  { id: "scalp", e: "⚡", n: "단타러", s: "콤보 오래 · 콤보 골드 ×2", lv: 3, col: "#2fd3a6" },
+  { id: "hodl", e: "💎", n: "존버러", s: "청산 1번 더 버팀", lv: 6, col: "#a98bff" },
+  { id: "yolo", e: "🔥", n: "빚투러", s: "더 빠르게 · 골드 ×1.5", lv: 10, col: "#ff6a4d" },
+];
+const RUN_MAG = 46, SCALP_WIN = 3.2;
+const runnerOf = id => RUNNERS.find(r => r.id === id) || RUNNERS[0];
+
+// ───────── 3.0 미션 · 투자 레벨 (순수 함수: 저장 객체 sv 를 받아 고친다) ─────────
+// acc = 판을 넘어 누적, 아니면 '한 판에'. 목표 = base + step × ⌊(레벨−1)/2⌋
+const MIS = {
+  gold: { ic: "gold", t: x => `골드 ${x}개`, base: 40, step: 20, acc: 1, xp: 40 },
+  jump: { ic: "chevrons-up", t: x => `점프 ${x}번`, base: 30, step: 15, acc: 1, xp: 30 },
+  flag: { ic: "flag", t: x => `깃발 ${x}번 넘기`, base: 1, step: 1, acc: 1, xp: 40 },
+  stomp: { e: "🐻", t: x => `곰 ${x}마리 밟기`, base: 3, step: 1, acc: 1, xp: 50 },
+  near: { ic: "wind", t: x => `아슬아슬 ${x}번`, base: 3, step: 2, acc: 1, xp: 50 },
+  item: { ic: "gift", t: x => `아이템 ${x}개`, base: 2, step: 1, acc: 1, xp: 40 },
+  boss: { ic: "trophy", t: x => `보스 ${x}번 격파`, base: 1, step: 1, acc: 1, xp: 60 },
+  combo: { ic: "zap", t: x => `한 판 콤보 ${x}`, base: 12, step: 4, acc: 0, xp: 50 },
+  dist: { ic: "footprints", t: x => `한 판 ${x}캔들`, base: 150, step: 40, acc: 0, xp: 40 },
+  lev: { ic: "gauge", t: x => `한 판 x${x} 찍기`, base: 4, step: 1, acc: 0, xp: 50, max: 10 },
+  cash: { ic: "coins", t: x => `익절 ${x}번`, base: 2, step: 1, acc: 1, xp: 30 },
+};
+const MIS_ORDER = ["gold", "jump", "flag", "stomp", "near", "item", "boss", "combo", "dist", "lev", "cash"];
+const MIS_GOLD = 15;
+const xpNeed = L => 60 + 40 * L;
+function levelOf(xp) { let L = 1; xp = Math.max(0, xp || 0); while (xp >= xpNeed(L)) { xp -= xpNeed(L); L++; } return { L, cur: xp, need: xpNeed(L) }; }
+const xpTo = L => { let s = 0; for (let l = 1; l < L; l++) s += xpNeed(l); return s; };
+function misNew(sv) { // 다음 미션: 정해진 순서로 돌되 지금 칸에 있는 종류는 건너뛴다
+  const have = new Set((sv.mis || []).filter(Boolean).map(m => m.k)), L = levelOf(sv.xp).L; sv.misN = sv.misN || 0;
+  for (let g = 0; g < MIS_ORDER.length * 2; g++) { const k = MIS_ORDER[sv.misN++ % MIS_ORDER.length]; if (have.has(k)) continue; const d = MIS[k];
+    return { k, x: Math.min(d.max || 1e9, d.base + d.step * Math.floor((L - 1) / 2)), p: 0 }; }
+  return { k: "gold", x: 40, p: 0 };
+}
+function ensureSave3(sv) { // 2.x 저장 → 3.0: 기존 키(골드·강화·별)는 그대로, xp·mis·runner·best 만 더한다
+  if (typeof sv.xp !== "number") sv.xp = (sv.runs || 0) > 0 ? Math.min(xpTo(Math.min(6, 1 + (sv.cleared || 0))), (sv.runs || 0) * 30) : 0;
+  if (!Array.isArray(sv.mis) || sv.mis.length !== 3 || sv.mis.some(m => !m || !MIS[m.k])) { sv.mis = (sv.mis || []).filter(m => m && MIS[m.k]).slice(0, 3); while (sv.mis.length < 3) sv.mis.push(misNew(sv)); }
+  if (!RUNNERS.some(r => r.id === sv.runner) || runnerOf(sv.runner).lv > levelOf(sv.xp).L) sv.runner = "basic";
+  sv.best = sv.best || {}; return sv;
+}
+// 한 판에서 센 값 (미션 진행·결과 화면이 같은 값을 쓴다)
+function runStats(st, o) { o = o || {};
+  return { gold: st.gold || 0, jump: st.jn || 0, flag: o.reached ? 1 : 0, stomp: st.stompN || 0, near: st.near || 0, item: st.pwN || 0, boss: st.bossK || 0, combo: st.cmbMax || 0, dist: Math.floor(st.x / CW), lev: st.levMax || 1, cash: o.cashed ? 1 : 0 }; }
+const misProg = (m, s) => MIS[m.k].acc ? m.p + (s[m.k] || 0) : Math.max(m.p, s[m.k] || 0);
+// 판 끝 정산: XP(거리·깃발·★·보스·미션) → 레벨업 골드 · 새 러너. sv 를 고치고 무엇이 나아졌는지 돌려준다
+function applyRun(sv, s, o) {
+  ensureSave3(sv); o = o || {};
+  const xp0 = sv.xp, L0 = levelOf(xp0).L, done = [];
+  let gain = Math.floor(s.dist / 10) + (s.flag ? 10 : 0) + 5 * (o.stars || 0) + 15 * (s.boss || 0), mg = 0;
+  const before = sv.mis.map(m => ({ ...m }));
+  sv.mis = sv.mis.map(m => { const p = misProg(m, s); if (p >= m.x) { done.push({ k: m.k, x: m.x }); gain += MIS[m.k].xp; mg += MIS_GOLD; return null; } return { ...m, p }; });
+  sv.mis = sv.mis.map(m => m || misNew(sv));
+  sv.xp = xp0 + gain; const L1 = levelOf(sv.xp).L; let lvGold = 0; for (let l = L0 + 1; l <= L1; l++) lvGold += 20 * l;
+  sv.gold = (sv.gold || 0) + mg + lvGold;
+  const key = "s" + (o.n || 0); if (o.n) sv.best[key] = Math.max(sv.best[key] || 0, s.dist);
+  return { xp0, xp1: sv.xp, gain, L0, L1, done, before, misGold: mg, lvGold, newR: RUNNERS.filter(r => r.lv > L0 && r.lv <= L1).map(r => r.id) };
+}
 // 주식 용어 (도감)
 const TERMS = {
   good: { e: "📈", n: "호재 · 악재", s: "먹기 · 📉 피하기", g: "기본", m: "값에 좋은 소식과 나쁜 소식", f: "📈 먹으면 +, 📉 맞으면 −15%" },
@@ -786,6 +919,7 @@ function makeWorld(seed, cfg, unl) {
   cfg = cfg || ENDLESS; unl = unl || [];
   const R = rng(seed * 7 + cfg.n), RG = rng(seed * 13 + cfg.n * 5 + 1), C = [], items = [], mobs = [], cat = {}, bk = {}, zm = {}, wk = {}, zones = [], intro = [], P = {}, vi = {}, rs = {};
   let lvl = 0, uid = 0, mobN = 0, pwN = 0, lastP = "", lastM = "", lastWall = -99;
+  const SX = sectionsFor(seed, cfg), secs = SX.secs, secLen = SX.len, secAt = i => secs[Math.min(secs.length - 1, Math.floor(i / secLen))];
   const nx = { mob: 40, pw: 64, fomc: cfg.fomc, swan: cfg.swan, rush: cfg.rush || 1e9, fork: cfg.fork || 1e9, vi: cfg.vi || 1e9, shk: cfg.shk || 1e9 };
   // 강화 아이템 풀: 단계 고유 + 해금된 새 아이템. 가장 최근 해금은 그 단계 두 번째 상자로 바로 보여 준다
   const pool = cfg.pws.concat(unl.filter(k => !cfg.pws.includes(k))), pseq = cfg.pseq.concat(unl.length ? [unl[unl.length - 1]] : []);
@@ -796,6 +930,9 @@ function makeWorld(seed, cfg, unl) {
   const reg = (o, i0, i1) => { o.id = ++uid; for (let j = i0; j <= i1; j++) (bk[j] || (bk[j] = [])).push(o); return o; };
   const item = (x, y, t, extra) => { const o = reg(Object.assign({ x, y, t }, extra || {}), Math.floor(x / CW), Math.floor(x / CW)); if (o.lab && (!items.length || items[items.length - 1].lab !== o.lab)) o.first = true; items.push(o); return o; };
   const pick = (seq, n, pool, last) => { if (n < seq.length) return seq[n]; const c = pool.filter(p => p !== last); return (c.length ? c : pool)[Math.floor(R() * (c.length ? c.length : pool.length))]; };
+  // 장세 몹: 그 장의 몹이 55% 더 자주 (R 한 번만 써서 지형 난수 흐름은 그대로)
+  const pickM = (n, last, i) => { if (n < cfg.seq.length) return cfg.seq[n]; const sec = secAt(i), th = THEMES[sec.t], r = R(), c0 = cfg.mobs.filter(p => p !== last), c = c0.length ? c0 : cfg.mobs;
+    const pc = c.filter(p => th.pref.includes(p)); if (pc.length && r < .55) return pc[Math.floor(r / .55 * pc.length)]; return c[Math.floor(r * c.length)]; };
   function mobPat(t) {
     const i0 = C.length;
     if (t === "cat") { // 데드캣 바운스: 구멍 위 반짝 발판
@@ -870,8 +1007,9 @@ function makeWorld(seed, cfg, unl) {
       for (let k = 0; k < 3; k++) { mobPat("force"); push(lvl, 5); }
       lastWall = C.length - 4; nx.mob = Math.max(nx.mob, C.length + 20); zones.push({ t: "shk", i0, i1: C.length - 1 }); intro.push({ x: i0 * CW, k: "shk" }); return;
     }
-    if (i >= nx.mob && cfg.mobs.length) {
-      const t = pick(cfg.seq, mobN++, cfg.mobs, lastM); lastM = t; mobPat(t); lastWall = C.length - 4; // 몹 구간 바로 뒤의 벽은 1단 점프 높이 이하 (몹+높은 벽 겹침 방지)
+    const sec = secAt(i), bm = THEMES[sec.t].bm, bossM = !sec.bm && cfg.mobs.includes(bm) && i >= sec.b0 && i <= sec.i1 - 12; // 보스 구간 첫 몹 = 보스 몹 (차례가 아니어도 곧 나온다)
+    if ((i >= nx.mob || (bossM && i >= sec.b0 + 2 && i - lastWall >= 4)) && cfg.mobs.length) {
+      const t = bossM ? bm : pickM(mobN++, lastM, i); if (bossM) sec.bm = 1; lastM = t; mobPat(t); lastWall = C.length - 4; // 몹 구간 바로 뒤의 벽은 1단 점프 높이 이하 (몹+높은 벽 겹침 방지)
       nx.mob = C.length + (cfg.gap || 30) + Math.floor(R() * (22 - d * 8)); return;
     }
     if (i >= nx.pw && cfg.pws.length) { // 강화 아이템: 점프해야 닿는 높이
@@ -883,6 +1021,9 @@ function makeWorld(seed, cfg, unl) {
     // 평균 회귀: 너무 내려가면 상승 패턴, 너무 오르면 하락 패턴
     if (lvl < -220 && R() < .6) r = R() < .6 ? .30 + R() * .159 : .80 + R() * .099;
     else if (lvl > 260 && R() < .6) r = R() < .6 ? .46 + R() * .159 : .90 + R() * .099;
+    else { const th = secAt(i).t; // 장세 지형 맛: 상폐 위기 = 평지 일부가 구멍, 횡보장 = 계단 상승 일부가 평지, 불장 = 폭락 일부가 계단 상승, 폭락장 = 계단 상승 일부가 폭락 (벽 수는 그대로 — 연타 꼼수 방지)
+      if (th === "delist" && r < .06) r = .62 + r * 3; else if (th === "side" && r >= .80 && r < .86) r = (r - .80) * 5;
+      else if (th === "bull" && r >= .46 && r < .52) r = .80 + (r - .46) * 1.6; else if (th === "crash" && r >= .80 && r < .86) r = .46 + (r - .80) * 2.6; }
     if (r < .30) { // 평지 + 잔물결 (+ 호재 위에)
       const n = 3 + Math.floor(R() * 5);
       for (let k = 0; k < n; k++) { lvl += Math.round((R() - .45) * 2 * 10); C.push(lvl); }
@@ -906,8 +1047,10 @@ function makeWorld(seed, cfg, unl) {
       for (let k = 0; k < 4; k++) { lvl -= 18; push(lvl, 1); } push(lvl, 2);
     }
   }
+  // 보스 구간 골드 길: 2칸마다 바닥 골드 (보스 HP를 깎는 탄알, 다른 물건이 없는 땅에만 — 수익률과 무관)
+  function bossGold(a, b) { for (let j = Math.max(a, 1); j < b; j++) { const sec = secAt(j); if (j < sec.b0 || j > sec.i1 || (j - sec.b0) % 2 || C[j] === null || C[j - 1] === null || P[j] !== undefined || cat[j] !== undefined || (bk[j] || []).length || (bk[j - 1] || []).some(o => o.t !== "gold")) continue; gold(j * CW + CW / 2, C[j] + 16); } }
   push(0, 14); // 출발 평지
-  return { cfg, C, items, mobs, cat, bk, zm, wk, zones, intro, P, vi, rs, ensure(x) { while (C.length * CW < x + 900) gen(); } };
+  return { cfg, C, items, mobs, cat, bk, zm, wk, zones, intro, P, vi, rs, secs, secLen, ensure(x) { while (C.length * CW < x + 900) { const a = C.length; gen(); bossGold(a, C.length); } } };
 }
 function ground(st, x) {
   let i = Math.floor(x / CW); if (i < 0) return 0; const W = st.W; W.ensure(x);
@@ -932,11 +1075,12 @@ const UPG = { // 성장 상점: 🏅 성과 배지로 영구 강화 (배지 = �
 const UPMAX = { grip: 2, dur: 3, stop: 2, jump: 2 };
 // 골드(판 중 줍는 화폐)로 사는 영구 강화 — 아이템은 해금된 뒤에만 강화할 수 있다 (st: 해금 단계)
 const GUPG = {
-  mag: { e: "🧲", n: "매집 시간", st: 1, max: 3, cost: [40, 100, 200], f: l => `매집 +${l * 25}%` },
-  hedge: { e: "🔰", n: "헤지 시간", st: 2, max: 3, cost: [40, 100, 200], f: l => `헤지 +${l * 25}%` },
-  x2: { e: "🔥", n: "풀매수 시간", st: 3, max: 3, cost: [60, 140, 260], f: l => `풀매수 +${l * 25}%` },
-  boost: { e: "⏫", n: "갭상승 시간", st: 4, max: 3, cost: [60, 140, 260], f: l => `갭상승 +${l * 25}%` },
-  start: { e: "🎁", n: "출발 아이템", st: 2, max: 2, cost: [150, 320], f: l => l >= 2 ? "출발부터 🧲+🔰" : "출발부터 🧲" },
+  // 3.0: 보스 구간 골드·미션·레벨업으로 한 판 골드가 2.0의 약 5배(사람 근사 봇 중앙 110~280) → 값 ×3 (첫 강화 1~2판, 전부 약 40판)
+  mag: { e: "🧲", n: "매집 시간", st: 1, max: 3, cost: [120, 300, 600], f: l => `매집 +${l * 25}%` },
+  hedge: { e: "🔰", n: "헤지 시간", st: 2, max: 3, cost: [120, 300, 600], f: l => `헤지 +${l * 25}%` },
+  x2: { e: "🔥", n: "풀매수 시간", st: 3, max: 3, cost: [180, 420, 780], f: l => `풀매수 +${l * 25}%` },
+  boost: { e: "⏫", n: "갭상승 시간", st: 4, max: 3, cost: [180, 420, 780], f: l => `갭상승 +${l * 25}%` },
+  start: { e: "🎁", n: "출발 아이템", st: 2, max: 2, cost: [450, 960], f: l => l >= 2 ? "출발부터 🧲+🔰" : "출발부터 🧲" },
 };
 const GUPMAX = { mag: 3, hedge: 3, x2: 3, boost: 3, start: 2 };
 // 강화 사기 (순수 함수: 저장 객체 sv 를 받아 고친다) → 성공 true
@@ -956,12 +1100,16 @@ function blankState(W, tier, up) {
   s.grip += up.grip || 0;
   s.dnMul = up.slow ? SLOW_MUL : 1; // 코인 소비 '느린 하락 1회': 파란(하락) 캔들 손실만 줄인다. 기본 1 = 원래 규칙 그대로
   const g0 = (s.gm.start || 0); if (g0 >= 1) s.buffs.mag = durOf(s, "mag"); if (g0 >= 2) s.buffs.hedge = durOf(s, "hedge"); // 골드 강화 '출발 아이템'
+  // 3.0 러너 능력 (up.rn 없으면 능력 없음 — 자체 검사 기본값) · 판 기록(미션) · 장 보스
+  s.rn = up.rn || ""; s.rMag = s.rn === "basic" ? RUN_MAG : 0; s.cmbWin = s.rn === "scalp" ? SCALP_WIN : CMB_WIN; s.cmbStep = s.rn === "scalp" ? 5 : 10;
+  s.free = s.rn === "hodl" ? 1 : 0; s.goldMul = s.rn === "yolo" ? 1.5 : 1; s.goldAcc = 0; s.spdAdd = s.rn === "yolo" ? 22 : 0; // 빚투러: 한 단계 빠른 속도(수익 배율은 그대로)
+  s.jn = 0; s.pwN = 0; s.stompN = 0; s.levMax = 1; s.secI = 0; s.bossOn = false; s.bdmg = 0; s.bko = -1; s.bossK = 0; s.bossN = 0;
   return s;
 }
 // unl: 해금된 새 아이템 (기본 = 그 단계 앞까지 깬 사람이 가진 것)
 function newState(seed, cfg, up, unl) { cfg = cfg || ENDLESS; const s = blankState(makeWorld(seed, cfg, unl || (cfg.n >= 7 ? unlFor(6) : unlFor(cfg.n - 1))), cfg.tier, up); s.seed = seed; return s; }
 function lev(st) { return Math.max(1, Math.min(MAX_LEV, 1 + Math.floor(st.t / LEV_EVERY) + (st.levAdj || 0))); } // 곰에 부딪히면 레버리지 −1
-function speed(st) { return 200 + 22 * (lev(st) - 1); }
+function speed(st) { return 200 + 22 * (lev(st) - 1) + (st.spdAdd || 0); }
 function clone(st, strict) { const s = { ...st, done: new Set(st.done), trig: { ...st.trig }, buffs: { ...st.buffs }, bg: { ...st.bg } }; if (strict) s.strict = true; return s; }
 function catUnder(st, sup) { const W = st.W; for (const xs of [st.x - HALF, st.x + HALF]) { const i = Math.floor(xs / CW), id = W.cat[i]; if (id !== undefined && !st.done.has(id) && W.C[i] === sup && (!st.known || st.known.has(id))) return id; } }
 function safeSpot(st) {
@@ -974,16 +1122,23 @@ function safeSpot(st) {
   return -1;
 }
 function rescue(st, ev) { // 손절매: 청산 1번을 막아 앞쪽 안전한 곳으로, 대신 수익 절반
-  if (st.strict || !(st.buffs.stop > 0 || st.stopN > 0)) return false;
+  if (st.strict || !(st.buffs.stop > 0 || st.stopN > 0 || st.free > 0)) return false;
   const i = safeSpot(st); if (i < 0) return false;
-  const lost = st.ret > 0 ? st.ret * st.stopCost : .1; st.ret -= lost;
-  st.x = i * CW + CW / 2; st.y = st.W.C[i] + 1; st.vy = 260; st.gnd = false; st.jumps = 1; st.lastG = st.W.C[i]; st.lastAir = st.y; st.lastIdx = i; if (st.buffs.stop > 0) st.buffs.stop = 0; else st.stopN--; st.inv = 1; st.ride = false; st.onP = false; breakCmb(st);
-  ev && ev("rescue", lost); return true;
+  const free = st.free > 0, lost = st.ret > 0 ? st.ret * st.stopCost : .1; st.ret -= lost; // 존버러의 1번도 손절 비용은 같다 (★ 균형, 자체 검사 [M])
+  st.x = i * CW + CW / 2; st.y = st.W.C[i] + 1; st.vy = 260; st.gnd = false; st.jumps = 1; st.lastG = st.W.C[i]; st.lastAir = st.y; st.lastIdx = i; if (free) st.free--; else if (st.buffs.stop > 0) st.buffs.stop = 0; else st.stopN--; st.inv = 1; st.ride = false; st.onP = false; breakCmb(st);
+  ev && ev("rescue", free ? { free: 1, lost } : lost); return true;
 }
 // 콤보: 좋은 일(골드·호재·밟기·아슬아슬·버팀)이 2.2초 안에 이어지면 +1, 맞거나 악재면 0. 골드 가치 = 1 + 콤보 10마다 1 (최대 4)
-function addCmb(st) { if (st.t - st.cmbT > CMB_WIN) st.cmb = 0; st.cmb++; st.cmbT = st.t; if (st.cmb > st.cmbMax) st.cmbMax = st.cmb; }
+function addCmb(st) { if (st.t - st.cmbT > (st.cmbWin || CMB_WIN)) st.cmb = 0; st.cmb++; st.cmbT = st.t; if (st.cmb > st.cmbMax) st.cmbMax = st.cmb; }
 const breakCmb = st => { st.cmb = 0; st.cmbT = -99; };
-function nearMiss(st, kind, ev) { st.near++; addCmb(st); st.gold += 1; ev && ev("near", kind); }
+function nearMiss(st, kind, ev) { st.near++; addCmb(st); st.gold += 1; ev && ev("near", kind); bossHit(st, BOSS_DMG.near, ev); }
+// 장 보스: 보스 구간에서 좋은 일이 HP를 깎는다. 다 깎으면 격파(골드 +10, 수익률 + 목표의 5%)
+function bossHit(st, n, ev) { if (!st.bossOn || !(n > 0)) return; const sec = st.W.secs[st.secI]; st.bdmg += n; ev && ev("bossHit", n);
+  if (st.bdmg >= sec.hp) { st.bossOn = false; st.bko = st.secI; st.bossK++; st.gold += BOSS_GOLD; const b = bossRet(st); st.ret += b; ev && ev("bossDown", { si: st.secI, b }); } }
+// 장 넘어가기·보스 등장 (step 끝에서 매 틱)
+function secTick(st, ev) { const W = st.W; if (!W.secs) return; const idx = Math.floor(st.x / CW), si = Math.min(W.secs.length - 1, Math.floor(Math.max(0, idx) / W.secLen));
+  if (si !== st.secI) { if (st.bossOn) ev && ev("bossEsc", st.secI); st.secI = si; st.bossOn = false; st.bdmg = 0; ev && ev("section", si); }
+  const sec = W.secs[si]; if (!st.bossOn && st.bko !== si && st.bseen !== si && idx >= sec.b0) { st.bossOn = true; st.bseen = si; st.bdmg = 0; st.bossN++; ev && ev("bossOn", si); } }
 function hedged(st, o, ev) { if (!(st.buffs.hedge > 0)) return false; st.buffs.hedge = 0; st.inv = Math.max(st.inv, .8); ev && ev("hedge", o); return true; } // 🔰 헤지: 1번 막고 사라짐
 function hurt(st, o, loss, ev) { // 몹에 맞음: 엄격 모드(봇 검사)에선 실패로 센다 → 실제로 손해를 봤으면 true
   if (st.inv > 0) return false;
@@ -993,7 +1148,7 @@ function hurt(st, o, loss, ev) { // 몹에 맞음: 엄격 모드(봇 검사)에�
   ev && ev("hit", { o, loss }); return true;
 }
 function touch(st, ev) {
-  const W = st.W, i = Math.floor(st.x / CW), B = st.buffs, L = lev(st), mag = B.mag > 0 || B.boost > 0, mr = B.boost > 0 ? MAG_R * .8 : MAG_R, span = mag ? 4 : 1;
+  const W = st.W, i = Math.floor(st.x / CW), B = st.buffs, L = lev(st), mag = B.mag > 0 || B.boost > 0 || st.rMag > 0, mr = B.boost > 0 ? MAG_R * .8 : B.mag > 0 ? MAG_R : st.rMag, span = mag ? Math.ceil(mr / CW) + 1 : 1;
   for (let j = i - span; j <= i + span; j++) {
     const list = W.bk[j]; if (!list) continue;
     for (const o of list) {
@@ -1002,11 +1157,11 @@ function touch(st, ev) {
         const pull = mag && o.t === "gold"; // 🧲 매집·⏫ 갭상승: 골드만 끌어당긴다 (수익률 %·★ 판정은 그대로)
         if (pull ? Math.hypot(o.x - st.x, o.y - (st.y + 13)) >= mr : (Math.abs(o.x - st.x) > 24 || Math.abs(o.y - (st.y + 13)) >= 26)) continue;
         st.done.add(o.id);
-        if (o.t === "gold") { addCmb(st); const v = 1 + Math.min(3, Math.floor(st.cmb / 10)); st.gold += v; ev && ev("gold", { o, v }); }
-        else if (o.t === "up") { const b = (o.v || .02) * L; st.ret += b; st.streak++; addCmb(st); ev && ev("coin", { o, b }); }
+        if (o.t === "gold") { addCmb(st); let v = 1 + Math.min(3, Math.floor(st.cmb / (st.cmbStep || 10))); if (st.goldMul > 1) { st.goldAcc += v * (st.goldMul - 1); const ex = Math.floor(st.goldAcc); st.goldAcc -= ex; v += ex; } st.gold += v; ev && ev("gold", { o, v }); bossHit(st, v, ev); }
+        else if (o.t === "up") { const b = (o.v || .02) * L; st.ret += b; st.streak++; addCmb(st); ev && ev("coin", { o, b }); bossHit(st, BOSS_DMG.coin, ev); }
         else if (o.t === "dn") { if (hedged(st, o, ev)) continue; st.ret -= 0.15; st.streak = 0; breakCmb(st); ev && ev("bomb", o); }
-        else if (o.t === "pw") { B[o.p] = durOf(st, o.p); if (o.p === "boost") { st.ride = false; } ev && ev("power", o); }
-        else if (o.real) { const b = .04 * L; st.ret += b; addCmb(st); ev && ev("rumorReal", { o, b }); } // ✔공시: 진짜 호재
+        else if (o.t === "pw") { B[o.p] = durOf(st, o.p); st.pwN++; if (o.p === "boost") { st.ride = false; } ev && ev("power", o); bossHit(st, BOSS_DMG.power, ev); }
+        else if (o.real) { const b = .04 * L; st.ret += b; addCmb(st); ev && ev("rumorReal", { o, b }); bossHit(st, BOSS_DMG.rumorReal, ev); } // ✔공시: 진짜 호재
         else if (B.up > 0 || st.tier >= 4 || B.boost > 0) ev && ev("smash", o);
         else if (!hedged(st, o, ev)) { st.fog = 2; st.ret -= .05; breakCmb(st); ev && ev("rumor", o); } // 카더라: 가짜 — 앞이 가려지고 −5%
         continue;
@@ -1014,12 +1169,12 @@ function touch(st, ev) {
       if (B.boost > 0 || j < i - 1 || j > i + 1) continue; // 갭상승 중엔 몹 위를 날아 넘는다
       if (o.t === "bear") {
         const p = bearPos(o, st.t); if (Math.abs(p.x - st.x) >= 13 + 8 || st.y >= o.g + 24 || st.y + 24 <= o.g) continue;
-        if (st.vy < 0 && st.y > o.g + 10) { st.done.add(o.id); st.vy = STOMP_V; st.gnd = false; st.jumps = 1; if (st.t - (st.comboT ?? -99) > 6) st.combo = 0; st.combo++; st.comboT = st.t; st.kills++; addCmb(st); const b = .03 * L * Math.min(st.combo, 4); st.ret += b; ev && ev("stomp", { o, b, x: p.x }); } // 연속으로 밟을수록 콤보 ×2·×3·×4
-        else if (B.up > 0 || st.tier >= 4) { st.done.add(o.id); st.kills++; addCmb(st); const b = .03 * L; st.ret += b; ev && ev("smash", { o, b, x: p.x }); }
+        if (st.vy < 0 && st.y > o.g + 10) { st.done.add(o.id); st.vy = STOMP_V; st.gnd = false; st.jumps = 1; if (st.t - (st.comboT ?? -99) > 6) st.combo = 0; st.combo++; st.comboT = st.t; st.kills++; st.stompN++; addCmb(st); const b = .03 * L * Math.min(st.combo, 4); st.ret += b; ev && ev("stomp", { o, b, x: p.x }); bossHit(st, BOSS_DMG.stomp, ev); } // 연속으로 밟을수록 콤보 ×2·×3·×4
+        else if (B.up > 0 || st.tier >= 4) { st.done.add(o.id); st.kills++; addCmb(st); const b = .03 * L; st.ret += b; ev && ev("smash", { o, b, x: p.x }); bossHit(st, BOSS_DMG.smash, ev); }
         else if (hurt(st, o, st.tier >= 2 ? .05 : .10, ev)) { st.levAdj = (st.levAdj || 0) - 1; ev && ev("delev", o); } // 약세장에 부딪히면 레버리지 −1
       } else if (o.t === "bull") {
         if (Math.abs(o.x - st.x) >= 18 + 8 || !(st.vy < 0 && st.y > o.g + 14 && st.y < o.g + 32)) continue;
-        st.done.add(o.id); st.vy = BULL_V; st.gnd = false; st.jumps = 1; st.lastAir = st.y; st.ride = true; /* 착지할 때까지 강세장 질주 */ const b = .02 * L; st.ret += b; addCmb(st); ev && ev("bull", { o, b });
+        st.done.add(o.id); st.vy = BULL_V; st.gnd = false; st.jumps = 1; st.lastAir = st.y; st.ride = true; /* 착지할 때까지 강세장 질주 */ const b = .02 * L; st.ret += b; addCmb(st); ev && ev("bull", { o, b }); bossHit(st, BOSS_DMG.bull, ev);
       } else if (o.t === "knife") {
         if (st.trig[o.id] === undefined) { if (st.x >= o.x - speed(st) * KNIFE_LEAD) { st.trig[o.id] = st.t; ev && ev("knife", o); } continue; }
         const tip = knifeTip(o, st);
@@ -1033,8 +1188,8 @@ function touch(st, ev) {
         if (fx_ < st.x - 24 && st.trig["d" + o.id] === undefined) { st.trig["d" + o.id] = 1; if (st.y - o.g < 22 + 40) nearMiss(st, "dodge", ev); continue; } // 손 위로 넘었다
         if (Math.abs(fx_ - st.x) >= 16 + 8 || st.y >= o.g + 22) continue;
         st.trig["d" + o.id] = 0;
-        if (B.up > 0 || st.tier >= 4) { st.done.add(o.id); const b = st.tier >= 4 ? .03 * L : 0; st.ret += b; addCmb(st); ev && ev("smash", { o, b, x: fx_ }); }
-        else if (st.grip > 0) { st.done.add(o.id); st.grip--; const b = .02 * L; st.ret += b; addCmb(st); ev && ev("grip", { o, x: fx_, b }); } // 털기 실패 = 버틴 값
+        if (B.up > 0 || st.tier >= 4) { st.done.add(o.id); const b = st.tier >= 4 ? .03 * L : 0; st.ret += b; addCmb(st); ev && ev("smash", { o, b, x: fx_ }); bossHit(st, BOSS_DMG.smash, ev); }
+        else if (st.grip > 0) { st.done.add(o.id); st.grip--; const b = .02 * L; st.ret += b; addCmb(st); ev && ev("grip", { o, x: fx_, b }); bossHit(st, BOSS_DMG.grip, ev); } // 털기 실패 = 버틴 값
         else if (st.inv <= 0) { const loss = Math.max(.05, st.ret * .3); const hit = hurt(st, o, loss, ev); if (!st.strict) { st.done.add(o.id); if (hit) ev && ev("shake", { o, loss }); } }
       }
       if (st.dead) return;
@@ -1062,9 +1217,9 @@ function step(st, jump, ev) {
     st.x += speed(st) * BOOST_MUL * dt; let top = -1e9; for (let j = Math.floor(st.x / CW) - 1; j <= Math.floor(st.x / CW) + 8; j++) { W.ensure((j + 2) * CW); const v = W.C[j]; if (v !== null && v !== undefined) top = Math.max(top, v); }
     if (top > -1e9) st.y = Math.max(top + BOOST_H, st.y - 220 * dt); st.vy = 0; st.gnd = false; st.jumps = 1; st.lastAir = st.y; st.lastG = Math.max(top, st.y - 300); st.inv = Math.max(st.inv, .2); st.ride = false; st.onP = false;
     const L = lev(st), bi = Math.floor(st.x / CW); while (st.lastIdx < bi) { st.lastIdx++; st.ret += .0015 * L; } // 날아가는 동안은 캔들마다 기본 수익만
-    touch(st, ev); if (B.x2 > 0) { const d = st.ret - r0; st.ret += d; st.bg.x2 += d; } return;
+    touch(st, ev); if (B.x2 > 0) { const d = st.ret - r0; st.ret += d; st.bg.x2 += d; } secTick(st, ev); return;
   }
-  if (jump && st.jumps < (B.hold > 0 ? 3 : 2)) { st.vy = st.jumps === 0 ? JV1 : (st.jv2 || JV2); st.jumps++; st.gnd = false; st.onP = false; ev && ev("jump", st.jumps); }
+  if (jump && st.jumps < (B.hold > 0 ? 3 : 2)) { st.vy = st.jumps === 0 ? JV1 : (st.jv2 || JV2); st.jumps++; st.jn++; st.gnd = false; st.onP = false; ev && ev("jump", st.jumps); }
   const sp = W.rs[i0] ? Math.max(speed(st), Math.min(speed(st) * RUSH_MUL, 360)) : speed(st), // 질주 가속은 360까지 (x8 이후엔 원래 속도)
     nx = st.x + (st.ride ? Math.max(RIDE_V, sp) : sp) * dt;
   // 앞쪽 벽
@@ -1104,6 +1259,7 @@ function step(st, jump, ev) {
   }
   touch(st, ev);
   if (B.x2 > 0 && !st.dead) { const d = st.ret - r0; st.ret += d; st.bg.x2 += d; } // 🔥 풀매수: 이번 틱 손익 ×2
+  const Lm = lev(st); if (Lm > st.levMax) st.levMax = Lm; secTick(st, ev);
 }
 
 // ───────── 봇 (자체 검사·자동 플레이) ─────────
@@ -1186,7 +1342,7 @@ function humanRun(seed, cfg, o) {
       maxA = Math.max(maxA, st.ret); if (goalT !== null && st.t <= goalT + 10) ret10 = st.ret;
       if (st.t > goalT + o.after) break; }
   }
-  return { seed, dead: st.dead, t: st.t, lev: lev(st), goalT, T, ret: st.ret, resc, maxA, ret10, gold: st.gold, near: st.near, cmbMax: st.cmbMax };
+  return { seed, dead: st.dead, t: st.t, lev: lev(st), goalT, T, ret: st.ret, resc, maxA, ret10, gold: st.gold, near: st.near, cmbMax: st.cmbMax, bossK: st.bossK, bossN: st.bossN, st };
 }
 
 // ───────── 카메라 (순수 함수: 사람 근사 봇도 같은 시야를 쓴다) ─────────
@@ -1210,6 +1366,12 @@ function passZone(W, o, t, tier) { // 이 몹 구간을 지나갈 방법이 하�
   for (let d = 0; d <= dmax; d += 3) { if (tryPlan([d])) return true; for (let k = 4; k <= 64; k += 4) if (tryPlan([d, d + k])) return true; }
   return false;
 }
+function stompable(W, o, t) { // 이 곰을 밟고 살아 나가는 점프 계획이 있나 (미션 '곰 밟기'가 사람에게 가능한지)
+  const endX = o.ze * CW + CW / 2;
+  const tryPlan = plan => { const s = stateAt(W, o.zs, t, 0); for (let k = 0; k < 700; k++) { step(s, plan.includes(k)); if (s.dead) return false; if (s.x >= endX && s.gnd) return s.stompN > 0; } return false; };
+  for (let d = 0; d <= 160; d += 2) { if (tryPlan([d])) return true; for (let k = 4; k <= 40; k += 4) if (tryPlan([d, d + k])) return true; }
+  return false;
+}
 function fairness(W, maxX, tier) {
   let n = 0; const bad = [];
   for (const o of W.mobs) {
@@ -1219,10 +1381,11 @@ function fairness(W, maxX, tier) {
   }
   return { n, bad };
 }
-function selftestRun(only) { // only: 돌릴 칸 글자 (예 "IJK"), 없으면 전부
+function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으면 전부 · stg: 단계 번호 목록(E·F·H·K·M 을 그 단계만, 7 = 무한 장 생존) — 브라우저는 단계별로 나눠 Worker 로 동시에 돈다
   const out = []; let pass = 0, total = 0; const on = k => !only || only.includes(k);
+  const SS = stg ? STAGES.filter(c => stg.includes(c.n)) : STAGES, tag = stg ? ` · ${stg.map(n => n === 7 ? "무한" : n + "단계").join(",")}` : "";
   const chk = (name, ok, info) => { total++; if (ok) pass++; out.push(`  ${ok ? "OK" : "FAIL"}\t${name}\t${info}`); };
-  const worldsA = [], base3 = [], base40 = [], HO = { R: .4, W: 375, H: 760 };
+  const worldsA = [], base3 = {}, base40 = {}, HO = { R: .4, W: 375, H: 760, up: { rn: "basic" } }; // 사람 근사 봇은 기본 러너(출근러)로 달린다
   if (on("A")) {
   // A. 무한 장: 새 요소 전부 포함, 시드 20개 × 60초 생존
   let okA = 0; const statA = { mobs: 0, kills: 0, pw: 0, zones: 0 };
@@ -1274,34 +1437,31 @@ function selftestRun(only) { // only: 돌릴 칸 글자 (예 "IJK"), 없으면 �
   }
   if (on("E")) {
   // E. 사람 근사 봇: 휴대폰 375×760 시야(카메라 줌 포함) + 반응 0.4초. 시드 301~320
-  out.push("", "[E] 사람 근사 봇 (휴대폰 375×760 시야, 반응 0.4초, 탭 오차 15ms, 단계는 시드 301~340, 무한은 301~320)");
-  let e72 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, ENDLESS, { ...HO, after: 0, tmax: 72 }); if (!r.dead) e72++; }
+  out.push("", `[E] 사람 근사 봇 (휴대폰 375×760 시야, 반응 0.4초, 탭 오차 15ms, 출근러, 단계는 시드 301~340 + 401~440(80판 — 3.0에서 40→80: 40판만으론 ±7%p 흔들림), 무한은 301~320${tag})`);
+  if (!stg || stg.includes(7)) { let e72 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, ENDLESS, { ...HO, after: 0, tmax: 72 }); if (!r.dead) e72++; }
   const okE = e72 >= 10; total++; if (okE) pass++;
-  out.push(`  무한 장 72초(x10) 생존 ${e72}/20 (${Math.round(e72 / .2)}%) ${okE ? "OK" : "FAIL"} — 기준 50% 이상`);
-  for (const c of STAGES) {
+  out.push(`  무한 장 72초(x10) 생존 ${e72}/20 (${Math.round(e72 / .2)}%) ${okE ? "OK" : "FAIL"} — 기준 50% 이상`); }
+  for (const c of SS) {
     let p1 = 0, p2 = 0, p3 = 0, dead = 0; const tg = [];
-    const b20 = []; for (let seed = 301; seed <= 340; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160 }); if (seed <= 320) b20.push(r.T[3] !== null); if (r.T[1] !== null) p1++; if (r.T[2] !== null) p2++; if (r.T[3] !== null) p3++; if (r.dead && r.goalT === null) dead++; if (r.T[3] !== null) tg.push(r.T[3] - r.goalT); }
-    tg.sort((a, b) => a - b); base3.push(b20.filter(Boolean).length); base40.push([p1, p3]); const ok = p1 >= 28 && p3 >= 6 && p3 <= 18; total++; if (ok) pass++;
-    out.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t통과 ${p1}/40\t깃발 전 청산 ${dead}\t★2 ${p2}/40\t★3 ${p3}/40 (${Math.round(p3 * 2.5)}%, 깃발 뒤 ${tg.length ? tg[tg.length >> 1].toFixed(0) + "초" : "-"})\t★ 배수 ×${starMult(c)[2]}·×${starMult(c)[3]} — 기준: 통과 70%+, ★3 15~45%`);
+    const b20 = [], A = [0, 0]; for (const seed of [...Array(40).keys()].map(k => 301 + k).concat([...Array(40).keys()].map(k => 401 + k))) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160 }); if (seed <= 320) b20.push(r.T[3] !== null); if (r.T[1] !== null) p1++; if (r.T[2] !== null) p2++; if (r.T[3] !== null) { p3++; if (seed <= 340) A[1]++; } if (seed <= 340 && r.T[1] !== null) A[0]++; if (r.dead && r.goalT === null) dead++; if (r.T[3] !== null) tg.push(r.T[3] - r.goalT); }
+    tg.sort((a, b) => a - b); base3[c.n] = b20.filter(Boolean).length; base40[c.n] = A; const ok = p1 >= 56 && p3 >= 12 && p3 <= 36; total++; if (ok) pass++;
+    out.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t통과 ${p1}/80\t깃발 전 청산 ${dead}\t★2 ${p2}/80\t★3 ${p3}/80 (${Math.round(p3 * 1.25)}% · 301~340 ${A[1]} · 401~440 ${p3 - A[1]}, 깃발 뒤 ${tg.length ? tg[tg.length >> 1].toFixed(0) + "초" : "-"})\t★ 배수 ×${starMult(c)[2]}·×${starMult(c)[3]} — 기준: 통과 70%+, ★3 15~45%`);
   }
   }
   if (on("F")) {
   // F. 상점 최대 강화(버팀 +2, 아이템 +45%, 손절매 기본·비용 35%, 2단 점프 +6%)가 난이도를 무너뜨리지 않는가
-  out.push("", "[F] 상점 최대 강화(배지 4종 + 골드 5종 + 새 아이템 전부 해금) vs 강화 없음 (같은 사람 근사 봇·시드) — 기준: 단계마다 ★3 증가 5판(25%p) 이하, ★3 60% 이하");
-  let okF = true; const MAXUP = { grip: 2, dur: 3, stop: 2, jump: 2, g: GUPMAX };
-  STAGES.forEach((c, k) => { let p1 = 0, p3 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: MAXUP, unl: unlFor(6) }); if (r.T[1] !== null) p1++; if (r.T[3] !== null) p3++; }
-    const ok = p3 - base3[k] <= 5 && p3 <= 12; if (!ok) okF = false; out.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t통과 ${p1}/20\t★3 ${base3[k]} → ${p3}/20 (${p3 - base3[k] >= 0 ? "+" : ""}${(p3 - base3[k]) * 5}%p)`); });
-  total++; if (okF) pass++;
+  out.push("", `[F] 상점 최대 강화(배지 4종 + 골드 5종 + 새 아이템 전부 해금) vs 강화 없음 (같은 사람 근사 봇·시드 301~320${tag}) — 기준: 단계마다 ★3 증가 5판(25%p) 이하, ★3 60% 이하`);
+  const MAXUP = { grip: 2, dur: 3, stop: 2, jump: 2, g: GUPMAX, rn: "basic" };
+  SS.forEach(c => { if (base3[c.n] === undefined) { let b = 0; for (let seed = 301; seed <= 320; seed++) if (humanRun(seed, c, { ...HO, after: 40, tmax: 160 }).T[3] !== null) b++; base3[c.n] = b; }
+    let p1 = 0, p3 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: MAXUP, unl: unlFor(6) }); if (r.T[1] !== null) p1++; if (r.T[3] !== null) p3++; }
+    const b = base3[c.n]; chk(`${c.n}단계`, p3 - b <= 5 && p3 <= 12, `통과 ${p1}/20\t★3 ${b} → ${p3}/20 (${p3 - b >= 0 ? "+" : ""}${(p3 - b) * 5}%p)`); });
   }
   if (on("H")) {
   // H. 코인 소비 '느린 하락 1회'(파란 캔들 손실 ×SLOW_MUL)가 작은 도움에 그치는가 — 같은 사람 근사 봇·시드 301~340
-  out.push("", `[H] 느린 하락(파란 캔들 손실 ×${SLOW_MUL}) vs 없음 (사람 근사 봇 시드 301~340) — 기준: 단계마다 ★3 증가 10%p(4판) 이하`);
-  let okH = true, dH = 0;
-  STAGES.forEach((c, k) => { let p1 = 0, p3 = 0; for (let seed = 301; seed <= 340; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: { slow: 1 } }); if (r.T[1] !== null) p1++; if (r.T[3] !== null) p3++; }
-    const d = p3 - base40[k][1], ok = d <= 4; dH += d; if (!ok) okH = false;
-    out.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t통과 ${base40[k][0]} → ${p1}/40\t★3 ${base40[k][1]} → ${p3}/40 (${d >= 0 ? "+" : ""}${(d * 2.5).toFixed(1)}%p)`); });
-  out.push(`  6단계 합계 ★3 ${dH >= 0 ? "+" : ""}${dH}판`);
-  total++; if (okH) pass++;
+  out.push("", `[H] 느린 하락(파란 캔들 손실 ×${SLOW_MUL}) vs 없음 (사람 근사 봇 시드 301~340${tag}) — 기준: 단계마다 ★3 증가 10%p(4판) 이하`);
+  SS.forEach(c => { if (!base40[c.n]) { let b1 = 0, b3 = 0; for (let seed = 301; seed <= 340; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160 }); if (r.T[1] !== null) b1++; if (r.T[3] !== null) b3++; } base40[c.n] = [b1, b3]; }
+    let p1 = 0, p3 = 0; for (let seed = 301; seed <= 340; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: { slow: 1, rn: "basic" } }); if (r.T[1] !== null) p1++; if (r.T[3] !== null) p3++; }
+    const B = base40[c.n], d = p3 - B[1]; chk(`${c.n}단계`, d <= 4, `통과 ${B[0]} → ${p1}/40\t★3 ${B[1]} → ${p3}/40 (${d >= 0 ? "+" : ""}${(d * 2.5).toFixed(1)}%p)`); });
   }
   if (on("G")) {
   // G. FOMC 인상 구간을 점프 없이 그냥 지나가면 손해(기대값 음수)여야 익절 판단이 생긴다. 블랙스완 계단도 그냥 걸으면 손해
@@ -1344,19 +1504,19 @@ function selftestRun(only) { // only: 돌릴 칸 글자 (예 "IJK"), 없으면 �
   if (on("J")) {
   // J. 골드 강화 저장 (순수 함수 + JSON 왕복)
   out.push("", "[J] 골드 강화 · 저장");
-  { const sv = { cleared: 0, gold: 1000 }; const lockOk = !buyGold(sv, "mag"); sv.cleared = 1; const b1 = buyGold(sv, "mag"), g1 = sv.gold;
+  { const sv = { cleared: 0, gold: 2000 }; const lockOk = !buyGold(sv, "mag"); sv.cleared = 1; const b1 = buyGold(sv, "mag"), g1 = sv.gold;
     const sv2 = JSON.parse(JSON.stringify(sv)); let n = 0; while (buyGold(sv2, "mag")) n++;
     const lockH = !buyGold(sv2, "hedge"); const st0 = { gold: 9, goldBanked: 0 }, sv3 = { gold: 0 }; const half = bankGold(sv3, st0, true); st0.gold = 15; const rest = bankGold(sv3, st0, false);
-    const nx = nextGold({ cleared: 4, gold: 50, gup: { mag: 3 } });
-    chk("저장·구매", lockOk && b1 && g1 === 960 && sv2.gup.mag === 3 && n === 2 && sv2.gold === 960 - 300 && lockH && half === 4 && rest === 6 && sv3.gold === 10 && nx && nx.k === "hedge" && nx.need === 0,
-      `잠김 막음 · 40골드 구매 · 저장 왕복 뒤 Lv3까지 · 청산 골드 ½ (9→4, 이어서 +6) · 다음 강화 ${nx && nx.k}`); }
+    const nx = nextGold({ cleared: 4, gold: 150, gup: { mag: 3 } });
+    chk("저장·구매", lockOk && b1 && g1 === 2000 - GUPG.mag.cost[0] && sv2.gup.mag === 3 && n === 2 && sv2.gold === g1 - GUPG.mag.cost[1] - GUPG.mag.cost[2] && lockH && half === 4 && rest === 6 && sv3.gold === 10 && nx && nx.k === "hedge" && nx.need === 0,
+      `잠김 막음 · ${GUPG.mag.cost[0]}골드 구매 · 저장 왕복 뒤 Lv3까지 · 청산 골드 ½ (9→4, 이어서 +6) · 다음 강화 ${nx && nx.k}`); }
   }
   if (on("K")) {
   // K. 꼼수 봇: 한 가지 버릇만으로 끝까지 가는가 (실제 규칙, 손절매 구조 있음)
-  out.push("", "[K] 꼼수 봇 — 연타(0.3초마다 2단 점프)·안 뛰기는 깃발 뒤 40초까지, 깃발에서 바로 익절 (시드 501~520) — 기준: 연타·안 뛰기는 단계마다 통과 25% 이하·★3 0, 바로 익절은 ★3 0");
+  out.push("", `[K] 꼼수 봇 — 연타(0.3초마다 2단 점프)·안 뛰기는 깃발 뒤 40초까지, 깃발에서 바로 익절 (시드 501~520${tag}) — 기준: 연타·안 뛰기는 단계마다 통과 25% 이하·★3 0, 바로 익절은 ★3 0`);
   { let okK = true; const rowsK = [];
-    STAGES.forEach(c => { const res = { mash: [0, 0], idle: [0, 0], quick: [0, 0] };
-      for (let seed = 501; seed <= 520; seed++) for (const kind of ["mash", "idle"]) { const s = newState(seed, c, {}, unlFor(c.n - 1)); let best = 0, goalT = null;
+    SS.forEach(c => { const res = { mash: [0, 0], idle: [0, 0], quick: [0, 0] };
+      for (let seed = 501; seed <= 520; seed++) for (const kind of ["mash", "idle"]) { const s = newState(seed, c, { rn: "basic" }, unlFor(c.n - 1)); let best = 0, goalT = null;
         for (let k = 0; k < 160 / DT && !s.dead && s.t < 150; k++) { step(s, kind === "mash" ? (k % 36 === 0 || k % 36 === 14) : false); if (s.x >= c.goal * CW) { if (goalT === null) goalT = s.t; best = Math.max(best, starsOfC(c, s.ret)); if (s.t > goalT + 40) break; } }
         if (best >= 1) res[kind][0]++; res[kind][1] = Math.max(res[kind][1], best); }
       for (let seed = 501; seed <= 520; seed++) { const r = humanRun(seed, c, { ...HO, after: 0, tmax: 160 }), k = r.goalT !== null ? starsOfC(c, r.ret) : 0; if (k >= 1) res.quick[0]++; res.quick[1] = Math.max(res.quick[1], k); }
@@ -1365,26 +1525,94 @@ function selftestRun(only) { // only: 돌릴 칸 글자 (예 "IJK"), 없으면 �
     total++; if (okK) pass++; out.push(...rowsK); }
   }
   if (on("L")) {
-  // L. 골드 경제: 사람 근사 봇이 한 판(깃발 + 10초)에 줍는 골드 → 첫 강화(40)까지 몇 판인가
-  out.push("", "[L] 골드 경제 (사람 근사 봇, 시드 301~320, 깃발 뒤 10초에 익절) — 기준: 1단계 한 판 골드 중앙 20 이상(첫 강화 2판 안), 아슬아슬·콤보가 실제로 나온다");
+  // L. 골드 경제: 사람 근사 봇이 한 판(깃발 + 10초)에 줍는 골드 → 첫 강화(매집 Lv1)까지 몇 판인가
+  out.push("", `[L] 골드 경제 (사람 근사 봇, 시드 301~320, 깃발 뒤 10초에 익절) — 기준: 1단계 한 판 골드 중앙 ${GUPG.mag.cost[0] / 2} 이상(첫 강화 2판 안), 아슬아슬·콤보가 실제로 나온다`);
   { let okL = true; const lines = [];
     STAGES.forEach(c => { const g = [], nr = [], cm = []; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, c, { ...HO, after: 10, tmax: 120 }); g.push(r.gold); nr.push(r.near); cm.push(r.cmbMax); }
-      const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; if (c.n === 1 && med(g) < 20) okL = false; if (med(nr) < 1 || med(cm) < 5) okL = false;
+      const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; if (c.n === 1 && med(g) < GUPG.mag.cost[0] / 2) okL = false; if (med(nr) < 1 || med(cm) < 5) okL = false;
       lines.push(`  ${c.n}단계\t골드 중앙 ${med(g)} (최소 ${Math.min(...g)} · 최대 ${Math.max(...g)})\t아슬아슬 중앙 ${med(nr)}\t최대 콤보 중앙 ${med(cm)}`); });
     total++; if (okL) pass++; out.push(...lines, `  ${okL ? "OK" : "FAIL"}`); }
 
+  }
+  if (on("M")) {
+  // M. 러너 능력 (3.0): 능력이 실제로 작동하고, 수익률에 닿는 러너(존버러·빚투러)가 ★3를 무너뜨리지 않는가
+  out.push("", `[M] 러너 능력 — 효과 + 사람 근사 봇 ★3 (시드 301~320${tag}, 기준: 출근러 대비 단계마다 ★3 +5판(25%p) 이하, ★3 60% 이하)`);
+  if (!stg || stg.includes(1)) {
+  const goldRun = (rn, c, seed, secs) => { const s = newState(seed, c, { rn }), m = { tick: 0 }; s.strict = true; for (let k = 0; k < secs / DT && !s.dead; k++) { m.tick = k; step(s, botDecide(s, m)); } return s; };
+  { let g0 = 0, g1 = 0, g2 = 0, g3 = 0; for (let seed = 1; seed <= 6; seed++) { g0 += goldRun("", STAGES[0], seed, 25).gold; g1 += goldRun("basic", STAGES[0], seed, 25).gold; g2 += goldRun("scalp", STAGES[0], seed, 25).gold; g3 += goldRun("yolo", STAGES[0], seed, 25).gold; }
+    chk("💼 출근러", g1 > g0 * 1.05, `25초 골드 능력 없음 ${g0} → 골드 자석 ${g1}`);
+    chk("⚡ 단타러", g2 > g0 * 1.1, `콤보 골드 ${g0} → ${g2}`);
+    const y = newState(1, STAGES[0], { rn: "yolo" }); chk("🔥 빚투러", lev(y) === 1 && speed(y) === speed({ t: 8 }) && g3 > g0 * 1.3, `x1인데 속도는 x2 · 골드 ${g0} → ${g3}`); }
+  { const W = makeWorld(3, ENDLESS); W.ensure(400 * CW); let i = 30; while (!(W.C[i] === null && W.C[i - 1] !== null && W.cat[i - 1] === undefined)) i++;
+    const s = blankState(W, 0, { rn: "hodl" }); s.ret = .8; s.x = (i + .5) * CW; s.lastG = W.C[i - 1]; s.y = s.lastG - 150; s.vy = -300; s.gnd = false; s.lastIdx = i; step(s, false);
+    const s2 = blankState(W, 0, { rn: "hodl" }); s2.free = 0; s2.x = (i + .5) * CW; s2.lastG = s.lastG; s2.y = s.lastG - 150; s2.vy = -300; s2.gnd = false; s2.lastIdx = i; step(s2, false);
+    chk("💎 존버러", !s.dead && s.free === 0 && Math.abs(s.ret - .8 * (1 - s.stopCost)) < 1e-9 && s2.dead === "delist", `구멍 1번 버팀(손절 비용 ${s.stopCost * 100}%) · 두 번째는 청산`); }
+  }
+  SS.forEach(c => { const n3 = rn => { let p3 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: { rn } }); if (r.T[3] !== null) p3++; } return p3; };
+    const b = base3[c.n] ?? n3("basic"), sc = n3("scalp"), h = n3("hodl"), y = n3("yolo"), mx = Math.max(sc, h, y);
+    chk(`${c.n}단계`, mx - b <= 5 && mx <= 12, `★3 출근러 ${b}/20 · 단타러 ${sc} · 존버러 ${h} · 빚투러 ${y}`); });
+  }
+  if (on("N")) {
+  // N. 미션 · 투자 레벨 · 저장 이전 (순수 함수)
+  out.push("", "[N] 미션 · 레벨 · 2.x 저장 이전");
+  { const old = { runs: 12, cleared: 3, gold: 120, gup: { mag: 1 }, up: { grip: 1 }, stars: { s1: 2 } }; ensureSave3(old);
+    chk("저장 이전", old.gold === 120 && old.gup.mag === 1 && old.up.grip === 1 && old.stars.s1 === 2 && old.runner === "basic" && old.mis.length === 3 && new Set(old.mis.map(m => m.k)).size === 3 && levelOf(old.xp).L <= 4 && old.xp > 0, `골드·강화·별 그대로 · XP ${old.xp} (Lv${levelOf(old.xp).L}) · 미션 ${old.mis.map(m => m.k).join(",")}`);
+    const sv = ensureSave3({}), st0 = { gold: 45, jn: 12, stompN: 0, near: 1, pwN: 0, bossK: 1, cmbMax: 8, x: 200 * CW, levMax: 4 };
+    const r1 = applyRun(sv, runStats(st0, { reached: true, cashed: true }), { stars: 2, n: 1 });
+    const xpOk = r1.gain === 20 + 10 + 10 + 15 + MIS.gold.xp + MIS.flag.xp, kinds = new Set(sv.mis.map(m => m.k));
+    chk("미션 정산", r1.done.length === 2 && kinds.size === 3 && !kinds.has("gold") && !kinds.has("flag") && sv.mis.find(m => m.k === "jump").p === 12 && xpOk && sv.best.s1 === 200 && sv.gold === 2 * MIS_GOLD + r1.lvGold,
+      `완료 ${r1.done.map(d => d.k).join("+")} · XP +${r1.gain} · 누적 점프 12/30 · 새 미션 ${sv.mis.map(m => m.k).join(",")}`);
+    sv.xp = xpTo(3) - 5; const r2 = applyRun(sv, runStats({ x: 60 * CW }, {}), { n: 1 });
+    chk("레벨 · 러너 해금", r2.L0 === 2 && r2.L1 === 3 && r2.newR[0] === "scalp" && r2.lvGold === 60 && levelOf(xpTo(6)).L === 6 && levelOf(xpTo(6) - 1).L === 5, `Lv${r2.L0}→${r2.L1} 단타러 해금 · 레벨업 골드 +${r2.lvGold} · Lv10까지 ${xpTo(10)} XP`); }
+  { // 미션 종류마다 사람 근사 봇이 실제로 진행시키는가 + 첫 미션 3개(골드 40·점프 30·깃발 1)는 1단계 몇 판에 끝나나
+    const seen = {}; let runs = 0; const sv = ensureSave3({}); const first = sv.mis.map(m => m.k), doneAt = {};
+    for (const c of STAGES) for (let seed = 301; seed <= 304; seed++) { const r = humanRun(seed, c, { ...HO, after: 10, tmax: 120, up: { rn: "basic" } }), s = runStats(r.st, { reached: r.goalT !== null, cashed: !r.dead });
+      for (const k in s) if (s[k] > (k === "lev" ? 1 : 0)) seen[k] = 1;
+      if (c.n === 1) { runs++; const res = applyRun(sv, s, { n: 1, stars: 1 }); res.done.forEach(d => { if (first.includes(d.k) && !doneAt[d.k]) doneAt[d.k] = runs; }); } }
+    // 곰 밟기: 봇은 살려고만 뛰어 곰을 잘 안 밟는다 → 1단계 곰마다 '밟고 살아 나가는 점프'가 있는지 직접 찾는다
+    let bears = 0, st_ = 0; for (let seed = 1; seed <= 6; seed++) { const W = makeWorld(seed, STAGES[0]); W.ensure(260 * CW); W.mobs.filter(o => o.t === "bear" && o.ze < 240).forEach(o => { bears++; if (stompable(W, o, 4)) st_++; }); }
+    if (bears && st_ / bears >= .9) seen.stomp = 1;
+    const miss = Object.keys(MIS).filter(k => !seen[k]), okF = first.every(k => doneAt[k] && doneAt[k] <= 3);
+    chk("미션 달성 가능", !miss.length && okF, `진행 안 된 종류 ${miss.length ? miss.join(",") : "없음"} · 1단계 곰 밟을 길 ${st_}/${bears} · 첫 미션 완료 판: ${first.map(k => k + " " + (doneAt[k] || "-")).join(" · ")}`); }
+  }
+  if (on("P")) {
+  // P. 익절 버튼 문(3.0.1): 깃발 전엔 어떤 탭으로도 판이 끝나지 않고, 깃발 뒤 목표 미달은 길게 눌러야, 목표 이상은 탭 한 번
+  out.push("", "[P] 익절 버튼 — '목표 미달' 사고 방지");
+  let bad = 0, n = 0; const seen = { wait: 0, pre: 0, low: 0, ok: 0 };
+  for (const c of STAGES) for (let seed = 1; seed <= 4; seed++) { const s = newState(seed, c, { rn: "basic" }), m = { tick: 0 }; s.strict = true;
+    for (let k = 0; k < 90 / DT && !s.dead; k++) { m.tick = k; step(s, botDecide(s, m)); if (k % 12) continue; n++; const g = cashGate(c, s); seen[g]++;
+      const want = s.t < START_GRACE ? "wait" : s.x < c.goal * CW ? "pre" : s.ret >= c.need ? "ok" : "low"; if (g !== want || (g === "ok" && starsOfC(c, s.ret) < 1)) bad++; if (s.x > (c.goal + 60) * CW) break; } }
+  const e = newState(1, ENDLESS); e.t = 5; chk("익절 문", !bad && seen.pre > 0 && seen.ok > 0 && cashGate(ENDLESS, e) === "ok", `${n}곳 · 어긋남 ${bad} · 깃발 전 ${seen.pre} · 미달 ${seen.low} · 통과 ${seen.ok} · 무한 장은 탭 한 번`);
+  }
+  if (on("O")) {
+  // O. 오늘의 장세 · 장 보스: 판마다 순서가 달라지고, 보스는 잡을 만하며, 수익률을 건드리지 않는다
+  out.push("", "[O] 오늘의 장세 · 장 보스");
+  { const orders = new Set(); let firstDel = 0; for (let seed = 1; seed <= 20; seed++) { const W = makeWorld(seed, STAGES[0]); orders.add(forecastOf(W, STAGES[0])); if (W.secs[0].t === "delist") firstDel++; }
+    chk("판마다 다른 장", orders.size >= 6 && !firstDel, `1단계 시드 20개 → 장 순서 ${orders.size}가지 · 첫 장 상폐 위기 ${firstDel}`); }
+  { const s = blankState(makeWorld(1, STAGES[0]), 0); s.ret = .3; s.bossOn = true; s.secI = 0; const g0 = s.gold, r0 = s.ret; bossHit(s, s.W.secs[0].hp - 1); const mid = s.ret === r0 && s.bossOn; bossHit(s, 1);
+    chk("보스 격파 보상", mid && Math.abs(s.ret - (r0 + BOSS_RETF * STAGES[0].need)) < 1e-9 && s.bossK === 1 && s.gold === g0 + BOSS_GOLD && !s.bossOn, `HP 깎는 동안 수익률 그대로 · 격파하면 골드 +${BOSS_GOLD} · 수익률 +${(BOSS_RETF * STAGES[0].need * 100).toFixed(1)}%p (1단계 목표의 ${BOSS_RETF * 100}%)`); }
+  { let okO = true; const rows = []; for (const c of STAGES) { let k = 0, n = 0, bm = 0, bmN = 0; for (let seed = 301; seed <= 310; seed++) { const r = humanRun(seed, c, { ...HO, after: 10, tmax: 120, up: { rn: "basic" } }); k += r.bossK; n += r.bossN; }
+      for (let seed = 1; seed <= 10; seed++) { const W = makeWorld(seed, c); W.ensure((c.goal + 60) * CW); W.secs.filter(x => x.i1 < c.goal).forEach(x => { if (!c.mobs.includes(THEMES[x.t].bm)) return; bmN++; if (W.mobs.some(o => o.t === THEMES[x.t].bm && o.zs >= x.b0 && o.zs <= x.i1)) bm++; }); }
+      const rate = n ? k / n : 0, ok = rate >= .3 && rate <= .9 && (!bmN || bm / bmN >= .4); if (!ok) okO = false; rows.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t보스 격파 ${k}/${n} (${Math.round(rate * 100)}%) · 보스 구간에 보스 몹 ${bm}/${bmN}`); }
+    total++; if (okO) pass++; out.push(...rows, "  기준: 사람 근사 봇(깃발 뒤 10초 익절) 보스 격파 30~90% · 보스 몹이 있는 단계는 보스 구간의 40% 이상에 보스 몹"); }
   }
   return { out, pass, total };
 }
 
 
+// 익절 버튼 상태 (3.0.1, '목표 미달' 사고 방지): 단계에서 깃발 전 = 잠김(누르면 점프), 깃발 뒤 목표 미달 = 길게 눌러야 익절(짧게는 점프), 목표 이상 = 탭 한 번에 통과
+// 원인: 익절 버튼(84px)이 오른손 엄지 점프 자리(화면 오른쪽 아래)에 있어, 시작 3초가 지나자마자 점프하려던 탭이 익절이 되어 '목표 미달'이 떴다
+const CASH_HOLD = .6;
+function cashGate(c, st) { if (!st || st.t < START_GRACE) return "wait"; if (!c.goal) return "ok"; if (st.x < c.goal * CW) return "pre"; return st.ret >= c.need ? "ok" : "low"; }
+const forecastOf = (W, c) => { const k = c.goal ? SEC_K[c.n - 1] : 3; return W.secs.slice(0, k + 1).map(x => x.t).join(">"); };
 // ── logic:end ──
 const $ = id => document.getElementById(id);
-const cv = $("cv"), ctx = cv.getContext("2d");
+const cv = $("cv"); let ctx = cv.getContext("2d");
 
 // ───────── 저장 ─────────
 const store = { get() { try { return JSON.parse(localStorage.getItem("g003") || "{}"); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem("g003", JSON.stringify(v)); } catch (e) {} } };
 let save = Object.assign({ total: 1e6, bestRet: 0, bestLev: 1, runs: 0, cashouts: 0, cleared: 0, stars: {}, dex: [], endlessBest: 0, up: {}, badges: 0, gold: 0, gup: {} }, store.get()); // gold·gup: 2026-11-30 추가 (기존 키는 그대로)
+ensureSave3(save); // 3.0: xp·mis·misN·runner·best·mute 만 더한다 (2.x 저장의 골드·강화·별은 그대로)
 let dex = new Set(save.dex || []);
 const tierNow = () => Math.min(4, save.cleared >= 5 ? 4 : save.cleared >= 3 ? 3 : save.cleared);
 const persist = () => { if (auto) return; save.dex = [...dex]; store.set(save); }; // 자동 플레이(녹화·QA)는 저장하지 않는다
@@ -1431,7 +1659,35 @@ const SFX = {
   boost() { beep(180, .5, "sawtooth", .045, 0, 1700); beep(90, .4, "triangle", .08); buzz(30); },
   combo(n) { const p = 1 + Math.min(n, 50) / 60; beep(1046 * p, .07, "square", .04); beep(1568 * p, .12, "square", .04, .06); },
   evolve() { for (let i = 0; i < 12; i++) beep(300 * Math.pow(1.12, i), .1, "square", .03, i * .12); beep(110, 1.5, "triangle", .1, 1.5, 55); },
+  section(th) { const b = 220 * Math.pow(2, THEMES[th].key / 12); [1, 1.26, 1.5, 2].forEach((m, i) => beep(b * m * (THEMES[th].minor && i === 1 ? .945 : 1), .14, "square", .035, i * .07)); },
+  bossOn() { beep(70, .6, "sawtooth", .06, 0, 50); beep(140, .5, "square", .03, .05, 90); [0, .18].forEach(w => beep(330, .12, "square", .035, .3 + w, 220)); buzz(40); },
+  bossHit(k) { beep((520 + Math.min(k, 30) * 14) * vary(), .05, "square", .025, 0, 300); },
+  bossDown() { beep(90, .5, "triangle", .1, 0, 40); [523, 659, 784, 1046, 1319, 1568].forEach((f, i) => beep(f, .1, "square", .04, .12 + i * .06)); buzz([30, 30, 60]); },
+  bossEsc() { beep(500, .3, "triangle", .04, 0, 1200); },
+  mis() { [880, 1175, 1568].forEach((f, i) => beep(f, .1, "triangle", .05, i * .07)); },
 };
+// ───────── 반주 (Web Audio 합성 · 장세마다 템포·조성이 바뀐다, 보스 구간엔 선율이 더해짐) ─────────
+const BGM = { t: null, next: 0, step: 0, th: "bull", boss: false, g: null, nz: null };
+function bgmStart() {
+  if (save.mute || auto) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { return; }
+  if (!BGM.g) { BGM.g = ac.createGain(); BGM.g.connect(ac.destination); const n = ac.createBuffer(1, ac.sampleRate * .05, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; BGM.nz = n; }
+  BGM.g.gain.cancelScheduledValues(ac.currentTime); BGM.g.gain.setTargetAtTime(.55, ac.currentTime, .05); BGM.next = ac.currentTime + .06; BGM.step = 0;
+  if (!BGM.t) BGM.t = setInterval(bgmTick, 40);
+}
+function bgmStop() { if (BGM.t) { clearInterval(BGM.t); BGM.t = null; } if (BGM.g && ac) { BGM.g.gain.cancelScheduledValues(ac.currentTime); BGM.g.gain.setTargetAtTime(0, ac.currentTime, .08); } }
+function bnote(f, t, d, type, v, f2) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(BGM.g); o.start(t); o.stop(t + d + .02); }
+function bgmTick() {
+  if (!ac || !BGM.g) return; const th = THEMES[BGM.th] || THEMES.bull, L = st ? lev(st) : 1, spb = 60 / (th.bpm * (1 + (L - 1) * .02)) / 2;
+  if (BGM.next < ac.currentTime - .1) BGM.next = ac.currentTime + .02; // 탭이 숨었다 돌아오면 밀린 음을 몰아 치지 않는다
+  try { while (BGM.next < ac.currentTime + .12) { const t = BGM.next, s = BGM.step % 8, f = 110 * Math.pow(2, (th.pat[s] + th.key) / 12);
+    bnote(f / 2, t, spb * .9, "triangle", .1);
+    if (s % 4 === 0) bnote(150, t, .12, "sine", .16, 42);
+    if (s % 2 === 1) { const src = ac.createBufferSource(), g = ac.createGain(), hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 6000; src.buffer = BGM.nz; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); src.connect(hp); hp.connect(g); g.connect(BGM.g); src.start(t); src.stop(t + .05); }
+    if (BGM.boss) bnote(f * 2 * [1, 1.5, 1.26, 2][s % 4] * (th.minor && s % 4 === 2 ? .945 : 1), t, spb * .45, "square", .022);
+    else if (s === 6 || s === 7) bnote(f * 2, t, spb * .5, "triangle", .03);
+    BGM.next += spb; BGM.step++; } } catch (e) {}
+}
 
 // ───────── 화면 ─────────
 let VW = 400, VH = 700, SC = 1, DPR = 1;
@@ -1443,8 +1699,11 @@ addEventListener("resize", resize);
 
 // ───────── 손맛 ─────────
 const JUICE = !new URLSearchParams(location.search).has("nojuice");
+// 가벼운 그리기(LITE): ?lite 이거나, 판 중 프레임이 2초 넘게 평균 30ms 를 넘으면 거래량·이동평균·호가·빛 번짐을 끈다
+let LITE = new URLSearchParams(location.search).has("lite"), frameEma = .016, slowFrames = 0;
 const fx = { parts: [], shake: 0, flash: null, squash: 0, slow: 1, edge: 0, stop: 0, gone: [], rings: [], banner: null, swan: null, knifeStuck: new Set(), catT: {}, fogTxt: "", aura: 0,
-  zoom: 0, ts: 1, tsT: 0, lines: [], trail: [], cmbPop: 0, glow: null, goldAt: 0 };
+  zoom: 0, ts: 1, tsT: 0, lines: [], trail: [], cmbPop: 0, glow: null, goldAt: 0, boss: null, shots: [], bhitAt: 0, th: "bull", thPrev: "bull", thK: 1 };
+let AXs = 0, AYs = 0; // 플레이어 화면 위치 (보스 탄알 출발점)
 const PART_MAX = 100; // 파티클 동시 100개까지
 function puff(x, y, n, o = {}) { if (!JUICE) return; for (let i = 0; i < n && fx.parts.length < PART_MAX; i++) { const a = o.angle !== undefined ? o.angle + (Math.random() - .5) * (o.spread ?? 1.4) : Math.random() * 6.28, s = (o.speed || 80) * (.4 + Math.random()); fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: o.g ?? 0, life: (o.life || .5) * (.7 + Math.random() * .6), max: o.life || .5, r: (o.r || 3) * (.6 + Math.random() * .8), col: o.cols ? o.cols[i % o.cols.length] : o.col || "rgba(180,190,210,.5)", sq: !!o.sq, star: !!o.star }); } }
 function ring(x, y, col, max = 60) { if (JUICE) fx.rings.push({ x, y, col, t: 0, max }); }
@@ -1473,7 +1732,7 @@ function burstCandles(x0, n, spread = 3) { // 캔들 폭발: 발밑 캔들 조�
 let cardQ = [], cardT = 0, cardCur = null, cardAge = 0, runMet = new Set(), newTerms = [];
 const nowS = () => performance.now() / 1000;
 let toastEl = null;
-function toast(txt) { if (cardCur || fx.banner) return; if (toastEl) toastEl.remove(); const d = document.createElement("div"); toastEl = d; d.className = "toast"; d.textContent = txt; $("game").appendChild(d); setTimeout(() => d.remove(), 2450); } // 카드·배너가 떠 있으면 생략(도감엔 모임)
+function toast(txt) { if (cardCur || fx.banner) return; toastAt = performance.now(); if (toastEl) toastEl.remove(); const d = document.createElement("div"); toastEl = d; d.className = "toast"; d.textContent = txt; $("game").appendChild(d); setTimeout(() => d.remove(), 2450); } // 카드·배너가 떠 있으면 생략(도감엔 모임)
 function meet(k, x) {
   if (runMet.has(k)) return; runMet.add(k);
   const fresh = !dex.has(k); if (fresh) { dex.add(k); newTerms.push(k); persist(); }
@@ -1531,18 +1790,38 @@ function onEvent(kind, a) {
   if (kind === "cat") { SFX.cat(); fx.catT[a] = performance.now() / 1000; fx.squash = .3; puff(st.x, st.y, 14, { angle: -Math.PI / 2, spread: 2.6, speed: 120, life: .6, r: 3, cols: ["#ffcc4d", "#222"] }); popText("↗️ 반등!", "#ffcc4d", .3, .4); }
   if (kind === "rumor") { SFX.rumor(); popText("📰 −5%", DN, .3, .4, "", 2); fx.fogTxt = RUMORS[Math.floor(Math.random() * RUMORS.length)]; puff(a.x, a.y, 12, { speed: 150, life: .6, r: 4, cols: ["#fff", "#ccc"], sq: true }); }
   if (kind === "forceGo") { SFX.force(); }
-  if (kind === "rescue") { SFX.rescue(); hitStop(.1); fx.flash = { t: 0, dur: .5, col: "#5fe0a0" }; kick(10); ring(st.x, st.y + 14, "#5fe0a0", 90); puff(st.x, st.y + 14, 26, { speed: 220, life: .7, r: 4, cols: ["#5fe0a0", "#fff"] }); popText(`🛡️ −${(a * 100).toFixed(0)}%`, "#5fe0a0", .3, .4, "", 3); }
+  if (kind === "rescue") { SFX.rescue(); hitStop(.1); fx.flash = { t: 0, dur: .5, col: "#5fe0a0" }; kick(10); ring(st.x, st.y + 14, "#5fe0a0", 90); puff(st.x, st.y + 14, 26, { speed: 220, life: .7, r: 4, cols: ["#5fe0a0", "#fff"] }); popText(a.free ? `💎 존버! −${(a.lost * 100).toFixed(0)}%` : `🛡️ −${(a * 100).toFixed(0)}%`, a.free ? RUNNERS[2].col : "#5fe0a0", .3, .4, "", 3); }
   if (kind === "dead") die(a);
+  if (kind === "section") onSection(a);
+  if (kind === "bossOn") { const th = THEMES[st.W.secs[a].t]; SFX.bossOn(); BGM.boss = true; kick(6, 200); edgeGlow(th.acc, .6, .6); fx.boss = { si: a, t: 0, state: "in", hit: 0, th: st.W.secs[a].t };
+    fx.banner = { text: `${th.be} ${th.bn} · 골드로 공격`, col: "#fff", bg: hexA(th.sky[0], .92), t: 0, dur: 2.2 }; hud(true); }
+  if (kind === "bossHit") { if (fx.boss) fx.boss.hit = .18; if (fx.shots.length < 14 && JUICE) fx.shots.push({ x: AXs, y: AYs, t: 0 }); const now = performance.now(); if (now - fx.bhitAt > 70) { fx.bhitAt = now; SFX.bossHit(st.bdmg); } const m = $("bossm"); m.classList.remove("hit"); void m.offsetWidth; m.classList.add("hit"); }
+  if (kind === "bossDown") { const th = THEMES[st.W.secs[a.si].t]; if (a.b) hudGain(); SFX.bossDown(); BGM.boss = false; hitStop(.12); slowMo(.35, .3); kick(12, 260); zoomPunch(.1); edgeGlow("#ffcc4d", .7, .7);
+    if (fx.boss) { fx.boss.state = "down"; fx.boss.t = 0; } for (let k = 0; k < 4; k++) setTimeout(() => puff(st.x + 120 + Math.random() * 140, st.y + 220 + Math.random() * 60, 12, { speed: 240, life: .9, r: 4, g: 500, cols: ["#ffd23f", "#fff", th.acc], star: k % 2 === 0, sq: k % 2 === 1 }), k * 90);
+    fx.banner = { text: `${th.be} 격파! ${a.b ? `+${(a.b * 100).toFixed(0)}% · ` : ""}🪙 +${BOSS_GOLD}`, col: "#1b1b1b", bg: "rgba(255,204,77,.94)", t: 0, dur: 1.8 }; goldBump(); hud(true); }
+  if (kind === "bossEsc") { SFX.bossEsc(); BGM.boss = false; if (fx.boss) { fx.boss.state = "esc"; fx.boss.t = 0; } hud(true); }
+}
+// 장이 바뀜: 띠 배너 + 하늘·반주 전환 (첫 장은 판 시작 카드가 대신 알린다)
+function onSection(si) {
+  const sec = st.W.secs[si], th = THEMES[sec.t]; BGM.th = sec.t; fx.thPrev = fx.th; fx.th = sec.t; fx.thK = 0;
+  if (si === 0) return;
+  SFX.section(sec.t); edgeGlow(th.acc, .6, .55); zoomPunch(.05);
+  const after = cfg.goal && sec.i0 >= cfg.goal; // 깃발 뒤 장은 '★ 장'
+  fx.banner = { text: `${th.e} ${th.n}${after ? " · ★" : ""}`, col: "#fff", bg: hexA(th.sky[0], .92), t: 0, dur: 1.8 }; hud(true);
 }
 function startRun(stageN, seed) {
   cfg = stageN === 7 ? ENDLESS : STAGES[(stageN || 1) - 1];
   run = { cont: 0, slow: 0, failSent: false, snap: null };
   if (MONEY && slowArmed) { slowArmed = false; if (CoinSystem.spendCoins(SLOW_COST)) run.slow = 1; } // 켜 둔 '느린 하락'은 이 판 시작에 코인을 쓰고 이 판에만
-  st = newState(seed ?? (Date.now() % 100000), cfg, Object.assign({}, save.up, run.slow ? { slow: 1 } : {}, { g: save.gup || {} }), unlFor(save.cleared)); mode = "run"; acc = 0; mem = { tick: 0 }; camY = 0; lastLev = 1; fx.parts = []; fx.gone = []; fx.rings = []; fx.slow = 1; fx.edge = 0; fx.banner = null; fx.swan = null; fx.knifeStuck = new Set(); fx.catT = {};
+  ensureSave3(save); RRN = save.runner; RCOL = runnerOf(RRN).col;
+  st = newState(seed ?? (Date.now() % 100000), cfg, Object.assign({}, save.up, run.slow ? { slow: 1 } : {}, { g: save.gup || {}, rn: save.runner }), unlFor(save.cleared)); mode = "run"; acc = 0; mem = { tick: 0 }; camY = 0; lastLev = 1; fx.parts = []; fx.gone = []; fx.rings = []; fx.slow = 1; fx.edge = 0; fx.banner = null; fx.swan = null; fx.knifeStuck = new Set(); fx.catT = {};
   fx.zoom = 0; fx.ts = 1; fx.tsT = 0; fx.lines = []; fx.trail = []; fx.cmbPop = 0; fx.glow = null; goldShown = -1; cmbShown = 0; run.gold = 0;
+  fx.boss = null; fx.shots = []; misSeen = new Set(); misQ = []; run.pre = null; run.sum = null; BGM.boss = false; onSection(0); fx.thPrev = fx.th; fx.thK = 1;
+  $("goalm").querySelectorAll(".g-tick").forEach(e => e.remove()); if (cfg.goal) for (let k = 1; k < SEC_K[cfg.n - 1]; k++) $("goalm").insertAdjacentHTML("beforeend", `<b class="g-tick" style="left:${k / SEC_K[cfg.n - 1] * 100}%"></b>`);
   introPtr = 0; zonePtr = 0; goalHit = false; runMet = new Set(); newTerms = []; cardQ = []; candleAcc = 0;
-  $("ov").classList.remove("on"); $("stamp").classList.remove("on"); $("cash").style.display = "flex"; $("tip").style.display = "flex"; $("goal").style.display = cfg.goal ? "" : "none"; goalKey = "";
-  SC = scaleFor(200, VW, VH); if (cfg.n <= 6) cardQ.push({ at: nowS(), custom: { e: TIERS[cfg.tier].e, n: `${cfg.n}단계 · ${UI.icon("target", "sm")}${pct(cfg.need)}`, s: TIERS[cfg.tier].s } });
+  $("ov").classList.remove("on"); $("stamp").classList.remove("on"); $("cash").style.display = "flex"; $("tip").style.display = "flex"; $("goal").style.display = cfg.goal ? "" : "none"; $("secrow").style.display = ""; goalKey = ""; secKey = "";
+  SC = scaleFor(200, VW, VH); cardQ.push({ at: nowS(), custom: { e: TIERS[cfg.tier].e, n: cfg.n <= 6 ? `${cfg.n}단계 · ${UI.icon("target", "sm")}${pct(cfg.need)}` : "무한 장", s: cfg.goal && save.runs < 2 ? `🚩 넘고 ${pct(cfg.need)}↑ 익절` : forecast(st.W, cfg) } });
+  bgmStart();
   save.runs++; persist(); emit("level_start", Object.assign({ level: cfg.n, run: save.runs, ver: VER }, runFlags())); hud(true); refreshCoins();
   if (run.slow) UI.toast("느린 하락 켜짐", 1400, "top");
 }
@@ -1551,7 +1830,7 @@ function die(why) {
   puff(st.x, st.y + 10, 30, { speed: 220, life: .9, r: 4, cols: ["#ff4d5e", "#ffcc4d", "#e8a33d"], g: 300 });
   setTimeout(() => $("stamp").classList.add("on"), 250);
   run.snap = run.cont ? null : { kind: "liq", save: { total: save.total } }; // 이어하기용: 청산 직전 계좌
-  const before = save.total; save.total = Math.max(1e5, Math.round(save.total * .9)); run.gold += bankGold(save, st, true); meet("liq"); persist();
+  const before = save.total; save.total = Math.max(1e5, Math.round(save.total * .9)); run.gold += bankGold(save, st, true); meet("liq"); finishRun({ cashed: false, stars: 0 }); persist(); bgmStop();
   $("cash").style.display = "none";
   failOnce({ level: cfg.n, ret: st.ret, lev: lev(st), why });
   setTimeout(() => result(false, why, before), 1300);
@@ -1559,7 +1838,7 @@ function die(why) {
 const reached = () => cfg.goal && st.x >= cfg.goal * CW;
 const starsOf = r => starsOfC(cfg, r);
 function cashOut() {
-  if (mode !== "run" || st.t < START_GRACE) return;
+  if (mode !== "run" || st.t < START_GRACE || (!auto && cashGate(cfg, st) === "pre")) return;
   mode = "cashed"; const before = save.total, gain = save.total * st.ret;
   const snap = { kind: "cash", save: { total: save.total, cashouts: save.cashouts, bestRet: save.bestRet, bestLev: save.bestLev } }; // 이어하기용: 익절 직전 계좌
   save.total = Math.max(1e5, Math.round(save.total * (1 + st.ret))); save.cashouts++; meet("cash");
@@ -1570,7 +1849,7 @@ function cashOut() {
     badge = Math.max(0, stars - prev) + (prev === 0 ? 1 : 0); save.badges = (save.badges || 0) + badge; // 🏅 성과 배지: 새로 딴 별 수 + 첫 통과 1개 (상점 화폐, 계좌 P와 분리)
     save.stars[k] = Math.max(prev, stars); if (cfg.n > save.cleared) { evolve = cfg.n === 5; unl = UNLOCK[cfg.n] || null; save.cleared = cfg.n; } } }
   else save.endlessBest = Math.max(save.endlessBest || 0, st.ret);
-  persist();
+  finishRun({ cashed: true, stars }); persist(); bgmStop();
   SFX.cash(); buzz([20, 40, 20]); fx.flash = { t: 0, dur: .35, col: "#ffe28a" }; hudGain();
   for (let i = 0; i < 5; i++) setTimeout(() => puff(st.x + (Math.random() - .3) * 300, st.y + 340, 14, { angle: Math.PI / 2 * 3, spread: 1, speed: 40, g: -500, life: 1.6, r: 5, cols: ["#ffcc4d", "#ffe28a", UP, "#fff"], sq: true }), i * 120);
   $("cash").style.display = "none";
@@ -1579,6 +1858,20 @@ function cashOut() {
   burstCandles(st.x, 3, 5);
   if (GF && run.gold > 0) { const from = GF.at(cv, VW * PX, VH * .55, VW, VH), to = $("goldc"); GF.coinFly(from, to, { n: Math.min(6, 2 + Math.floor(run.gold / 15)) }).then(() => GF.scorePop(to, "+" + run.gold, { color: "#ffd23f" })); }
   setTimeout(() => evolve ? startEvolve(() => result(true, { best, clear, stars, badge, unl, evolved: true }, before)) : result(true, { best, clear, stars, badge, unl }, before), 900);
+}
+// 판 끝 정산 (미션·XP·레벨·최고 거리). 이어하기를 하면 되돌렸다가 판이 다시 끝날 때 한 번 더 정산한다
+function finishRun(o) {
+  run.pre = { xp: save.xp, mis: JSON.parse(JSON.stringify(save.mis)), misN: save.misN, gold: save.gold, best: { ...save.best } };
+  run.sum = applyRun(save, runStats(st, { reached: !!reached(), cashed: o.cashed }), { stars: o.stars || 0, n: cfg.n }); return run.sum;
+}
+// 오늘의 장 예보: 깃발까지의 장 + 깃발 + 다음 장 하나 (무한 장은 앞 장 3개)
+function forecastList(W, c) { const k = c.goal ? SEC_K[c.n - 1] : 3, out = W.secs.slice(0, k).map(x => x.t); return c.goal ? out.concat(["flag", W.secs[k].t]) : out; }
+const forecast = (W, c) => forecastList(W, c).map(t => t === "flag" ? "🚩" : THEMES[t].e).join(" → ");
+let misSeen = new Set(), misQ = [], toastAt = 0, secKey = "";
+function misCheck() {
+  const s = runStats(st, { reached: !!reached() });
+  for (const m of save.mis || []) { if (misSeen.has(m.k) || misProg(m, s) < m.x) continue; misSeen.add(m.k); misQ.push(m); }
+  if (misQ.length && !cardCur && !fx.banner && performance.now() - toastAt > 2600) { const m = misQ.shift(); toast(`✔ 미션 · ${MIS[m.k].t(m.x)}`); SFX.mis(); }
 }
 function startEvolve(done) { document.querySelector(".hud").style.visibility = "hidden"; $("cash").style.display = "none"; mode = "evolve"; evoT = 0; SFX.evolve(); fx.evoDone = done; $("tip").style.display = "none"; $("goal").style.display = "none"; }
 // ───────── 게임 밖 UI (공용 UI 키트 부품) ─────────
@@ -1627,7 +1920,7 @@ function adContinue() {
 }
 function doContinue() { // 실패 직전으로 되돌려 같은 판을 이어 간다
   const sn = run.snap; if (!sn || !st) return;
-  run.cont = 1; run.snap = null; Object.assign(save, sn.save); persist();
+  run.cont = 1; run.snap = null; Object.assign(save, sn.save); if (run.pre) { Object.assign(save, run.pre); run.pre = null; run.sum = null; } persist(); bgmStart();
   if (sn.kind === "liq") { const i = safeSpot(st); st.dead = null; st.x = i * CW + CW / 2; st.y = st.W.C[i] + 1; st.vy = 0; st.gnd = false; st.jumps = 0; st.lastG = st.W.C[i]; st.lastAir = st.y; st.lastIdx = i; st.ride = false; st.inv = 1.5; st.fog = 0; }
   else st.inv = Math.max(st.inv, .5);
   mode = "run"; acc = 0; jumpQ = false; camY = st.y; fx.slow = 1; fx.shake = 0; fx.flash = null; fx.stop = 1; // 1초 멈춘 뒤 출발
@@ -1639,7 +1932,7 @@ const flagsHtml = () => run.cont || run.slow ? `<p class="g-line g-flags">${run.
 function openOv(html) { const ov = $("ov"); $("box").innerHTML = html; ov.classList.add("on"); ov.scrollTop = 0; }
 const iconBtn = (id, icon, label, badge) => `<button class="ui-btn icon" id="${id}" aria-label="${label}">${I(icon)}${badge ? `<span class="ui-badge g-dot">${badge}</span>` : ""}</button>`;
 function newTermHtml() { return newTerms.length ? `<p class="g-line ui-enter-3">${I("book-open")}도감 +${newTerms.length} <span>${newTerms.map(k => TERMS[k].e).join(" ")}</span></p>` : ""; }
-let lastResult = null, starAnimFor = null;
+let lastResult = null, starAnimFor = null, lvAnimFor = null;
 function result(ok, extra, before) {
   mode = "over"; $("tip").style.display = "none"; lastResult = () => result(ok, extra, before);
   const stg = cfg.n <= 6, r = st.ret, cls = r >= 0 ? "g-up" : "g-dn";
@@ -1658,15 +1951,14 @@ function result(ok, extra, before) {
     if (cfg.n < 6) { main = `${STAGES[cfg.n].n}단계`; mainId = "next"; mainIcon = "arrow-right"; alt = `<button class="ui-btn" id="again">${I("rotate-ccw")}다시</button>`; }
     else { main = "무한 장"; mainId = "endless"; mainIcon = "arrow-right"; alt = `<button class="ui-btn" id="again">${I("rotate-ccw")}다시</button>`; }
   } else { // 익절했지만 미달
-    head = `<h2 class="ui-h">목표 미달</h2><div class="ui-big ${cls}">${pct(r)}</div><p class="g-line">${reached() ? `${I("target")}목표 <b>${pct(cfg.need)}</b>` : `${I("target")}깃발 넘고 익절`}</p>`;
+    head = `<h2 class="ui-h">목표 미달</h2><div class="ui-big ${cls}">${pct(r)}</div><p class="g-line">${reached() ? `${I("target")}목표 ${pct(cfg.need)}까지 <b>${((cfg.need - r) * 100).toFixed(1)}%p</b> 모자람` : `${I("flag")}깃발까지 <b>${Math.max(1, cfg.goal - Math.floor(st.x / CW))}</b>캔들 남음`}</p>`;
     main = "재도전"; mainId = "again"; mainIcon = "rotate-ccw";
   }
-  const d = save.total - before;
   const mainHtml = mainIcon === "arrow-right" ? `${main}${I(mainIcon, "lg")}` : `${I(mainIcon, "lg")}${main}`;
   const failEnd = !ok || (stg && !extra.clear), contHtml = failEnd && canCont() ? `<button class="ui-btn" id="adCont">${I("play")}<span>${AD_TXT}</span></button>` : "";
   openOv(`${MONEY ? `<div class="g-top ui-enter">${coinChip()}</div>` : ""}<div class="ui-col ui-center ui-enter">${head}${flagsHtml()}</div>${newTermHtml()}
-    <div class="ui-card flat g-acct ui-enter-2">${I("coins")}<span>가상 자산</span><b>${fmtWon(save.total)}</b><b class="${d >= 0 ? "g-up" : "g-dn"}">${d >= 0 ? "+" : ""}${fmtWon(d)}</b></div>${growHtml(ok && extra ? extra.unl : null, !ok)}
-    <div class="ui-col ui-enter-3" style="gap:var(--ui-s2)">${contHtml}<button class="ui-btn primary" id="${mainId}">${mainHtml}</button>
+    ${progHtml(run.sum)}${growHtml(ok && extra ? extra.unl : null, !ok)}
+    <div class="ui-col ui-enter-3 g-stick" style="gap:var(--ui-s2)">${contHtml}<button class="ui-btn primary" id="${mainId}">${mainHtml}</button>
     <div class="ui-row">${alt}${alt ? "" : `<button class="ui-btn" id="toMenu">${I("house")}단계</button>`}${alt ? iconBtn("toMenu", "house", "단계 선택") : ""}${save.cleared >= 1 ? iconBtn("toShop", "store", "상점", shopReady()) : ""}${iconBtn("toDex", "book-open", "도감")}</div></div>`);
   const n = cfg.n; if ($("toShop")) $("toShop").onclick = () => showShop(lastResult);
   $("again").onclick = () => { $("stamp").classList.remove("on"); startRun(n); };
@@ -1674,6 +1966,9 @@ function result(ok, extra, before) {
   if ($("endless")) $("endless").onclick = () => startRun(7);
   $("toMenu").onclick = () => { $("stamp").classList.remove("on"); menu(); };
   $("toDex").onclick = () => showDex(lastResult);
+  if ($("toPrep")) $("toPrep").onclick = () => { $("stamp").classList.remove("on"); prep(n === 7 ? 7 : n); };
+  const lvI = document.querySelector("#box .g-prog .g-lv .ui-meter>i"); if (lvI) setTimeout(() => { lvI.style.width = lvI.dataset.w + "%"; }, 350);
+  if (GF && run.sum && run.sum.L1 > run.sum.L0 && lvAnimFor !== run.sum) { lvAnimFor = run.sum; setTimeout(() => { const c = document.querySelector("#box .g-prog .g-lvup"); if (c) { GF.bump(c, 1.2); SFX.goal(); } }, 900); }
   if ($("adCont")) { $("adCont").onclick = adContinue; refreshAdBtn(); }
   if (GF && ok && extra && extra.clear && starAnimFor !== extra) { starAnimFor = extra; GF.stars(document.querySelector("#box .ui-pop .ui-stars")); }
   hud();
@@ -1715,7 +2010,7 @@ function showShop(back) {
   $("shopBack").onclick = () => back();
 }
 function menu() {
-  mode = "menu"; st = null; $("goal").style.display = "none"; $("cash").style.display = "none"; $("tip").style.display = "none"; $("buffs").innerHTML = "";
+  mode = "menu"; st = null; bgmStop(); $("goal").style.display = "none"; $("secrow").style.display = "none"; $("cash").style.display = "none"; $("tip").style.display = "none"; $("buffs").innerHTML = "";
   const cur = Math.min(6, save.cleared + 1), T = TIERS[tierNow()];
   const cells = STAGES.map(s => { const open = s.n <= save.cleared + 1, k = save.stars["s" + s.n] || 0;
     return open ? `<button class="ui-level ${s.n === cur ? "cur" : ""}" data-s="${s.n}" aria-label="${s.n}단계 ${s.name}, 별 ${k}">${s.n}${UI.stars(k)}</button>`
@@ -1725,14 +2020,56 @@ function menu() {
   const slowHtml = MONEY ? `<button class="ui-item g-slow" id="slowBtn" aria-pressed="false">${I("trending-down")}<span class="ui-grow"><b>느린 하락 1회</b><small class="g-slow-s"></small></span><span class="ui-val">${I("coins")}${SLOW_COST}</span></button>` : "";
   const nu = Object.keys(UNLOCK).map(Number).find(n => n > save.cleared), nT = nu && TERMS[UNLOCK[nu]];
   const unlHtml = nT ? `<div class="ui-card flat g-next ui-enter-2"><span class="ui-cap">${nu}단계 통과</span>${I("lock-open")}<span class="ui-em">${nT.e}</span><span><b>${nT.n}</b> 해금</span></div>` : "";
-  openOv(`<div class="g-top ui-enter">${save.gold || save.cleared ? `<span class="ui-chip g-gold" aria-label="골드">${I("gold")}<span>${save.gold || 0}</span></span>` : ""}${MONEY ? coinChip() : ""}</div><div class="ui-col ui-center ui-enter"><div class="ui-hero" aria-hidden="true">${T.e}</div><h1 class="ui-title">폭락 러너</h1><p class="g-tag">개미에서 고래까지, 차트를 달린다</p></div>
+  const fresh = !save.runs, img = portrait(save.runner, tierNow());
+  openOv(`<div class="g-top ui-enter">${fresh ? "" : muteBtn()}${save.gold || save.cleared ? `<span class="ui-chip g-gold" aria-label="골드">${I("gold")}<span>${save.gold || 0}</span></span>` : ""}${MONEY ? coinChip() : ""}</div><div class="ui-col ui-center ui-enter"><div class="ui-hero" aria-hidden="true">${img ? `<img class="g-hero-img" src="${img}" alt="">` : T.e}</div><h1 class="ui-title">폭락 러너</h1>${fresh ? `<p class="g-tag">개미에서 고래까지, 차트를 달린다</p>` : lvLine(save.xp)}</div>
     <div class="ui-levels ui-enter-2">${cells}</div>${unlHtml}
     <div class="ui-col ui-enter-3" style="gap:var(--ui-s2)">${slowHtml}<button class="ui-btn primary" id="go">${I("play", "lg")}${cur}단계 시작</button>
     <div class="ui-row"><button class="ui-btn ${shopOpen ? "" : "off"}" id="shopBtn" ${shopOpen ? "" : "disabled"}>${I(shopOpen ? "store" : "lock")}상점${shopReady() ? `<span class="ui-badge">!</span>` : ""}</button><button class="ui-btn" id="dexBtn">${I("book-open")}도감</button></div></div>`);
-  $("go").onclick = () => startRun(cur); $("shopBtn").onclick = () => { if (save.cleared >= 1) showShop(menu); };
-  $("box").querySelectorAll(".ui-level").forEach(b => b.onclick = () => { if (!b.disabled) startRun(Number(b.dataset.s)); });
+  const go = n => fresh ? startRun(n) : prep(n); // 첫 판은 준비 화면 없이 바로
+  $("go").onclick = () => go(cur); $("shopBtn").onclick = () => { if (save.cleared >= 1) showShop(menu); };
+  $("box").querySelectorAll(".ui-level").forEach(b => b.onclick = () => { if (!b.disabled) go(Number(b.dataset.s)); });
+  bindMute();
   $("dexBtn").onclick = () => showDex(menu);
   if ($("slowBtn")) { $("slowBtn").onclick = () => { if (!slowArmed && coinsNow() < SLOW_COST) return; slowArmed = !slowArmed; SFX.off(); refreshCoins(); }; refreshCoins(); }
+}
+// ───────── 3.0 레벨 막대 · 음악 버튼 · 출발 준비 화면 ─────────
+function lvLine(xp, extra) { const v = levelOf(xp), nx = RUNNERS.find(r => r.lv > v.L);
+  return `<div class="g-lv ui-enter-2"><span class="ui-chip" aria-label="투자 레벨">Lv${v.L}</span><div class="ui-meter"><i style="width:${(v.cur / v.need * 100).toFixed(1)}%"></i></div><span>${nx ? `${nx.n} Lv${nx.lv}` : `${v.cur}/${v.need}`}</span>${extra || ""}</div>`; }
+const muteBtn = () => `<button class="ui-btn icon g-mute" id="muteBtn" aria-label="${save.mute ? "음악 켜기" : "음악 끄기"}">${I(save.mute ? "volume-x" : "music")}</button>`;
+function bindMute() { const b = $("muteBtn"); if (!b) return; b.onclick = () => { save.mute = !save.mute; persist(); b.innerHTML = I(save.mute ? "volume-x" : "music"); b.setAttribute("aria-label", save.mute ? "음악 켜기" : "음악 끄기"); if (save.mute) bgmStop(); }; }
+const misIc = m => MIS[m.k].e ? `<span class="g-ic">${MIS[m.k].e}</span>` : `<span class="g-ic">${I(MIS[m.k].ic)}</span>`;
+function misRow(m, p, done) { return `<div class="g-mis ${done ? "done" : ""}">${done ? `<span class="g-ic">${I("circle-check")}</span>` : misIc(m)}<div class="g-mt"><span>${MIS[m.k].t(m.x)}</span><div class="ui-meter"><i style="width:${Math.min(100, p / m.x * 100).toFixed(1)}%"></i></div></div><span class="g-mv">${done ? `+${MIS[m.k].xp}` : `${Math.min(p, m.x)}/${m.x}`}</span></div>`; }
+let prepSeed = 0;
+function prep(n, keepSeed) {
+  ensureSave3(save); mode = "menu"; const c = n === 7 ? ENDLESS : STAGES[n - 1]; if (!keepSeed) prepSeed = Date.now() % 100000;
+  const W = makeWorld(prepSeed, c), L = levelOf(save.xp).L, sel = runnerOf(save.runner), seen = save.seenR || [];
+  const rn = RUNNERS.map(r => { const lock = L < r.lv, nw = !lock && r.id !== "basic" && !seen.includes(r.id);
+    return `<button class="g-rn ${r.id === sel.id ? "on" : ""} ${lock ? "lock" : ""}" data-r="${r.id}" aria-label="${r.n}${lock ? `, 레벨 ${r.lv}에 열림` : ""}" aria-pressed="${r.id === sel.id}"><img src="${portrait(r.id, c.tier)}" alt="">${r.n}${lock ? `<small>Lv${r.lv}</small>${I("lock")}` : ""}${nw ? '<span class="ui-badge">NEW</span>' : ""}</button>`; }).join("");
+  const days = forecastList(W, c).map(t => t === "flag" ? `<span class="g-day flag" aria-label="깃발">🚩</span>` : `<span class="g-day" aria-label="${THEMES[t].n}, 보스 ${THEMES[t].bn}">${THEMES[t].e}${THEMES[t].be}</span>`).join(I("chevron-right"));
+  const tgt = c.goal ? `<span class="ui-chip" aria-label="목표">${I("target")}${pct(c.need)}</span>` : "";
+  openOv(`<div class="g-head ui-enter">${iconBtn("prepBack", "chevron-left", "단계 선택")}<h2 class="ui-h">${c.goal ? `${c.n}단계 · ${c.name}` : "무한 장"}</h2><span class="ui-spacer"></span>${tgt}</div>
+    <div class="ui-col ui-enter-2" style="gap:var(--ui-s3)">${c.goal ? `<p class="g-line">${I("flag")}깃발 넘고 <b>${pct(c.need)}</b> 이상에서 익절 = 통과</p>` : ""}<div class="g-runners">${rn}</div><p class="g-line"><span class="ui-em">${sel.e}</span><b>${sel.n}</b><span>${sel.s}</span></p>
+    <h3 class="g-sec">오늘의 장</h3><div class="g-days">${days}</div>
+    <h3 class="g-sec">미션</h3>${save.mis.map(m => misRow(m, m.p, false)).join("")}${lvLine(save.xp)}</div>
+    <div class="g-stick ui-enter-3"><button class="ui-btn primary" id="prepGo">${I("play", "lg")}출발</button></div>`);
+  $("prepBack").onclick = () => menu();
+  $("prepGo").onclick = () => startRun(n, prepSeed);
+  $("box").querySelectorAll(".g-rn").forEach(b => b.onclick = () => { const r = runnerOf(b.dataset.r);
+    if (L < r.lv) { UI.toast(`Lv${r.lv}에 열림`, 1400); return; }
+    save.runner = r.id; save.seenR = [...new Set([...seen, r.id])]; persist(); SFX.power(r.id === "yolo" ? "x2" : r.id === "hodl" ? "hold" : r.id === "scalp" ? "boost" : "mag"); prep(n, true); });
+}
+// 결과 화면의 '이번 판으로 나아진 것': 미션 · 레벨 막대(채워짐) · 새 러너 · 보스
+function progHtml(sum) {
+  if (!sum) return "";
+  const v0 = levelOf(sum.xp0), v1 = levelOf(sum.xp1), up = v1.L > v0.L, nx = RUNNERS.find(r => r.lv > v1.L);
+  const rows = sum.before.map(m => { const d = sum.done.some(x => x.k === m.k), now = (save.mis.find(x => x.k === m.k) || m).p; return misRow(m, d ? m.x : now, d); }).join("");
+  const nr = sum.newR.map(id => runnerOf(id))[0];
+  const unl = nr ? `<button class="ui-card flat g-next g-new" id="toPrep"><img class="g-hero-img" style="width:36px;height:36px" src="${portrait(nr.id, cfg.tier)}" alt=""><span><b>${nr.n}</b> 해금</span><span class="ui-badge">NEW</span></button>`
+    : nx ? `<p class="g-line">${I("lock")}${nx.n}까지 <b>${xpTo(nx.lv) - sum.xp1}</b> XP</p>` : "";
+  const bossTxt = st && st.bossN ? `<span>·</span>${I("trophy")}보스 <b>${st.bossK}/${st.bossN}</b>` : "";
+  return `<div class="ui-card flat g-prog ui-enter-2"><p class="g-line">${I("target")}미션 <b>${sum.done.length}/3</b>${bossTxt}</p>${rows}
+    <div class="g-lv"><span class="ui-chip ${up ? "g-lvup" : ""}" aria-label="투자 레벨">Lv${up ? `${v0.L} → ${v1.L}` : v1.L}</span><div class="ui-meter"><i data-w="${(v1.cur / v1.need * 100).toFixed(1)}" style="width:${up ? 0 : (v0.cur / v0.need * 100).toFixed(1)}%"></i></div><b>+${sum.gain} XP</b></div>
+    ${up ? `<p class="g-line g-lvup">${I("chevrons-up")}레벨 업 · ${I("gold")}+${sum.lvGold}</p>` : ""}${unl}</div>`;
 }
 function showDex(back) {
   const groups = ["기본", "아이템", "몹", "이벤트"], label = { 기본: "기본 용어", 아이템: "강화 아이템", 몹: "몹 · 방해물", 이벤트: "이벤트" };
@@ -1754,15 +2091,19 @@ function hud(force) {
   $("levn").textContent = "x" + L + (st && st.buffs.x2 > 0 ? "×2" : "");
   const gv = st ? st.gold : 0; if (gv !== goldShown) { goldShown = gv; $("goldn").textContent = gv; }
   $("hudCoin").hidden = !MONEY || !st || !(mode === "run" || mode === "dying" || mode === "cashed");
-  const c = $("cash"); c.disabled = !st || st.t < START_GRACE || mode !== "run";
+  const c = $("cash"); c.disabled = !st || mode !== "run";
   if (st && mode === "run") {
     const stg = cfg.n <= 6, ok = stg && reached() && r >= cfg.need;
     c.classList.toggle("go", ok); c.classList.toggle("pre", stg && !ok);
-    $("cashT").textContent = ok ? "통과" : "익절"; c.querySelector("small").textContent = stg && !reached() ? "깃발 전" : stg && !ok ? pct(cfg.need) : fmtWon(save.total * r);
+    const g = cashGate(cfg, st); c.classList.toggle("lock", g === "pre" || g === "wait");
+    $("cashT").textContent = ok ? "통과" : g === "low" ? "길게" : "익절"; c.querySelector("small").textContent = g === "wait" ? "" : stg && !reached() ? "🚩 깃발 전" : stg && !ok ? `${pct(cfg.need)}↑` : fmtWon(save.total * r);
     if (stg) { const p = Math.min(1, st.x / (cfg.goal * CW)); $("goalbar").style.width = p * 100 + "%"; $("goal").classList.toggle("reach", reached());
       const s = starsOf(r), gk = reached() && r >= cfg.need ? "s" + s : "t";
       if (gk !== goalKey || force) { if (GF && !force && gk[0] === "s" && goalKey) { GF.flash($("goaltx")); GF.bump($("goaltx")); } goalKey = gk; $("goaltx").innerHTML = gk === "t" ? `${I("target")}${pct(cfg.need)}` : s < 3 ? `${UI.stars(s)}<span>★${s + 1} ${pct(cfg.need * starMult(cfg)[s + 1])}</span>` : UI.stars(3); } }
     // 아이템 남은 시간 게이지 (아이템 그림은 게임 속 그림 그대로) · 손절매(방패)·버팀(하트) 남은 횟수
+    const sec = st.W.secs[st.secI], th = THEMES[sec.t], sk = sec.k + "|" + st.bossOn;
+    if (sk !== secKey || force) { secKey = sk; $("secrow").style.setProperty("--g-th", th.acc); $("secchip").innerHTML = st.bossOn ? `${th.be}<span>${th.bn}</span>` : `${th.e}<span>${th.n}</span>`; $("bossm").hidden = !st.bossOn; }
+    if (st.bossOn) $("bossbar").style.width = Math.max(0, 1 - st.bdmg / sec.hp) * 100 + "%";
     const B = st.buffs, act = Object.keys(B).filter(k => B[k] > 0), extra = st.grip > 0 && st.grip < 90 ? ["grip"] : [];
     const key = act.concat(extra).join(",") + "|" + st.grip + "|" + st.stopN;
     if (key !== chipKey || force) { chipKey = key;
@@ -1777,8 +2118,14 @@ function press(e) {
   if (mode === "run" && !auto) { jumpQ = true; const t = Date.now(); if (t - lastInputEmit > 4000) { lastInputEmit = t; emit("input"); } }
 }
 cv.addEventListener("pointerdown", e => { e.preventDefault(); press(e); });
-$("cash").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); cashOut(); });
-addEventListener("keydown", e => { if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (mode === "run") press(); } if (e.code === "Enter") cashOut(); });
+// 익절 버튼: 깃발 전·목표 미달에선 짧게 누르면 점프(엄지 자리 사고 방지), 목표 미달은 길게(0.6초) 누르면 익절, 목표 이상은 탭 한 번
+let cashHold = null;
+$("cash").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (mode !== "run") return; const g = cashGate(cfg, st);
+  if (g === "ok") { cashOut(); return; } press(); if (g === "low") { cashHold = performance.now(); $("cash").classList.add("hold"); } });
+const holdEnd = () => { cashHold = null; $("cash").classList.remove("hold"); $("cash").style.removeProperty("--h"); };
+["pointerup", "pointercancel", "pointerleave"].forEach(k => $("cash").addEventListener(k, holdEnd));
+function holdTick() { if (cashHold === null) return; if (mode !== "run" || cashGate(cfg, st) === "pre") { holdEnd(); return; } const k = (performance.now() - cashHold) / 1000 / CASH_HOLD; $("cash").style.setProperty("--h", Math.min(1, k) * 360 + "deg"); if (k >= 1) { holdEnd(); cashOut(); } }
+addEventListener("keydown", e => { if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (mode === "run") press(); } if (e.code === "Enter" && cashGate(cfg, st) !== "pre") cashOut(); });
 
 // ───────── 그리기 ─────────
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -1786,8 +2133,10 @@ function label(txt, X, Y, col) { ctx.font = `800 ${Math.max(12, Math.round(10 * 
 function draw(dt) {
   const W = VW, H = VH;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0d1016"); g.addColorStop(1, "#121722"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const thA = THEMES[fx.thPrev] || THEMES.bull, thB = THEMES[fx.th] || THEMES.bull, tk = st ? Math.min(1, fx.thK) : 1;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, st ? mixHex(thA.sky[0], thB.sky[0], tk) : "#0d1016"); g.addColorStop(1, st ? mixHex(thA.sky[1], thB.sky[1], tk) : "#121722"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   if (mode === "evolve") { drawEvolve(dt); return; }
+  if (st) { const T0 = performance.now() / 1000; if (tk < 1) drawThemeBg(fx.thPrev, 1 - tk, W, H, T0); drawThemeBg(fx.th, tk, W, H, T0); drawBoss(W, H, T0, dt); }
   // 이벤트 구간 하늘색
   const zone = st && st.W.zones.find(z => st.x >= z.i0 * CW && st.x <= (z.i1 + 2) * CW);
   if (zone && zone.t !== "bullrun") { ctx.fillStyle = zone.t === "swan" ? "rgba(120,0,20,.18)" : zone.t === "rush" ? "rgba(255,60,80,.10)" : zone.t === "vi" ? "rgba(150,170,210,.10)" : zone.t === "shk" ? "rgba(140,90,255,.08)" : zone.t === "fork" ? "rgba(255,224,102,.05)" : zone.dove ? "rgba(255,77,94,.07)" : "rgba(61,139,255,.08)"; ctx.fillRect(0, 0, W, H); }
@@ -1798,11 +2147,13 @@ function draw(dt) {
   const camX = px - (W * PX) / SC; camXg = camX;
   camY += (py - camY) * Math.min(1, dt * 5);
   const sx = x => (x - camX) * SC, sy = y => H * .62 - (y - camY) * SC;
-  ctx.strokeStyle = "rgba(255,255,255,.045)"; ctx.lineWidth = 1; ctx.fillStyle = "#4b5468"; ctx.font = "10px ui-monospace,Menlo,monospace"; ctx.textAlign = "right";
-  const gy0 = Math.floor((camY - 400) / 50) * 50;
-  for (let y = gy0; y < camY + 500; y += 50) { const Y = sy(y); if (Y < 0 || Y > H) continue; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W, Y); ctx.stroke(); ctx.fillText(price(y), W - 4, Y - 3); }
+  // 차트 격자: 가는 보조선 + 굵은 주선, 오른쪽 가격 축 눈금, 아래 시간 축 (판과 함께 흐른다)
+  ctx.lineWidth = 1; ctx.font = "600 10px ui-monospace,Menlo,monospace"; ctx.textAlign = "right";
+  const gy0 = Math.floor((camY - 600) / 25) * 25;
+  for (let y = gy0; y < camY + 700; y += 25) { const Y = Math.round(sy(y)) + .5; if (Y < 0 || Y > H) continue; const major = y % 50 === 0; ctx.strokeStyle = major ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.025)"; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W - (major ? 52 : 0), Y); ctx.stroke();
+    if (major) { ctx.fillStyle = "rgba(150,160,185,.75)"; ctx.fillText(price(y), W - 4, Y + 3.5); ctx.fillStyle = "rgba(150,160,185,.35)"; ctx.fillRect(W - 50, Y, 4, 1); } }
   const gx0 = Math.floor(camX / (CW * 5)) * CW * 5;
-  for (let x = gx0; x < camX + W / SC + 50; x += CW * 5) { const X = sx(x); ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke(); }
+  for (let x = gx0; x < camX + W / SC + 50; x += CW * 5) { const X = Math.round(sx(x)) + .5, major = Math.round(x / CW) % 10 === 0; ctx.strokeStyle = major ? "rgba(255,255,255,.055)" : "rgba(255,255,255,.022)"; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke(); }
   if (!st) { ctx.restore(); SC = SCb; return; }
   const T = performance.now() / 1000;
   // 속도선 (화면 좌표): 레버리지 x6 이상·상한가 질주·갭상승
@@ -1835,16 +2186,23 @@ function draw(dt) {
       if (C[i - 1] !== null && C[i - 1] !== undefined && Wd.cat[i - 1] === undefined) { ctx.fillStyle = "#ff3b2f"; ctx.font = `800 12px -apple-system,sans-serif`; ctx.textAlign = "left"; ctx.fillText("상폐", X + 3, sy(C[i - 1]) + 18); }
       continue;
     }
-    const prev = C[i - 1] ?? top, p = prev === null ? top : prev, up = top > p + 2, dn = top < p - 2;
-    const grd = ctx.createLinearGradient(0, sy(top), 0, sy(top) + 260 * SC); grd.addColorStop(0, up ? "rgba(255,77,94,.2)" : dn ? "rgba(61,139,255,.2)" : "rgba(120,135,165,.16)"); grd.addColorStop(1, "rgba(18,23,34,0)");
-    ctx.fillStyle = grd; ctx.fillRect(X, sy(top), CW * SC + .5, 260 * SC);
-    const col = up ? UP : dn ? DN : "#7d879c";
-    const yA = sy(Math.max(top, p)), yB = sy(Math.min(top, p)), bw = (CW - 8) * SC;
-    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X + CW * SC / 2, yA - 6 * SC); ctx.lineTo(X + CW * SC / 2, yB + 6 * SC); ctx.stroke();
-    ctx.fillStyle = col; ctx.fillRect(X + 4 * SC, yA, bw, Math.max(3, yB - yA));
+    const prev = C[i - 1] ?? top, p = prev === null ? top : prev, up = top > p + 2, dn = top < p - 2, big = Math.abs(top - p) > 55;
+    // 땅 = 영역 차트 채움 (위는 진하게, 아래로 사라짐)
+    const grd = ctx.createLinearGradient(0, sy(top), 0, sy(top) + 220 * SC); grd.addColorStop(0, up ? "rgba(255,77,94,.26)" : dn ? "rgba(61,139,255,.26)" : "rgba(130,145,175,.2)"); grd.addColorStop(.35, up ? "rgba(255,77,94,.08)" : dn ? "rgba(61,139,255,.08)" : "rgba(130,145,175,.07)"); grd.addColorStop(1, "rgba(14,18,27,0)");
+    ctx.fillStyle = grd; ctx.fillRect(X, sy(top), CW * SC + .5, 220 * SC);
+    const col = up ? UP : dn ? DN : "#8b95ab", hsh = ((i * 2654435761) >>> 0) / 4294967296, hsh2 = ((i * 40503 + 7) % 97) / 97;
+    const yA = sy(Math.max(top, p)), yB = sy(Math.min(top, p)), bw = (CW - 8) * SC, cx = X + CW * SC / 2;
+    // 꼬리(고가·저가): 캔들마다 길이가 다르다
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 1.2 * SC); ctx.beginPath(); const wk = up || dn ? 13 : 5; ctx.moveTo(cx, yA - (2 + hsh * wk) * SC); ctx.lineTo(cx, yB + (2 + hsh2 * wk) * SC); ctx.stroke();
+    if (!up && !dn) { ctx.fillStyle = col; rr(X + 4 * SC, yA - 2 * SC, bw, 4 * SC, 1.5 * SC); ctx.fill(); } // 도지(보합): 납작한 몸통
+    else { const bh = Math.max(3, yB - yA), bg = ctx.createLinearGradient(X, 0, X + bw + 8 * SC, 0); bg.addColorStop(0, shadeHex(col, .28)); bg.addColorStop(.5, col); bg.addColorStop(1, shadeHex(col, -.25));
+      if (big && !LITE) { ctx.shadowColor = col; ctx.shadowBlur = 14; } // 폭락·급등 캔들은 빛난다
+      ctx.fillStyle = bg; rr(X + 4 * SC, yA, bw, bh, Math.min(2.5 * SC, bh / 2)); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(X + 4 * SC + 1, yA + 1, Math.max(1, bw * .22), Math.max(1, bh - 2)); }
     if (Wd.zm[i]) { ctx.strokeStyle = "rgba(255,204,77,.7)"; ctx.lineWidth = 1; ctx.strokeRect(X + 4 * SC, yA, bw, Math.max(3, yB - yA)); }
-    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(X, sy(top) - 1, CW * SC + .5, 2);
+    ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(X, sy(top) - 1, CW * SC + .5, 1.5);
   }
+  drawChartOverlay(C, i0, i1, sx, sy, W, H, T);
   // 갈림길 발판 (위 길)
   for (let i = i0; i <= i1; i++) { const pv = Wd.P[i]; if (pv === undefined) continue; const X = sx(i * CW), Y = sy(pv);
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(X + 2, Y + 4, CW * SC, 10 * SC);
@@ -1856,6 +2214,9 @@ function draw(dt) {
     ctx.strokeStyle = "#e8e8e8"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - 90 * SC); ctx.stroke();
     ctx.fillStyle = "#ffcc4d"; ctx.beginPath(); ctx.moveTo(X, Y - 90 * SC); ctx.quadraticCurveTo(X + 22 * SC, Y - 84 * SC + Math.sin(T * 6) * 3, X + 40 * SC, Y - 78 * SC); ctx.lineTo(X, Y - 64 * SC); ctx.fill();
     label("🚩 " + pct(cfg.need), X, Y - 98 * SC, "#ffcc4d"); } }
+  // 최고 기록 점선 (이 단계에서 가장 멀리 간 곳)
+  { const bi = (save.best || {})["s" + cfg.n] || 0, bx = bi * CW; if (!auto && bi > 40 && bx > camX - 20 && bx < camX + W / SC + 20) { const X = sx(bx), gv = C[bi] ?? st.lastG, Y = sy(gv);
+    ctx.setLineDash([5, 6]); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - 120 * SC); ctx.stroke(); ctx.setLineDash([]); label("최고", X, Y - 126 * SC, "#ffffff"); } }
   // 아이템 (호재·악재·강화·찌라시)
   const pullR = st.buffs.mag > 0 || st.buffs.boost > 0 ? MAG_R * 1.9 : 0;
   Wd.items.forEach(it => {
@@ -1901,11 +2262,13 @@ function draw(dt) {
   fx.parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.col; const X = sx(p.x), Y = sy(p.y); if (p.star) { drawStar(X, Y, p.r * SC * 1.4); } else if (p.sq) { ctx.save(); ctx.translate(X, Y); ctx.rotate(p.life * 8); ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore(); } else { ctx.beginPath(); ctx.arc(X, Y, p.r * SC, 0, 7); ctx.fill(); } });
   ctx.globalAlpha = 1;
   fx.rings = fx.rings.filter(r => (r.t += dt) < .45); fx.rings.forEach(r => { const k = r.t / .45; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(sx(r.x), sy(r.y), r.max * k * SC, 0, 7); ctx.stroke(); }); ctx.globalAlpha = 1;
-  // 현재가
-  ctx.fillStyle = "#ffcc4d"; ctx.font = "700 10px ui-monospace,Menlo,monospace"; ctx.textAlign = "right";
-  const gy = sy(st.lastG); ctx.fillRect(W - 58, gy - 8, 58, 16); ctx.fillStyle = "#1b1b1b"; ctx.fillText(price(st.lastG), W - 4, gy + 4);
+  // 현재가: 화면을 가로지르는 빛나는 점선 + 오른쪽 가격표 + 호가 막대
+  { const gy = Math.round(sy(st.lastG)) + .5, pc = st.ret >= 0 ? UP : DN;
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = hexA(pc, .55); ctx.lineWidth = 1; if (!LITE) { ctx.shadowColor = pc; ctx.shadowBlur = 6; } ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W - 58, gy); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
+    if (!LITE) drawBook(W, gy, T);
+    ctx.fillStyle = pc; rr(W - 58, gy - 9, 58, 18, 3); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 10px ui-monospace,Menlo,monospace"; ctx.textAlign = "right"; ctx.fillText(price(st.lastG), W - 5, gy + 3.5); }
   // 플레이어 + 아이템 오라
-  const AX = sx(st.x), AY = sy(st.y), B = st.buffs;
+  const AX = sx(st.x), AY = sy(st.y), B = st.buffs; AXs = AX; AYs = AY - 16 * SC;
   if (JUICE) {
     if (B.up > 0) { for (let k = 0; k < 2; k++) puff(st.x - 12, st.y + 8 + Math.random() * 10, 1, { angle: Math.PI, spread: .6, speed: 120, life: .3, r: 4, cols: [UP, "#ffcc4d"] }); ctx.fillStyle = "rgba(255,77,94,.18)"; ctx.beginPath(); ctx.arc(AX, AY - 16 * SC, 28 * SC, 0, 7); ctx.fill(); }
     if (B.water > 0 && Math.random() < .3) puff(st.x, st.y + 20, 1, { angle: -Math.PI / 2, spread: 1.4, speed: 60, g: 200, life: .5, r: 2.5, col: "#4fc3ff" });
@@ -1919,7 +2282,9 @@ function draw(dt) {
     fx.trail.forEach((p, k) => { if (k >= fx.trail.length - 1) return; ctx.globalAlpha = .06 + .22 * (k / fx.trail.length); drawPlayer(sx(p.x), sy(p.y), SC, st.tier); }); ctx.globalAlpha = 1;
   }
   if (B.hedge > 0) { const r = 27 * SC, a = .55 + .25 * Math.sin(T * 7); ctx.strokeStyle = `rgba(214,226,255,${a})`; ctx.lineWidth = 3; ctx.beginPath(); for (let k = 0; k <= 6; k++) { const an = k / 6 * 6.283 + T * .8; ctx.lineTo(AX + Math.cos(an) * r, AY - 16 * SC + Math.sin(an) * r); } ctx.stroke(); ctx.fillStyle = `rgba(214,226,255,${a * .12})`; ctx.fill(); }
+  if (st.free > 0) { const r = 31 * SC, a = .35 + .2 * Math.sin(T * 5); ctx.strokeStyle = hexA(RUNNERS[2].col, a); ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 4; k++) { const an = k / 4 * 6.283 + T; ctx.lineTo(AX + Math.cos(an) * r, AY - 16 * SC + Math.sin(an) * r); } ctx.stroke(); } // 존버러: 무료 버팀 남음
   if (B.stop > 0 || st.stopN > 0) { ctx.strokeStyle = `rgba(95,224,160,${.5 + .2 * Math.sin(T * 6)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(AX, AY - 16 * SC, 25 * SC, 0, 7); ctx.stroke(); }
+  { const g = support(st, st.x); if (g !== null && !(st.buffs.boost > 0)) { const hgt = Math.max(0, st.y - g), k = Math.max(0, 1 - hgt / 220); if (k > 0) { ctx.fillStyle = `rgba(0,0,0,${(.38 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(AX - 2 * SC, sy(g) + 1, 15 * SC * (.5 + .5 * k), 3 * SC * (.5 + .5 * k), 0, 0, 7); ctx.fill(); } } } // 발밑 그림자
   if (!(st.inv > 0 && Math.floor(T * 16) % 2)) drawPlayer(AX, AY, SC, st.tier);
   ctx.restore();
   // 서킷브레이커 화면
@@ -1931,7 +2296,7 @@ function draw(dt) {
   // 이벤트 배너
   if (fx.banner) { const b = fx.banner, k = b.t / b.dur, a = k < .15 ? k / .15 : k > .8 ? (1 - k) / .2 : 1; ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = b.bg; ctx.fillRect(0, H * .76, W, 40 * SC); ctx.fillStyle = b.col; let fs = Math.max(13, Math.round(17 * SC)); ctx.font = `900 ${fs}px -apple-system,sans-serif`; const tw = ctx.measureText(b.text).width; if (tw > W - 20) { fs = Math.max(12, Math.floor(fs * (W - 20) / tw)); ctx.font = `900 ${fs}px -apple-system,sans-serif`; } ctx.textAlign = "center"; ctx.fillText(b.text, W / 2, H * .76 + 26 * SC); ctx.globalAlpha = 1; }
   // 콤보 숫자: 이어질수록 커진다 (오른쪽 위, 남은 시간 막대)
-  if (JUICE && st.cmb >= 3 && st.t - st.cmbT < CMB_WIN) { const n = st.cmb, k = 1 - (st.t - st.cmbT) / CMB_WIN, fs = Math.round((18 + Math.min(22, n * .7)) * (1 + fx.cmbPop * .45)), X = W * .8, Y = H * .3;
+  if (JUICE && st.cmb >= 3 && st.t - st.cmbT < CMB_WIN) { const n = st.cmb, k = 1 - (st.t - st.cmbT) / CMB_WIN, fs = Math.round((18 + Math.min(22, n * .7)) * (1 + fx.cmbPop * .45)), X = fx.boss ? W * .46 : W * .8, Y = H * .3;
     const col = n >= 30 ? "#ff4fd8" : n >= 20 ? "#ff7a59" : n >= 10 ? "#ffcc4d" : "#fff";
     ctx.textAlign = "center"; ctx.font = `900 ${fs}px -apple-system,sans-serif`; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(10,12,18,.8)"; ctx.strokeText(n + "", X, Y); ctx.fillStyle = col; ctx.fillText(n + "", X, Y);
     ctx.font = "800 12px -apple-system,sans-serif"; ctx.strokeText("콤보", X, Y + 16); ctx.fillStyle = "#cfd5e3"; ctx.fillText("콤보", X, Y + 16);
@@ -1946,6 +2311,63 @@ function draw(dt) {
   }
   if (st.W.vi[Math.floor(st.x / CW)]) { ctx.fillStyle = "rgba(160,180,220,.08)"; ctx.fillRect(0, 0, W, H); edgeFill("#9fb3d9", .35); }
   SC = SCb;
+}
+// 차트 덧그림: 종가선(빛나는 선) · 이동평균 2개 · 아래 거래량 막대 · 시간 축 (LITE 면 종가선만)
+function drawChartOverlay(C, i0, i1, sx, sy, W, H, T) {
+  const cx = i => sx(i * CW) + CW * SC / 2;
+  const path = (f, col, lw, glow) => { ctx.strokeStyle = col; ctx.lineWidth = lw; if (glow && !LITE) { ctx.shadowColor = col; ctx.shadowBlur = glow; } ctx.beginPath(); let on = false;
+    for (let i = i0; i <= i1; i++) { const v = f(i); if (v === null) { on = false; continue; } const X = cx(i), Y = sy(v); if (on) ctx.lineTo(X, Y); else { ctx.moveTo(X, Y); on = true; } } ctx.stroke(); ctx.shadowBlur = 0; };
+  const ma = n => i => { let s = 0, k = 0; for (let j = i; j > i - n && j >= 0; j--) { const v = C[j]; if (v === null || v === undefined) return null; s += v; k++; } return k ? s / k : null; };
+  if (!LITE) { path(ma(20), "rgba(196,140,255,.45)", 1.4); path(ma(7), "rgba(255,214,102,.6)", 1.4); }
+  path(i => C[i] ?? null, "rgba(255,255,255,.75)", 1.6, 8); // 종가선 (개미가 타는 가격선)
+  if (LITE) return;
+  // 거래량: 캔들 변화량 + 고정 난수, 위아래 색
+  const vb = H - 16, vh = Math.min(54, H * .08); ctx.fillStyle = "rgba(10,13,20,.35)"; ctx.fillRect(0, vb - vh - 4, W, vh + 20);
+  for (let i = i0; i <= i1; i++) { const c = C[i], p = C[i - 1]; if (c === null || c === undefined) continue; const d = p === null || p === undefined ? 0 : c - p, r = ((i * 2246822519) >>> 0) / 4294967296;
+    const v = Math.min(1, .18 + r * .35 + Math.abs(d) / 90); ctx.fillStyle = d > 2 ? "rgba(255,77,94,.45)" : d < -2 ? "rgba(61,139,255,.45)" : "rgba(140,150,170,.32)"; ctx.fillRect(sx(i * CW) + 4 * SC, vb - v * vh, (CW - 8) * SC, v * vh); }
+  ctx.font = "600 9px ui-monospace,Menlo,monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(150,160,185,.6)";
+  for (let i = Math.ceil(i0 / 10) * 10; i <= i1; i += 10) { const m = 9 * 60 + i; ctx.fillText(`${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, cx(i), H - 4); }
+  ctx.textAlign = "left"; ctx.fillStyle = "rgba(150,160,185,.55)"; ctx.fillText("VOL", 6, vb - vh - 6); ctx.fillStyle = "rgba(255,214,102,.75)"; ctx.fillText("MA7", 30, vb - vh - 6); ctx.fillStyle = "rgba(196,140,255,.7)"; ctx.fillText("MA20", 56, vb - vh - 6);
+}
+// 호가 막대: 현재가 위 5칸(매도, 파랑)·아래 5칸(매수, 빨강), 길이가 조금씩 출렁인다 (그림일 뿐 규칙과 무관)
+function drawBook(W, gy, T) { for (let k = 1; k <= 5; k++) for (const sgn of [-1, 1]) { const w = 8 + 34 * (.5 + .5 * Math.sin(T * (1.3 + k * .37) + k * 2.1 + (sgn > 0 ? 1.7 : 0))) * (1 - k * .12);
+  ctx.fillStyle = sgn < 0 ? "rgba(61,139,255,.22)" : "rgba(255,77,94,.22)"; ctx.fillRect(W - 60 - w, gy + sgn * (k * 11) - 4.5, w, 9); } }
+const mixHex = (a, b, k) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = (s_) => Math.round(((p >> s_) & 255) * (1 - k) + ((q >> s_) & 255) * k); return `rgb(${m(16)},${m(8)},${m(0)})`; };
+// 장세 배경 무늬 (화면 좌표, 은은하게): 불장 = 오르는 화살, 횡보장 = 안개 띠, 폭락장 = 떨어지는 줄, 상폐 위기 = 경고 줄무늬
+function drawThemeBg(t, a, W, H, T) {
+  if (a <= .01 || !JUICE && t !== "delist") return; const th = THEMES[t], par = camXg * SC * .12; ctx.save(); ctx.globalAlpha = a;
+  if (t === "bull") { ctx.strokeStyle = hexA(th.acc, .16); ctx.lineWidth = 3; for (let i = 0; i < 9; i++) { const x = ((i * 113 - par) % (W + 80) + W + 80) % (W + 80) - 40, y = H - ((T * (36 + i * 4) + i * 97) % (H + 80)) + 40, w = 10 + (i % 3) * 5; ctx.beginPath(); ctx.moveTo(x - w, y + w * .7); ctx.lineTo(x, y); ctx.lineTo(x + w, y + w * .7); ctx.stroke(); } }
+  else if (t === "side") { for (let i = 0; i < 4; i++) { const y = H * (.3 + i * .16) + Math.sin(T * .6 + i) * 10; ctx.fillStyle = "rgba(170,179,199,.05)"; ctx.fillRect(0, y, W, 26 + i * 4); } }
+  else if (t === "crash") { ctx.strokeStyle = hexA(th.acc, .2); ctx.lineWidth = 2; for (let i = 0; i < 16; i++) { const x = ((i * 71 - par * 1.5 - T * 30) % (W + 40) + W + 40) % (W + 40), y = ((T * (220 + (i % 4) * 40) + i * 131) % (H + 60)) - 30; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8, y + 26); ctx.stroke(); } }
+  else { const off = (T * 20) % 24; ctx.fillStyle = "rgba(255,59,47,.12)"; for (let x = -24 + off - 24; x < W + 24; x += 24) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 12, H); ctx.lineTo(x + 26, H - 14); ctx.lineTo(x + 14, H - 14); ctx.fill(); }
+    ctx.fillStyle = hexA(th.acc, .05 + .03 * Math.sin(T * 3)); ctx.fillRect(0, H - 14, W, 14); }
+  ctx.restore();
+}
+// 장 보스: 하늘에 떠 있고, 보스 구간에 맞으면 흔들린다. 격파 = 떨어지며 사라짐, 도망 = 오른쪽 위로
+function drawBoss(W, H, T, dt) {
+  const b = fx.boss; if (!b) return; b.t += dt; b.hit = Math.max(0, b.hit - dt);
+  const th = THEMES[b.th]; let X = W * .74, Y = H * .4 + Math.sin(T * 2) * 6, a = 1, rot = 0, s = Math.max(1.5, Math.min(2.2, W / 190));
+  if (b.state === "in") { const k = Math.min(1, b.t / .5); X += (1 - k) * (1 - k) * W * .5; if (k >= 1) b.state = "on"; }
+  else if (b.state === "down") { const k = b.t / 1; Y += k * k * H * .5; rot = k * 2.4; a = 1 - k; if (k >= 1) { fx.boss = null; return; } }
+  else if (b.state === "esc") { const k = b.t / .8; X += k * k * W * .6; Y -= k * H * .25; a = 1 - k; if (k >= 1) { fx.boss = null; return; } }
+  if (b.hit > 0) { X += (Math.random() - .5) * 6; Y += (Math.random() - .5) * 4; }
+  ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(X, Y); ctx.rotate(rot);
+  const gl = ctx.createRadialGradient(0, -30 * s, 4, 0, -30 * s, 70 * s); gl.addColorStop(0, hexA(th.acc, .28 + (b.hit > 0 ? .25 : 0))); gl.addColorStop(1, hexA(th.acc, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -30 * s, 70 * s, 0, 7); ctx.fill();
+  if (th.bm === "bull") drawBull(0, 0, s, -1, T); else if (th.bm === "bear") drawBear(0, 0, s, -1, T); else if (th.bm === "force") drawForce(0, 0, s * .9, T, true); else drawFear(0, 0, s, T);
+  ctx.fillStyle = "#ffcc4d"; ctx.beginPath(); const cy = th.bm === "force" ? -62 * s : -46 * s; ctx.moveTo(-10 * s, cy); ctx.lineTo(-6 * s, cy - 9 * s); ctx.lineTo(-2 * s, cy - 3 * s); ctx.lineTo(0, cy - 11 * s); ctx.lineTo(2 * s, cy - 3 * s); ctx.lineTo(6 * s, cy - 9 * s); ctx.lineTo(10 * s, cy); ctx.closePath(); ctx.fill(); // 대장 왕관
+  ctx.restore(); ctx.globalAlpha = 1;
+  // 탄알: 내 몸에서 보스로 날아가는 골드 불꽃
+  fx.shots = fx.shots.filter(p => (p.t += dt) < .24); fx.shots.forEach(p => { const k = p.t / .24, e = k * k, x = p.x + (X - p.x) * e, y = p.y + (Y - 30 * s - p.y) * e - Math.sin(k * Math.PI) * 40;
+    ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,210,63,.35)"; ctx.beginPath(); ctx.arc(x - (X - p.x) * .05, y - (Y - p.y) * .05, 5.5, 0, 7); ctx.fill(); });
+}
+function drawFear(X, Y, s, T) { // 공포 지수: 먹구름 + 붉은 눈 + 번개
+  ctx.save(); ctx.translate(X, Y); ctx.scale(s, s);
+  ctx.fillStyle = "#2b2333"; [[-14, -26, 13], [2, -32, 16], [16, -25, 12], [-4, -18, 13], [10, -16, 11]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); });
+  ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.beginPath(); ctx.arc(-2, -38, 8, 0, 7); ctx.fill();
+  const bl = Math.sin(T * 7) > .9 ? .2 : 1; ctx.fillStyle = "#ff3b2f"; ctx.beginPath(); ctx.ellipse(-6, -26, 3.2, 3.2 * bl, 0, 0, 7); ctx.ellipse(8, -26, 3.2, 3.2 * bl, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#ff8a80"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -16); for (let k = 0; k < 6; k++) ctx.lineTo(-6 + k * 3, k % 2 ? -14 : -17); ctx.stroke();
+  if (Math.sin(T * 3.3) > .6) { ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(4, -6); ctx.lineTo(-1, 4); ctx.lineTo(4, 4); ctx.lineTo(-2, 16); ctx.stroke(); }
+  ctx.restore();
 }
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`; };
 function edgeFill(col, a) { // 화면 네 테두리에서 안쪽으로 번지는 색 (가운데는 비어 있다)
@@ -2044,27 +2466,70 @@ function drawSwan(X, Y, s, T) {
   ctx.restore();
 }
 function drawPlayer(X, Y, s, tier) { if (tier >= 4) drawWhale(X, Y, s); else drawAnt(X, Y, s, tier); }
-function drawAnt(X, Y, s, tier = 0) {
-  const sq = JUICE ? fx.squash : 0, w = 1 + sq * .6, h = 1 - sq, big = 1 + tier * .07;
-  ctx.save(); ctx.translate(X, Y); ctx.scale(s * w * big, s * h * big);
-  const run = st && st.gnd && mode === "run", ph = runPhase;
-  if (tier >= 2) { // 망토
-    ctx.fillStyle = tier >= 3 ? "#ffcc4d" : "#d8343f"; ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(-22, -22 + Math.sin(ph) * 3, -26, -8 + Math.sin(ph * .7) * 3); ctx.lineTo(-8, -10); ctx.closePath(); ctx.fill(); }
-  ctx.strokeStyle = "#3b2414"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-  for (let k = 0; k < 3; k++) { const a = run ? Math.sin(ph + k * 2.1) * 5 : (st && !st.gnd ? 3 : 0); ctx.beginPath(); ctx.moveTo(-6 + k * 6, -9); ctx.lineTo(-9 + k * 6 + a, 0); ctx.stroke(); }
-  const body = tier >= 3 ? "#2b2f3a" : "#e8a33d";
-  ctx.fillStyle = body; ctx.strokeStyle = "#3b2414"; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.ellipse(-10, -15, 9, 7.5, -.2, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(0, -14, 5, 4.5, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#e8a33d"; ctx.beginPath(); ctx.arc(9, -20, 6.5, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(-12, -18, 4, 2, -.3, 0, 7); ctx.fill();
-  ctx.fillStyle = "#1b1b1b"; ctx.beginPath(); ctx.arc(11.5, -21.5, 1.6, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(9, -26); ctx.quadraticCurveTo(12, -34, 17, -33); ctx.stroke(); ctx.beginPath(); ctx.moveTo(7, -26); ctx.quadraticCurveTo(7, -35, 3, -36); ctx.stroke();
-  if (tier >= 1 && tier < 3) { ctx.fillStyle = "#e53935"; ctx.fillRect(3, -25, 12.5, 3); ctx.beginPath(); ctx.moveTo(3, -24); ctx.lineTo(-3, -27); ctx.lineTo(-2, -21); ctx.fill(); } // 머리띠
-  if (tier >= 3) { ctx.fillStyle = "#111"; ctx.fillRect(6, -23.5, 10, 3.5); ctx.strokeStyle = "#ffcc4d"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(1, -14, 5, .3, 2.8); ctx.stroke(); }
-  ctx.fillStyle = tier >= 3 ? "#ffcc4d" : "#4d9dff"; ctx.beginPath(); ctx.moveTo(4, -15); ctx.lineTo(7, -13); ctx.lineTo(5, -7); ctx.lineTo(3, -13); ctx.fill();
+function drawAnt(X, Y, s, tier = 0) { // 3.0.1 고품질 벡터 개미: 그라데이션 음영·외곽선·6다리 달리기 주기·눌림/늘어남·몸 기울기
+  const sq = JUICE ? fx.squash : 0, air = st && !st.gnd && mode === "run", vy = st && mode === "run" ? st.vy : 0;
+  const str = air ? Math.max(-.12, Math.min(.12, vy / 4000)) : 0, w = (1 + sq * .6) * (1 - str * .5), h = (1 - sq) * (1 + str), big = 1 + tier * .06;
+  const run = st && st.gnd && mode === "run", ph = runPhase, bob = run ? -Math.abs(Math.sin(ph)) * 1.6 : 0, lean = air ? Math.max(-.22, Math.min(.18, -vy / 2600)) : run ? .06 : 0;
+  const base = tier >= 3 ? "#2a3142" : RCOL, lite = shadeHex(base, .45), dark = shadeHex(base, -.42), line = shadeHex(base, -.72), farc = shadeHex(base, -.6), skin = RCOL, skinL = shadeHex(skin, .45), skinD = shadeHex(skin, -.42);
+  ctx.save(); ctx.translate(X, Y); ctx.scale(s * w * big, s * h * big); ctx.translate(0, bob); ctx.rotate(lean);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const leg = (hx, k, far) => { // 허리(hx,−12) → 무릎 → 발. 달릴 땐 다리마다 위상이 다르다
+    const a = ph + k * 2.09 + (far ? Math.PI : 0), fx_ = run ? hx + Math.sin(a) * 6.5 : hx + (air ? -2 + k : k * 1.5), fy = run ? -Math.max(0, Math.cos(a)) * 4.5 : air ? -4 : 0;
+    const kx = (hx + fx_) / 2 + 2, ky = Math.min(-6, (-12 + fy) / 2 - 3.5);
+    ctx.strokeStyle = far ? farc : line; ctx.lineWidth = far ? 2 : 2.4; ctx.beginPath(); ctx.moveTo(hx, -12); ctx.quadraticCurveTo(kx, ky, fx_, fy); ctx.stroke();
+    ctx.fillStyle = far ? farc : line; ctx.beginPath(); ctx.ellipse(fx_ + 1, fy - .4, 1.8, 1.1, 0, 0, 7); ctx.fill(); };
+  if (RRN === "yolo") { const f = 1 + Math.sin(performance.now() / 60) * .25; ctx.fillStyle = "#ffcc4d"; ctx.beginPath(); ctx.moveTo(-20, -18); ctx.quadraticCurveTo(-33 * f, -15, -20, -11); ctx.fill(); ctx.fillStyle = "#ff6a4d"; ctx.beginPath(); ctx.moveTo(-20, -17); ctx.quadraticCurveTo(-27 * f, -15, -20, -13); ctx.fill(); } // 빚투러: 꼬리 불꽃
+  if (tier === 2 || tier === 3) { ctx.fillStyle = tier === 3 ? "#e8b730" : "#d8343f"; ctx.strokeStyle = shadeHex(tier === 3 ? "#e8b730" : "#d8343f", -.5); ctx.lineWidth = 1.2; // 망토
+    ctx.beginPath(); ctx.moveTo(1, -20); ctx.quadraticCurveTo(-20, -25 + Math.sin(ph) * 3, -27, -9 + Math.sin(ph * .7) * 3); ctx.lineTo(-9, -11); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  [-4, 0, 4].forEach((hx, k) => leg(hx, k, true)); // 먼 쪽 다리
+  const gfill = (cx, cy, r, c0, c1, c2) => { const g = ctx.createRadialGradient(cx - r * .35, cy - r * .45, r * .1, cx, cy, r * 1.15); g.addColorStop(0, c0); g.addColorStop(.55, c1); g.addColorStop(1, c2); return g; };
+  ctx.lineWidth = 1.5; ctx.strokeStyle = line;
+  ctx.fillStyle = gfill(-12, -15, 10, lite, base, dark); ctx.beginPath(); ctx.ellipse(-12, -15, 10.5, 8, -.22, 0, 7); ctx.fill(); ctx.stroke(); // 배
+  ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(-12, -15, 7, -1.1, .9); ctx.stroke(); ctx.beginPath(); ctx.arc(-12, -15, 3.5, -1.1, .9); ctx.stroke(); // 배 마디
+  ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(-2.5, -14, 2.4, 2, 0, 0, 7); ctx.fill(); ctx.stroke(); // 허리
+  ctx.fillStyle = gfill(2, -15, 5.5, lite, base, dark); ctx.beginPath(); ctx.ellipse(2, -15, 5.6, 4.6, -.1, 0, 7); ctx.fill(); ctx.stroke(); // 가슴
+  ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(-15, -19.5, 4.2, 2, -.4, 0, 7); ctx.fill(); // 배 하이라이트
+  if (tier === 3) { ctx.fillStyle = "#f4f4f4"; ctx.beginPath(); ctx.moveTo(4, -19); ctx.lineTo(7.5, -16); ctx.lineTo(5, -11); ctx.lineTo(2.5, -16); ctx.closePath(); ctx.fill(); } // 셔츠 깃
+  ctx.fillStyle = tier === 3 ? "#ffcc4d" : tier === 1 ? "#e53935" : "#3d6cff"; ctx.strokeStyle = shadeHex(tier === 3 ? "#ffcc4d" : "#3d6cff", -.5); ctx.lineWidth = .8; // 넥타이
+  ctx.beginPath(); ctx.moveTo(4.2, -19); ctx.lineTo(6.6, -18.6); ctx.lineTo(6.2, -17.2); ctx.lineTo(7.4, -11.5); ctx.lineTo(5.4, -9.6); ctx.lineTo(4, -11.6); ctx.lineTo(5, -17.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (tier === 3) { ctx.strokeStyle = "#ffcc4d"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(3, -16, 4.6, .35, 2.6); ctx.stroke(); } // 금목걸이
+  [-4, 0, 4].forEach((hx, k) => leg(hx, k, false)); // 가까운 쪽 다리
+  { const ax = run ? Math.sin(ph + Math.PI) * 3 : 1; ctx.strokeStyle = line; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(4, -15); ctx.quadraticCurveTo(7 + ax * .3, -11, 9 + ax, -8.5); ctx.stroke(); } // 팔
+  ctx.lineWidth = 1.5; ctx.strokeStyle = shadeHex(skin, -.72);
+  ctx.fillStyle = gfill(12, -21, 7.5, skinL, skin, skinD); ctx.beginPath(); ctx.arc(12, -21, 7.6, 0, 7); ctx.fill(); ctx.stroke(); // 머리
+  const sway = Math.sin(performance.now() / 180) * 1.5 + (air ? -2 : 0); ctx.lineWidth = 1.3; // 더듬이
+  ctx.beginPath(); ctx.moveTo(11, -28); ctx.quadraticCurveTo(14, -35, 19 + sway, -35.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(8.5, -27.5); ctx.quadraticCurveTo(7, -35, 3 + sway, -37); ctx.stroke();
+  ctx.fillStyle = shadeHex(skin, -.55); ctx.beginPath(); ctx.arc(19 + sway, -35.5, 1.7, 0, 7); ctx.arc(3 + sway, -37, 1.7, 0, 7); ctx.fill();
+  if (tier === 3) { ctx.fillStyle = "#111"; ctx.beginPath(); ctx.ellipse(15, -22.6, 3.8, 2.6, 0, 0, 7); ctx.fill(); ctx.fillRect(8, -23.6, 7, 1.4); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(14.5, -24, 2, .9); } // 선글라스
+  else { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(14.8, -22.6, 2.9, 3.3, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = .7; ctx.stroke();
+    ctx.fillStyle = "#1b1b1b"; ctx.beginPath(); ctx.arc(15.7, -22.3, 1.7, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(16.3, -23.2, .65, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = shadeHex(skin, -.72); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(15.5, -18.2, 1.8, .2, 1.9); ctx.stroke(); // 입
+  ctx.fillStyle = "rgba(255,120,120,.35)"; ctx.beginPath(); ctx.ellipse(11, -18, 1.8, 1.1, 0, 0, 7); ctx.fill(); // 볼
+  if (tier === 0 && RRN !== "scalp") { // 안전모 (출근 개미)
+    const hg = ctx.createLinearGradient(0, -33, 0, -24); hg.addColorStop(0, "#ffe680"); hg.addColorStop(1, "#f2b705"); ctx.fillStyle = hg; ctx.strokeStyle = "#8a6200"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(11.5, -25, 7.2, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#f2b705"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(3, -26, 18, 2.6, 1.2) : ctx.rect(3, -26, 18, 2.6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(9.5, -29.5, 2.2, 1, -.5, 0, 7); ctx.fill(); ctx.strokeStyle = "#c99000"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(11.5, -32); ctx.lineTo(11.5, -26.5); ctx.stroke(); }
+  if (tier === 1 || tier === 2) { ctx.fillStyle = "#e53935"; ctx.fillRect(4.5, -26.2, 14.5, 3); ctx.beginPath(); ctx.moveTo(4.5, -25); ctx.lineTo(-1.5, -28.5); ctx.lineTo(-.5, -22); ctx.fill(); } // 머리띠
+  runnerAcc(RRN);
   ctx.restore();
 }
+// 색 밝게(+)·어둡게(−) — 개미 음영용
+function shadeHex(hex, k) { const n = parseInt(hex.slice(1), 16), f = c => Math.round(k >= 0 ? c + (255 - c) * k : c * (1 + k)); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+// 러너 표시 소품 (개미·고래 공통 좌표: 머리 ≈ (9,−20), 몸 ≈ (−10,−15))
+let RCOL = "#e8a33d", RRN = "basic";
+function runnerAcc(id) {
+  ctx.lineWidth = 1.2; ctx.strokeStyle = "#1b1b1b";
+  if (id === "basic") { ctx.fillStyle = "#6b4426"; ctx.fillRect(3, -8, 9, 6.5); ctx.strokeRect(3, -8, 9, 6.5); ctx.fillStyle = "#c9a36b"; ctx.fillRect(6.5, -6, 2, 1.5); ctx.strokeStyle = "#6b4426"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(7.5, -8, 2.2, Math.PI, 0); ctx.stroke(); } // 서류 가방
+  else if (id === "scalp") { ctx.fillStyle = "#2fd3a6"; ctx.fillRect(3, -27.5, 12, 3); ctx.beginPath(); ctx.moveTo(14, -27.5); ctx.lineTo(20, -25); ctx.lineTo(14, -24.5); ctx.fill(); ctx.strokeStyle = "#2fd3a6"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(5, -21); ctx.quadraticCurveTo(6, -14, 12, -15); ctx.stroke(); } // 선캡 + 마이크
+  else if (id === "hodl") { const g = .6 + .4 * Math.sin(performance.now() / 200); ctx.fillStyle = `rgba(169,139,255,${.25 * g})`; ctx.beginPath(); ctx.arc(-10, -26, 7, 0, 7); ctx.fill(); ctx.fillStyle = "#c9b6ff"; ctx.beginPath(); ctx.moveTo(-10, -31); ctx.lineTo(-6, -27); ctx.lineTo(-10, -21); ctx.lineTo(-14, -27); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#5a3fc0"; ctx.stroke(); } // 등에 다이아
+}
+// 러너 초상 (메뉴·출발 준비 화면): 같은 그림 함수로 작은 캔버스에 그려 이미지로
+const PORT = {};
+function portrait(id, tier, px) { tier = tier || 0; px = px || 112; const key = id + ":" + tier + ":" + px; if (PORT[key]) return PORT[key];
+  const c = document.createElement("canvas"); c.width = c.height = px; const o = { ctx, RCOL, RRN, sq: fx.squash };
+  try { ctx = c.getContext("2d"); ctx.scale(px / 112, px / 112); RCOL = runnerOf(id).col; RRN = id; fx.squash = 0; if (tier >= 4) drawWhale(66, 92, 1.9); else drawAnt(60, 92, 2.1, tier); PORT[key] = c.toDataURL(); }
+  catch (e) { PORT[key] = ""; } finally { ctx = o.ctx; RCOL = o.RCOL; RRN = o.RRN; fx.squash = o.sq; }
+  return PORT[key]; }
 function drawWhale(X, Y, s, k = 1) {
   const sq = JUICE ? fx.squash : 0, w = 1 + sq * .6, h = 1 - sq;
   ctx.save(); ctx.translate(X, Y); ctx.scale(s * w * k, s * h * k);
@@ -2077,6 +2542,9 @@ function drawWhale(X, Y, s, k = 1) {
   ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.beginPath(); ctx.ellipse(2, -30, 7, 2.5, -.2, 0, 7); ctx.fill();
   ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(10, -21, 1.9, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(10.6, -21.6, .7, 0, 7); ctx.fill();
   ctx.fillStyle = "#ffcc4d"; ctx.beginPath(); ctx.moveTo(-2, -36); ctx.lineTo(1, -44); ctx.lineTo(4, -38); ctx.lineTo(7, -45); ctx.lineTo(9, -36); ctx.closePath(); ctx.fill(); // 왕관
+  ctx.fillStyle = RCOL; ctx.beginPath(); ctx.ellipse(-6, -24, 5, 3, -.3, 0, 7); ctx.fill(); // 러너 색 반점
+  if (RRN === "hodl" || RRN === "basic" || RRN === "scalp") { ctx.save(); ctx.translate(-12, 8); runnerAcc(RRN); ctx.restore(); }
+  if (RRN === "yolo") { const f = 1 + Math.sin(performance.now() / 60) * .25; ctx.fillStyle = "#ff6a4d"; ctx.beginPath(); ctx.moveTo(-30, -30); ctx.quadraticCurveTo(-42 * f, -26, -31, -20); ctx.fill(); }
   const sp = Math.sin(performance.now() / 160) * 2; ctx.strokeStyle = "rgba(140,200,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(3, -46); ctx.quadraticCurveTo(-3, -54 + sp, -8, -50); ctx.moveTo(4, -46); ctx.quadraticCurveTo(10, -55 - sp, 15, -51); ctx.stroke();
   ctx.restore();
 }
@@ -2094,6 +2562,7 @@ function drawEvolve(dt) {
 // ───────── 루프 ─────────
 function loop(t) {
   const dtReal = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (mode === "run" && !LITE && dtReal > 0) { frameEma += (dtReal - frameEma) * .05; slowFrames = frameEma > .03 ? slowFrames + 1 : 0; if (slowFrames > 120) LITE = true; }
   if (fx.tsT > 0) { fx.tsT -= dtReal; if (fx.tsT <= 0) fx.ts = 1; }
   const dt = dtReal * (mode === "dying" ? fx.slow : 1) * (mode === "run" ? fx.ts : 1);
   if (mode === "evolve") { evoT += dtReal; if (evoT > 3.4) { fx.evoBoom = 0; document.querySelector(".hud").style.visibility = ""; const d = fx.evoDone; fx.evoDone = null; mode = "over"; d && d(); } }
@@ -2132,7 +2601,7 @@ function loop(t) {
       runPhase += dt * speed(st) / 14;
       candleT += dt;
       if (candleT > .45) { candleT = 0; if (Math.abs(candleAcc) >= .0015) { popText((candleAcc > 0 ? "+" : "") + (candleAcc * 100).toFixed(1) + "%", candleAcc > 0 ? UP : DN, .3, .4, "", 0); const el = $("ret"); if (GF) GF.bump(el, 1.08); else { el.style.transform = "scale(1.08)"; setTimeout(() => el.style.transform = "", 120); } } candleAcc = 0; }
-      hud();
+      hud(); misCheck(); holdTick();
     }
   }
   // 안내 카드
@@ -2150,18 +2619,31 @@ function loop(t) {
   if (fx.flash) { fx.flash.t += dtReal; if (fx.flash.t > fx.flash.dur) fx.flash = null; }
   if (fx.banner) { fx.banner.t += dtReal; if (fx.banner.t > fx.banner.dur) fx.banner = null; }
   if (fx.swan) { fx.swan.t += dtReal; if (fx.swan.t > 3.2) fx.swan = null; }
+  fx.thK = Math.min(1, fx.thK + dtReal / .8);
   draw(dtReal);
   requestAnimationFrame(loop);
 }
 
+// 자체 검사: 칸·단계별로 나눠 Web Worker 에서 동시에 돌린다(같은 logic 구간 코드). Worker 를 못 쓰면 한 줄로 차례대로
+const ST_JOBS = [{ only: "AC" }, { only: "B" }, { only: "DGIJP" }, { only: "L" }, { only: "N" }, { only: "O" }, { only: "E", stg: [7] },
+  ...[1, 2, 3, 4, 5, 6].flatMap(n => [{ only: "EF", stg: [n] }, { only: "HK", stg: [n] }, { only: "M", stg: [n] }])];
 function selftest() {
-  const { out, pass, total } = selftestRun();
-  document.body.insertAdjacentHTML("beforeend", `<pre id="selftest" style="position:fixed;inset:0;background:#000;color:#0f0;z-index:9;margin:0;padding:10px;font-size:11px;overflow:auto;white-space:pre-wrap">${out.join("\n")}</pre>`);
-  document.title = `SELFTEST ${pass}/${total}`;
+  const t0 = Date.now(), pre = document.createElement("pre"); pre.id = "selftest"; pre.style.cssText = "position:fixed;inset:0;background:#000;color:#0f0;z-index:9;margin:0;padding:10px;font-size:11px;overflow:auto;white-space:pre-wrap"; document.body.appendChild(pre);
+  const done = rs => { const out = [], ord = "ABCDEFGHIJKLMNO"; let pass = 0, total = 0;
+    rs.map((r, k) => ({ r, k, o: ord.indexOf(ST_JOBS[k].only[0]) })).sort((a, b) => a.o - b.o || a.k - b.k).forEach(({ r }) => { out.push(...r.out); pass += r.pass; total += r.total; });
+    pre.textContent = out.join("\n") + `\n\n결과 ${pass}/${total} (${((Date.now() - t0) / 1000).toFixed(0)}초)`; document.title = `SELFTEST ${pass}/${total}`; };
+  let url = null; try { const src = [...document.scripts].map(x => x.textContent).find(t => t.includes("// ── logic:start")), a = src.indexOf("// ── logic:start"), b = src.indexOf("// ── logic:end");
+    url = URL.createObjectURL(new Blob(['"use strict";\n' + src.slice(a, b) + "\nonmessage = e => postMessage(selftestRun(e.data.only, e.data.stg));"], { type: "text/javascript" })); new Worker(url).terminate(); } catch (e) { url = null; }
+  if (!url) { pre.textContent = "자체 검사 중 (차례대로)…"; setTimeout(() => { const res = ST_JOBS.map(j => selftestRun(j.only, j.stg)); done(res); }, 30); return; }
+  let left = ST_JOBS.length; const res = []; pre.textContent = `자체 검사 중 (Worker ${ST_JOBS.length}개 동시)…`;
+  ST_JOBS.forEach((j, k) => { const w = new Worker(url); w.onmessage = e => { res[k] = e.data; w.terminate(); pre.textContent = `자체 검사 중… ${ST_JOBS.length - --left}/${ST_JOBS.length}`; if (!left) done(res); };
+    w.onerror = e => { res[k] = { out: [`  FAIL\t작업 ${j.only}${j.stg ? "@" + j.stg : ""}\t${e.message}`], pass: 0, total: 1 }; w.terminate(); if (!--left) done(res); }; w.postMessage(j); });
 }
 
 // ───────── 시작 ─────────
-$("news").textContent = NEWS.join("   ·   ");
+// 위 띠: 가상 종목 시세(지어낸 이름 · 투자와 무관) + 뉴스 한 줄씩 번갈아
+{ const Q = ["개미쭉쭉", "고래먹방", "황소돌진", "곰돌잠수", "떡상로켓", "존버다이아", "칼날조심", "데드캣점프"], R0 = rng(Date.now() % 9999);
+  $("news").innerHTML = Q.map((n, k) => { const v = (R0() - .45) * 12, up = v >= 0; return `<b>${n}</b> <span style="color:${up ? "var(--up)" : "var(--dn)"}">${up ? "▲" : "▼"}${Math.abs(v).toFixed(2)}%</span>${k % 2 ? `   ·   ${NEWS[(k >> 1) % NEWS.length]}` : ""}`; }).join("   ·   ") + `   ·   ${NEWS[NEWS.length - 1]}`; }
 resize();
 const q = new URLSearchParams(location.search);
 if (q.has("selftest")) selftest();
@@ -2178,12 +2660,12 @@ else if (q.has("diag")) {
     let until = Number(q.get("warp")) || 0, nearX = 0;
     if (q.has("near")) { const k = q.get("near"), off = Number(q.get("off") || 230); st.W.ensure(9000 * CW); const o = st.W.mobs.find(m => m.t === k) || st.W.items.find(m => m.t === "pw" && m.p === k) || st.W.zones.find(z => z.t === k); if (o) nearX = (o.x ?? o.xa ?? o.i0 * CW) - off; }
     while ((st.t < until || st.x < nearX) && !st.dead) { mem.tick++; step(st, botDecide(st, mem), null); }
-    camY = st.y; lastLev = lev(st); runPhase = st.t * 20; hud(true);
+    camY = st.y; lastLev = lev(st); runPhase = st.t * 20; { const sec = st.W.secs[st.secI]; fx.th = fx.thPrev = BGM.th = sec.t; fx.thK = 1; if (st.bossOn) fx.boss = { si: st.secI, t: 1, state: "on", hit: 0, th: sec.t }; } hud(true);
     const W = st.W; while (introPtr < W.intro.length && W.intro[introPtr].x < st.x - 200) introPtr++; while (zonePtr < W.zones.length && st.x >= W.zones[zonePtr].i0 * CW) zonePtr++;
   }
   if (q.has("buff")) { st.buffs[q.get("buff")] = 3; }
 } else menu();
-window.__g003 = { newState, step, botDecide, lev, STAGES, ENDLESS, startRun, get st() { return st; }, meet, showDex, cashOut, startEvolve, result, fx };
+window.__g003 = { newState, step, botDecide, lev, STAGES, ENDLESS, startRun, get st() { return st; }, meet, showDex, cashOut, startEvolve, result, fx, prep, menu, portrait, get save() { return save; } };
 requestAnimationFrame(t => { lastT = t; loop(t); });
 </script>
 </body>
