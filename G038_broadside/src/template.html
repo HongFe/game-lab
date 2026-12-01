@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G038 파이트쉽 v0.5.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: three.js r158(MIT) 3D + 캔버스 덧그림, 빌드 node build.mjs · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
+<!-- G038 파이트쉽 v0.5.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: three.js r158(MIT) 3D + 캔버스 덧그림, 빌드 node build.mjs · 장비·배 아이콘·메뉴 키아트: Higgsfield 생성 이미지(사용자가 웹에서 생성, 이미지 일부 AI 생성) · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
-<meta name="version" content="0.5.0">
+<meta name="version" content="0.5.1">
 <title>파이트쉽</title>
 <style>
 :root{--sea:#0b2238;--blue:#4d9bff;--red:#ff5d5d;--gold:#ffcf4d}
@@ -110,6 +110,26 @@ canvas#gl{pointer-events:none}
 .g-tile small{font-weight:400;font-size:var(--ui-t1);color:var(--ui-muted);margin-top:-2px}
 .g-mem img{width:40px;height:40px;object-fit:contain;flex:none}
 .g-sym{font-size:var(--ui-t1);font-weight:700;letter-spacing:.01em}.g-sym .up{color:var(--ui-good)}.g-sym .dn{color:var(--ui-bad)}
+/* ── v0.5.1 그림(Higgsfield 생성 이미지): 장비·배 아이콘 = 남색 카드 그대로 둥글게 · 메뉴 위 키아트 ── */
+.g-art{display:block;flex:none;object-fit:cover;border-radius:10px;outline:1px solid rgba(255,255,255,.14);outline-offset:-1px;background:#1c2743;-webkit-user-drag:none;user-select:none}
+.sh-card{grid-template-columns:44px 1fr}
+.sh-card .ic{width:44px;height:44px}
+.sh-card .ic .g-art{width:44px;height:44px}
+.sh-card.mg .ic .g-art{box-shadow:0 0 0 2px rgba(185,140,255,.75)}
+.sh-slot .g-art{width:36px;height:36px;border-radius:8px}
+.sh-slot.arm .g-art{opacity:.45}
+#shop .sh-say.rec .g-art{width:34px;height:34px;border-radius:8px}
+.g-tile .g-art.wpn{width:48px;height:48px;margin:2px 0 0;filter:none}
+.g-tile[aria-pressed="true"] .g-art{box-shadow:0 0 0 2px var(--ui-accent)}
+.g-tile img.g-ship{width:calc(100% - 12px);max-width:132px;height:auto;aspect-ratio:200/88;margin:2px 0 0;filter:none}
+.g-mem img.g-ship{width:76px;height:34px;border-radius:8px}
+.g-line .g-art{width:26px;height:26px;border-radius:7px;display:inline-block;vertical-align:middle}
+.g-key{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%,1280px);height:min(42vh,62vw);background-size:cover;background-position:50% 55%;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.g-key::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,22,38,.62) 0%,rgba(8,22,38,.28) 38%,rgba(8,22,38,.38) 100%)}
+@media (min-width:1281px){.g-key{-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,#000 55%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}}
+#ov.key .ui-center{position:relative}
+.g-ai{font-size:var(--ui-t1);color:var(--ui-muted);text-align:center;margin:var(--ui-s3) 0 0;opacity:.75}
 /* 금화 칩(왼쪽 아래): 부두 안·가라앉음 = 열 수 있음, 밖 = 회색 */
 #gold{position:absolute;left:var(--ui-s4);bottom:max(var(--ui-s5),env(safe-area-inset-bottom));height:48px;min-width:96px;border:0;border-radius:999px;padding:0 var(--ui-s4) 0 var(--ui-s3);display:flex;align-items:center;gap:var(--ui-s2);background:var(--ui-surface2);color:var(--ui-text);font:800 var(--ui-t4)/1 var(--ui-font);font-variant-numeric:tabular-nums;box-shadow:var(--ui-shadow1);cursor:pointer}
 #gold[hidden]{display:none}
@@ -2045,7 +2065,7 @@ function selftestRun(only) {
 // ── logic:end ──
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const VER = "0.5.0";
+const VER = "0.5.1";
 const QS = new URLSearchParams(location.search);
 const AUTO = QS.has("autoplay"), TEST = QS.has("selftest");
 
@@ -2896,7 +2916,7 @@ function showResult(info, won, draw, stars, rd) {
     <div class="g-track ui-enter-2" style="margin:0">${I("anchor")}${(me.team === 0 ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0]).map(i => { const f = view.forts[i]; return `<i class="tp ${f.owner < 0 ? "n" : f.owner === me.team ? "b" : "r"}${HOME.includes(i) ? " home" : ""}"></i>`; }).join("")}${I("flag")}</div>
     <p class="g-line ui-enter-2">${I("target")}격침 <b class="g-sc b" style="font-size:var(--ui-t4);min-width:0">${info.score[0]}</b>:<b class="g-sc r" style="font-size:var(--ui-t4);min-width:0">${info.score[1]}</b>${mvp === meIdx ? `<span class="ui-badge" style="position:static;background:var(--ui-accent);color:var(--ui-on-accent)">MVP</span>` : ""}</p>
     <div class="g-res ui-enter-3"><div><b data-cu="${me.kills}">0</b><span>${I("target")}격침</span></div><div><b data-cu="${Math.round(me.dmg)}">0</b><span>${I("flame")}피해</span></div><div><b data-cu="${Math.round(me.earn || 0)}">0</b><span>${I("coins")}크레딧</span></div></div>
-    <p class="g-line ui-enter-3">${I("cart")}산 것 <b>${me.buys || 0}</b>개${me.sec ? ` · ${I(ITEM[me.sec].ic)}${ITEM[me.sec].n}` : ""}</p>
+    <p class="g-line ui-enter-3">${I("cart")}산 것 <b>${me.buys || 0}</b>개${me.sec ? ` · ${icItem(me.sec)}${ITEM[me.sec].n}` : ""}</p>
     ${info.shell ? `<p class="g-line ui-enter-3">${SHELL_IC}메달 <b>+${info.shell}</b></p>` : ""}
     ${confirm}
     ${MONEY && !won && matchKind === "local" ? `<button class="ui-btn ghost" id="adBtn">${I("coins")}<span>광고 보고 코인 +${AD_COINS}</span></button>` : ""}
@@ -2925,14 +2945,28 @@ if (MONEY) addEventListener("gl-coins", () => document.querySelectorAll(".g-coin
 
 // ───────── 게임 밖 화면 (공용 UI 키트) ─────────
 const I = (n, c) => UI.icon(n, c);
+// v0.5.1 그림: Higgsfield 생성 이미지(사용자가 웹에서 생성 · 이미지 일부 AI 생성). build.mjs 가 art/web/*.webp 를 window.G038_ART(base64)로 넣고,
+// 여기서 한 번 blob 주소로 바꿔 쓴다(실행 중 외부 요청 없음). 그림이 없는 항목·읽기 실패는 원래 선 아이콘·3D 초상 그대로
+const ART_OF = { gun: "wpn_naval_gun", torp: "wpn_torpedo", msl: "wpn_antiship_missile", mg: "wpn_autocannon", snipe: "wpn_railgun", clam: "wpn_depth_charge",
+  whale: "mod_reactive_armor", bubble: "wpn_smoke_chaff", dolphin: "mod_gas_turbine", wind: "mod_radar", barnacle: "mod_damage_control", aa: "wpn_ciws" };
+const SHIP_ART = { dd: "ship_destroyer", cr: "ship_cruiser", bb: "ship_battleship", ss: "ship_submarine" };
+const ART_URL = {}, artImgs = [];
+try { for (const [k, b] of Object.entries(window.G038_ART || {})) { const bin = atob(b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  ART_URL[k] = URL.createObjectURL(new Blob([u8], { type: "image/webp" })); const im = new Image(); im.src = ART_URL[k]; artImgs.push(im); } } catch (e) { }
+const artOk = () => artImgs.length > 0 && artImgs.every(im => im.complete && im.naturalWidth > 0);
+const artTag = (n, cls) => ART_URL[n] ? `<img class="g-art${cls ? " " + cls : ""}" src="${ART_URL[n]}" alt="" draggable="false">` : "";
+const icItem = (it, cls) => artTag(ART_OF[it], cls) || I(ITEM[it].ic, cls);
+const icMain = (w, cls) => artTag(ART_OF[w], cls) || I(MAIN_IC[w], cls);
+function shipArt(s) { const u = ART_URL[SHIP_ART[s]]; if (!u) return shipPic(s, 0); const im = new Image(); im.className = "g-art g-ship"; im.alt = ""; im.draggable = false; im.src = u; return im; }
 // 판 밖 화면. show = 뒤에 실제 3D 배(쇼케이스, 흐림 막 없음) · y = 배가 놓일 화면 높이
 let showKey = null, showY = .3;
-function openOv(html, show) { const ov = $("ov"); $("box").innerHTML = html; const fd = $("feed"); if (fd) fd.innerHTML = ""; $("banner").classList.remove("on"); ov.classList.add("on"); ov.scrollTop = 0; closeShop(); $("gold").hidden = true; $("vs").hidden = true;
+function openOv(html, show) { const ov = $("ov"); ov.classList.remove("key"); $("box").innerHTML = html; const fd = $("feed"); if (fd) fd.innerHTML = ""; $("banner").classList.remove("on"); ov.classList.add("on"); ov.scrollTop = 0; closeShop(); $("gold").hidden = true; $("vs").hidden = true;
   const on3 = !!(show && G3D_OK); ov.classList.toggle("show", on3); ov.classList.toggle("lo", on3 && !!show.lo); showKey = on3 ? show.key : null; showY = show && show.y || .3; menuDrawn = false; }
 function srvChip() { if (NETMODE === "off") return ""; const o = ensureOnline(); const n = o.counts[o.server]; return `<button class="ui-btn ghost" id="bSrv" style="min-height:40px;padding:0 var(--ui-s3)">${I("server")}서버 ${o.server}<span class="ui-cap" id="srvN">${n != null ? " · " + n + "명" : ""}</span></button>`; }
 function menu() {
   mode = "menu"; m = null; view = null; $("hud").hidden = true; $("sk").hidden = true; hideTip();
-  openOv(`<div class="g-top fix">${srvChip()}<span class="ui-spacer"></span>${shellChip()}${coinChip()}</div>
+  const key = ART_URL.keyart ? `<div class="g-key" aria-hidden="true" style="background-image:url(${ART_URL.keyart})"></div>` : "";
+  openOv(`${key}<div class="g-top fix">${srvChip()}<span class="ui-spacer"></span>${shellChip()}${coinChip()}</div>
   <div class="ui-center">
     ${G3D_OK ? "" : `<div class="g-hero ui-enter"><span id="heroC"></span></div>`}
     <h1 class="g-titleL ui-enter">파이트쉽</h1>
@@ -2940,7 +2974,8 @@ function menu() {
     <button class="ui-btn primary ui-enter-3" id="bGo">${I("play")}출전</button>
     ${NETMODE !== "off" ? `<button class="ui-btn ghost ui-enter-3" id="bFriend">${I("users")}친구와 함께</button>` : ""}
     <button class="ui-btn ghost ui-enter-3" id="bYard">${I("anchor")}조선소</button>
-  </div>`, { key: save.lo.s + "0", y: .3 });
+  </div>`, { key: save.lo.s + "0", y: key ? .5 : .3 });
+  $("ov").classList.toggle("key", !!key);
   $("bYard").onclick = () => { SFX.click(); audio(); yard(); };
   if ($("heroC")) $("heroC").replaceWith(miniCanvas("s", save.lo.s, 120));
   $("bGo").onclick = () => { SFX.click(); audio(); loadout(); };
@@ -2953,14 +2988,14 @@ function pickHtml() {
   const vOk = k => ownsVar(k) || NETMODE === "off";   // 안 산 변형 배는 혼자 판에서만 체험
   return `<p class="g-sec">배</p><div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" data-s="${k}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span>${SHIPS[k].n}<small>${SHIPS[k].cls}</small></button>`).join("")}</div>
   <div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" style="min-height:0;padding:var(--ui-s1) 0" data-s="${k}" data-v="1" aria-pressed="${lo.s === k && !!lo.v}" ${vOk(k) ? "" : "disabled"}><span style="font-size:var(--ui-t1);line-height:1.2">${VARS[k].n}</span><small>${ownsVar(k) ? "변형" : NETMODE === "off" ? "체험" : "잠김"}</small></button>`).join("")}</div>
-  <p class="g-sec">주무기</p><div class="g-pick">${WEAP_KEYS.map(k => `<button class="g-tile" data-w="${k}" aria-pressed="${lo.w === k}">${I(MAIN_IC[k], "wpn")}${wn[k]}</button>`).join("")}</div>
+  <p class="g-sec">주무기</p><div class="g-pick">${WEAP_KEYS.map(k => `<button class="g-tile" data-w="${k}" aria-pressed="${lo.w === k}">${icMain(k, "wpn")}${wn[k]}</button>`).join("")}</div>
   <div class="g-info" id="loInfo">${loInfo(lo)}</div>`;
 }
 function loInfo(lo) { // 한 줄: 스킬 · 상성 기호(강함 ▲ / 약함 ▼)
   return `<span><b>${lo.v ? VARS[lo.s].sk : SHIPS[lo.s].skn}</b> · ${symHtml(lo.w)}</span>`;
 }
 function bindPick(onChange) {
-  document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipPic(v, 0) : miniCanvas(k, v)); });
+  document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
     SFX.click(); if (b.dataset.s) { save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; } if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
     document.querySelectorAll(".g-tile").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.s ? x.dataset.s === save.lo.s && !!x.dataset.v === !!save.lo.v : x.dataset.w === save.lo.w)));
@@ -3041,7 +3076,7 @@ function renderParty() {
   const rows = ms.map(x => `<div class="ui-card g-mem"><span data-pm="${x.lo ? x.lo.s : "cr"}"></span><div class="nm">${esc(x.name || "선장")}${x.id === myId ? " (나)" : ""}<small>${x.lo ? SHIPS[x.lo.s].n + " · " + WEAPONS[x.lo.w].n : ""}</small></div>${x.id === lead ? I("crown") : ""}</div>`);
   for (let k = ms.length; k < TEAM_N; k++) rows.push(`<div class="ui-card g-mem empty">${I("users")}<div class="nm">빈자리<small>매칭 때 AI가 채움</small></div></div>`);
   $("pMem").innerHTML = rows.join("");
-  document.querySelectorAll("[data-pm]").forEach(el => el.replaceWith(shipPic(el.dataset.pm, 0)));
+  document.querySelectorAll("[data-pm]").forEach(el => el.replaceWith(shipArt(el.dataset.pm)));
   const h = partyInfo ? partyInfo.hint : partyHint([save.lo]); $("pHint").innerHTML = `${I(h.k === "ok" ? "check" : h.k === "rec" ? "lightbulb" : "triangle-alert")}<span>${h.t}</span>`;
   const b = $("bQ"); if (b) { b.disabled = !o.isLeader(); b.innerHTML = `${I("swords")}${o.isLeader() ? (o.queue ? "매칭 취소" : "파티 매칭") : "방장 대기"}`; b.classList.toggle("primary", !o.queue); b.classList.toggle("ghost", !!o.queue); }
 }
@@ -3142,24 +3177,24 @@ function shopCard(it, me) {
   const cost = isHull ? HULL[it === "hull2" ? 2 : 3].cost : itemCost(it), magic = SUBW[it] && SUBW[it].magic;
   const tag = owned ? `${I("check")}내 칸` : why === "early" ? `${I("lock")}${ECON.magicAt}초` : why === "magic1" ? `${I("users")}팀에 있음` : why === "full" ? `${I("lock")}칸 없음` : `${I("coins")}${cost}`;
   const cls = ["sh-card", magic ? "mg" : "", owned ? "own" : "", why === "poor" ? "poor" : "", why && why !== "poor" && !owned ? "no" : "", shopSay && shopSay.rec === it ? "glow" : ""].join(" ");
-  return `<button class="${cls}" data-it="${it}"><span class="ic">${I(I0.ic)}</span><b>${I0.n}</b><span class="ln">${I0.s}</span><span class="ft"><span class="pr">${tag}</span>${symHtml(it)}</span></button>`;
+  return `<button class="${cls}" data-it="${it}"><span class="ic">${icItem(it)}</span><b>${I0.n}</b><span class="ln">${I0.s}</span><span class="ft"><span class="pr">${tag}</span>${symHtml(it)}</span></button>`;
 }
-function mainCard(w, me) { return `<button class="sh-card main" data-main="${w}"><span class="ic">${I(MAIN_IC[w])}</span><b>${WEAPONS[w].n}</b><span class="ln">${MAIN_TXT[w]}</span><span class="ft"><span class="pr" style="color:var(--ui-muted)">${me.w === w ? "내 주무기" : "출전 무기"}</span>${symHtml(w)}</span></button>`; }
+function mainCard(w, me) { return `<button class="sh-card main" data-main="${w}"><span class="ic">${icMain(w)}</span><b>${WEAPONS[w].n}</b><span class="ln">${MAIN_TXT[w]}</span><span class="ft"><span class="pr" style="color:var(--ui-muted)">${me.w === w ? "내 주무기" : "출전 무기"}</span>${symHtml(w)}</span></button>`; }
 function renderShop() {
   const me = meShip(), el = $("shop"); if (!me || !shopOn) return;
   const its = shopTab === "hull" ? ["hull2", "hull3"] : Object.keys(ITEM).filter(k => ITEM[k].tab === shopTab);
   const mains = WEAP_KEYS.filter(w => MAIN_TAB[w] === shopTab).sort((a, b) => (b === me.w) - (a === me.w));
   let say;
   if (shopDetail) { const D0 = ITEM[shopDetail] || { n: WEAPONS[shopDetail].n, c: "출전 전에 고른 주무기. 판 중에는 바꿀 수 없다." }; say = `<div class="sh-say">${D0.n}<small>${D0.c}</small></div>`; }
-  else if (shopSay && shopSay.rec) { const r = ITEM[shopSay.rec]; say = `<div class="sh-say rec" data-it="${shopSay.rec}">${I(r.ic)}<span>${r.n} <span class="ui-cap">추천</span>${symHtml(shopSay.rec) ? "<br>" + symHtml(shopSay.rec) : ""}</span></div>`; }
+  else if (shopSay && shopSay.rec) { const r = ITEM[shopSay.rec]; say = `<div class="sh-say rec" data-it="${shopSay.rec}">${icItem(shopSay.rec)}<span>${r.n} <span class="ui-cap">추천</span>${symHtml(shopSay.rec) ? "<br>" + symHtml(shopSay.rec) : ""}</span></div>`; }
   else say = `<div class="sh-say">${esc(shopSay ? shopSay.t : KEEPER.neutral)}</div>`;
   const slots = slotsOf(me), mods = me.mods || [];
-  let inv = `<span class="sh-slot main" title="${WEAPONS[me.w].n}">${I(MAIN_IC[me.w])}</span>`;
-  inv += me.sec ? `<button class="sh-slot${sellArm === "sec" ? " arm" : ""}" data-sell="sec" aria-label="되팔기">${I(ITEM[me.sec].ic)}${sellArm === "sec" ? `<span class="sell">+${Math.floor(SUBW[me.sec].cost * ECON.sell)}</span>` : ""}</button>` : `<button class="sh-slot empty" data-go="${me.t < ECON.magicAt ? "mid" : "magic"}" aria-label="보조 무기 칸"></button>`;
+  let inv = `<span class="sh-slot main" title="${WEAPONS[me.w].n}">${icMain(me.w)}</span>`;
+  inv += me.sec ? `<button class="sh-slot${sellArm === "sec" ? " arm" : ""}" data-sell="sec" aria-label="되팔기">${icItem(me.sec)}${sellArm === "sec" ? `<span class="sell">+${Math.floor(SUBW[me.sec].cost * ECON.sell)}</span>` : ""}</button>` : `<button class="sh-slot empty" data-go="${me.t < ECON.magicAt ? "mid" : "magic"}" aria-label="보조 무기 칸"></button>`;
   inv += `<span class="sh-sep"></span>`;
   for (let k = 0; k < 4; k++) { const md = mods[k];
     if (k >= slots) inv += `<button class="sh-slot lock" data-go="hull" aria-label="잠긴 칸">${I("lock")}</button>`;
-    else if (md) inv += `<button class="sh-slot${sellArm === md ? " arm" : ""}" data-sell="${md}" aria-label="되팔기">${I(ITEM[md].ic)}${sellArm === md ? `<span class="sell">+${Math.floor(MODS[md].cost * ECON.sell)}</span>` : ""}</button>`;
+    else if (md) inv += `<button class="sh-slot${sellArm === md ? " arm" : ""}" data-sell="${md}" aria-label="되팔기">${icItem(md)}${sellArm === md ? `<span class="sell">+${Math.floor(MODS[md].cost * ECON.sell)}</span>` : ""}</button>`;
     else inv += `<button class="sh-slot empty" data-go="mod" aria-label="모듈 칸"></button>`; }
   inv += `<span class="sh-gold">${I("coins")}${Math.floor(me.gold || 0)}</span>`;
   el.innerHTML = `<div class="sh-top">${KEEPER_FACE}${say}<button class="ui-btn icon sh-x" id="shX" aria-label="닫기">${I("x")}</button></div>
@@ -3259,8 +3294,9 @@ function yard() {
     return `<div class="ui-card g-mem"><span data-pp="${s}"></span><div class="nm">${name}${!own ? ` ${I("lock")}` : ""}<small>${line}${own && nx ? ` · ${games}/${nx[2]}판` : ""}</small>${dots}</div>${act}</div>`; };
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">조선소</span><span class="ui-spacer"></span>${shellChip()}</div>
   <p class="g-sec">기본 배</p>${SHIP_KEYS.map(s => row(s, 0)).join("")}
-  <p class="g-sec">변형 배 · 혼자 판에선 체험 가능</p>${SHIP_KEYS.map(s => row(s, 1)).join("")}`);
-  document.querySelectorAll("[data-pp]").forEach(el => el.replaceWith(shipPic(el.dataset.pp, 0)));
+  <p class="g-sec">변형 배 · 혼자 판에선 체험 가능</p>${SHIP_KEYS.map(s => row(s, 1)).join("")}
+  ${Object.keys(ART_URL).length ? `<p class="g-ai">이미지 일부 AI 생성</p>` : ""}`);
+  document.querySelectorAll("[data-pp]").forEach(el => el.replaceWith(shipArt(el.dataset.pp)));
   $("bBack").onclick = () => { SFX.click(); menu(); };
   document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const s = b.dataset.buy; if ((save.shell || 0) < VAR_COST[s]) { UI.toast("메달이 모자라요", 1300); SFX.lose1(); return; }
     save.shell -= VAR_COST[s]; save.owned = Object.assign({}, save.owned, { [s]: 1 }); persist(); SFX.buy(); UI.toast(`${VARS[s].n} 입항!`, 1400); yard(); });
@@ -3272,7 +3308,7 @@ function yard() {
 function selftest() {
   document.title = "SELFTEST …";
   const t00 = performance.now(), nGlb = window.G038_GLB ? Object.keys(window.G038_GLB).length : 0;
-  const wait = () => (G3D_OK && nGlb && Object.keys(G3D.glb || {}).length < nGlb && performance.now() - t00 < 5000) ? setTimeout(wait, 50) : run();   // 모델(glb) 읽기를 기다렸다 시작
+  const wait = () => (((G3D_OK && nGlb && Object.keys(G3D.glb || {}).length < nGlb) || (artImgs.length && !artImgs.every(im => im.complete))) && performance.now() - t00 < 5000) ? setTimeout(wait, 50) : run();   // 모델(glb)·그림 읽기를 기다렸다 시작
   setTimeout(wait, 50);
   const run = () => {
     const t0 = performance.now(), r = selftestRun();
@@ -3312,8 +3348,15 @@ function selftest() {
     const sv0 = JSON.stringify({ shell: save.shell, day: save.day, dayGot: save.dayGot, dayWin: save.dayWin }); save.day = ""; save.shell = 0;
     const r1 = shellReward(true, false, 9, 1), r2 = shellReward(false, false, 0, 3); Object.assign(save, JSON.parse(sv0));
     ok(r1 === Math.round((SHELL.win + SHELL.killMax + SHELL.first) * SHELL.aiK) && r2 === SHELL.lose && typeof save.owned === "object" && save.lo && SHIPS[save.lo.s] && store.get && localStorage.getItem.length >= 0, "메달: 승 30 + 격침(15까지) + 오늘 첫 승 60, AI 판 ×0.5 · 저장 키 g038 그대로(새 필드만 추가)", `AI 판 승 ${r1} · 사람 판 패 ${r2}`);
+    // v0.5.1 그림: 넣은 그림이 모두 해독되고(webp), 상점·배 고르기·조선소·메뉴에 실제로 들어감
+    const need = [...new Set(Object.values(ART_OF).concat(Object.values(SHIP_ART), ["keyart"]))], miss = need.filter(n => !ART_URL[n]);
+    ok(!miss.length && artOk(), "그림: 장비·배 아이콘·키아트 모두 읽힘(인라인 webp, 외부 요청 없음)", `${artImgs.filter(im => im.naturalWidth > 0).length}/${artImgs.length}장${miss.length ? " · 없음 " + miss.join(",") : ""}`);
+    shopOn = true; shopTab = "mod"; renderShop(); const shopArt = document.querySelectorAll("#shop .sh-card img.g-art").length, invArt = document.querySelectorAll("#shop .sh-slot img.g-art").length;
+    closeShop(); loadout(); const pickShip = document.querySelectorAll('#box .g-tile[data-s] img.g-ship').length, pickW = document.querySelectorAll("#box .g-tile[data-w] img.g-art").length;
+    yard(); const yardShip = document.querySelectorAll("#box .g-mem img.g-ship").length; menu(); const keyOn = !!document.querySelector("#ov.key .g-key");
+    ok(shopArt === 6 && invArt >= 1 && pickShip === 4 && pickW === 3 && yardShip === 8 && keyOn, "그림: 상점 모듈 6장 · 인벤토리 · 배 고르기(배 4 · 주무기 3, 기뢰는 선 아이콘) · 조선소 8 · 메뉴 키아트", `상점 ${shopArt} · 칸 ${invArt} · 배 ${pickShip} · 무기 ${pickW} · 조선소 ${yardShip} · 키아트 ${keyOn}`);
     closeShop(); mode = "menu";
-    const total = total0 + 12;
+    const total = total0 + 14;
     document.body.insertAdjacentHTML("beforeend", `<pre id="selftest" style="position:fixed;inset:0;background:#000;color:#0f0;z-index:2147483600;margin:0;padding:10px;font-size:11px;overflow:auto;white-space:pre-wrap">${esc(out.join("\n"))}\n\n${pass}/${total} · ${((performance.now() - t0) / 1000).toFixed(1)}초</pre>`);
     document.title = `SELFTEST ${pass}/${total}`;
     mode = "menu";
