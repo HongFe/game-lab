@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G003 폭락 러너 v3.0.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
+<!-- G003 폭락 러너 v3.1.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
-<meta name="version" content="3.0.1">
+<meta name="version" content="3.1.0">
 <title>폭락 러너</title>
 <style>
 /* 게임 화면 색 (캔버스·팝업용) */
@@ -150,6 +150,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #bossm>i{background:var(--g-th,#ff4d5e);transition:width 120ms linear}
 #bossm.hit{animation:bhit .18s}
 @keyframes bhit{50%{transform:scaleY(1.6)}}
+.g-pets{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ui-s2);width:100%}
+.g-pet{min-height:72px}
+.g-rn.g-pet img{width:40px;height:40px}
 .g-runners{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--ui-s2);width:100%}
 .g-rn{appearance:none;border:0;margin:0;border-radius:var(--ui-r2);background:var(--ui-surface2);color:var(--ui-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:var(--ui-s2) 0;font:700 var(--ui-t1)/1.25 var(--ui-font);min-height:96px;cursor:pointer;touch-action:manipulation;position:relative;transition:transform 90ms var(--ui-in)}
 .g-rn:active{transform:scale(.95)}
@@ -759,7 +762,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 const CW = 28, G = 1500, JV1 = 560, JV2 = 500, STEP = 12, HALF = 9, DT = 1 / 120;
 const UP = "#ff4d5e", DN = "#3d8bff";
 const LEV_EVERY = 8, MAX_LEV = 10, START_GRACE = 3;
-const VER = "3.0.1 (2026-12-01)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
+const VER = "3.1.0 (2026-12-01)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
 // 강화 아이템(시간 제한): 지속 시간(초). mag·hedge·x2·boost 는 2026-11-30 개편 — 단계를 처음 깰 때 하나씩 해금되어 모든 단계에 나온다
 const DUR = { up: 4, stop: 8, water: 5, cb: 3, hold: 6, mag: 7, hedge: 8, x2: 6, boost: 2.2 };
 const PCOL = { up: "#ff4d5e", stop: "#5fe0a0", water: "#4fc3ff", cb: "#ffa24d", hold: "#c39bff", mag: "#ffe066", hedge: "#d6e2ff", x2: "#ff4fd8", boost: "#9dff5c" };
@@ -782,8 +785,8 @@ const STAGES = [
   { n: 1, name: "첫 출근", tier: 0, goal: 170, need: .50, s2: 1.8, s3: 9.36, d0: 0, seq: ["bear", "bear", "bear"], mobs: ["bear"], pseq: ["up"], pws: ["up"], fomc: 1e9, swan: 1e9, rush: 64 },
   { n: 2, name: "칼날 장", tier: 1, goal: 230, need: .90, s2: 1.6, s3: 6.67, d0: .05, seq: ["knife", "force", "bear", "knife", "force"], mobs: ["bear", "knife", "force"], pseq: ["water"], pws: ["up", "water"], fomc: 1e9, swan: 1e9, fork: 90, rush: 190 },
   { n: 3, name: "반등의 함정", tier: 2, goal: 290, need: 1.30, s2: 1.6, s3: 5.43, d0: .12, seq: ["cat", "knife", "cat"], mobs: ["bear", "knife", "cat", "force"], pseq: ["cb"], pws: ["up", "water", "cb"], fomc: 150, swan: 1e9, vi: 70, fork: 230, rush: 300 },
-  { n: 4, name: "소문의 시장", tier: 3, goal: 340, need: 1.95, s2: 1.3, s3: 4.07, d0: .2, seq: ["bull", "rumor", "force"], mobs: ALLM, pseq: ["stop"], pws: ["up", "water", "cb", "stop"], fomc: 140, swan: 1e9, shk: 90, fork: 220, rush: 300, vi: 380 },
-  { n: 5, name: "검은 백조", tier: 3, goal: 400, need: 2.60, s2: 1.35, s3: 3.5, d0: .28, seq: [], mobs: ALLM, pseq: ["hold"], pws: ALLP, fomc: 110, swan: 220, fork: 60, vi: 170, shk: 300, rush: 360 },
+  { n: 4, name: "소문의 시장", tier: 3, goal: 340, need: 1.95, s2: 1.3, s3: 3.95, /* 3.1: 4.07→3.95 (사용자 "4·5단계 살짝 쉽게", 사람 근사 봇 ★3 16→약 25%) */ d0: .2, seq: ["bull", "rumor", "force"], mobs: ALLM, pseq: ["stop"], pws: ["up", "water", "cb", "stop"], fomc: 140, swan: 1e9, shk: 90, fork: 220, rush: 300, vi: 380 },
+  { n: 5, name: "검은 백조", tier: 3, goal: 400, need: 2.60, s2: 1.35, s3: 3.41, /* 3.1: 3.5→3.41 (★3 19→약 25%) */ d0: .28, seq: [], mobs: ALLM, pseq: ["hold"], pws: ALLP, fomc: 110, swan: 220, fork: 60, vi: 170, shk: 300, rush: 360 },
   { n: 6, name: "고래의 바다", tier: 4, goal: 460, need: 3.60, s2: 1.37, s3: 3.19, d0: .4, seq: [], mobs: ALLM, pseq: [], pws: ALLP, fomc: 100, swan: 210, gap: 24, rush: 60, fork: 300, vi: 380 }, // 고래는 세력을 날려 버려 털기 구간이 보너스만 되므로 6단계엔 없음
 ];
 const ENDLESS = { n: 7, name: "무한 장", tier: 4, goal: 0, need: 0, d0: 0, seq: ["bear", "knife", "cat", "rumor", "bull", "force"], mobs: ALLM, pseq: ["up"], pws: ALLP, fomc: 140, swan: 320, rush: 80, fork: 200, vi: 260, shk: 420 };
@@ -825,6 +828,14 @@ const RUNNERS = [
   { id: "yolo", e: "🔥", n: "빚투러", s: "더 빠르게 · 골드 ×1.5", lv: 10, col: "#ff6a4d" },
 ];
 const RUN_MAG = 46, SCALP_WIN = 3.2;
+// ───────── 3.1 펫: 러너 옆을 떠다니는 동료 하나. 레벨로 해금, 출발 준비에서 고른다 (효과는 작게 — 자체 검사 [Q]) ─────────
+const PETS = [
+  { id: "bot", e: "📊", n: "차트봇", s: "보스를 콕콕 쏜다", lv: 2, col: "#7fe3ff" },
+  { id: "drone", e: "🛸", n: "호가드론", s: "4초마다 골드 끌기", lv: 4, col: "#ffd23f" },
+  { id: "bubble", e: "🫧", n: "손절버블", s: "몹 1번 막기", lv: 7, col: "#b8f5c8" },
+];
+const PET_SHOT = 1.4, PET_PULSE = 4, PET_PULSE_R = 84; // 차트봇: 보스 구간에서 1.4초마다 HP −1 · 호가드론: 4초마다 0.35초 동안 반경 84 골드 끌기
+const petOf = id => PETS.find(p => p.id === id) || null;
 const runnerOf = id => RUNNERS.find(r => r.id === id) || RUNNERS[0];
 
 // ───────── 3.0 미션 · 투자 레벨 (순수 함수: 저장 객체 sv 를 받아 고친다) ─────────
@@ -857,7 +868,8 @@ function ensureSave3(sv) { // 2.x 저장 → 3.0: 기존 키(골드·강화·별
   if (typeof sv.xp !== "number") sv.xp = (sv.runs || 0) > 0 ? Math.min(xpTo(Math.min(6, 1 + (sv.cleared || 0))), (sv.runs || 0) * 30) : 0;
   if (!Array.isArray(sv.mis) || sv.mis.length !== 3 || sv.mis.some(m => !m || !MIS[m.k])) { sv.mis = (sv.mis || []).filter(m => m && MIS[m.k]).slice(0, 3); while (sv.mis.length < 3) sv.mis.push(misNew(sv)); }
   if (!RUNNERS.some(r => r.id === sv.runner) || runnerOf(sv.runner).lv > levelOf(sv.xp).L) sv.runner = "basic";
-  sv.best = sv.best || {}; return sv;
+  sv.best = sv.best || {}; const pL = levelOf(sv.xp).L; // 3.1 펫: 없거나 잠긴 펫이면 열린 것 중 첫째(없으면 빈칸)
+  if (!petOf(sv.pet) || petOf(sv.pet).lv > pL) sv.pet = (PETS.find(p => p.lv <= pL) || {}).id || ""; return sv;
 }
 // 한 판에서 센 값 (미션 진행·결과 화면이 같은 값을 쓴다)
 function runStats(st, o) { o = o || {};
@@ -874,7 +886,7 @@ function applyRun(sv, s, o) {
   sv.xp = xp0 + gain; const L1 = levelOf(sv.xp).L; let lvGold = 0; for (let l = L0 + 1; l <= L1; l++) lvGold += 20 * l;
   sv.gold = (sv.gold || 0) + mg + lvGold;
   const key = "s" + (o.n || 0); if (o.n) sv.best[key] = Math.max(sv.best[key] || 0, s.dist);
-  return { xp0, xp1: sv.xp, gain, L0, L1, done, before, misGold: mg, lvGold, newR: RUNNERS.filter(r => r.lv > L0 && r.lv <= L1).map(r => r.id) };
+  return { xp0, xp1: sv.xp, gain, L0, L1, done, before, misGold: mg, lvGold, newR: RUNNERS.filter(r => r.lv > L0 && r.lv <= L1).map(r => r.id), newP: PETS.filter(p => p.lv > L0 && p.lv <= L1).map(p => p.id) };
 }
 // 주식 용어 (도감)
 const TERMS = {
@@ -1103,6 +1115,7 @@ function blankState(W, tier, up) {
   // 3.0 러너 능력 (up.rn 없으면 능력 없음 — 자체 검사 기본값) · 판 기록(미션) · 장 보스
   s.rn = up.rn || ""; s.rMag = s.rn === "basic" ? RUN_MAG : 0; s.cmbWin = s.rn === "scalp" ? SCALP_WIN : CMB_WIN; s.cmbStep = s.rn === "scalp" ? 5 : 10;
   s.free = s.rn === "hodl" ? 1 : 0; s.goldMul = s.rn === "yolo" ? 1.5 : 1; s.goldAcc = 0; s.spdAdd = s.rn === "yolo" ? 22 : 0; // 빚투러: 한 단계 빠른 속도(수익 배율은 그대로)
+  s.pet = up.pet || ""; s.petT = 0; s.petPulse = 0; s.petShield = s.pet === "bubble" ? 1 : 0; s.petDmg = 0; s.petGold = 0; s.petBlock = 0;
   s.jn = 0; s.pwN = 0; s.stompN = 0; s.levMax = 1; s.secI = 0; s.bossOn = false; s.bdmg = 0; s.bko = -1; s.bossK = 0; s.bossN = 0;
   return s;
 }
@@ -1143,12 +1156,13 @@ function hedged(st, o, ev) { if (!(st.buffs.hedge > 0)) return false; st.buffs.h
 function hurt(st, o, loss, ev) { // 몹에 맞음: 엄격 모드(봇 검사)에선 실패로 센다 → 실제로 손해를 봤으면 true
   if (st.inv > 0) return false;
   if (st.strict) { st.dead = "mob:" + o.t; return false; }
+  if (st.petShield > 0) { st.petShield = 0; st.petBlock++; st.inv = Math.max(st.inv, .8); ev && ev("petBlock", o); return false; } // 손절버블: 몹 1번 막고 터진다
   if (hedged(st, o, ev)) return false;
   st.ret -= loss; st.inv = 1; st.hits++; st.combo = 0; breakCmb(st); if (st.gnd) { st.vy = 300; st.gnd = false; st.jumps = 1; }
   ev && ev("hit", { o, loss }); return true;
 }
 function touch(st, ev) {
-  const W = st.W, i = Math.floor(st.x / CW), B = st.buffs, L = lev(st), mag = B.mag > 0 || B.boost > 0 || st.rMag > 0, mr = B.boost > 0 ? MAG_R * .8 : B.mag > 0 ? MAG_R : st.rMag, span = mag ? Math.ceil(mr / CW) + 1 : 1;
+  const W = st.W, i = Math.floor(st.x / CW), B = st.buffs, L = lev(st), mag = B.mag > 0 || B.boost > 0 || st.rMag > 0 || st.petPulse > 0, mr = B.boost > 0 ? MAG_R * .8 : B.mag > 0 ? MAG_R : st.petPulse > 0 ? PET_PULSE_R : st.rMag, span = mag ? Math.ceil(mr / CW) + 1 : 1;
   for (let j = i - span; j <= i + span; j++) {
     const list = W.bk[j]; if (!list) continue;
     for (const o of list) {
@@ -1157,7 +1171,7 @@ function touch(st, ev) {
         const pull = mag && o.t === "gold"; // 🧲 매집·⏫ 갭상승: 골드만 끌어당긴다 (수익률 %·★ 판정은 그대로)
         if (pull ? Math.hypot(o.x - st.x, o.y - (st.y + 13)) >= mr : (Math.abs(o.x - st.x) > 24 || Math.abs(o.y - (st.y + 13)) >= 26)) continue;
         st.done.add(o.id);
-        if (o.t === "gold") { addCmb(st); let v = 1 + Math.min(3, Math.floor(st.cmb / (st.cmbStep || 10))); if (st.goldMul > 1) { st.goldAcc += v * (st.goldMul - 1); const ex = Math.floor(st.goldAcc); st.goldAcc -= ex; v += ex; } st.gold += v; ev && ev("gold", { o, v }); bossHit(st, v, ev); }
+        if (o.t === "gold") { if (st.petPulse > 0 && st.rMag < Math.hypot(o.x - st.x, o.y - (st.y + 13)) && !(B.mag > 0 || B.boost > 0)) st.petGold++; addCmb(st); let v = 1 + Math.min(3, Math.floor(st.cmb / (st.cmbStep || 10))); if (st.goldMul > 1) { st.goldAcc += v * (st.goldMul - 1); const ex = Math.floor(st.goldAcc); st.goldAcc -= ex; v += ex; } st.gold += v; ev && ev("gold", { o, v }); bossHit(st, v, ev); }
         else if (o.t === "up") { const b = (o.v || .02) * L; st.ret += b; st.streak++; addCmb(st); ev && ev("coin", { o, b }); bossHit(st, BOSS_DMG.coin, ev); }
         else if (o.t === "dn") { if (hedged(st, o, ev)) continue; st.ret -= 0.15; st.streak = 0; breakCmb(st); ev && ev("bomb", o); }
         else if (o.t === "pw") { B[o.p] = durOf(st, o.p); st.pwN++; if (o.p === "boost") { st.ride = false; } ev && ev("power", o); bossHit(st, BOSS_DMG.power, ev); }
@@ -1217,7 +1231,7 @@ function step(st, jump, ev) {
     st.x += speed(st) * BOOST_MUL * dt; let top = -1e9; for (let j = Math.floor(st.x / CW) - 1; j <= Math.floor(st.x / CW) + 8; j++) { W.ensure((j + 2) * CW); const v = W.C[j]; if (v !== null && v !== undefined) top = Math.max(top, v); }
     if (top > -1e9) st.y = Math.max(top + BOOST_H, st.y - 220 * dt); st.vy = 0; st.gnd = false; st.jumps = 1; st.lastAir = st.y; st.lastG = Math.max(top, st.y - 300); st.inv = Math.max(st.inv, .2); st.ride = false; st.onP = false;
     const L = lev(st), bi = Math.floor(st.x / CW); while (st.lastIdx < bi) { st.lastIdx++; st.ret += .0015 * L; } // 날아가는 동안은 캔들마다 기본 수익만
-    touch(st, ev); if (B.x2 > 0) { const d = st.ret - r0; st.ret += d; st.bg.x2 += d; } secTick(st, ev); return;
+    touch(st, ev); if (B.x2 > 0) { const d = st.ret - r0; st.ret += d; st.bg.x2 += d; } secTick(st, ev); petTick(st, dt, ev); return;
   }
   if (jump && st.jumps < (B.hold > 0 ? 3 : 2)) { st.vy = st.jumps === 0 ? JV1 : (st.jv2 || JV2); st.jumps++; st.jn++; st.gnd = false; st.onP = false; ev && ev("jump", st.jumps); }
   const sp = W.rs[i0] ? Math.max(speed(st), Math.min(speed(st) * RUSH_MUL, 360)) : speed(st), // 질주 가속은 360까지 (x8 이후엔 원래 속도)
@@ -1259,7 +1273,11 @@ function step(st, jump, ev) {
   }
   touch(st, ev);
   if (B.x2 > 0 && !st.dead) { const d = st.ret - r0; st.ret += d; st.bg.x2 += d; } // 🔥 풀매수: 이번 틱 손익 ×2
-  const Lm = lev(st); if (Lm > st.levMax) st.levMax = Lm; secTick(st, ev);
+  const Lm = lev(st); if (Lm > st.levMax) st.levMax = Lm; secTick(st, ev); petTick(st, dt, ev);
+}
+function petTick(st, dt, ev) {
+  if (st.pet === "bot") { if (st.bossOn) { st.petT += dt; if (st.petT >= PET_SHOT) { st.petT = 0; st.petDmg++; ev && ev("petShot"); bossHit(st, 1, ev); } } else st.petT = 0; }
+  else if (st.pet === "drone") { if (st.petPulse > 0) st.petPulse -= dt; st.petT += dt; if (st.petT >= PET_PULSE) { st.petT = 0; st.petPulse = .35; ev && ev("petPulse"); } }
 }
 
 // ───────── 봇 (자체 검사·자동 플레이) ─────────
@@ -1575,6 +1593,21 @@ function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으
     const miss = Object.keys(MIS).filter(k => !seen[k]), okF = first.every(k => doneAt[k] && doneAt[k] <= 3);
     chk("미션 달성 가능", !miss.length && okF, `진행 안 된 종류 ${miss.length ? miss.join(",") : "없음"} · 1단계 곰 밟을 길 ${st_}/${bears} · 첫 미션 완료 판: ${first.map(k => k + " " + (doneAt[k] || "-")).join(" · ")}`); }
   }
+  if (on("Q")) {
+  // Q. 펫 (3.1): 효과가 실제로 있고, 어느 펫도 ★3를 크게 올리지 않으며(펫 없음 대비 +5판·12/20 이하), 펫마다 잘하는 게 다르다
+  out.push("", `[Q] 펫 — 효과 + 사람 근사 봇 (출근러, 시드 301~320${tag}) — 기준: 펫 없음 대비 ★3 +5판 이하·12/20 이하, 펫마다 1등 하는 값이 하나 이상`);
+  if (!stg || stg.includes(1)) {
+    const W = makeWorld(2, STAGES[0]); const a = blankState(W, 0, { pet: "bot" }); a.bossOn = true; a.secI = 0; for (let k = 0; k < Math.round(PET_SHOT * 3.5 / DT); k++) petTick(a, DT);
+    const g = pet => { let n = 0; for (let seed = 1; seed <= 4; seed++) { const s = newState(seed, STAGES[0], { pet }), m = { tick: 0 }; s.strict = true; for (let k = 0; k < 25 / DT && !s.dead; k++) { m.tick = k; step(s, botDecide(s, m)); } n += s.gold; } return n; };
+    const b = blankState(W, 0, { pet: "bubble" }); b.ret = .5; const o = { t: "bear" }, h1 = hurt(b, o, .1), r1 = b.ret; b.inv = 0; const h2 = hurt(b, o, .1);
+    const g0 = g(""), g1 = g("drone"), sv = ensureSave3({ runs: 30, cleared: 4, xp: xpTo(4) });
+    chk("펫 효과", a.petDmg === 3 && g1 > g0 * 1.05 && !h1 && r1 === .5 && h2 && b.petBlock === 1 && sv.pet === "bot" && ensureSave3({}).pet === "",
+      `차트봇 보스 구간 ${(PET_SHOT * 3.5).toFixed(1)}초에 HP −${a.petDmg} · 호가드론 25초 골드 ${g0} → ${g1} · 손절버블 1번 막고 2번째는 손실 · 2.x 저장 → 펫 '${sv.pet}', 새 저장 → 없음`); }
+  SS.forEach(c => { const res = {}; for (const pet of ["", "bot", "drone", "bubble"]) { let p3 = 0, bk = 0, gd = 0, hit = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: { rn: "basic", pet } }); if (r.T[3] !== null) p3++; bk += r.bossK; gd += r.gold; hit += r.st.hits; } res[pet || "none"] = { p3, bk, gd, hit }; }
+    const P = ["bot", "drone", "bubble"], base = res.none.p3, mx = Math.max(...P.map(k => res[k].p3)), best = m => P.reduce((a, k) => (m(res[k]) > m(res[a]) ? k : a), P[0]);
+    const tops = new Set([best(r => r.bk), best(r => r.gd), best(r => -r.hit)]);
+    chk(`${c.n}단계`, mx - base <= 5 && mx <= 12 && tops.size >= 2, `★3 없음 ${base} · 차트봇 ${res.bot.p3} · 호가드론 ${res.drone.p3} · 손절버블 ${res.bubble.p3}/20 · 보스 격파 ${res.none.bk}/${res.bot.bk}/${res.drone.bk}/${res.bubble.bk} · 골드 ${res.none.gd}/${res.bot.gd}/${res.drone.gd}/${res.bubble.gd} · 맞음 ${res.none.hit}/${res.bot.hit}/${res.drone.hit}/${res.bubble.hit}`); });
+  }
   if (on("P")) {
   // P. 익절 버튼 문(3.0.1): 깃발 전엔 어떤 탭으로도 판이 끝나지 않고, 깃발 뒤 목표 미달은 길게 눌러야, 목표 이상은 탭 한 번
   out.push("", "[P] 익절 버튼 — '목표 미달' 사고 방지");
@@ -1703,7 +1736,7 @@ const JUICE = !new URLSearchParams(location.search).has("nojuice");
 let LITE = new URLSearchParams(location.search).has("lite"), frameEma = .016, slowFrames = 0;
 const fx = { parts: [], shake: 0, flash: null, squash: 0, slow: 1, edge: 0, stop: 0, gone: [], rings: [], banner: null, swan: null, knifeStuck: new Set(), catT: {}, fogTxt: "", aura: 0,
   zoom: 0, ts: 1, tsT: 0, lines: [], trail: [], cmbPop: 0, glow: null, goldAt: 0, boss: null, shots: [], bhitAt: 0, th: "bull", thPrev: "bull", thK: 1 };
-let AXs = 0, AYs = 0; // 플레이어 화면 위치 (보스 탄알 출발점)
+let AXs = 0, AYs = 0, PXs = 0, PYs = 0; // 플레이어·펫 화면 위치 (보스 탄알 출발점)
 const PART_MAX = 100; // 파티클 동시 100개까지
 function puff(x, y, n, o = {}) { if (!JUICE) return; for (let i = 0; i < n && fx.parts.length < PART_MAX; i++) { const a = o.angle !== undefined ? o.angle + (Math.random() - .5) * (o.spread ?? 1.4) : Math.random() * 6.28, s = (o.speed || 80) * (.4 + Math.random()); fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: o.g ?? 0, life: (o.life || .5) * (.7 + Math.random() * .6), max: o.life || .5, r: (o.r || 3) * (.6 + Math.random() * .8), col: o.cols ? o.cols[i % o.cols.length] : o.col || "rgba(180,190,210,.5)", sq: !!o.sq, star: !!o.star }); } }
 function ring(x, y, col, max = 60) { if (JUICE) fx.rings.push({ x, y, col, t: 0, max }); }
@@ -1793,6 +1826,9 @@ function onEvent(kind, a) {
   if (kind === "rescue") { SFX.rescue(); hitStop(.1); fx.flash = { t: 0, dur: .5, col: "#5fe0a0" }; kick(10); ring(st.x, st.y + 14, "#5fe0a0", 90); puff(st.x, st.y + 14, 26, { speed: 220, life: .7, r: 4, cols: ["#5fe0a0", "#fff"] }); popText(a.free ? `💎 존버! −${(a.lost * 100).toFixed(0)}%` : `🛡️ −${(a * 100).toFixed(0)}%`, a.free ? RUNNERS[2].col : "#5fe0a0", .3, .4, "", 3); }
   if (kind === "dead") die(a);
   if (kind === "section") onSection(a);
+  if (kind === "petShot") { if (fx.shots.length < 14 && JUICE) fx.shots.push({ x: PXs, y: PYs, t: 0, pet: 1 }); }
+  if (kind === "petPulse") { ring(fx.pet ? fx.pet.x : st.x, (fx.pet ? fx.pet.y : st.y) - 6, PETS[1].col, PET_PULSE_R); beep(1320, .05, "triangle", .02); }
+  if (kind === "petBlock") { SFX.hedge(); hitStop(.06); kick(5); ring(st.x, st.y + 14, PETS[2].col, 70); puff(st.x, st.y + 14, 16, { speed: 200, life: .5, r: 3, cols: [PETS[2].col, "#fff"] }); popText("🫧 막음", PETS[2].col, .3, .4, "", 3); }
   if (kind === "bossOn") { const th = THEMES[st.W.secs[a].t]; SFX.bossOn(); BGM.boss = true; kick(6, 200); edgeGlow(th.acc, .6, .6); fx.boss = { si: a, t: 0, state: "in", hit: 0, th: st.W.secs[a].t };
     fx.banner = { text: `${th.be} ${th.bn} · 골드로 공격`, col: "#fff", bg: hexA(th.sky[0], .92), t: 0, dur: 2.2 }; hud(true); }
   if (kind === "bossHit") { if (fx.boss) fx.boss.hit = .18; if (fx.shots.length < 14 && JUICE) fx.shots.push({ x: AXs, y: AYs, t: 0 }); const now = performance.now(); if (now - fx.bhitAt > 70) { fx.bhitAt = now; SFX.bossHit(st.bdmg); } const m = $("bossm"); m.classList.remove("hit"); void m.offsetWidth; m.classList.add("hit"); }
@@ -1814,9 +1850,9 @@ function startRun(stageN, seed) {
   run = { cont: 0, slow: 0, failSent: false, snap: null };
   if (MONEY && slowArmed) { slowArmed = false; if (CoinSystem.spendCoins(SLOW_COST)) run.slow = 1; } // 켜 둔 '느린 하락'은 이 판 시작에 코인을 쓰고 이 판에만
   ensureSave3(save); RRN = save.runner; RCOL = runnerOf(RRN).col;
-  st = newState(seed ?? (Date.now() % 100000), cfg, Object.assign({}, save.up, run.slow ? { slow: 1 } : {}, { g: save.gup || {}, rn: save.runner }), unlFor(save.cleared)); mode = "run"; acc = 0; mem = { tick: 0 }; camY = 0; lastLev = 1; fx.parts = []; fx.gone = []; fx.rings = []; fx.slow = 1; fx.edge = 0; fx.banner = null; fx.swan = null; fx.knifeStuck = new Set(); fx.catT = {};
+  st = newState(seed ?? (Date.now() % 100000), cfg, Object.assign({}, save.up, run.slow ? { slow: 1 } : {}, { g: save.gup || {}, rn: save.runner, pet: save.pet }), unlFor(save.cleared)); mode = "run"; acc = 0; mem = { tick: 0 }; camY = 0; lastLev = 1; fx.parts = []; fx.gone = []; fx.rings = []; fx.slow = 1; fx.edge = 0; fx.banner = null; fx.swan = null; fx.knifeStuck = new Set(); fx.catT = {};
   fx.zoom = 0; fx.ts = 1; fx.tsT = 0; fx.lines = []; fx.trail = []; fx.cmbPop = 0; fx.glow = null; goldShown = -1; cmbShown = 0; run.gold = 0;
-  fx.boss = null; fx.shots = []; misSeen = new Set(); misQ = []; run.pre = null; run.sum = null; BGM.boss = false; onSection(0); fx.thPrev = fx.th; fx.thK = 1;
+  fx.boss = null; fx.shots = []; fx.pet = null; misSeen = new Set(); misQ = []; run.pre = null; run.sum = null; BGM.boss = false; onSection(0); fx.thPrev = fx.th; fx.thK = 1;
   $("goalm").querySelectorAll(".g-tick").forEach(e => e.remove()); if (cfg.goal) for (let k = 1; k < SEC_K[cfg.n - 1]; k++) $("goalm").insertAdjacentHTML("beforeend", `<b class="g-tick" style="left:${k / SEC_K[cfg.n - 1] * 100}%"></b>`);
   introPtr = 0; zonePtr = 0; goalHit = false; runMet = new Set(); newTerms = []; cardQ = []; candleAcc = 0;
   $("ov").classList.remove("on"); $("stamp").classList.remove("on"); $("cash").style.display = "flex"; $("tip").style.display = "flex"; $("goal").style.display = cfg.goal ? "" : "none"; $("secrow").style.display = ""; goalKey = ""; secKey = "";
@@ -2045,16 +2081,19 @@ function prep(n, keepSeed) {
   const W = makeWorld(prepSeed, c), L = levelOf(save.xp).L, sel = runnerOf(save.runner), seen = save.seenR || [];
   const rn = RUNNERS.map(r => { const lock = L < r.lv, nw = !lock && r.id !== "basic" && !seen.includes(r.id);
     return `<button class="g-rn ${r.id === sel.id ? "on" : ""} ${lock ? "lock" : ""}" data-r="${r.id}" aria-label="${r.n}${lock ? `, 레벨 ${r.lv}에 열림` : ""}" aria-pressed="${r.id === sel.id}"><img src="${portrait(r.id, c.tier)}" alt="">${r.n}${lock ? `<small>Lv${r.lv}</small>${I("lock")}` : ""}${nw ? '<span class="ui-badge">NEW</span>' : ""}</button>`; }).join("");
+  const sp = petOf(save.pet), pets = PETS.map(q => { const lock = L < q.lv; return `<button class="g-rn g-pet ${sp && q.id === sp.id ? "on" : ""} ${lock ? "lock" : ""}" data-p="${q.id}" aria-label="펫 ${q.n}${lock ? `, 레벨 ${q.lv}에 열림` : ""}" aria-pressed="${!!sp && q.id === sp.id}"><img src="${petPortrait(q.id)}" alt="">${q.n}${lock ? `<small>Lv${q.lv}</small>${I("lock")}` : ""}</button>`; }).join("");
   const days = forecastList(W, c).map(t => t === "flag" ? `<span class="g-day flag" aria-label="깃발">🚩</span>` : `<span class="g-day" aria-label="${THEMES[t].n}, 보스 ${THEMES[t].bn}">${THEMES[t].e}${THEMES[t].be}</span>`).join(I("chevron-right"));
   const tgt = c.goal ? `<span class="ui-chip" aria-label="목표">${I("target")}${pct(c.need)}</span>` : "";
   openOv(`<div class="g-head ui-enter">${iconBtn("prepBack", "chevron-left", "단계 선택")}<h2 class="ui-h">${c.goal ? `${c.n}단계 · ${c.name}` : "무한 장"}</h2><span class="ui-spacer"></span>${tgt}</div>
     <div class="ui-col ui-enter-2" style="gap:var(--ui-s3)">${c.goal ? `<p class="g-line">${I("flag")}깃발 넘고 <b>${pct(c.need)}</b> 이상에서 익절 = 통과</p>` : ""}<div class="g-runners">${rn}</div><p class="g-line"><span class="ui-em">${sel.e}</span><b>${sel.n}</b><span>${sel.s}</span></p>
+    <h3 class="g-sec">펫</h3><div class="g-pets">${pets}</div><p class="g-line">${sp ? `<b>${sp.n}</b><span>${sp.s}</span>` : `${I("lock")}<span>Lv2에 첫 펫</span>`}</p>
     <h3 class="g-sec">오늘의 장</h3><div class="g-days">${days}</div>
     <h3 class="g-sec">미션</h3>${save.mis.map(m => misRow(m, m.p, false)).join("")}${lvLine(save.xp)}</div>
     <div class="g-stick ui-enter-3"><button class="ui-btn primary" id="prepGo">${I("play", "lg")}출발</button></div>`);
   $("prepBack").onclick = () => menu();
   $("prepGo").onclick = () => startRun(n, prepSeed);
-  $("box").querySelectorAll(".g-rn").forEach(b => b.onclick = () => { const r = runnerOf(b.dataset.r);
+  $("box").querySelectorAll(".g-pet").forEach(b => b.onclick = () => { const q = petOf(b.dataset.p); if (L < q.lv) { UI.toast(`Lv${q.lv}에 열림`, 1400); return; } save.pet = q.id; persist(); beep(1046, .06, "triangle", .04); beep(1568, .08, "triangle", .03, .06); prep(n, true); });
+  $("box").querySelectorAll(".g-rn:not(.g-pet)").forEach(b => b.onclick = () => { const r = runnerOf(b.dataset.r);
     if (L < r.lv) { UI.toast(`Lv${r.lv}에 열림`, 1400); return; }
     save.runner = r.id; save.seenR = [...new Set([...seen, r.id])]; persist(); SFX.power(r.id === "yolo" ? "x2" : r.id === "hodl" ? "hold" : r.id === "scalp" ? "boost" : "mag"); prep(n, true); });
 }
@@ -2066,10 +2105,12 @@ function progHtml(sum) {
   const nr = sum.newR.map(id => runnerOf(id))[0];
   const unl = nr ? `<button class="ui-card flat g-next g-new" id="toPrep"><img class="g-hero-img" style="width:36px;height:36px" src="${portrait(nr.id, cfg.tier)}" alt=""><span><b>${nr.n}</b> 해금</span><span class="ui-badge">NEW</span></button>`
     : nx ? `<p class="g-line">${I("lock")}${nx.n}까지 <b>${xpTo(nx.lv) - sum.xp1}</b> XP</p>` : "";
+  const pq = st && petOf(st.pet), petTxt = pq ? `<p class="g-line"><img src="${petPortrait(pq.id)}" alt="" style="width:24px;height:24px"><b>${pq.n}</b><span>${pq.id === "bot" ? `보스 HP −${st.petDmg}` : pq.id === "drone" ? `골드 +${st.petGold}` : st.petBlock ? `몹 ${st.petBlock}번 막음` : "막을 일 없었음"}</span></p>` : "";
+  const np = (sum.newP || []).map(petOf)[0], petNew = np ? `<p class="g-line g-lvup"><img src="${petPortrait(np.id)}" alt="" style="width:24px;height:24px">펫 <b>${np.n}</b> 해금 <span class="ui-badge">NEW</span></p>` : "";
   const bossTxt = st && st.bossN ? `<span>·</span>${I("trophy")}보스 <b>${st.bossK}/${st.bossN}</b>` : "";
-  return `<div class="ui-card flat g-prog ui-enter-2"><p class="g-line">${I("target")}미션 <b>${sum.done.length}/3</b>${bossTxt}</p>${rows}
+  return `<div class="ui-card flat g-prog ui-enter-2"><p class="g-line">${I("target")}미션 <b>${sum.done.length}/3</b>${bossTxt}</p>${petTxt}${rows}
     <div class="g-lv"><span class="ui-chip ${up ? "g-lvup" : ""}" aria-label="투자 레벨">Lv${up ? `${v0.L} → ${v1.L}` : v1.L}</span><div class="ui-meter"><i data-w="${(v1.cur / v1.need * 100).toFixed(1)}" style="width:${up ? 0 : (v0.cur / v0.need * 100).toFixed(1)}%"></i></div><b>+${sum.gain} XP</b></div>
-    ${up ? `<p class="g-line g-lvup">${I("chevrons-up")}레벨 업 · ${I("gold")}+${sum.lvGold}</p>` : ""}${unl}</div>`;
+    ${up ? `<p class="g-line g-lvup">${I("chevrons-up")}레벨 업 · ${I("gold")}+${sum.lvGold}</p>` : ""}${petNew}${unl}</div>`;
 }
 function showDex(back) {
   const groups = ["기본", "아이템", "몹", "이벤트"], label = { 기본: "기본 용어", 아이템: "강화 아이템", 몹: "몹 · 방해물", 이벤트: "이벤트" };
@@ -2286,6 +2327,8 @@ function draw(dt) {
   if (B.stop > 0 || st.stopN > 0) { ctx.strokeStyle = `rgba(95,224,160,${.5 + .2 * Math.sin(T * 6)})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(AX, AY - 16 * SC, 25 * SC, 0, 7); ctx.stroke(); }
   { const g = support(st, st.x); if (g !== null && !(st.buffs.boost > 0)) { const hgt = Math.max(0, st.y - g), k = Math.max(0, 1 - hgt / 220); if (k > 0) { ctx.fillStyle = `rgba(0,0,0,${(.38 * k).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(AX - 2 * SC, sy(g) + 1, 15 * SC * (.5 + .5 * k), 3 * SC * (.5 + .5 * k), 0, 0, 7); ctx.fill(); } } } // 발밑 그림자
   if (!(st.inv > 0 && Math.floor(T * 16) % 2)) drawPlayer(AX, AY, SC, st.tier);
+  if (st.pet) { const tx = st.x - 24, ty = st.y + 54 + Math.sin(T * 3) * 4, k = Math.min(1, dt * 6); if (!fx.pet) fx.pet = { x: tx, y: ty }; fx.pet.x = tx; fx.pet.y += (ty - fx.pet.y) * k; // 가로는 바로 따라오고(화면 밖으로 처지지 않게) 높이만 부드럽게 // 펫: 등 뒤 위쪽을 따라 떠다닌다
+    PXs = sx(fx.pet.x); PYs = sy(fx.pet.y); drawPet(st.pet, PXs, PYs, SC, T, st); }
   ctx.restore();
   // 서킷브레이커 화면
   if (B.cb > 0) { ctx.fillStyle = "rgba(255,162,77,.08)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "rgba(255,162,77,.9)"; ctx.font = `900 ${Math.round(13 * SC)}px -apple-system,sans-serif`; ctx.textAlign = "center"; ctx.fillText("🧯 느리게", W / 2, H * .7); }
@@ -2312,6 +2355,33 @@ function draw(dt) {
   if (st.W.vi[Math.floor(st.x / CW)]) { ctx.fillStyle = "rgba(160,180,220,.08)"; ctx.fillRect(0, 0, W, H); edgeFill("#9fb3d9", .35); }
   SC = SCb;
 }
+// 펫 그림 (원점 = 몸 가운데, 지름 약 22). LITE 면 그라데이션·빛 없이
+function drawPet(id, X, Y, s, T, S) {
+  ctx.save(); ctx.translate(X, Y); ctx.scale(s, s); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (id === "bot") { // 차트봇: 작은 화면 몸통 + 지그재그 차트 + 눈 + 안테나 + 아래 분사
+    if (!LITE) { ctx.fillStyle = "rgba(127,227,255,.25)"; ctx.beginPath(); ctx.ellipse(0, 13, 6, 3 + Math.sin(T * 20), 0, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "#7fe3ff"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -15); ctx.stroke(); ctx.fillStyle = Math.sin(T * 6) > 0 ? "#ff4d5e" : "#7fe3ff"; ctx.beginPath(); ctx.arc(0, -16, 1.8, 0, 7); ctx.fill();
+    ctx.fillStyle = LITE ? "#1b2a3a" : (() => { const g = ctx.createLinearGradient(0, -10, 0, 10); g.addColorStop(0, "#2a4258"); g.addColorStop(1, "#142030"); return g; })();
+    ctx.strokeStyle = "#7fe3ff"; ctx.lineWidth = 1.6; rr(-11, -10, 22, 18, 5); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(127,227,255,.9)"; ctx.lineWidth = 1.2; ctx.beginPath(); [[-8, 4], [-4, 1], [-1, 3], [3, -3], [8, -5]].forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-4, -4, 2, 0, 7); ctx.arc(4, -4, 2, 0, 7); ctx.fill(); ctx.fillStyle = "#0d1620"; ctx.beginPath(); ctx.arc(-3.4, -4, 1, 0, 7); ctx.arc(4.6, -4, 1, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(-9, -8, 6, 1.4); }
+  else if (id === "drone") { // 호가드론: 금빛 접시 + 돔 속 호가 막대 + 양옆 프로펠러
+    const sp = T * 40; ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; [-13, 13].forEach(x => { ctx.beginPath(); ctx.ellipse(x, -7, 6 * Math.abs(Math.cos(sp)) + 1, 1.2, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, -7); ctx.lineTo(x * .6, -2); ctx.stroke(); });
+    ctx.fillStyle = "rgba(160,220,255,.35)"; ctx.strokeStyle = "#cfe8ff"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(0, -2, 7, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    [[-4, "#3d8bff", 4], [-1, "#3d8bff", 3], [2, "#ff4d5e", 5], [5, "#ff4d5e", 2]].forEach(([x, c, h]) => { ctx.fillStyle = c; ctx.fillRect(x - 1, -2 - h, 2, h); });
+    ctx.fillStyle = LITE ? "#e0b020" : (() => { const g = ctx.createLinearGradient(0, -3, 0, 5); g.addColorStop(0, "#ffe680"); g.addColorStop(1, "#b78300"); return g; })(); ctx.strokeStyle = "#7a5600"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 1, 13, 4.5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = Math.sin(T * 8) > 0 ? "#ff4d5e" : "#3d8bff"; ctx.beginPath(); ctx.arc(0, 4.5, 1.6, 0, 7); ctx.fill(); }
+  else { // 손절버블: 반투명 비누방울 + 손바닥 방패. 쓰고 나면 작고 흐리다
+    const used = S && S.petShield <= 0, r = used ? 7 : 10 + Math.sin(T * 4) * .6; ctx.globalAlpha = used ? .45 : 1;
+    ctx.fillStyle = LITE ? "rgba(184,245,200,.25)" : (() => { const g = ctx.createRadialGradient(-3, -4, 1, 0, 0, r); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(.6, "rgba(184,245,200,.18)"); g.addColorStop(1, "rgba(120,220,255,.35)"); return g; })();
+    ctx.strokeStyle = "rgba(200,255,220,.9)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#b8f5c8"; ctx.strokeStyle = "#2f8f55"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(4.5, -3); ctx.lineTo(4, 2); ctx.lineTo(0, 5.5); ctx.lineTo(-4, 2); ctx.lineTo(-4.5, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.ellipse(-4, -5.5, 2.4, 1.2, -.6, 0, 7); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+const petPortrait = id => { const k = "pet:" + id; if (PORT[k]) return PORT[k]; const c = document.createElement("canvas"); c.width = c.height = 96; const o = ctx;
+  try { ctx = c.getContext("2d"); drawPet(id, 48, 50, 3, 0, { petShield: 1 }); PORT[k] = c.toDataURL(); } catch (e) { PORT[k] = ""; } finally { ctx = o; } return PORT[k]; };
 // 차트 덧그림: 종가선(빛나는 선) · 이동평균 2개 · 아래 거래량 막대 · 시간 축 (LITE 면 종가선만)
 function drawChartOverlay(C, i0, i1, sx, sy, W, H, T) {
   const cx = i => sx(i * CW) + CW * SC / 2;
@@ -2358,7 +2428,7 @@ function drawBoss(W, H, T, dt) {
   ctx.restore(); ctx.globalAlpha = 1;
   // 탄알: 내 몸에서 보스로 날아가는 골드 불꽃
   fx.shots = fx.shots.filter(p => (p.t += dt) < .24); fx.shots.forEach(p => { const k = p.t / .24, e = k * k, x = p.x + (X - p.x) * e, y = p.y + (Y - 30 * s - p.y) * e - Math.sin(k * Math.PI) * 40;
-    ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,210,63,.35)"; ctx.beginPath(); ctx.arc(x - (X - p.x) * .05, y - (Y - p.y) * .05, 5.5, 0, 7); ctx.fill(); });
+    ctx.fillStyle = p.pet ? "#7fe3ff" : "#ffd23f"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = p.pet ? "rgba(127,227,255,.35)" : "rgba(255,210,63,.35)"; ctx.beginPath(); ctx.arc(x - (X - p.x) * .05, y - (Y - p.y) * .05, 5.5, 0, 7); ctx.fill(); });
 }
 function drawFear(X, Y, s, T) { // 공포 지수: 먹구름 + 붉은 눈 + 번개
   ctx.save(); ctx.translate(X, Y); ctx.scale(s, s);
@@ -2626,7 +2696,7 @@ function loop(t) {
 
 // 자체 검사: 칸·단계별로 나눠 Web Worker 에서 동시에 돌린다(같은 logic 구간 코드). Worker 를 못 쓰면 한 줄로 차례대로
 const ST_JOBS = [{ only: "AC" }, { only: "B" }, { only: "DGIJP" }, { only: "L" }, { only: "N" }, { only: "O" }, { only: "E", stg: [7] },
-  ...[1, 2, 3, 4, 5, 6].flatMap(n => [{ only: "EF", stg: [n] }, { only: "HK", stg: [n] }, { only: "M", stg: [n] }])];
+  ...[1, 2, 3, 4, 5, 6].flatMap(n => [{ only: "EF", stg: [n] }, { only: "HK", stg: [n] }, { only: "M", stg: [n] }, { only: "Q", stg: [n] }])];
 function selftest() {
   const t0 = Date.now(), pre = document.createElement("pre"); pre.id = "selftest"; pre.style.cssText = "position:fixed;inset:0;background:#000;color:#0f0;z-index:9;margin:0;padding:10px;font-size:11px;overflow:auto;white-space:pre-wrap"; document.body.appendChild(pre);
   const done = rs => { const out = [], ord = "ABCDEFGHIJKLMNO"; let pass = 0, total = 0;

@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const a = html.indexOf("// ── logic:start"), b = html.indexOf("// ── logic:end");
 if (a < 0 || b < 0) throw new Error("logic 구간 표시를 찾지 못함");
-const names = ["newState", "blankState", "makeWorld", "step", "botDecide", "lev", "STAGES", "ENDLESS", "unlFor", "selftestRun", "applyRun", "ensureSave3", "levelOf", "runStats", "sectionsFor", "RUNNERS", "MIS", "THEMES"];
+const names = ["newState", "blankState", "makeWorld", "step", "botDecide", "lev", "STAGES", "ENDLESS", "unlFor", "selftestRun", "applyRun", "ensureSave3", "levelOf", "runStats", "sectionsFor", "RUNNERS", "MIS", "THEMES", "PETS"];
 const api = new Function(html.slice(a, b) + "\nreturn {" + names.join(",") + "};")();
 module.exports = api;
 
