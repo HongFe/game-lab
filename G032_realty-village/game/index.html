@@ -47,6 +47,22 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 .g-wtop .g-grow{flex:1;display:flex;flex-direction:column;gap:2px}
 .g-wtop .g-meter{height:6px;border-radius:999px;background:var(--ui-surface2);overflow:hidden}
 .g-wtop .g-meter>i{display:block;height:100%;background:#e7b84d;border-radius:inherit}
+.g-chart{border-radius:var(--ui-r2);background:#fffaf2;box-shadow:inset 0 0 0 1px rgba(90,69,53,.12);padding:6px 4px}
+.g-graph.tall{height:200px}
+.g-graph.short{height:96px;margin-top:2px}
+.g-legend{flex-wrap:wrap}
+.g-legend i.b{width:12px;height:10px;border-radius:3px}
+.g-zchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.g-zchips::-webkit-scrollbar{display:none}
+.g-zc{flex:none;border:0;border-radius:999px;background:var(--ui-surface2);padding:0 12px;min-height:40px;font:700 13px/1 var(--ui-font);color:var(--ui-muted);cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
+.g-zc.on{color:var(--ui-text);box-shadow:inset 0 0 0 2px var(--zc)}
+.g-legend{display:flex;gap:12px;font-size:12px;color:var(--ui-muted)}
+.g-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.g-legend i.d{border-top:2px dashed rgba(90,69,53,.4);height:0}
+.g-evs{display:flex;gap:6px;flex-wrap:wrap}
+.g-nwf{font-size:13px;color:var(--ui-muted);background:var(--ui-surface2);border-radius:var(--ui-r2);padding:8px 10px;line-height:1.4}
+.g-nwf b{color:var(--ui-text)}
+.g-cmp3>button.no{opacity:.55}
 .g-res{border-radius:var(--ui-r2);background:var(--ui-surface2);padding:var(--ui-s3);display:flex;flex-direction:column;gap:var(--ui-s2)}
 .g-res .ui-head{gap:var(--ui-s2)}
 #tMode{width:100%}
@@ -79,7 +95,7 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 #bEnd{flex:1;flex-direction:column;gap:var(--ui-s1);background:var(--ui-accent);color:var(--ui-on-accent);font-size:20px;min-height:60px}
 #bEnd .ui-pips>i{background:rgba(255,255,255,.35);width:16px}
 #bEnd .ui-pips>i.on{background:#fff}
-#alertRow{position:absolute;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:19;display:flex;justify-content:center;gap:var(--ui-s2);pointer-events:none}
+#alertRow{position:absolute;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:19;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--ui-s2);pointer-events:none;padding:0 var(--ui-s3)}
 #alertRow .ui-chip{pointer-events:auto;cursor:pointer;height:44px}
 #alertRow .ui-chip .ui-icon{color:#c7774d}
 
@@ -225,6 +241,60 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .g-season{position:fixed;left:50%;top:38%;z-index:80;transform:translate(-50%,-50%);font:700 30px/1 var(--ui-font);color:#fff;text-shadow:0 3px 0 rgba(90,69,53,.35),0 0 24px rgba(255,255,255,.6);pointer-events:none;animation:sea 1.3s var(--ui-in) both}
 @keyframes sea{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
 /* 장 카드 (스토리 진행) */
+/* 2.3 돈길 · 접힌 단 · 고르기 카드 · 경제 노트 · 할머니 한마디 · 정산 이유 */
+.g-cf{border-radius:var(--ui-r2);background:#fffaf2;box-shadow:inset 0 0 0 1px rgba(90,69,53,.14);padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.g-cf.one{padding:8px 10px;background:transparent;box-shadow:none}
+.g-cf1{display:flex;align-items:center;gap:5px;font:700 16px/1.2 var(--ui-font);white-space:nowrap;min-width:0}
+.g-cf1>span{color:var(--ui-muted);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.g-cf1>b{flex:none}
+.g-cf1 .ui-icon{width:18px;height:18px;color:#c7774d;flex:none}
+.g-cf1 .g-why{margin-left:auto}
+.g-cf2{display:flex;gap:4px 6px;flex-wrap:wrap;overflow:hidden;font:400 12px/1 var(--ui-font);color:var(--ui-muted);white-space:nowrap}
+.g-cf2>span{display:inline-flex;align-items:center;gap:3px;background:var(--ui-surface2);border-radius:999px;padding:4px 7px;min-width:0}
+.g-cf2 .ui-icon{width:13px;height:13px}
+.g-cfbar{display:flex;height:10px;border-radius:999px;background:var(--ui-surface2);overflow:hidden;position:relative}
+.g-cfbar i{display:block;height:100%}
+.g-cfbar .in{background:#9edbc5}.g-cfbar .int{background:#d9804f}.g-cfbar .out{background:#f3b48e}
+.g-cfbar em{position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--ui-bad)}
+.g-fold1{display:flex;align-items:center;gap:var(--ui-s3);width:100%;border:0;border-radius:var(--ui-r2);background:var(--ui-surface2);padding:8px 12px;min-height:56px;font:inherit;color:var(--ui-text);cursor:pointer;text-align:left}
+.g-fold1 .g-grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.g-fold1 small{font-size:12px;color:var(--ui-muted)}
+.g-fold1 b{font-size:16px}
+.g-fold1.on{box-shadow:inset 0 0 0 2px var(--ui-accent)}
+.g-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:var(--ui-s2)}
+.g-opt{position:relative;border:0;border-radius:var(--ui-r2);background:var(--ui-surface);box-shadow:var(--ui-shadow1);padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 14px/1.2 var(--ui-font);color:var(--ui-text);cursor:pointer;min-height:92px;text-align:center}
+.g-opt small{font-weight:400;font-size:12px;color:var(--ui-muted)}
+.g-opt .ui-icon{width:22px;height:22px;color:#c7774d}
+.g-opt.on{box-shadow:inset 0 0 0 2px var(--ui-accent),var(--ui-shadow1)}
+.g-opt:disabled{opacity:.45}
+.g-opt .g-repup{position:absolute;bottom:-8px;font-size:11px}
+.g-rtag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--ui-accent);color:#fff;font:700 11px/1 var(--ui-font);padding:3px 7px;border-radius:999px;white-space:nowrap}
+.g-why{display:inline-flex;align-items:center;gap:3px;border:0;border-radius:999px;background:#fff3c4;color:#8a6a1c;font:700 12px/1 var(--ui-font);padding:5px 9px;cursor:pointer;flex:none}
+.g-why .ui-icon{width:14px;height:14px;color:#c79a1c}
+button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:72px}
+.g-tag{white-space:nowrap}
+.g-why.blink{animation:gwhy .7s ease-in-out 3}
+@keyframes gwhy{50%{box-shadow:0 0 0 4px rgba(231,184,77,.45);transform:scale(1.06)}}
+.g-notes{display:flex;gap:var(--ui-s3);overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:none}
+.g-notes::-webkit-scrollbar{display:none}
+.g-note{flex:0 0 86%;scroll-snap-align:center;border-radius:var(--ui-r3);background:#fffaf2;box-shadow:inset 0 0 0 1px rgba(90,69,53,.14);padding:var(--ui-s4);display:flex;flex-direction:column;gap:var(--ui-s2);min-height:150px}
+.g-note .g-nn{font:700 12px/1 var(--ui-font);color:#c7774d}
+.g-note p{margin:0;font-size:16px;font-weight:700;line-height:1.4}
+.g-note .g-nm{font:700 18px/1.35 var(--ui-font);color:var(--ui-text);background:var(--ui-surface2);border-radius:var(--ui-r2);padding:10px 12px;font-variant-numeric:tabular-nums}
+.g-note .g-nviz{display:flex;gap:6px;align-items:flex-end;height:28px;margin-top:auto}
+.g-note .g-nviz i{flex:1;border-radius:6px 6px 0 0;background:#9edbc5}
+.g-note .g-nviz i+i{background:#f3b48e}
+.g-gma{display:flex;align-items:center;gap:var(--ui-s2);background:var(--ui-surface);border-radius:999px;box-shadow:var(--ui-shadow1);padding:4px 4px 4px 6px;max-width:calc(100% - 24px);pointer-events:auto}
+.g-gma canvas{width:28px;height:32px;flex:none}
+.g-gma span{font:700 14px/1.2 var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.g-gma .ui-btn{min-height:40px;height:40px;padding:0 12px;font-size:14px;flex:none}
+.g-gma .ui-btn.icon{width:40px;padding:0;background:transparent;box-shadow:none}
+.g-gma.warn{box-shadow:inset 0 0 0 2px #f0736f,var(--ui-shadow1)}
+.g-head1{display:flex;flex-direction:column;align-items:center;gap:6px}
+.g-head1 .ui-num{font:700 30px/1 var(--ui-font)}
+.g-rsn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--ui-surface2);padding:8px 14px;font:700 14px/1 var(--ui-font);color:var(--ui-text);cursor:pointer;min-height:40px}
+.g-rsn .ui-icon{width:18px;height:18px;color:#c7774d}
+.g-rsn small{color:var(--ui-muted);font-weight:400}
 /* 2.2 새로 열림 카드 + 새 버튼 빛 */
 .g-unl{position:fixed;left:0;right:0;top:34%;z-index:79;display:flex;justify-content:center;padding:0 var(--ui-s4);pointer-events:none;opacity:0;transform:translateY(10px) scale(.96);transition:opacity .22s,transform .25s var(--ui-in)}
 .g-unl.on{opacity:1;transform:none;pointer-events:auto}
@@ -1316,6 +1386,7 @@ function startTurn(G) {
   G.auc = m.auc ? genAuction(G, m.auc.k) : null;
   G.story = storyAt(G);                                            // 장마다 사연 1개(이웃도 같은 사연을 겪음)
   const pk = G.shadow || G.story ? null : propPlan(G.seed)[G.t]; G.prop = pk ? { k: pk, used: false } : null;   // 사연·NPC가 오는 턴엔 소품은 쉰다(안내 1개)
+  if (!G.shadow) { G.zix = G.zix || []; const zi = {}; for (const z of ZK) zi[z] = Math.round(m.ix[z] * (G.pix ? G.pix[z] : 1) * 1e5) / 1e5; G.zix[G.t] = zi; }   // 2.3 그래프: 턴마다 구역 시세 지수(시장 × 정책 보정) 기록
   if (G.gate) G.newUnl = (G.newUnl || []).concat(checkUnlocks(G));   // 2.2 단계 열림
   for (const e of m.ev) { if (e === "tight" || e === "ease") meet(G, "ltv"); if (e === "rateUp" || e === "rateDown") meet(G, "rate"); if (e === "redevPass") meet(G, "redev"); if (e === "taxBill" && G.homes.length) meet(G, "ptax"); }
 }
@@ -1958,6 +2029,158 @@ function lesson(G) {
   return best || "sise";
 }
 
+/* ===================== 2.3 결정 부담 줄이기 · 경제 알려 주기 (DOM 없음 · node 테스트 공용) =====================
+   화면만 바꾼다: 엔진·확률·곡선은 그대로. 돈길(cfPreview)은 상태 복사본에 실제 엔진 함수를 실행해 본 값 */
+function cloneG(G) { const mk = G.mk, rv = G.rv; G.mk = undefined; G.rv = undefined; let c; try { c = JSON.parse(JSON.stringify(G)); } finally { G.mk = mk; G.rv = rv; } c.mk = mk; return c; }
+const SUNK = ["acq", "fee", "cgt", "repair", "tfee"];   // 돌아오지 않는 돈(세금·수수료·수리·이사)
+function cfStat(G) { const flow = quarterFlow(G); return { flow, cash: G.cash, hold: flow < 0 ? Math.max(0, Math.floor(G.cash / -flow)) : null, nw: nw(G), debt: debt(G) }; }
+// act(c) = 복사본 c 에 할 일. 성공이면 참. 반환 { ok, before, after, lost }
+function cfPreview(G, act) {
+  const c = cloneG(G), before = cfStat(G); let ok = false; try { ok = !!act(c); } catch (e) { ok = false; }
+  const after = ok ? cfStat(c) : before, lost = ok ? SUNK.reduce((s, k) => s + ((c.by[k] || 0) - (G.by[k] || 0)), 0) : 0;
+  return { ok, before, after, lost, c };
+}
+const cushionOf = G => 2 * rd(G.Y / 4 * SAVE_R);   // 현금 2분기치
+function leaseVal(G, h, o) { if (o.k === "w") return o.rent; const pay = Math.min(o.dep, h.loan); return rd(pay * homeRate(G, h) / 400); }   // 세 놓기 같은 단위: 전세는 목돈으로 이 집 대출을 갚았다고 치면 줄어드는 분기 이자
+const up100 = v => Math.ceil(v / 100) * 100;
+// 대출 프리셋: L = 엔진 한도(LTV·DSR·정책·생애최초·에너지 드링크), m = 최소(현금으로 모자란 만큼), 안전 = min(L, m + 2분기치), 최대 = L, 보통 = 사이
+function loanPresets(G, L, mode) {
+  const q0 = quoteBuy(G, L, mode, 0), lim = q0.lim, m = q0.minLoan;
+  if (mode === "gap" || lim <= 0) return { none: true, lim, m, list: [{ k: "none", loan: 0, q: q0 }], def: "none" };
+  if (!quoteBuy(G, L, mode, lim).ok) return { short: true, lim, m, list: [], def: null };
+  const fit = v => clamp(v, m, lim), safe = fit(Math.min(lim, up100(m + cushionOf(G)))), mx = lim, mid = fit(Math.max(safe, Math.min(mx, up100((safe + mx) / 2))));
+  const list = []; for (const [k, loan] of [["safe", safe], ["mid", mid], ["max", mx]]) if (!list.some(x => x.loan === loan)) list.push({ k, loan, q: quoteBuy(G, L, mode, loan) });
+  if (list.length === 1) list[0].k = "all";
+  const pushDef = pushOn(G) && !L.auc; let def = pushDef ? list[list.length - 1].k : list[0].k;
+  return { lim, m, list, def, push: pushDef };
+}
+const PRESET_N = { safe: ["안전하게", "현금 2분기치 남겨요", "shield"], mid: ["보통", "그 사이", "gauge"], max: ["최대로", "한도 끝까지", "flame"], all: ["빌릴 수 있는 만큼", "한도 그대로", "landmark"], none: ["대출 없이", "전세금으로", "g-key"] };
+const MODE_N = { live: ["내가 살기", "house"], gap: ["전세 끼고", "g-key"], keep: ["빈집으로", "g-building"] };
+function buyModes(G, L) { const all = L.auc ? ["live", "keep"] : ["live", "gap", "keep"]; return all.filter(k => k === "live" || unl(G, "invest")); }
+function presetPreview(G, L, mode, loan, feeCut) { const id = L.id; return cfPreview(G, c => { const L2 = c.list.find(x => x.id === id) || (L.auc ? Object.assign({}, L) : null); return L2 && buy(c, L2, mode, loan, feeCut); }); }
+// 추천 방식: 실거주 집이 없으면 '내가 살기', 있으면 살 수 있는 방식 중 분기 남는 돈이 큰 쪽(기본 프리셋으로)
+function recMode(G, L) {
+  const ms = buyModes(G, L); if (!liveHome(G) && ms.includes("live")) return "live";
+  let best = null; for (const k of ms) { if (k === "live" && liveHome(G) && ms.length > 1) continue; const P = loanPresets(G, L, k); if (P.short) continue; const it = P.list.find(x => x.k === P.def) || P.list[0]; const pv = presetPreview(G, L, k, it.loan); if (pv.ok && (!best || pv.after.flow > best.f)) best = { k, f: pv.after.flow }; }
+  return best ? best.k : ms[0];
+}
+// 대출 조정 버튼 3개: 갚기(현금 2분기치 남기고) · 그대로 · 늘리기(한도까지)
+function loanBtns(G, h) { const pay = Math.max(0, Math.min(h.loan, G.cash - cushionOf(G))), mx = refiMax(G, h); return [{ k: "pay", t: "갚기", sub: "현금 2분기치 남기고", target: h.loan - pay, ic: "piggy-bank" }, { k: "keep", t: "그대로", sub: "지금 대출", target: h.loan, ic: "minus" }, { k: "more", t: "늘리기", sub: "한도까지", target: mx, ic: "landmark" }]; }
+// 살 곳 3장: 추천(손에 남는 현금이 2분기치 이상 남는 곳 중 분기 남는 돈 최대, 사고 ≤ 5%) · 아끼기(처음 원룸 월세) · 전세(사고 가장 낮은 곳, 보증보험)
+function placeCards(G, opts, cashOf) {
+  const base = opts.find(o => o.base) || opts.filter(o => o.k === "w").sort((a, b) => a.dep - b.dep)[0], js = opts.filter(o => o.k === "j" && !o.base).sort((a, b) => a.risk - b.risk || a.dep - b.dep), safeJ = js[0];
+  let rec = null; for (const o of opts) { if (o.risk > .05) continue; const r = cashOf(o); if (!r || !r.ok || r.after.cash < cushionOf(G)) continue; if (!rec || r.after.flow > rec.f) rec = { o, f: r.after.flow }; }
+  const main = []; const add = (o, tag) => { if (o && !main.some(x => x.o === o)) main.push({ o, tag }); };
+  add(rec ? rec.o : null, "rec"); add(base, "save"); add(safeJ, "jeonse"); for (const o of opts) if (main.length < 3) add(o, "etc");
+  return { main: main.slice(0, 3), more: opts.filter(o => !main.slice(0, 3).some(x => x.o === o)), rec: main[0] };
+}
+/* ---------- 정산 '제일 큰 이유': 이번 분기 장부 줄(시세는 구역별로 묶음)의 절대값 최대 ---------- */
+const REASON_K = { interest: ["landmark", "이자"], rent: ["house", "월세"], ptax: ["g-receipt", "재산세"], ctax: ["g-receipt", "종부세"], upkeep: ["wrench", "빈집 관리비"], fee: ["handshake", "중개보수"], story: ["g-brief", "사연"], storyUp: ["g-brief", "사연"], tenant: ["g-drop", "수리"], fraud: ["triangle-alert", "전세 사고"], night: ["g-moon", "야근"], aid: ["house", "주거비 절약"] };
+function reasonCands(G, rep) {
+  const out = [], byK = {};
+  for (const l of rep.lines) if (REASON_K[l.k] && l.a) byK[l.k] = (byK[l.k] || 0) + l.a;
+  for (const k in byK) out.push({ k, a: byK[k] });
+  const zs = {}; for (const h of rep.homes) { const z = LOT[h.id.split("-")[0]].zone; zs[z] = zs[z] || { a: 0, v0: 0 }; zs[z].a += h.v1 - h.v0; zs[z].v0 += h.v0; }
+  for (const z in zs) out.push({ k: "mkt", z, a: rd(zs[z].a), pct: zs[z].v0 ? zs[z].a / zs[z].v0 : 0 });
+  if (rep.lines.some(l => l.k === "vac")) out.push({ k: "vac", a: 0 });
+  return out;
+}
+function bigReason(G, rep, m) {
+  const c = reasonCands(G, rep); let b = null; for (const x of c) if (!b || Math.abs(x.a) > Math.abs(b.a)) b = x;
+  if (!b || (!b.a && b.k !== "vac")) { const s = rep.lines.find(l => l.k === "salary"); return { k: "salary", a: s ? s.a : 0, ic: "coins", txt: "월급 저축 " + won(s ? s.a : 0, 1), note: "n4" }; }
+  m = m || {}; const ev = m.ev || [];
+  if (b.k === "mkt") return Object.assign(b, { ic: b.a >= 0 ? "trending-up" : "trending-down", txt: ZONES[b.z].n + " 집값 " + (b.pct >= 0 ? "▲" : "▼") + Math.abs(Math.round(b.pct * 1000) / 10) + "%", note: "n3" });
+  if (b.k === "interest") return Object.assign(b, { ic: "landmark", txt: (ev.includes("rateUp") ? "금리 ▲0.5%p · " : ev.includes("rateDown") ? "금리 ▼0.5%p · " : "") + "이자 " + won(b.a, 1), note: "n1" });
+  if (b.k === "vac") return Object.assign(b, { ic: "house", txt: "공실 · 월세 0", note: "n4" });
+  const R2 = REASON_K[b.k]; return Object.assign(b, { ic: R2[0], txt: R2[1] + " " + won(b.a, 1), note: b.k === "fraud" ? null : "n4" });
+}
+/* ---------- 할머니 한마디 R1~R8 (사실 + 숫자 + 갈 곳. 권유하지 않음) ---------- */
+function advisorRule(G, warnOnly) {
+  const qf = quarterFlow(G), m = MK(G), save4 = rd(G.Y / 4 * SAVE_R), hold = qf < 0 ? Math.max(0, Math.floor(G.cash / -qf)) : 99;
+  if (qf < 0 && hold <= 3) return { r: 1, txt: "적자예요 · 버틸 턴 " + hold, go: "loan" };
+  for (const h of G.homes) { const Ls = h.lease; if (!Ls || Ls.k !== "j" || Ls.end - G.t > 2 || Ls.end < G.t) continue; const mkt = rd(hv(G, h) * m.jr[LOT[h.lot].zone]), d = Ls.dep - Math.min(rd(Ls.dep * 1.05), mkt); if (d > 0 && d > G.cash) return { r: 2, txt: "만기 차액 " + won(d) + " · 현금 모아요", go: "wallet" }; }
+  const iq = interestQ(G); if (m.fc && m.fc.k === "rate" && m.fc.p[0] >= .4 && iq >= save4 * .3) return { r: 3, txt: "금리 오를 수도 · 이자 +" + won(rd(debt(G) * .5 / 400)), go: "note:n1" };
+  if (warnOnly) return null;
+  const empty = G.homes.find(h => !h.live && canLease(G, h)); if (empty && unl(G, "invest")) return { r: 4, txt: "빈집 · 세 놓으면 분기 +" + won(tenantOffers(G, empty)[1].rent), go: "lease:" + empty.id };
+  for (const h of G.homes) { const held = G.t - h.buyT; if (!((held >= 2 && held < 4) || (held >= 6 && held < 8))) continue; const P = rd(hv(G, h) * .99), now = cgt(G, h, P).tax; if (now <= 0) continue; const c2 = Object.assign({}, G, { t: h.buyT + (held < 4 ? 4 : 8) }), later = cgt(c2, h, P).tax; if (now - later > 0) return { r: 5, txt: (h.buyT + (held < 4 ? 4 : 8) - G.t) + "턴 더 두면 세금 −" + won(now - later), go: "home:" + h.id }; }
+  if (!G.homes.length) { const n = G.list.filter(L => !L.gone && quoteBuy(G, L, "live", quoteBuy(G, L, "live", 0).lim).ok).length; if (n) return { r: 6, txt: "살 수 있는 집 " + n + "곳", go: "office" }; }
+  const spend = iq + myRentQ(G); if (debt(G) > 0 && G.cash > spend * 6 && spend > 0) { const pay = Math.max(0, Math.min(debt(G) - G.mt - G.cl, G.cash - cushionOf(G))); if (pay > 0 && unl(G, "loan")) return { r: 7, txt: "현금이 쉬어요 · 갚으면 분기 +" + won(rd(pay * loanRate(G) / 400)), go: "loan" }; }
+  return { r: 8, txt: "이번 분기는 넘겨도 돼요", go: "end" };
+}
+/* ---------- 경제 노트 ①~⑦: 카드 3장 = 규칙 한 줄 + 내 숫자 한 줄 (지금 상태로 계산) ---------- */
+const NOTE_IDS = ["n1", "n2", "n3", "n4", "n5", "n6", "n7"];
+const NOTE_T = { n1: ["이자는 이렇게", "landmark"], n2: ["대출 한도", "gauge"], n3: ["빚을 끼면 크게 움직여요", "trending-up"], n4: ["남는 돈 vs 순자산", "g-wallet"], n5: ["전세 끼고 사기(갭)", "g-key"], n6: ["양도세 시계", "clock"], n7: ["공약이 내 돈에 닿는 곳", "g-vote"] };
+const pctN = (v, d) => (Math.round(v * Math.pow(10, d || 1) * 100) / Math.pow(10, d || 1)) + "%";
+function noteCards(G, id, ctx) {
+  ctx = ctx || {}; const live = liveHome(G), h0 = ctx.h || live || G.homes.find(h => h.loan) || G.homes[0];
+  if (id === "n1") { const D = debt(G), iq = rd(interestQ(G)), r = D ? iq * 4 / D * 100 : loanRate(G), fc = MK(G).fc && MK(G).fc.k === "rate" ? MK(G).fc.p[0] : null, nx = RATE_T.find(t => t > G.t);
+    return [{ r: "빌린 돈 × 금리 = 1년 이자", m: won(D) + " × " + r.toFixed(1) + "% = " + won(iq * 4) }, { r: "한 턴(분기)엔 4분의 1", m: "분기 이자 " + won(iq) }, { r: "금리 +0.5%p면", m: "분기 +" + won(rd(D * .5 / 400)) + (fc != null ? " · 다음 발표 인상 " + Math.round(fc * 100) + "%" : nx ? " · 다음 발표 T" + nx : "") }]; }
+  if (id === "n2") { const L = ctx.L, z = L ? LOT[L.lot].zone : h0 ? LOT[h0.lot].zone : "old", v = L ? L.v : h0 ? hv(G, h0) : 0, l = ltv(G, z), A = rd(v * l), B = Math.max(0, dsrCap(G) - debt(G));
+    return [{ r: "집값 × LTV", m: won(v) + " × " + Math.round(l * 100) + "% = " + won(A) }, { r: "연봉으로 갚을 수 있는 만큼(DSR)", m: "연봉 " + won(G.Y) + " → " + won(B) }, { r: "둘 중 작은 쪽", m: "내 한도 " + won(Math.min(A, B)) }]; }
+  if (id === "n3") { const h = h0, v = h ? hv(G, h) : 0, loan = h ? h.loan : 0, rr = ctx.pct != null ? Math.abs(ctx.pct) : .04, d = rd(v * rr), eq = Math.max(1, v - loan - (h && h.lease ? h.lease.dep : 0));
+    return [{ r: "집값 변화는 다 내 몫", m: won(v) + " × " + pctN(rr) + " = " + won(d) }, { r: "내 돈은 일부만 냈어요", m: "내 돈 " + won(eq) + " → " + pctN(d / eq) }, { r: "내리면 똑같이 크게", m: "−" + pctN(rr) + "면 −" + won(d) }]; }
+  if (id === "n4") { const s = ctx.sum || G.sumHist[G.sumHist.length - 1] || { inc: 0, int: 0, tax: 0, cost: 0, mkt: 0, cash: 0 }, qf = quarterFlow(G), hold = qf < 0 ? Math.max(0, Math.floor(G.cash / -qf)) : null;
+    return [{ r: "남는 돈 = 실제로 오간 현금", m: won(s.inc) + " − " + won(-s.int) + " − " + won(-(s.tax + s.cost)) + " = " + won(s.cash, 1) }, { r: "시세는 팔아야 손에 와요", m: "시세 " + won(s.mkt, 1) + " (아직 종이 위)" }, { r: "남는 돈이 마이너스면 현금이 줄어요", m: hold == null ? "지금은 분기마다 " + won(qf, 1) + " · 적자 없음" : "현금 " + won(G.cash) + " ÷ " + won(-qf) + " = 버틸 턴 " + hold }]; }
+  if (id === "n5") { const L = ctx.L, z = L ? LOT[L.lot].zone : "old", P = L ? (L.acc || L.ask) : 0, jd = L ? rd(L.v * MK(G).jr[z]) : 0;
+    return [{ r: "집값 − 전세금 = 내가 낼 돈", m: won(P) + " − " + won(jd) + " = " + won(P - jd) }, { r: "전세금은 돌려줄 돈", m: (G.t + 8) + "턴에 " + won(jd) }, { r: "전세가 내리면 차액은 내 현금", m: "−5%면 −" + won(rd(jd * .05)) }]; }
+  if (id === "n6") { const h = h0; if (!h) return [{ r: "판 값 − 산 값 = 차익", m: "아직 집이 없어요" }, { r: "오래 가질수록 세금↓", m: "1년 안 70% · 2년 안 60%" }, { r: "1주택 8턴이면 0", m: "12억 넘는 부분만" }];
+    const P = rd(hv(G, h) * .99), c0 = cgt(G, h, P), held = G.t - h.buyT, t2 = held < 4 ? 4 : held < 8 ? 8 : held, c2 = cgt(Object.assign({}, G, { t: h.buyT + t2 }), h, P);
+    return [{ r: "판 값 − 산 값 = 차익", m: won(P) + " − " + won(h.buyP + h.remodSpent) + " = " + won(P - h.buyP - h.remodSpent, 1) }, { r: "오래 가질수록 세금↓", m: "지금(보유 " + held + "턴) " + Math.round(c0.r * 100) + "% = " + won(c0.tax) }, { r: G.homes.length === 1 ? "1주택 8턴이면 0" : "다주택은 2년 지나면 30%", m: t2 > held ? (t2 - held) + "턴 뒤면 " + won(c2.tax) : "지금이 가장 낮아요 · " + won(c0.tax) }]; }
+  const camp = ctx.camp || "cons", P = polOf(camp), k = (G.elec ? G.elec.k : 0), a = (ELEC_T[k] || G.t) + 1, b = ELEC_T[k + 1] || 24, pt = ptaxOf(G), pt2 = rd(pt / taxK(G) * P.tax);
+  const rv = (G.rv || []).find(R2 => !R2.G.failed), rg = rv ? rd(campGain(rv.G, camp) / Math.max(1, Math.min(8, 25 - G.t))) : 0;
+  return [{ r: "당선 공약은 다음 분기부터 다음 선거까지", m: "T" + a + "~T" + b }, { r: "내 돈에 닿는 줄", m: G.homes.length ? CAMPS[camp].pl[0].t + " → 재산세 " + won(pt) + " → " + won(pt2) : "무주택 · " + (P.homeless ? "분기 +" + won(P.homeless) : "주거비 그대로") }, { r: "같은 공약도 사람마다 달라요", m: rv ? "이웃 " + RIVALS[rv.i].n + " " + won(rg, 1) + "/분기" : "이웃 없음" }];
+}
+// 노트가 뜰 만한 때인가(잠긴 기능의 노트는 없음)
+function noteOk(G, id) { if (id === "n5") return unl(G, "invest"); if (id === "n2") return true; if (id === "n7") return !!G.elec || G.polHist.length > 0; return true; }
+
+/* ---------- 2.3 그래프 데이터: 집 한 채 시세 이력 · 구역 지수 · 기준금리 · 사건 ---------- */
+// 집 시세 이력: 지금 시세 × (그 턴 구역 지수 ÷ 지금 구역 지수). 예전 저장(기록 없는 턴)은 빈칸(null)
+const zixAt = (G, t) => t === G.t ? (() => { const zi = {}; for (const z of ZK) zi[z] = MK(G).ix[z] * (G.pix ? G.pix[z] : 1); return zi; })() : G.zix && G.zix[t];   // 지금 턴은 지금 값으로
+function homeHist(G, h) { const z = LOT[h.lot].zone, now = zixAt(G, G.t), v = hv(G, h), out = []; for (let t = 1; t <= G.t; t++) { const zi = zixAt(G, t); out.push(zi && now ? rd(v * zi[z] / now[z]) : null); } return out; }
+function zoneHist(G, z) { const out = [], b = G.zix && (G.zix.find(x => x) || null); for (let t = 1; t <= G.t; t++) { const zi = zixAt(G, t); out.push(zi && b ? Math.round(zi[z] / b[z] * 1000) / 10 : null); } return out; }   // 첫 기록 = 100
+function rateHist(G) { const out = []; for (let t = 1; t <= G.t; t++) out.push(G.mk[Math.min(t, 25)].base); return out; }
+function mktEvents(G) { const out = []; for (let t = 1; t <= G.t; t++) { const ev = G.mk[t].ev; if (ev.includes("subway")) out.push({ t, ic: "train-front", n: "노선 확정" }); if (ev.includes("subDelay")) out.push({ t, ic: "train-front", n: "노선 지연" }); if (ev.includes("bomb")) out.push({ t, ic: "g-building", n: "입주 폭탄" }); if (ev.includes("redevPass")) out.push({ t, ic: "hammer", n: "재개발 " + STAGES[G.mk[t].stage] }); if (ev.includes("rateUp")) out.push({ t, ic: "landmark", n: "금리 ▲" }); if (ev.includes("rateDown")) out.push({ t, ic: "landmark", n: "금리 ▼" }); }
+  for (const e of G.polHist || []) out.push({ t: e.t, ic: "g-vote", n: CAMPS[e.camp].n + " 당선", camp: e.camp }); return out.sort((a, b) => a.t - b.t); }
+/* ---------- 2.3 검사 묶음(엔진 · node·selftest 공용): 프리셋 · 돈길 = 실제 · 제일 큰 이유 · 할머니 규칙 · 노트 숫자 · 그래프 데이터 ---------- */
+function y23Checks(ck, nG) {
+  nG = nG || 40; const same = (a, b) => a.flow === b.flow && a.cash === b.cash && a.hold === b.hold;
+  // [Y2] 돈길 = 실제: 사기·팔기·세 놓기·대출 조정·이사 — 복사본 실행 결과와 실제 실행 뒤 상태가 같다
+  { let n = 0, bad = []; for (let i = 0; i < nG; i++) { const G = newGame(4000 + i, { noTut: true, rivals: true }), sid = STRAT_IDS[i % 4];
+      while (!G.done) { const L = G.list.find(x => !x.gone && quoteBuy(G, x, "live", quoteBuy(G, x, "live", 0).lim).ok);
+        if (L && G.t % 3 === 1) { const mode = recMode(G, L), P = loanPresets(G, L, mode); if (!P.short) { const it = P.list.find(x => x.k === P.def); L.acc = L.ask; const pv = presetPreview(G, L, mode, it.loan), by0 = SUNK.reduce((s, k) => s + (G.by[k] || 0), 0); const h = buy(G, L, mode, it.loan); n++; const real = cfStat(G), lost = SUNK.reduce((s, k) => s + (G.by[k] || 0), 0) - by0; if (!!h !== pv.ok || (h && (!same(real, pv.after) || lost !== pv.lost))) bad.push("buy t" + G.t); } }
+        const h2 = G.homes.find(x => !x.live && canLease(G, x)); if (h2 && G.steps >= 1) { const pv = cfPreview(G, c => lease(c, homeOf(c, h2.id), 0)); lease(G, h2, 0); n++; if (!same(cfStat(G), pv.after)) bad.push("lease t" + G.t); }
+        const h3 = G.homes.find(x => x.loan > 0); if (h3 && G.t % 4 === 2) { const b = loanBtns(G, h3)[0], pv = cfPreview(G, c => { refi(c, homeOf(c, h3.id), b.target); return true; }); refi(G, h3, b.target); n++; if (!same(cfStat(G), pv.after)) bad.push("refi t" + G.t); }
+        const lv = liveHome(G); if (lv && G.t === 15 && !quoteSell(G, lv).blocked) { const o = rentOffers(G)[i % 3]; const pv = cfPreview(G, c => sell(c, homeOf(c, lv.id), false, o, true)), by0 = SUNK.reduce((s, k) => s + (G.by[k] || 0), 0); sell(G, lv, false, o, true); n++; if (!same(cfStat(G), pv.after) || SUNK.reduce((s, k) => s + (G.by[k] || 0), 0) - by0 !== pv.lost) bad.push("sell t" + G.t); }
+        if (!liveHome(G) && G.t === 17) { const o = rentOffers(G)[3]; if (o) { const pv = cfPreview(G, c => moveTo(c, o, true)); const T = moveTo(G, o, true); n++; if (!!T !== pv.ok || (T && !same(cfStat(G), pv.after))) bad.push("move t" + G.t); } }
+        botTurn(G, sid); endTurn(G); } }
+    ck("Y2", "돈길 = 실제 실행(사기·세 놓기·대출·팔기·이사) · 분기 남는 돈·현금·버틸 턴·사라지는 돈 오차 0", bad.length === 0 && n > 100, n + "번 · 어긋남 " + bad.length + (bad.length ? " " + bad.slice(0, 3).join(",") : "")); }
+  // [Y3] 프리셋: m ≤ 안전 ≤ 보통 ≤ 최대 = L · 100만 단위(한도·최소 그 자체 빼고) · 3장은 '최대로' 기본, 그 밖은 '안전하게' · 겹치면 합침 · 부족이면 안 열림
+  { let n = 0, bad = []; for (let i = 0; i < nG; i++) { const G = newGame(5000 + i, { noTut: true }); G.energy = i % 5 === 0 ? G.t + 1 : 0;
+      while (!G.done) { for (const L of G.list) { if (L.gone) continue; for (const mode of buyModes(G, L)) { const P = loanPresets(G, L, mode); n++; if (P.none || P.short) { if (P.short && P.list.length) bad.push("short"); continue; }
+            const v = P.list.map(x => x.loan), ks = P.list.map(x => x.k); if (!(v[0] >= P.m && v.every((x, j) => !j || x > v[j - 1]) && v[v.length - 1] === P.lim && P.lim === quoteBuy(G, L, mode, 0).lim)) bad.push("order " + v.join("/"));
+            if (v.some(x => x % 100 && x !== P.lim && x !== P.m)) bad.push("100 " + v.join("/")); if (new Set(v).size !== v.length) bad.push("dup");
+            const want = pushOn(G) ? P.list[P.list.length - 1].k : P.list[0].k; if (P.def !== want) bad.push("def " + G.t + " " + P.def); } }
+        botTurn(G, "safe"); endTurn(G); } }
+    ck("Y3", "프리셋: 최소 ≤ 안전 ≤ 보통 ≤ 최대 = 엔진 한도 · 100만 단위 · 3장 '최대로' 기본 · 겹침 0", bad.length === 0, n + "번 · 어긋남 " + bad.length + (bad.length ? " " + bad.slice(0, 3).join(",") : "")); }
+  // [Y6] 정산 '제일 큰 이유' = 장부 줄(시세는 구역별) 절대값 최대 · 부호와 아이콘이 맞음
+  { let n = 0, bad = []; for (let i = 0; i < Math.max(120, nG * 3); i++) { const G = newGame(6000 + i, { noTut: true }), sid = STRAT_IDS[i % 4];
+      while (!G.done) { botTurn(G, sid); const t = G.t, rep = endTurn(G); const C = reasonCands(G, rep), B = bigReason(G, rep, G.mk[t]); n++; const mx = C.reduce((m, x) => Math.max(m, Math.abs(x.a)), 0);
+        if (C.length && mx > 0 && Math.abs(B.a) !== mx) bad.push("max t" + t); if (B.k === "mkt" && ((B.a >= 0) !== /▲/.test(B.txt))) bad.push("sign"); if (B.k === "interest" && G.mk[t].ev.includes("rateUp") && !/금리 ▲/.test(B.txt)) bad.push("rate"); } }
+    ck("Y6", "정산 '제일 큰 이유' = 장부 줄 절대값 최대 · 부호·원인 일치", bad.length === 0 && n >= 2800, n + "턴 · 어긋남 " + bad.length + (bad.length ? " " + bad.slice(0, 3).join(",") : "")); }
+  // [Y7] 할머니 한마디: 앞 규칙 조건이 맞으면 반드시 그 규칙 · 권유 문구 0 · 넷째 판부터 경고만
+  { let n = 0, bad = [], seen = {}; const BANW = /빌려|사세요|기회|더 사|지금 사/; for (let i = 0; i < nG * 3; i++) { const G = newGame(7000 + i, { noTut: true, rivals: true }), sid = STRAT_IDS.concat("saver")[i % 5];
+      while (!G.done) { botTurn(G, sid); const r = advisorRule(G), w = advisorRule(G, true); n++; seen[r.r] = (seen[r.r] || 0) + 1; const qf = quarterFlow(G), hold = qf < 0 ? Math.floor(G.cash / -qf) : 99;
+        if (qf < 0 && hold <= 3 && r.r !== 1) bad.push("R1 t" + G.t); if (r.r === 8 && (!G.homes.length && G.list.some(L => !L.gone && quoteBuy(G, L, "live", quoteBuy(G, L, "live", 0).lim).ok))) bad.push("R6"); if (BANW.test(r.txt)) bad.push("word " + r.txt); if (w && w.r > 3) bad.push("warn"); if (r.r <= 3 && (!w || w.r !== r.r)) bad.push("warn2"); endTurn(G); } }
+    ck("Y7", "할머니 한마디: 규칙 순서 · 권유 문구 0 · 넷째 판부터 경고(R1~R3)만", bad.length === 0, n + "턴 · " + Object.keys(seen).sort().map(k => "R" + k + " " + seen[k]).join(" · ") + (bad.length ? " · 어긋남 " + bad.slice(0, 3).join(",") : "")); }
+  // [Y5] 노트 숫자는 지금 상태에서 계산(빚 ×2 · 금리 +0.5%p · 보유 +1턴이면 바뀜) · 잠긴 기능의 노트 없음
+  { const G = newGame(11, { noTut: true }); G.t = 6; G.everOwned = true; const L = mkListing(G, { l: LOT.o3, u: 1 }, "g", R(4)), h = newHome(G, L); h.buyP = rd(L.v * .8); h.buyT = 4; h.loan = 9000; h.live = true; G.homes.push(h);
+    const a = noteCards(G, "n1").map(c => c.m).join("|"); h.loan = 18000; const b = noteCards(G, "n1").map(c => c.m).join("|"); G.lock = MK(G).base + .5; const c = noteCards(G, "n1").map(c => c.m).join("|"); G.lock = null;
+    const d6 = noteCards(G, "n6").map(c => c.m).join("|"); G.t = 7; const e6 = noteCards(G, "n6").map(c => c.m).join("|"); const g2 = newGame(12, { noTut: true, gate: true });
+    ck("Y5", "노트 숫자 = 지금 상태(빚·금리·보유 턴이 바뀌면 바뀜) · 잠긴 '전세 끼고' 노트 없음", a !== b && b !== c && d6 !== e6 && !noteOk(g2, "n5") && noteOk(G, "n5"), "빚 ×2 · 금리 +0.5%p · 보유 +1턴 · 잠금"); }
+  // 그래프: 데이터 길이 = 지난 턴 수 · 산 날 표시 = 산 턴·값 · 금리 선 = 엔진 기준금리
+  { let ok = 0, n = 0, rOk = true; for (let i = 0; i < 20; i++) { const r = runBot(8000 + i, STRAT_IDS[i % 4]), G = r.G; for (const h of G.homes) { n++; const d = homeHist(G, h); if (d.length === G.t && d[h.buyT - 1] != null && Math.abs(d[d.length - 1] - hv(G, h)) <= 1) ok++; } const rh = rateHist(G); if (rh.length !== G.t || rh.some((v, t) => v !== G.mk[t + 1].base)) rOk = false; }
+    ck("Y9", "그래프: 시세 이력 길이 = 지난 턴 · 지금 값 = 시세 · 금리 선 = 엔진 기준금리", ok === n && n > 10 && rOk, ok + "/" + n + "채 · 금리 " + rOk); }
+}
 /* ===================== 전략 봇 (사람 근사) — selftest · autoplay 공용 ===================== */
 const STRATS = {
   safe: { n: "안전", ic: "shield", loanR: .7, buf: 400 },
@@ -2057,6 +2280,10 @@ function botTurn(G, sid, chaos) {
     if (m.stage < 3 && G.homes.length < 4) botTry(G, S, rv.sort((a, b) => a.ask - b.ask), "gap", true) || (G.homes.length === 1 && botTry(G, S, byNeed("gap").filter(x => !ZONES[LOT[x.lot].zone].reg), "gap"));
     const h = liveHome(G); if (h && G.homes.length >= 2) botFurnish(G, h, 2500);
     for (const h2 of G.homes) if (canLease(G, h2) && G.steps >= 1) lease(G, h2, 0);
+  } else if (sid === "def") {
+    // 2.3 [Y4] 기본값 봇: 화면이 미리 골라 둔 것만 — 추천 방식 · 기본 프리셋(안전하게, 3장은 최대로) · 흥정 없이 호가 · 추천 세입자. 분기에 한 채까지, 쿠션이 남을 때만
+    for (const L2 of L.slice().sort((a, b) => a.ask - b.ask)) { if (L2.gone) continue; const mode = recMode(G, L2), P = loanPresets(G, L2, mode); if (P.short) continue; const it = P.list.find(x => x.k === P.def); L2.acc = L2.ask; const pv = presetPreview(G, L2, mode, it.loan); if (!pv.ok || pv.after.cash < cushionOf(G) * (mode === "gap" ? 1 : .5) || (pv.after.flow < 0 && pv.after.hold != null && pv.after.hold < 8)) { L2.acc = null; continue; } if (buy(G, L2, mode, it.loan)) break; L2.acc = null; }
+    for (const h of G.homes) if (canLease(G, h) && G.steps >= 1 && unl(G, "invest")) { const o = tenantOffers(G, h), v = o.map(x => leaseVal(G, h, x)); lease(G, h, v[1] >= v[0] ? 1 : 0); }
   } else if (sid === "saver") {
     // 무주택으로 모으다가 하락기(또는 그 뒤 회복기)나 5년차에 실거주 한 채만 산다
     // 2.1: 모으는 동안은 전세(월세 없음 · 보증보험) — 보증금을 내고도 3천만 넘게 남을 때 한 번 옮긴다
@@ -2065,7 +2292,7 @@ function botTurn(G, sid, chaos) {
     if (!live && !G.pre && (G.t >= 19 || (G.t >= 9 && afterDown && (m.ph === "down" || m.ph === "rec")))) botTry(G, S, byValDesc().filter(x => LOT[x.lot].zone !== "redev"), "live");
     const h = liveHome(G); if (h) botFurnish(G, h, 3000);
   }
-  for (const h of G.homes) if (canLease(G, h) && G.steps >= 1 && sid !== "rent" && sid !== "redev") lease(G, h, sid === "lev" ? 0 : 1);
+  for (const h of G.homes) if (canLease(G, h) && G.steps >= 1 && sid !== "rent" && sid !== "redev" && sid !== "def") lease(G, h, sid === "lev" ? 0 : 1);
   if (G.botProps && G.prop && G.prop.k === "night" && !G.prop.used && G.steps >= 1) useProp(G);
   if (G.steps >= 1) sideJob(G);
 }
@@ -3370,8 +3597,7 @@ function drawDevSite(ctx, P, z, D, t) {
   const s = P(x + .5, y + .55, 1.12), bw = P.tw * .95, bh = P.tw * .42;
   rr(ctx, s[0] - bw / 2, s[1] - bh / 2, bw, bh, 6, DEV_COL[st] || "#fff", PAL.line, 1.5);
   ctx.fillStyle = PAL.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "700 " + Math.max(10, Math.round(P.tw * .2)) + "px " + FONT; ctx.fillText(D.n.replace("대형 ", "").replace(" 연장", ""), s[0], s[1] - bh * .2);
-  ctx.font = "700 " + Math.max(9, Math.round(P.tw * .17)) + "px " + FONT; ctx.fillStyle = dead ? "#8a7d70" : "#c7774d"; ctx.fillText(st, s[0], s[1] + bh * .24);
+  { const nm = D.n.replace("대형 ", "").replace(" 연장", "").replace(" 신설", ""), fs = Math.max(10, Math.round(P.tw * .19)); ctx.font = "700 " + fs + "px " + FONT; const t1 = nm + " · ", w1 = ctx.measureText(t1).width, w2 = ctx.measureText(st).width, x0 = s[0] - (w1 + w2) / 2; ctx.textAlign = "left"; ctx.fillText(t1, x0, s[1] + 1); ctx.fillStyle = dead ? "#8a7d70" : "#c7774d"; ctx.fillText(st, x0 + w1, s[1] + 1); ctx.textAlign = "center"; }   // 2.3: 이름 · 단계 한 줄(두 줄이 겹치던 것)
 }
 /* 사람(나·이웃) 그리기: 걷는 콩주민 + 말풍선 */
 function drawActor(ctx, P, a, t) {
@@ -3511,7 +3737,7 @@ const pct = (v, s) => (s && v > 0 ? "+" : "") + (Math.round(v * 1000) / 10) + "%
 
 /* ---------- 저장 (막혀도 동작) ---------- */
 const KEY = "g032v1";              // 저장 키는 그대로(기록을 지우지 않음). 판 데이터 형식은 G.v로 구분
-const BUILD = "2.2 · 2026-12-01";
+const BUILD = "2.3 · 2026-12-01";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { if (BOT) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
 let save = Object.assign({ best: 0, bestStars: 0, terms: {}, cut: true, snd: true, runs: 0, cur: null, rooms: {} }, BOT ? {} : store.get());
 function persist() { if (BOT || !G) return; const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = G.done ? null : c; store.set(save); }
@@ -3523,7 +3749,8 @@ function loadCur() {
     if (!g.pol) g.pol = polOf(null); if (!g.pix) g.pix = {}; ZK.forEach(z => { if (g.pix[z] == null) g.pix[z] = z === "outer" ? g.pix.newtown || 1 : z === "hill" ? g.pix.old || 1 : 1; });   // 2.1 새 구역: 이웃 구역 정책 보정을 이어받음 if (!g.polHist) g.polHist = []; if (!g.sumHist) g.sumHist = [];
     if (!g.real) g.real = { vac: 0, rev: 0, hike: 0, hikeHi: 0, forced: 0, ctax: 0, polTax: 0 }; if (g.lseed == null) g.lseed = g.seed; if (g.elec === undefined) g.elec = null;
     if (g.prop && PROP_OLD[g.prop.k]) g.prop.k = PROP_OLD[g.prop.k]; if (g.rep == null) g.rep = REP0;   // 1.2 → 1.3
-    if (!g.town) g.town = townInit(); g.v = 2; rebuildRivals(g); return g;
+    if (!g.town) g.town = townInit(); if (!g.zix) { g.zix = []; const zi = {}; for (const z of ZK) zi[z] = g.mk[Math.min(g.t, 25)].ix[z] * g.pix[z]; g.zix[g.t] = zi; }   // 2.3: 예전 저장은 지금부터 그래프 기록
+    g.v = 2; rebuildRivals(g); return g;
   } catch (e) { return null; }
 }
 
@@ -3699,10 +3926,26 @@ function alertRow() {
   if (G.boss) a.push('<span class="ui-chip" data-a="boss">' + I("gift") + "하락기 보상</span>");
   if (G.elec && !G.elec.done) a.unshift('<span class="ui-chip" data-a="vote">' + I("g-vote") + "투표하기</span>");
   if (G.story && G.story.opts && !G.story.pick) a.unshift('<span class="ui-chip g-propc" data-a="story">' + I(G.story.npc ? G.story.ic : "g-brief") + esc(G.story.chip || "만석 제안") + "</span>");
-  if (G.prop && !G.prop.used) a.push('<span class="ui-chip g-propc" data-a="prop">' + I(PROPS[G.prop.k].ic) + PROPS[G.prop.k].chip + "</span>");
+  // 2.3 할머니 한마디: 칩 자리 하나 — 사연·NPC > 할머니 경고(R1~R3) > 소품 > 할머니 보통(R4~R8)
+  const story = G.story && G.story.opts && !G.story.pick, prop = G.prop && !G.prop.used, gr = gmaRule(); let gmaHtml = "";
+  if (gr && !story && (gr.r <= 3 || !prop)) gmaHtml = `<div class="g-gma${gr.r <= 3 ? " warn" : ""}" id="gma" role="status"><canvas data-kong="grandma"></canvas><span>${esc(gr.txt)}</span><button class="ui-btn" id="gmaGo">가기</button><button class="ui-btn icon" id="gmaX" aria-label="이번 턴 숨기기">${I("x", "sm")}</button></div>`;
+  if (prop && !(gmaHtml && gr.r <= 3)) a.push('<span class="ui-chip g-propc" data-a="prop">' + I(PROPS[G.prop.k].ic) + PROPS[G.prop.k].chip + "</span>");
   if (G.town && G.town.posted.some(p => p.state === "review")) a.push('<span class="ui-chip" data-a="rev">' + I("clipboard-list") + "의뢰 결과</span>");
-  const el = $("alertRow"); el.innerHTML = view === "map" && !visit ? a.join("") : ""; el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { SFX.tap(); const k = b.dataset.a; if (k === "auc") openAuction(); if (k === "sub") openSub(); if (k === "boss") openBoss(); if (k === "vote") openElection(); if (k === "story") openStory(); if (k === "prop") openProp(); if (k === "rev") openBoard("post"); });
+  const el = $("alertRow"); el.innerHTML = view === "map" && !visit ? a.join("") + gmaHtml : "";
+  if ($("gma")) { kongPortrait($("gma").querySelector("canvas"), "grandma", "smile", 28); $("gmaGo").onclick = () => { SFX.tap(); gmaGo(gr.go); }; $("gmaX").onclick = () => { SFX.tap(); G.gmaHide = G.t; alertRow(); }; } el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { SFX.tap(); const k = b.dataset.a; if (k === "auc") openAuction(); if (k === "sub") openSub(); if (k === "boss") openBoss(); if (k === "vote") openElection(); if (k === "story") openStory(); if (k === "prop") openProp(); if (k === "rev") openBoard("post"); });
 }
+function gmaRule() {
+  if (!G || save.gmaOff || G.gmaHide === G.t || coachI >= 0 || G.done) return null;
+  if (G.gmaMsg && G.gmaMsg.t === G.t) return Object.assign({ r: 9 }, G.gmaMsg);
+  const r = advisorRule(G, (save.runs || 0) > 3); return r && gmaGoOk(r.go) ? r : r && r.r <= 3 ? Object.assign({}, r, { go: "wallet" }) : r && r.r < 8 ? { r: 8, txt: "이번 분기는 넘겨도 돼요", go: "end" } : r;
+}
+function gmaSay(txt, go) { if (!G) return; G.gmaMsg = { txt, go, t: G.t }; alertRow(); }
+function gmaTarget(go) { const [k, id] = String(go).split(":"); const h = id ? homeOf(G, id) : (liveHome(G) && liveHome(G).loan ? liveHome(G) : G.homes.find(x => x.loan) || liveHome(G) || G.homes[0]); return { k, id, h }; }
+function gmaGoOk(go) { const T = gmaTarget(go); if (T.k === "loan") return !!T.h && unl(G, "loan"); if (T.k === "lease") return !!T.h && unl(G, "invest") && canLease(G, T.h); if (T.k === "home") return !!T.h; if (T.k === "note") return !!NOTE_T[T.id]; return ["wallet", "office", "end"].includes(T.k); }
+function gmaGo(go) { const T = gmaTarget(go); if (!gmaGoOk(go)) return openMoney("me");
+  if (T.k === "loan") return openLoan(T.h); if (T.k === "lease") return openLease(T.h); if (T.k === "home") return enterHome(T.h, LOT[T.h.lot]); if (T.k === "note") return openNote(T.id, {}); if (T.k === "wallet") return openMoney("me"); if (T.k === "office") return openOffice(G.list.some(L => L.b === "g" && !L.gone) ? "g" : "m");
+  const b = $("bEnd"); bump(b); glowNew2(b); }
+function glowNew2(el) { if (!el) return; el.classList.add("g-new"); const off = () => { el.classList.remove("g-new"); el.removeEventListener("click", off, true); }; el.addEventListener("click", off, true); }
 function syncTerms() { if (!G) return; let n = 0; for (const k in G.met) if (!save.terms[k]) { save.terms[k] = 1; n++; } if (n) { const b = $("bDex"); b.innerHTML = I("book-open") + '<span class="ui-badge">' + n + "</span>"; bump(b); } }
 
 /* ---------- 시트 ---------- */
@@ -3812,7 +4055,7 @@ function openListing(L) {
 function faceSvg(k) { const c = ["#e0605c", "#e7b84d", "#4f9b6e"][k]; const m = k === 2 ? '<path d="M8 14.5c2 2.2 6 2.2 8 0" />' : k === 1 ? '<path d="M8.5 15h7"/>' : '<path d="M8 16.5c2-2.2 6-2.2 8 0"/>'; return `<svg class="face" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="${c}" opacity=".18"/><circle cx="12" cy="12" r="10" fill="none" stroke="${c}" stroke-width="1.8"/><circle cx="9" cy="10" r="1.3" fill="#4a3b36"/><circle cx="15" cy="10" r="1.3" fill="#4a3b36"/><g fill="none" stroke="#4a3b36" stroke-width="1.6" stroke-linecap="round">${m}</g></svg>`; }
 function openNego(L, msg) {
   const who = L.b; const P0 = L.ask;
-  const rows = OFFERS.map((o, k) => { const p = offerP(L, k), price = offerPrice(L, k); const shown = who === "g" ? '<b class="g-p ui-num">' + rd(p * 100) + "%</b>" : faceSvg(face3(p)); return `<button class="g-offer" data-k="${k}" ${L.tries <= 0 ? "disabled" : ""}><span class="g-grow"><span class="ui-num">${won(price)}</span><small>호가 −${rd(o * 100)}%</small></span>${shown}</button>`; }).join("");
+  const rows = OFFERS.map((o, k) => { const p = offerP(L, k), price = offerPrice(L, k); const shown = who === "g" ? '<b class="g-p ui-num">' + rd(p * 100) + "%</b>" : faceSvg(face3(p)); return `<button class="g-offer" data-k="${k}" ${L.tries <= 0 ? "disabled" : ""}><span class="g-grow"><span class="ui-num">${won(price)}</span><small>호가 −${rd(o * 100)}% · ${won(P0 - price)} 아낌</small></span>${shown}</button>`; }).join("");
   const floorTip = G.perkFloor > 0 ? '<p class="ui-cap">하한 약 ' + won(L.floor) + "</p>" : "";
   sheet(`<div class="g-shead"><canvas id="ngCv" style="background:none"></canvas><div class="g-grow"><div class="g-bubble">${esc(msg || (who === "g" ? "얼마 생각해요?" : "얼마까지 보세요?"))}</div></div>${closeBtn()}</div>
   <div class="g-stack"><div class="g-kv"><span>${I("coins")}호가</span><b class="ui-num">${won(P0)}</b></div>${rows}${floorTip}
@@ -3845,39 +4088,64 @@ function kLost() {
 }
 /* ---------- 계약서 (대출 슬라이더) ---------- */
 let ctState = null;
+/* ---------- 2.3 돈길: 모든 돈 확인 버튼 바로 위, 같은 모양 (계산은 엔진 복사본 실행 = cfPreview) ---------- */
+function flowParts(G) { let inc = G.Y / 4 * SAVE_R + RENT_SAVE + (liveHome(G) ? 0 : homelessAid(G)); for (const h of G.homes) if (h.lease && h.lease.k === "w") inc += h.lease.rent; return { inc: rd(inc), int: rd(interestQ(G)), rent: rd(myRentQ(G)) }; }
+function cfHtml(pv, o) {
+  o = o || {}; const b = pv.before, a = pv.after, fc = v => v < 0 ? "g-dn" : "", arrow = !o.state && (a.flow !== b.flow);
+  const l1 = `<div class="g-cf1">${I("g-wallet")}<span>분기 남는 돈</span><b class="ui-num ${fc(b.flow)}">${won(b.flow, 1)}</b>${arrow ? I("arrow-right", "sm") + `<b class="ui-num ${a.flow < b.flow ? (a.flow < 0 ? "g-dn" : "") : "g-up"}">${won(a.flow, 1)}</b>` : ""}${o.note ? noteChip(o.note, o.noteCtx) : ""}</div>`;
+  if (o.one) return `<div class="g-cf one" data-cf="1">${l1}</div>`;
+  const P = flowParts(pv.c || G), mx = Math.max(1, P.inc, P.int + P.rent), w = v => (v / mx * 100).toFixed(1) + "%";
+  const chips = `<div class="g-cf2"><span>${I("coins", "sm")}현금 ${o.state ? won(a.cash) : won(b.cash) + " → " + won(a.cash)}</span><span>${I("shield", "sm")}${a.hold == null ? "적자 없음" : "버틸 턴 " + a.hold}</span>${pv.lost > 0 ? `<span class="g-dn">${I("flame", "sm")}사라지는 돈 −${won(pv.lost)}</span>` : ""}</div>`;
+  const bar = `<div class="g-cfbar" aria-hidden="true"><i class="in" style="width:${w(P.inc)}"></i><i class="int" style="width:${w(P.int)}"></i><i class="out" style="width:${w(P.rent)}"></i>${a.flow < 0 ? "<em></em>" : ""}</div>`;
+  return `<div class="g-cf" data-cf="1">${l1}${chips}${bar}</div>`;
+}
+/* ---------- 2.3 계약서: ① 어떻게 살까요? → ② 얼마 빌릴까요? → ③ 도장 (①②는 고른 값 한 줄로 접힘 · 기본값이면 도장만) ---------- */
 function openContract(L) {
-  const live = liveHome(G);
-  const modes = [["live", "실거주"], ["gap", "전세 끼고"], ["keep", "빈집"]];
-  const def = !live || !unl(G, "invest") ? "live" : "keep"; ctState = { L, mode: ctState && ctState.L === L ? ctState.mode : def, loan: null, feeCut: false };
+  const same = ctState && ctState.L === L; const mode = same ? ctState.mode : recMode(G, L);
+  ctState = { L, mode, loan: null, preset: null, feeCut: same ? ctState.feeCut : false, open: 0, detail: false };
   renderContract();
 }
 function renderContract() {
-  const { L, mode } = ctState; const lot = LOT[L.lot];
-  const push = pushOn(G) && mode !== "gap" && !L.auc;
-  let q = quoteBuy(G, L, mode, 0, ctState.feeCut); if (ctState.loan == null) ctState.loan = mode === "gap" ? 0 : push ? q.lim : Math.min(q.lim, Math.ceil(q.minLoan / 100) * 100);   // 3장: 만석이 한도까지 당겨 놓음
-  q = quoteBuy(G, L, mode, ctState.loan, ctState.feeCut);
-  const holdTxt = q.hold === Infinity ? "넉넉" : q.hold + "턴";
-  const pctL = q.lim ? (q.loan / q.lim * 100) : 0;
-  sheet(`<div class="g-paper"><div class="g-shead" style="margin-bottom:4px"><div class="g-grow"><b class="ui-h">매매 계약서</b><span class="ui-cap">${ZONES[lot.zone].n} ${TYPES[lot.type].n} ${L.unit}호 · ${L.face}</span></div>${closeBtn()}</div>
-   <div class="g-kv big"><span>${I("house")}매매가</span><b class="ui-num">${won(q.P)}</b></div>
+  const st = ctState, L = st.L, lot = LOT[L.lot], modes = buyModes(G, L); if (!modes.includes(st.mode)) st.mode = modes[0];
+  const P = loanPresets(G, L, st.mode); if (!st.preset || !P.list.some(x => x.k === st.preset)) st.preset = P.def;
+  const it = P.list.find(x => x.k === st.preset); if (st.loan == null || !st.detail) st.loan = it ? it.loan : 0;
+  const q = quoteBuy(G, L, st.mode, st.loan, st.feeCut), pv = presetPreview(G, L, st.mode, st.loan, st.feeCut);
+  const push = P.push && st.mode !== "gap", mn = MODE_N[st.mode], pn = PRESET_N[st.preset] || PRESET_N.none;
+  const fold = (k, ic, t, sub, open) => `<button class="g-fold1${open ? " on" : ""}" data-fold="${k}"><span class="ui-em">${I(ic)}</span><span class="g-grow"><small>${k === 1 ? "어떻게 살까요?" : "얼마 빌릴까요?"}</small><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span>${I(open ? "x" : "chevron-right", "sm")}</button>`;
+  let s1 = "", s2 = "";
+  if (modes.length > 1) {
+    s1 = fold(1, mn[1], mn[0], st.mode === recMode(G, L) ? "추천" : "", st.open === 1);
+    if (st.open === 1) s1 += `<div class="g-opts">${modes.map(k => { const P2 = loanPresets(G, L, k), it2 = P2.list.find(x => x.k === P2.def), pv2 = it2 ? presetPreview(G, L, k, it2.loan, st.feeCut) : null; return `<button class="g-opt${k === st.mode ? " on" : ""}" data-m="${k}" ${pv2 && pv2.ok ? "" : "disabled"}>${I(MODE_N[k][1])}<b>${MODE_N[k][0]}</b><small>${pv2 && pv2.ok ? "분기 " + won(pv2.after.flow, 1) : "현금 부족"}</small>${k === recMode(G, L) ? '<span class="g-rtag">추천</span>' : ""}</button>`; }).join("")}</div>`;
+  }
+  if (P.short) s2 = `<div class="g-need bad"><span>대출을 다 써도 부족</span><b class="ui-num">${won(quoteBuy(G, L, st.mode, P.lim).short)}</b></div>`;
+  else if (P.list.length > 1 || P.list[0].k !== "none") {
+    s2 = fold(2, pn[2], pn[0] + " · " + won(st.loan), push ? "만석 추천" : st.preset === P.def ? "추천" : "", st.open === 2);
+    if (st.open === 2) s2 += `<div class="g-opts">${P.list.map(x => { const n = PRESET_N[x.k], pv3 = presetPreview(G, L, st.mode, x.loan, st.feeCut), rep = push && x.k !== "max" && pushRep(x.q); return `<button class="g-opt${x.k === st.preset ? " on" : ""}" data-p="${x.k}" ${pv3.ok ? "" : "disabled"}>${I(n[2])}<b>${n[0]}</b><small class="ui-num">${won(x.loan)}</small><small>이자 −${won(x.q.qInt)} · ${pv3.after.hold == null ? "적자 없음" : "버틸 턴 " + pv3.after.hold}</small>${x.k === P.def ? `<span class="g-rtag">${push ? "만석" : "추천"}</span>` : ""}${rep ? '<span class="g-repup">평판 +1</span>' : ""}</button>`; }).join("")}</div>`;
+  }
+  const det = st.detail ? `<div class="g-paper g-det"><div class="g-kv big"><span>${I("house")}매매가</span><b class="ui-num">${won(q.P)}</b></div>
    <div class="g-kv"><span>${I("landmark")}취득세${!G.everOwned ? " · 생애최초" : ""}</span><b class="ui-num">${won(q.acq)}</b></div>
-   ${L.auc ? "" : `<div class="g-kv"><span>${I("handshake")}중개보수 ${(q.feeR * 100).toFixed(1)}%</span><b class="ui-num">${won(q.fee)}</b>${L.b === "m" && !ctState.feeCut ? '<button class="ui-btn ghost" id="ctCut" style="min-height:40px;padding:0 8px">깎기</button>' : ""}</div>`}
+   ${L.auc ? "" : `<div class="g-kv"><span>${I("handshake")}중개보수 ${(q.feeR * 100).toFixed(1)}%</span><b class="ui-num">${won(q.fee)}</b>${L.b === "m" && !st.feeCut ? '<button class="ui-btn ghost" id="ctCut" style="min-height:40px;padding:0 8px">깎기</button>' : ""}</div>`}
    <div class="g-kv"><span>${I("g-drop")}수리비</span><b class="ui-num">${L.seen ? won(q.repair) : "?"}</b></div>
-  </div>
-  <div class="g-stack" style="margin-top:12px">
-   <div class="g-seg">${[["live", "실거주"], ["gap", "전세 끼고"], ["keep", "빈집"]].filter(([k]) => k === "live" || unl(G, "invest")).map(([k, n]) => `<button data-m="${k}" class="${mode === k ? "on" : ""}" ${(L.auc && k === "gap") ? "disabled" : ""}>${n}</button>`).join("")}</div>
-   ${mode === "gap" ? `<div class="g-kv"><span>${I("g-key")}전세금 받음 · ${rd(MK(G).jr[lot.zone] * 100)}%</span><b class="ui-num ui-good">${won(q.jdep, 1)}</b></div>` :
-      `<div>${push && q.lim ? `<div class="g-push"><canvas id="ctPush"></canvas><div class="g-bubble" id="ctPushT">${pushLine(q)}</div><span class="g-repup" id="ctRep" ${pushRep(q) ? "" : "hidden"}>평판 +1</span></div>` : ""}<div class="g-kv" style="border:0"><span>${I("landmark")}대출 · LTV ${rd(q.ltv * 100)}%</span><b class="ui-num" id="ctLoan">${won(q.loan)}</b></div>
-   <input type="range" class="g-range" id="ctRange" min="0" max="${q.lim}" step="100" value="${q.loan}" style="--p:${pctL}%" ${q.lim ? "" : "disabled"}>
-   <div class="g-kv"><span id="ctRateL">${I("clock")}분기 이자 · ${q.rate.toFixed(1)}%${q.pushR ? " · 제휴" : ""}${q.boostR ? " · 한도 넘김" : ""}</span><b class="ui-num ui-bad" id="ctInt">−${won(q.qInt)}</b></div>
-   <div class="g-kv"><span>${I("shield")}버틸 수 있는 턴</span><b class="ui-num" id="ctHold">${holdTxt}</b></div></div>`}
-   <div class="g-need ${q.ok ? "" : "bad"}" id="ctNeed"><span>${q.ok ? "필요 현금" : "부족"}</span><b class="ui-num">${won(q.ok ? q.need : q.short)}</b></div>
+   ${st.mode === "gap" ? `<div class="g-kv"><span>${I("g-key")}전세금 받음 · ${rd(MK(G).jr[lot.zone] * 100)}%</span><b class="ui-num ui-good">${won(q.jdep, 1)}</b></div>` : `<div class="g-kv" style="border:0"><span>${I("landmark")}대출 · LTV ${rd(q.ltv * 100)}% · DSR ${won(Math.max(0, q.dsr))}</span><b class="ui-num" id="ctLoan">${won(q.loan)}</b></div>
+   <input type="range" class="g-range" id="ctRange" min="0" max="${q.lim}" step="100" value="${q.loan}" style="--p:${q.lim ? q.loan / q.lim * 100 : 0}%" ${q.lim ? "" : "disabled"}>
+   <div class="g-kv"><span>${I("clock")}분기 이자 · ${q.rate.toFixed(1)}%${q.pushR ? " · 제휴" : ""}${q.boostR ? " · 한도 넘김" : ""}</span><b class="ui-num ui-bad">−${won(q.qInt)}</b></div>`}
+   <div class="g-kv"><span>${I("coins")}필요 현금</span><b class="ui-num">${won(Math.max(0, q.need))}</b></div></div>` : "";
+  const nid = st.loan > 0 && !save.notes.n1 ? "n1" : st.mode === "gap" ? "n5" : P.list.length && st.loan >= P.lim * .95 && st.loan > 0 ? "n2" : st.loan > 0 ? "n1" : null;
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">매매 계약서</b><span class="ui-cap">${ZONES[lot.zone].n} ${TYPES[lot.type].n} ${L.unit}호 · ${won(q.P)}</span></div>${closeBtn()}</div>
+  <div class="g-stack">${push && q.lim ? `<div class="g-push"><canvas id="ctPush"></canvas><div class="g-bubble">${pushLine(q)}</div></div>` : ""}${s1}${s2}
+   ${cfHtml(pv, { note: nid, noteCtx: { L } })}
+   <button class="ui-btn ghost g-more" id="ctDet">${I(st.detail ? "x" : "chevron-right", "sm")}${st.detail ? "접기" : "자세히"}</button>${det}
+   ${q.ok ? "" : `<div class="g-need bad"><span>부족</span><b class="ui-num">${won(q.short)}</b></div>`}
    <button class="ui-btn primary" id="ctGo" ${q.ok ? "" : "disabled"}>${I("stamp")}도장 찍기</button>
   </div>`);
-  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { SFX.tap(); ctState.mode = b.dataset.m; ctState.loan = null; renderContract(); });
+  bindNoteChips($("sheet"));
+  $("sheet").querySelectorAll("[data-fold]").forEach(b => b.onclick = () => { SFX.tap(); const k = +b.dataset.fold; st.open = st.open === k ? 0 : k; renderContract(); });
+  $("sheet").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { SFX.tap(); st.mode = b.dataset.m; st.preset = null; st.loan = null; st.detail = false; st.open = 0; renderContract(); });
+  $("sheet").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { SFX.tick(5); st.preset = b.dataset.p; st.loan = null; st.detail = false; st.open = 0; renderContract(); });
+  $("ctDet").onclick = () => { SFX.tap(); st.detail = !st.detail; renderContract(); };
   if ($("ctPush")) kongPortrait($("ctPush"), "uncle1", "smile", 40);
-  if ($("ctCut")) $("ctCut").onclick = () => { SFX.coin(); ctState.feeCut = true; UI.toast("0.3%로 · 다음 턴 매물 1장 ↓", 1800, "top"); renderContract(); };
-  const rg = $("ctRange"); if (rg) rg.oninput = () => { ctState.loan = +rg.value; const q2 = quoteBuy(G, L, ctState.mode, ctState.loan, ctState.feeCut); rg.style.setProperty("--p", (q2.lim ? q2.loan / q2.lim * 100 : 0) + "%"); $("ctLoan").textContent = won(q2.loan); $("ctInt").textContent = "−" + won(q2.qInt); $("ctRateL").innerHTML = I("clock") + "분기 이자 · " + q2.rate.toFixed(1) + "%" + (q2.pushR ? " · 제휴" : "") + (q2.boostR ? " · 한도 넘김" : ""); $("ctHold").textContent = q2.hold === Infinity ? "넉넉" : q2.hold + "턴"; const n = $("ctNeed"); n.className = "g-need " + (q2.ok ? "" : "bad"); n.innerHTML = "<span>" + (q2.ok ? "필요 현금" : "부족") + '</span><b class="ui-num">' + won(q2.ok ? q2.need : q2.short) + "</b>"; $("ctGo").disabled = !q2.ok; if ($("ctPushT")) { $("ctPushT").textContent = pushLine(q2); $("ctRep").hidden = !pushRep(q2); } if ((rg._t || 0) + 60 < performance.now()) { rg._t = performance.now(); SFX.tick(rd(q2.loan / Math.max(1, q2.lim) * 14)); } };
+  if ($("ctCut")) $("ctCut").onclick = () => { SFX.coin(); st.feeCut = true; UI.toast("0.3%로 · 다음 턴 매물 1장 ↓", 1800, "top"); renderContract(); };
+  const rg = $("ctRange"); if (rg) { rg.oninput = () => { $("ctLoan").textContent = won(+rg.value); rg.style.setProperty("--p", (q.lim ? +rg.value / q.lim * 100 : 0) + "%"); }; rg.onchange = () => { st.loan = +rg.value; const sc = $("sheet").scrollTop; renderContract(); $("sheet").scrollTop = sc; }; }
   $("ctGo").onclick = () => signContract();
   if (tut === 4) { handOff(); setTimeout(() => handAt($("ctGo")), 350); tut = 5; }
 }
@@ -3886,7 +4154,7 @@ const pushRep = q => !G.pushNo && q.lim > 0 && q.loan <= Math.ceil(q.lim * PUSH_
 function signContract() {
   const { L, mode, loan, feeCut } = ctState; const wasLive = liveHome(G), push0 = G.pushNo;
   const h = L.auc ? null : buy(G, L, mode, loan, feeCut); if (!h) { SFX.no(); return; }
-  handOff(); stampFx($("sheet").querySelector(".g-paper")); SFX.keys(); hud(); syncTerms(); persist();
+  handOff(); stampFx($("sheet").querySelector(".g-cf") || $("sheet").querySelector(".g-paper")); SFX.keys(); hud(); syncTerms(); persist();
   if (!save.firstBuy) { save.firstBuy = 1; }
   setTimeout(() => {
     closeSheet(); if (view === "office") { $("office").classList.add("off"); ofCv = null; }
@@ -3896,6 +4164,7 @@ function signContract() {
     if (G.pushNo && !push0) notesQ.unshift({ ic: "g-rep", txt: "무리한 대출 거절 · 평판 +1" });
     if (L.k) notesQ.unshift({ ic: "g-k", txt: "K보다 먼저 계약 · 등기 완료" });
     setTimeout(() => enterHome(h, lot), 260);
+    if (loan > 0) setTimeout(() => { if (view === "room" && !trans) autoNote("n1"); }, 1500 / SPEED);   // 2.3: 처음 대출이 있는 계약 → 노트 ① 한 번
   }, 700 / SPEED);
 }
 
@@ -4085,47 +4354,67 @@ cv.addEventListener("pointermove", e => { if (cmpDrag) cmpX = clamp((e.clientX -
 addEventListener("pointerup", () => { cmpDrag = false; });
 
 /* ---------- 세 놓기 · 대출 · 팔기 ---------- */
-function openLease(h) {
-  const offers = tenantOffers(G, h);
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">세입자 고르기</b><span class="ui-cap">2년(8턴) · 발걸음 1</span></div>${closeBtn()}</div>
-  <div class="g-stack">${offers.map((o, i) => `<button class="ui-item" data-i="${i}"><canvas width="64" height="72" style="width:56px;height:63px"></canvas><span class="ui-grow"><b>${o.who} · ${o.k === "j" ? "전세" : "월세"}</b><small>${esc(o.tr)}</small><small class="ui-num">${o.k === "j" ? "보증금 " + won(o.dep) : "보증금 " + won(o.dep) + " · 분기 " + won(o.rent)}</small></span><span class="ui-val">${I("heart", "sm")}${o.sat}</span></button>`).join("")}
-  <p class="ui-cap">아늑함 ★4 이상이면 재계약 +25%p</p></div>`);
-  document.querySelectorAll("[data-i]").forEach(b => { kongPortrait(b.querySelector("canvas"), { body: ["#9edbc5", "#f5b5c3"][+b.dataset.i], hair: ["#6b5348", "#4a3b36"][+b.dataset.i], skin: "#ffe0c4" }, "smile", 56); b.onclick = () => { if (!lease(G, h, +b.dataset.i)) return SFX.no(); SFX.keys(); SFX.coin(); const r = b.getBoundingClientRect(); floatText(r.left + r.width / 2, r.top, "+" + won(h.lease.dep), "#2f8a57"); closeSheet(); cache = null; renderRoomUI(); hud(); persist(); syncTerms(); if (h.lease.dep > 0) coinsTo({ x: r.left + r.width / 2, y: r.top }, 3); }; });
+// 2.3 세 놓기: 두 후보를 같은 단위(분기 남는 돈)로 · 추천 하나 미리 골라짐 · 돈길 · [세 놓기]
+let leaseSel = null;
+
+function openLease(h, keep) {
+  const offers = tenantOffers(G, h), vals = offers.map(o => leaseVal(G, h, o)), rec = vals[1] >= vals[0] ? 1 : 0; if (!keep || leaseSel == null) leaseSel = rec;
+  const pv = cfPreview(G, c => lease(c, homeOf(c, h.id), leaseSel));
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">누구에게 세 줄까요?</b><span class="ui-cap">2년(8턴) · 발걸음 1</span></div>${closeBtn()}</div>
+  <div class="g-stack"><div class="g-opts">${offers.map((o, i) => `<button class="g-opt${i === leaseSel ? " on" : ""}" data-i="${i}"><canvas width="64" height="72" style="width:44px;height:50px"></canvas><b>${o.who} · ${o.k === "j" ? "전세" : "월세"}</b><small class="ui-num">${o.k === "j" ? "목돈 +" + won(o.dep) : "분기 +" + won(o.rent)}</small><small>${o.k === "j" ? "대출 갚으면 분기 +" + won(vals[i]) : "보증금 " + won(o.dep)}</small><small>${esc(o.tr)} · ${I("heart", "sm")}${o.sat}</small>${i === rec ? '<span class="g-rtag">추천</span>' : ""}</button>`).join("")}</div>
+  ${cfHtml(pv)}<button class="ui-btn primary" id="lsGo" ${pv.ok && G.steps >= 1 ? "" : "disabled"}>${I("g-key")}세 놓기</button><p class="ui-cap" style="text-align:center">전세 값은 '목돈으로 이 집 대출을 갚았다고 치면' · 아늑함 ★4↑ 재계약 +25%p</p></div>`);
+  document.querySelectorAll("#sheet [data-i]").forEach(b => { kongPortrait(b.querySelector("canvas"), { body: ["#9edbc5", "#f5b5c3"][+b.dataset.i], hair: ["#6b5348", "#4a3b36"][+b.dataset.i], skin: "#ffe0c4" }, "smile", 44); b.onclick = () => { SFX.tick(5); leaseSel = +b.dataset.i; openLease(h, true); }; });
+  $("lsGo").onclick = () => { const b = $("lsGo"); if (!lease(G, h, leaseSel)) return SFX.no(); SFX.keys(); SFX.coin(); const r = b.getBoundingClientRect(); floatText(r.left + r.width / 2, r.top, "+" + won(h.lease.dep), "#2f8a57"); closeSheet(); cache = null; if (view === "room") renderRoomUI(); hud(); persist(); syncTerms(); if (h.lease.dep > 0) coinsTo({ x: r.left + r.width / 2, y: r.top }, 3); if (h.lease.k === "j" && h.loan > 0 && unl(G, "loan")) setTimeout(() => gmaSay("전세금으로 갚으면 분기 +" + won(leaseVal(G, h, h.lease)), "loan:" + h.id), 900); };
 }
-function openLoan(h) {
+// 2.3 대출 조정: [갚기 · 그대로 · 늘리기] 버튼 3개 → 돈길 · 금액 직접은 [자세히] 슬라이더(신용대출 포함)
+let loanSel = "keep", loanDet = false;
+function openLoan(h, keep) {
+  if (!keep) { loanSel = "keep"; loanDet = false; } const bt = loanBtns(G, h), sel = bt.find(x => x.k === loanSel) || bt[1];
+  const pv = cfPreview(G, c => { const h2 = homeOf(c, h.id); refi(c, h2, sel.target); return true; });
   const mx = refiMax(G, h), cm = clMax(G);
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">대출</b><span class="ui-cap">금리 ${loanRate(G).toFixed(1)}% · DSR 한도 ${won(dsrCap(G))}</span></div>${closeBtn()}</div>
-  <div class="g-stack"><div class="g-kv" style="border:0"><span>${I("house")}이 집 담보</span><b class="ui-num" id="lnA">${won(h.loan)}</b></div>
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">대출을 어떻게 할까요?</b><span class="ui-cap">이 집 ${won(h.loan)} · 금리 ${homeRate(G, h).toFixed(1)}%</span></div>${closeBtn()}</div>
+  <div class="g-stack">${loanDet ? "" : `<div class="g-opts">${bt.map(b => `<button class="g-opt${b.k === sel.k ? " on" : ""}" data-lb="${b.k}" ${b.k !== "keep" && b.target === h.loan ? "disabled" : ""}>${I(b.ic)}<b>${b.t}</b><small class="ui-num">${won(b.target)}</small><small>${b.sub}</small>${b.k === "keep" ? '<span class="g-rtag">지금</span>' : ""}</button>`).join("")}</div>${cfHtml(pv, { note: "n1" })}`}
+  <button class="ui-btn ghost g-more" id="lnDet">${I(loanDet ? "x" : "chevron-right", "sm")}${loanDet ? "접기" : "자세히 · 금액 직접"}</button>
+  ${loanDet ? `<div class="g-kv" style="border:0"><span>${I("house")}이 집 담보</span><b class="ui-num" id="lnA">${won(h.loan)}</b></div>
   <input type="range" class="g-range" id="lnR" min="0" max="${mx}" step="100" value="${h.loan}" style="--p:${mx ? h.loan / mx * 100 : 0}%" ${mx && !(h.lease && h.lease.k === "j") ? "" : "disabled"}>
-  <div class="g-kv" style="border:0"><span>${I("g-brief")}신용대출 · ${clRate(G).toFixed(1)}%</span><b class="ui-num" id="lnB">${won(G.cl)}</b></div>
-  <input type="range" class="g-range" id="lnC" min="0" max="${cm}" step="100" value="${G.cl}" style="--p:${cm ? G.cl / cm * 100 : 0}%" ${cm ? "" : "disabled"}>
-  <div class="g-kv"><span>${I("triangle-alert")}높은 LTV 가산금리</span><b class="ui-num" id="lnP"></b></div>
-  <div class="g-kv"><span>${I("clock")}분기 이자 합</span><b class="ui-num ui-bad" id="lnI"></b></div>
-  <button class="ui-btn primary" id="lnGo">${I("check")}적용</button></div>`);
-  const upd = () => { const a = +$("lnR").value, b = +$("lnC").value; $("lnA").textContent = won(a); $("lnB").textContent = won(b); $("lnR").style.setProperty("--p", (mx ? a / mx * 100 : 0) + "%"); $("lnC").style.setProperty("--p", (cm ? b / cm * 100 : 0) + "%"); const o1 = h.loan, o2 = G.cl; h.loan = a; G.cl = b; const tot = interestQ(G), pr = ltvPrem(G, a / hv(G, h)); h.loan = o1; G.cl = o2; $("lnI").textContent = "−" + won(tot); $("lnP").textContent = pr > .005 ? "+" + pr.toFixed(1) + "%p" : "없음"; };
-  $("lnR").oninput = upd; $("lnC").oninput = upd; upd();
-  $("lnGo").onclick = () => { const a = +$("lnR").value, b = +$("lnC").value; refi(G, h, a); credit(G, b); SFX.coin(); closeSheet(); hud(); persist(); syncTerms(); };
+  ${unl(G, "credit") ? `<div class="g-kv" style="border:0"><span>${I("g-brief")}신용대출 · ${clRate(G).toFixed(1)}%</span><b class="ui-num" id="lnB">${won(G.cl)}</b></div>
+  <input type="range" class="g-range" id="lnC" min="0" max="${cm}" step="100" value="${G.cl}" style="--p:${cm ? G.cl / cm * 100 : 0}%" ${cm ? "" : "disabled"}>` : ""}
+  <div class="g-kv"><span>${I("clock")}분기 이자 합</span><b class="ui-num ui-bad" id="lnI"></b></div>` : ""}
+  <button class="ui-btn primary" id="lnGo" ${pv.ok ? "" : "disabled"}>${I("check")}적용</button></div>`);
+  bindNoteChips($("sheet")); sheetRe = () => openLoan(h, true);
+  $("sheet").querySelectorAll("[data-lb]").forEach(b => b.onclick = () => { SFX.tick(5); loanSel = b.dataset.lb; openLoan(h, true); });
+  $("lnDet").onclick = () => { SFX.tap(); loanDet = !loanDet; openLoan(h, true); };
+  if (loanDet) { const upd = () => { const a = +$("lnR").value, b = $("lnC") ? +$("lnC").value : G.cl; $("lnA").textContent = won(a); if ($("lnB")) $("lnB").textContent = won(b); $("lnR").style.setProperty("--p", (mx ? a / mx * 100 : 0) + "%"); if ($("lnC")) $("lnC").style.setProperty("--p", (cm ? b / cm * 100 : 0) + "%"); const o1 = h.loan, o2 = G.cl; h.loan = a; G.cl = b; const tot = interestQ(G); h.loan = o1; G.cl = o2; $("lnI").textContent = "−" + won(tot); }; $("lnR").oninput = upd; if ($("lnC")) $("lnC").oninput = upd; upd(); }
+  $("lnGo").onclick = () => { if (loanDet) { refi(G, h, +$("lnR").value); if ($("lnC")) credit(G, +$("lnC").value); } else refi(G, h, sel.target); SFX.coin(); closeSheet(); hud(); persist(); syncTerms(); };
 }
-// 2.1: 살던 집을 팔 땐 '판 뒤 살 곳'(처음 원룸 · 월세 · 전세)을 고른다 → 손에 남는 돈과 분기 주거비가 바로 바뀜
-let sellFrom = null;
-function openSell(h, fromWallet) {
-  if (!h) return; if (fromWallet != null) sellFrom = fromWallet ? "wallet" : null;
-  const opts = h.live && unl(G, "rent") ? resOptions(true) : []; if (resSel >= opts.length) resSel = 0; const o = opts.length ? opts[resSel] : null, oo = o && !o.base ? o : null;
-  const q = quoteSell(G, h, false, oo, resIns); meet(G, "cgt");
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">팔기</b><span class="ui-cap">보유 ${q.held}턴 · ${q.taxWhy}</span></div>${closeBtn()}</div>
-  <div class="g-stack"><div class="g-kv big"><span>${I("house")}매도가 · 시세 99%</span><b class="ui-num">${won(q.P)}</b></div>
-  <div class="g-kv"><span>${I("handshake")}중개보수</span><b class="ui-num">−${won(q.fee)}</b></div>
-  <div class="g-kv"><span>${I("landmark")}양도세${q.taxR ? " " + rd(q.taxR * 100) + "%" : ""}</span><b class="ui-num">−${won(q.tax)}</b></div>
-  ${q.loan ? `<div class="g-kv"><span>${I("landmark")}대출 갚기</span><b class="ui-num">−${won(q.loan)}</b></div>` : ""}
-  ${q.dep ? `<div class="g-kv"><span>${I("g-key")}보증금 승계</span><b class="ui-num">−${won(q.dep)}</b></div>` : ""}
-  ${h.live && !opts.length ? `<div class="g-kv"><span>${I("g-key")}처음 원룸 보증금</span><b class="ui-num">−${won(q.newDep)}</b></div>` : ""}
-  ${opts.length ? `<span class="ui-cap">판 뒤 살 곳</span>${resListHtml(opts)}<div class="g-kv"><span>${I("g-key")}새 보증금${q.move ? " · 이사 " + won(q.move) : ""}</span><b class="ui-num">−${won(q.newDep + q.move)}</b></div>` : ""}
-  <div class="g-need ${q.net >= 0 ? "" : "bad"}"><span>손에 남는 돈${h.live ? " · 분기 주거비 " + (o ? (o.rent ? "−" + won(o.rent) : "0") : "−" + won(RENT_SAVE)) : ""}</span><b class="ui-num">${won(q.net)}</b></div>
-  ${q.blocked ? '<p class="ui-cap ui-bad">관리처분 뒤엔 준공까지 못 팔아요</p>' : q.held < 8 ? '<p class="ui-cap">2년(8턴) 채우면 1주택 비과세</p>' : ""}
-  <button class="ui-btn primary" id="slGo" ${q.blocked || (h.live && q.net < 0) ? "disabled" : ""}>${I("coins")}팔기</button>${sellFrom ? `<button class="ui-btn ghost" id="slBack">${I("chevron-left")}지갑</button>` : ""}</div>`);
-  if (opts.length) bindRes(() => openSell(h));
+// 2.3 팔기 2단: ① 팔까요? 손에 남는 돈 큰 숫자 + 양도세 시계 ② (살던 집) 어디 살까요? 3장 + [다른 곳] · 돈길
+let sellFrom = null, sellMore = false, sellDet = false;
+function sellCash(G, h) { const q = quoteSell(G, h); return q.P - q.fee - q.tax - q.loan - q.dep; }
+function openSell(h, fromWallet, keep) {
+  if (!h) return; if (fromWallet != null) sellFrom = fromWallet ? "wallet" : null; if (!keep) { sellMore = false; sellDet = false; resSel = null; resIns = true; }
+  const q0 = quoteSell(G, h), cash0 = sellCash(G, h), gain = q0.P - h.buyP - h.remodSpent; meet(G, "cgt");
+  const opts = h.live && unl(G, "rent") ? resOptions(true) : [], cashOf = o => cfPreview(G, c => sell(c, homeOf(c, h.id), false, o && !o.base ? o : null, resIns));
+  const pc = opts.length ? placeCards(G, opts, cashOf) : null; if (pc && (resSel == null || !opts[resSel])) resSel = opts.indexOf(pc.rec.o);
+  const o = opts.length ? opts[resSel] : null, pv = cashOf(o), q = quoteSell(G, h, false, o && !o.base ? o : null, resIns);
+  const card = (x, tag) => { const i = opts.indexOf(x), r = cashOf(x), bad = !r.ok || r.after.cash < 0; const nm = { rec: ["추천", "sparkles"], save: ["아끼기", "piggy-bank"], jeonse: ["전세", "shield"], etc: [x.k === "j" ? "전세" : "월세", x.k === "j" ? "shield" : "g-key"] }[tag];
+    return `<button class="g-opt${i === resSel ? " on" : ""}" data-ro="${i}" ${bad ? "disabled" : ""}>${I(nm[1])}<b>${nm[0]}</b><small>${x.k === "j" ? "전세" : "월세"} ${TYPES[x.type].n}${x.base ? " · 처음 방" : ""}</small><small class="ui-num">${!r.ok ? "못 해요" : bad ? won(-r.after.cash) + " 부족" : "분기 " + won(r.after.flow, 1)}</small>${x.k === "j" ? `<small class="${x.risk > .05 ? "g-risk" : ""}">사고 ${rd(x.risk * 100)}%</small>` : ""}${tag === "rec" ? '<span class="g-rtag">추천</span>' : ""}</button>`; };
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">팔까요?</b><span class="ui-cap">${ZONES[LOT[h.lot].zone].n} ${TYPES[LOT[h.lot].type].n} · 보유 ${q0.held}턴</span></div>${closeBtn()}</div>
+  <div class="g-stack"><div class="g-need ${cash0 >= 0 ? "" : "bad"}"><span>손에 남는 돈 · 세금·대출 뺀 값</span><b class="ui-num" style="font-size:24px">${won(cash0)}</b></div>
+  <div class="g-row2" style="align-items:center"><span class="g-tag">${I("clock")}양도세 ${q0.tax ? rd(q0.taxR * 100 || q0.tax / Math.max(1, gain) * 100) + "% · " + won(q0.tax) : "0 · " + q0.taxWhy}</span>${gain > 0 ? noteChip("n6", { h }) : ""}</div>
+  <button class="ui-btn ghost g-more" id="slDet">${I(sellDet ? "x" : "chevron-right", "sm")}${sellDet ? "접기" : "자세히"}</button>
+  ${sellDet ? `<div class="g-kv"><span>${I("house")}매도가 · 시세 99%</span><b class="ui-num">${won(q0.P)}</b></div><div class="g-kv"><span>${I("handshake")}중개보수</span><b class="ui-num">−${won(q0.fee)}</b></div><div class="g-kv"><span>${I("landmark")}양도세</span><b class="ui-num">−${won(q0.tax)}</b></div>${q0.loan ? `<div class="g-kv"><span>${I("landmark")}대출 갚기</span><b class="ui-num">−${won(q0.loan)}</b></div>` : ""}${q0.dep ? `<div class="g-kv"><span>${I("g-key")}보증금 승계</span><b class="ui-num">−${won(q0.dep)}</b></div>` : ""}` : ""}
+  ${pc ? `<b class="ui-h" style="font-size:16px">어디 살까요?</b><div class="g-opts">${pc.main.map(x => card(x.o, x.tag)).join("")}</div>${sellMore ? `<div class="g-opts">${pc.more.map(x => card(x, "etc")).join("")}</div>` : `<button class="ui-btn ghost g-more" id="slMore">${I("chevron-right", "sm")}다른 곳 ${pc.more.length}</button>`}
+   ${o && o.k === "j" ? `<button class="ui-item ${resIns ? "g-on" : ""}" id="resIns"><span class="ui-em">${I("shield")}</span><span class="ui-grow"><b>보증보험 ${resIns ? "가입" : "안 함"}</b><small>${won(insFee(o))} · 사고 나도 손실 0</small></span>${I(resIns ? "circle-check" : "minus")}</button>` : ""}` : h.live ? `<div class="g-kv"><span>${I("g-key")}판 뒤 · 처음 원룸 보증금</span><b class="ui-num">−${won(START.dep)}</b></div>` : ""}
+  ${cfHtml(pv)}
+  ${q0.blocked ? '<p class="ui-cap ui-bad">관리처분 뒤엔 준공까지 못 팔아요</p>' : ""}
+  <button class="ui-btn primary" id="slGo" ${q0.blocked || !pv.ok || q.net < 0 ? "disabled" : ""}>${I("coins")}팔기</button>${sellFrom ? `<button class="ui-btn ghost" id="slBack">${I("chevron-left")}지갑</button>` : ""}</div>`);
+  bindNoteChips($("sheet")); sheetRe = () => openSell(h, null, true);
+  $("sheet").querySelectorAll("[data-ro]").forEach(b => b.onclick = () => { SFX.tick(4); resSel = +b.dataset.ro; openSell(h, null, true); });
+  if ($("resIns")) $("resIns").onclick = () => { SFX.tick(6); resIns = !resIns; openSell(h, null, true); };
+  if ($("slMore")) $("slMore").onclick = () => { SFX.tap(); sellMore = true; openSell(h, null, true); };
+  $("slDet").onclick = () => { SFX.tap(); sellDet = !sellDet; openSell(h, null, true); };
   if ($("slBack")) $("slBack").onclick = () => { SFX.tap(); openMoney("home"); };
-  $("slGo").onclick = () => { const r = sell(G, h, false, oo, resIns); if (!r) return SFX.no(); SFX.stamp(); shake(); SFX.coin(); const w = sellFrom; sellFrom = null; closeSheet(); cache = null; syncTerms(); persist(); if (view === "room") exitRoom(); UI.toast("팔았어요 · " + won(r.net, 1) + (h.live ? " · " + resLabel(tenNow(G)) : ""), 2200, "top"); hud(); if (r.net > 0) coinsTo({ x: innerWidth / 2, y: innerHeight * .5 }, 4); if (w && view === "map") setTimeout(() => openMoney("home"), 900); };
+  $("slGo").onclick = () => { const r = sell(G, h, false, o && !o.base ? o : null, resIns); if (!r) return SFX.no(); SFX.stamp(); shake(); SFX.coin(); const w = sellFrom; sellFrom = null; closeSheet(); cache = null; syncTerms(); persist(); if (view === "room") exitRoom(); UI.toast("팔았어요 · " + won(r.net, 1) + (h.live ? " · " + resLabel(tenNow(G)) : ""), 2200, "top"); hud(); if (r.net > 0) coinsTo({ x: innerWidth / 2, y: innerHeight * .5 }, 4); if (w && view === "map") setTimeout(() => openMoney("home"), 900); };
 }
 
 /* ---------- 경매 · 청약 · 보스 보상 ---------- */
@@ -4179,6 +4468,9 @@ async function endTurnFlow() {
   if (G.t === EAST_T) notesQ.push({ ic: "map", txt: "동쪽 동네가 열렸어요 · 매물 +1" });
   for (const n of G.notes || []) notesQ.push({ ic: n.k === "done" ? "sparkles" : n.k === "sold" ? "coins" : n.k === "k" ? "g-k" : "house", txt: n.txt });
   busy = false; hud(); pumpNotes(); setTimeout(pumpUnlocks, 400 + notesQ.length * 2100);
+  { const lev = rep.homes.find(x => { const h = homeOf(G, x.id); return h && h.loan > 0 && Math.abs(x.pct) >= .01; }), s2 = rep.sum;   // 2.3: 정산 뒤 노트 ③(레버리지) · ④(남는 돈 vs 순자산) 한 번씩
+    const want = lev && !save.notes.n3 ? ["n3", { h: homeOf(G, lev.id), pct: lev.pct }] : (s2.cash < 0 || (s2.cash < 0) !== (s2.nwD < 0)) && !save.notes.n4 ? ["n4", { sum: s2 }] : null;
+    if (want) setTimeout(() => { if (!busy && view === "map" && !sheetOpen() && !unlBusy) autoNote(want[0], want[1]); }, 1200 + notesQ.length * 2100); }
   if (G.boss) setTimeout(openBoss, 600 / SPEED); else nextFlow();
   if (tutT2 && G.t === 2) { tutT2 = false; tut = 9; setTimeout(() => { handAt($("bHome")); UI.toast("방 꾸미기·대출은 내 집에서", 2400, "top"); }, 2400); }
 }
@@ -4314,18 +4606,21 @@ function sumCells(sum) {
 }
 function sumHtml(sum, id, zero) { const c = sumCells(sum); return `<div class="g-sum${c.length > 4 ? " five" : ""}"${id ? ' id="' + id + '"' : ""}>` + c.map(([k, ic, n, a]) => `<div class="g-sc ${a > 0 ? "pos" : a < 0 ? "neg" : ""}" data-k="${k}">${I(ic === "home" ? "house" : ic)}<small>${n}</small><b class="ui-num">${zero ? "0" : won(a, 1)}</b></div>`).join("") + "</div>"; }
 function whyHtml(why) { if (!why || !why.length) return ""; return '<div class="g-why"><span>왜?</span>' + why.map(w => `<span class="g-tag ${w.d > 0 ? "up" : w.d < 0 ? "dn" : ""}"${w.camp ? ' style="box-shadow:inset 0 0 0 1.5px ' + CAMPS[w.camp].c + '"' : ""}>${I(w.ic)}${esc(w.t)}</span>`).join("") + "</div>"; }
+let stReason = null;
 async function showSettle(rep) {
   const el = $("settle"); skipAnim = false; el.classList.remove("off");
   const q = (rep.t - 1) % 4; const title = year(rep.t) + "년차 " + SEASONS[q] + " 정산";
   const d = rep.nw1 - rep.nw0;
   el.innerHTML = `<div class="ui-col"><div class="ui-card ui-col" style="gap:10px"><div class="ui-head"><b class="ui-h">${title}</b><span class="ui-cap">${I("calendar", "sm")}${rep.t}/24</span></div>
+   <div class="g-head1"><span class="ui-num ${d >= 0 ? "g-up" : "g-dn"}">${won(d, 1)}</span>${(() => { const B = bigReason(G, rep, G.mk[Math.min(rep.t, 25)]); stReason = B; return `<button class="g-rsn" id="stRsn">${I(B.ic)}<small>제일 큰 이유</small>${esc(B.txt)}</button>`; })()}</div>
    ${sumHtml(rep.sum, "sumRow", true)}
    ${whyHtml(rep.why)}
    <button class="ui-btn ghost g-more" id="stMore">${I("chevron-right", "sm")}내역</button>
    <div class="g-fold" id="stFold" hidden><div class="g-ledger" id="ldg"></div><div class="g-moves" id="mvs"></div></div>
    <div class="ui-col ui-center" style="gap:4px"><span class="ui-cap">순자산</span><div class="ui-title ui-num" id="nwBig">${won(rep.nw0)}</div><span class="g-delta ${d >= 0 ? "g-up" : "g-dn"}" id="nwD" style="visibility:hidden">${d >= 0 ? "▲" : "▼"}${won(Math.abs(d))}</span><div id="stBox">${UI.stars(rep.s0, 3, "big")}</div><div class="g-rankline" id="stRank"></div></div>
    <button class="ui-btn primary" id="stGo" style="visibility:hidden">${rep.done ? (rep.failed ? "결과 보기" : "6년 결과") : "다음 분기"}${I("arrow-right")}</button></div></div>`;
-  el.onclick = e => { if (e.target.closest("#stGo") || e.target.closest("#stMore")) return; skipAnim = true; };
+  el.onclick = e => { if (e.target.closest("#stGo") || e.target.closest("#stMore") || e.target.closest("#stRsn")) return; skipAnim = true; };
+  $("stRsn").onclick = () => { SFX.tap(); if (stReason && stReason.note) openNote(stReason.note, { sum: rep.sum, pct: stReason.pct }); else $("stMore").click(); };
   $("stMore").onclick = () => { SFX.tap(); const f = $("stFold"); f.hidden = !f.hidden; $("stMore").innerHTML = I(f.hidden ? "chevron-right" : "x", "sm") + (f.hidden ? "내역" : "접기"); };
   // 내역(접힘): 줄마다 금액
   const ldg = $("ldg");
@@ -4382,6 +4677,43 @@ function graphSeries() {
   (G.rv || []).forEach((R2, i) => { const d = [s0].concat(R2.G.nwHist); out.push({ c: RIVALS[i].c, w: 2, d, bust: R2.G.failed }); });
   return out;
 }
+/* ---------- 2.3 그래프 하나(모든 그래프 공용): 턴 눈금 · 오른쪽 둘째 축 · 표시점 · 기준선 띠 · 끝값 라벨 ---------- */
+// o = { series:[{ d:[턴1부터], c, w, axis:"R"?, label, dash, hi }], t1, fmtL, fmtR, markers:[{ t, v, label, c, axis }], base:{ v, from }, ev:[{ t, n }] }
+function drawChart(cv, o) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 320, h = cv.clientHeight || 170; cv.width = rd(w * dpr); cv.height = rd(h * dpr);
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const hasR = o.series.some(S => S.axis === "R"), Lp = 38, Rp = hasR ? 34 : 44, T = 14, B = 20, n = Math.max(2, o.t1 || 24);
+  const rng = ax => { let lo = Infinity, hi = -Infinity; for (const S of o.series) if ((S.axis === "R") === (ax === "R")) for (const v of S.d) if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } if (ax === "L" && o.base) { lo = Math.min(lo, o.base.v); hi = Math.max(hi, o.base.v); } if (!isFinite(lo)) { lo = 0; hi = 1; } const pad = (hi - lo) * .1 || Math.abs(hi) * .05 || 1; return [lo - pad, hi + pad]; };
+  const [l0, l1] = rng("L"), [r0, r1] = rng("R"), X = i => Lp + (w - Lp - Rp) * i / (n - 1), Y = (v, ax) => { const [a, b] = ax === "R" ? [r0, r1] : [l0, l1]; return T + (h - T - B) * (1 - (v - a) / (b - a)); };
+  c.font = "12px " + FONT; c.textBaseline = "middle";
+  for (let k = 0; k <= 3; k++) { const v = l0 + (l1 - l0) * k / 3, y = Y(v, "L"); c.strokeStyle = "rgba(90,69,53,.1)"; c.lineWidth = 1; c.beginPath(); c.moveTo(Lp, y); c.lineTo(w - Rp, y); c.stroke(); c.fillStyle = "#8a7768"; c.textAlign = "right"; c.fillText(o.fmtL(v), Lp - 4, y); if (hasR) { const rv = r0 + (r1 - r0) * k / 3; c.textAlign = "left"; c.fillStyle = "#7a8fb0"; c.fillText(o.fmtR(rv), w - Rp + 4, Y(rv, "R")); } }
+  if (o.bands) { const dx = (w - Lp - Rp) / (n - 1); o.bands.forEach((col, i) => { if (!col) return; c.fillStyle = col; c.fillRect(X(i) - dx / 2, T, dx, h - T - B); }); }
+  c.textAlign = "center"; c.fillStyle = "#8a7768"; for (let t = 1; t <= n; t++) if (t === 1 || t % 4 === 1 || t === n) c.fillText("T" + t, X(t - 1), h - 8);
+  if (o.ev) for (const e of o.ev) { const x = X(e.t - 1); c.strokeStyle = e.camp ? CAMPS[e.camp].c : "rgba(90,69,53,.25)"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, h - B); c.stroke(); c.setLineDash([]); }
+  if (o.base) { const S = o.series[0], yb = Y(o.base.v, "L"); for (let i = Math.max(0, o.base.from - 1); i < S.d.length - 1; i++) { const a = S.d[i], b = S.d[i + 1]; if (a == null || b == null) continue; c.fillStyle = (a + b) / 2 >= o.base.v ? "rgba(79,155,110,.18)" : "rgba(224,96,92,.18)"; c.beginPath(); c.moveTo(X(i), yb); c.lineTo(X(i), Y(a, "L")); c.lineTo(X(i + 1), Y(b, "L")); c.lineTo(X(i + 1), yb); c.closePath(); c.fill(); }
+    c.strokeStyle = "rgba(90,69,53,.45)"; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(o.base.from - 1), yb); c.lineTo(w - Rp, yb); c.stroke(); c.setLineDash([]); }
+  for (const S of o.series.slice().sort((a, b) => (a.hi ? 1 : 0) - (b.hi ? 1 : 0))) { c.strokeStyle = S.c; c.lineWidth = S.w || 2; c.globalAlpha = S.dim ? .35 : 1; c.lineJoin = "round"; c.setLineDash(S.dash ? [5, 4] : []); c.beginPath(); let on = false, py = 0; S.d.forEach((v, i) => { if (v == null) { on = false; return; } const x = X(i), y = Y(v, S.axis); if (!on) { c.moveTo(x, y); on = true; } else { if (S.step) c.lineTo(x, py); c.lineTo(x, y); } py = y; }); c.stroke(); c.setLineDash([]);
+    if (S.step) S.d.forEach((v, i) => { if (!i || v == null || S.d[i - 1] == null || v === S.d[i - 1]) return; const x = X(i), y = Y(v, S.axis), upv = v > S.d[i - 1]; c.fillStyle = upv ? "#e0605c" : "#4f9b6e"; c.beginPath(); if (upv) { c.moveTo(x, y - 11); c.lineTo(x - 5, y - 3); c.lineTo(x + 5, y - 3); } else { c.moveTo(x, y + 11); c.lineTo(x - 5, y + 3); c.lineTo(x + 5, y + 3); } c.closePath(); c.fill(); });
+    let li = S.d.length - 1; while (li >= 0 && S.d[li] == null) li--; if (li >= 0 && !S.dim) { const x = X(li), y = Y(S.d[li], S.axis); c.fillStyle = S.c; c.beginPath(); c.arc(x, y, S.hi ? 4 : 3, 0, 7); c.fill(); if (S.label) { c.font = "700 12px " + FONT; c.textAlign = "left"; const tx = S.label, tw = c.measureText(tx).width; const lx = Math.min(x + 6, w - tw - 2); rr(c, lx - 3, y - 9, tw + 6, 18, 6, "rgba(255,250,242,.92)", false); c.fillStyle = S.c; c.fillText(tx, lx, y); c.font = "12px " + FONT; } } c.globalAlpha = 1; }
+  if (o.markers) for (const m of o.markers) { const x = X(m.t - 1), y = Y(m.v, m.axis || "L"); c.fillStyle = "#fff"; c.strokeStyle = m.c || "#f08d5e"; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.stroke(); c.font = "700 12px " + FONT; const tw = c.measureText(m.label).width, lx = clamp(x - tw / 2, Lp, w - tw - 2), ly = y > T + 24 ? y - 16 : y + 16; rr(c, lx - 4, ly - 9, tw + 8, 18, 7, m.c || "#f08d5e", false); c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText(m.label, lx, ly); c.font = "12px " + FONT; }
+}
+function homeChartHtml(h, id) { return `<div class="g-chart"><canvas class="g-graph" id="${id}" data-h="${h.id}" aria-label="${TYPES[LOT[h.lot].type].n} 시세 그래프"></canvas></div>`; }
+function paintHomeChart(cv, h) {
+  const d = homeHist(G, h), mk = [{ t: h.buyT, v: h.buyP, label: "산 날 " + won(h.buyP) }];
+  for (const e of G.log) if (e.id === h.id && e.k !== "buy" && e.t !== h.buyT) mk.push({ t: e.t, v: e.P, label: "판 날 " + won(e.P), c: "#5c6f91" });
+  drawChart(cv, { series: [{ d, c: "#f08d5e", w: 3, hi: 1, label: won(d[d.length - 1]) }], t1: Math.max(24, G.t), base: { v: h.buyP, from: h.buyT }, markers: mk, fmtL: v => (Math.round(v / 1000) / 10) + "억" });
+}
+let mktSel = null;
+function marketChartHtml() { const mine = new Set(G.homes.map(h => LOT[h.lot].zone)); if (!mktSel) mktSel = new Set(mine.size ? [...mine] : ["old", "newtown"]);
+  return `<div class="g-zchips">${ZK.map(z => `<button class="g-zc${mktSel.has(z) ? " on" : ""}" data-z="${z}" style="--zc:${ZONE_TINT[z] ? shade(ZONE_TINT[z], -.35) : "#888"}">${ZONES[z].n}${mine.has(z) ? " ·내" : ""}</button>`).join("")}</div><div class="g-chart"><canvas class="g-graph" id="mkCv" aria-label="구역 시세 지수"></canvas><canvas class="g-graph short" id="mkCv2" aria-label="기준금리"></canvas></div>
+  <div class="g-legend">${Object.keys(PH).map(k => `<span><i class="b" style="background:${PH_BAND[k]}"></i>${PH[k].n}</span>`).join("")}<span><i class="d"></i>선거·사건</span></div><div class="g-evs">${mktEvents(G).slice(-6).reverse().map(e => `<span class="g-tag">${I(e.ic)}T${e.t} ${esc(e.n)}</span>`).join("")}</div>`; }
+function paintMarketChart() { const cv = $("mkCv"); if (!cv) return; const mine = new Set(G.homes.map(h => LOT[h.lot].zone));
+  // 2.3(경제 검토 반영): 두 칸 · 같은 턴 축 — 위 = 구역 지수 + 경기 국면 띠, 아래 = 기준금리 계단선 + 오르내림 ▲▼
+  const n = Math.max(24, G.t), bands = []; for (let t = 1; t <= G.t; t++) bands.push(PH_BAND[G.mk[Math.min(t, 25)].ph]);
+  const series = [...mktSel].map(z => ({ d: zoneHist(G, z), c: shade(ZONE_TINT[z], -.35), w: mine.has(z) ? 3 : 2, hi: mine.has(z), label: ZONES[z].n }));
+  drawChart(cv, { series, t1: n, bands, ev: mktEvents(G).filter(e => e.camp || /노선|폭탄|재개발/.test(e.n)), fmtL: v => Math.round(v) });
+  drawChart($("mkCv2"), { series: [{ d: rateHist(G), c: "#5c6f91", w: 2.5, step: 1, label: "기준 " + MK(G).base.toFixed(1) + "%" }], t1: n, fmtL: v => v.toFixed(1) + "%" }); }
+const PH_BAND = { rec: "rgba(158,219,197,.22)", up: "rgba(247,220,140,.3)", adj: "rgba(169,211,241,.25)", down: "rgba(240,115,111,.16)" };
 function drawGraph(cv, series) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 300, h = cv.clientHeight || 150; cv.width = rd(w * dpr); cv.height = rd(h * dpr);
   const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
@@ -4408,16 +4740,16 @@ let moneyTab = "me";
 // 2.1 지갑: HUD에서 뺀 내 상황을 한곳에 — 요약(현금·집·빚·보증금·이번 분기) · 집(사는 곳·팔고 세 살기) · 이웃(순자산 추이·순위)
 function resLabel(T) { if (!T || T.k === "own") return "내 집"; return (T.k === "j" ? "전세 " : "월세 ") + TYPES[T.type].n; }
 function openMoney(tab) {
-  if (!G) return; moneyTab = tab === "rv" || tab === "home" ? tab : "me"; const b = sheetOf(G), v = nw(G), qf = quarterFlow(G), last = G.sumHist[G.sumHist.length - 1], st = starsOf(v), next = STARS[st], prev = st ? STARS[st - 1] : 0;
+  if (!G) return; moneyTab = ["rv", "home", "mkt"].includes(tab) ? tab : "me"; const b = sheetOf(G), v = nw(G), qf = quarterFlow(G), last = G.sumHist[G.sumHist.length - 1], st = starsOf(v), next = STARS[st], prev = st ? STARS[st - 1] : 0;
   const prog = next ? clamp((v - prev) / (next - prev), 0, 1) : 1, rk = rankInfo();
-  const tabs = `<div class="g-seg"><button data-t="me" class="${moneyTab === "me" ? "on" : ""}">요약</button><button data-t="home" class="${moneyTab === "home" ? "on" : ""}">사는 곳</button><button data-t="rv" class="${moneyTab === "rv" ? "on" : ""}">이웃</button></div>`;
+  const tabs = `<div class="g-seg"><button data-t="me" class="${moneyTab === "me" ? "on" : ""}">요약</button><button data-t="home" class="${moneyTab === "home" ? "on" : ""}">사는 곳</button><button data-t="mkt" class="${moneyTab === "mkt" ? "on" : ""}">시장</button><button data-t="rv" class="${moneyTab === "rv" ? "on" : ""}">이웃</button></div>`;
   const top = `<div class="g-wtop"><span class="ui-em">${I("trending-up", "lg")}</span><div class="g-grow"><span class="ui-cap">순자산${rk ? " · 이웃 중 " + rk.now + "위" : ""}</span><b class="ui-num" style="font-size:24px">${won(v)}</b><span class="g-meter" aria-label="다음 별까지"><i style="width:${(prog * 100).toFixed(1)}%"></i></span></div>${UI.stars(st, 3)}</div>`;
   let body;
   if (moneyTab === "me") {
     const holdN = qf < 0 ? Math.max(0, Math.floor(G.cash / -qf)) : null, T = tenNow(G), intQ = rd(interestQ(G));
     const pol = G.pol && G.pol.camp ? `<button class="ui-item" id="mPol"><span class="ui-em">${I("g-vote")}</span><span class="ui-grow"><b>${CAMPS[G.pol.camp].n} 정책 · ${G.pol.until}턴까지</b><small>${CAMPS[G.pol.camp].pl.map(x => x.t).join(" · ")}</small></span>${I("chevron-right")}</button>` : "";
-    body = `<div class="g-kv"><span>${I("coins")}현금</span><b class="ui-num">${won(G.cash)}</b></div>
-    <div class="g-kv"><span>${I("house")}집 ${G.homes.length}채 · ${esc(resLabel(T))}</span><b class="ui-num">${won(b.assets)}</b></div>
+    body = `${nwFormula(b, v)}${cfHtml(cfPreview(G, () => true), { state: 1, note: G.sumHist.length ? "n4" : null })}<div class="g-kv"><span>${I("coins")}현금</span><b class="ui-num">${won(G.cash)}</b></div>
+    <div class="g-kv"><span>${I("house")}집 ${G.homes.length}채</span><b class="ui-num">${won(b.assets)}</b></div>
     <div class="g-kv"><span>${I("landmark")}대출 · 분기 이자 ${won(intQ)}</span><b class="ui-num ${b.debt ? "ui-bad" : ""}">${won(-b.debt)}</b></div>
     <div class="g-kv"><span>${I("g-key")}내가 맡긴 보증금</span><b class="ui-num">${won(G.dep)}</b></div>
     ${b.deps ? `<div class="g-kv"><span>${I("g-key")}세입자에게 돌려줄 보증금</span><b class="ui-num ui-bad">${won(-b.deps)}</b></div>` : ""}
@@ -4426,18 +4758,24 @@ function openMoney(tab) {
     ${last ? `<span class="ui-cap">지난 분기 수입 · 지출</span>${sumHtml(last)}` : '<span class="ui-cap">첫 턴을 넘기면 분기 수입·지출이 보여요</span>'}
     ${pol}`;
   } else if (moneyTab === "home") body = homeTabHtml();
+  else if (moneyTab === "mkt") body = `<span class="ui-cap">위: 구역 시세(처음 = 100) · 아래: 기준금리</span>${marketChartHtml()}`;
   else body = `<span class="ui-cap">순자산 추이 · 같은 동네 · 같은 사건 · 다른 전략</span><canvas class="g-graph" id="mGraph"></canvas>${ranksHtml()}`;
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">지갑</b><span class="ui-cap">${year(G.t)}년차 ${SEASONS[season(G.t)]} · ${Math.min(G.t, 24)}/24턴</span></div>${closeBtn()}</div><div class="g-stack" id="wallet">${top}${tabs}${body}</div>`);
-  $("sheet").querySelectorAll("[data-t]").forEach(x => x.onclick = () => { SFX.tap(); openMoney(x.dataset.t); });
+  $("sheet").querySelectorAll("[data-t]").forEach(x => x.onclick = () => { SFX.tap(); openMoney(x.dataset.t); }); bindNoteChips($("sheet")); sheetRe = () => openMoney(moneyTab);
   if ($("mPol")) $("mPol").onclick = () => { SFX.tap(); openPolicy(G.pol.camp); };
   if ($("mGraph")) { drawGraph($("mGraph"), graphSeries()); paintKongs($("sheet")); }
   if (moneyTab === "home") bindHomeTab();
+  if (moneyTab === "mkt") { paintMarketChart(); $("sheet").querySelectorAll("[data-z]").forEach(b => b.onclick = () => { SFX.tick(4); const z = b.dataset.z; if (mktSel.has(z) && mktSel.size > 1) mktSel.delete(z); else mktSel.add(z); b.classList.toggle("on", mktSel.has(z)); paintMarketChart(); }); }
+  $("sheet").querySelectorAll("canvas[data-h]").forEach(cv => { const h = homeOf(G, cv.dataset.h); if (h) paintHomeChart(cv, h); });
 }
+// 2.3 순자산 공식 한 줄(억, 소수 1자리 · 반올림 차이는 '기타')
+function nwFormula(b, v) { const f = x => (Math.round(x / 1000) / 10).toFixed(1), parts = [["현금", b.cash, 1], ["집", b.assets, 1], ["대출", b.debt, -1], ["보증금", b.deps, -1]].filter(p => p[1]); let sum = 0; for (const p of parts) sum += p[2] * +f(p[1]); const et = Math.round((+f(v) - sum) * 10) / 10;
+  return `<div class="g-nwf ui-num">순자산 = ${parts.map((p, i) => (i ? (p[2] > 0 ? " + " : " − ") : "") + p[0] + " " + f(p[1])).join("")}${et ? (et > 0 ? " + " : " − ") + "기타 " + Math.abs(et).toFixed(1) : ""} = <b>${f(v)}억</b></div>`; }
 // 사는 곳 탭: 지금 계약 + (집에 살면) 팔고 세 살 때 셈 · (세 살면) 방 구하기 · 내 집 목록
 function homeTabHtml() {
   const live = liveHome(G), T = tenNow(G); let cur;
   if (live) { const lot = LOT[live.lot]; cur = `<div class="g-res"><div class="ui-head"><span class="ui-em">${I("house")}</span><b style="flex:1">내 집 · ${ZONES[lot.zone].n} ${TYPES[lot.type].n}</b><span class="ui-cap">주거비 0</span></div>
-    <div class="g-kv"><span>${I("trending-up")}시세</span><b class="ui-num">${won(hv(G, live))}</b></div><div class="g-kv"><span>${I("landmark")}이 집 대출 · 분기 이자</span><b class="ui-num">${won(live.loan)} · ${won(rd(live.loan * homeRate(G, live) / 400))}</b></div></div>`; }
+    <div class="g-kv"><span>${I("trending-up")}시세</span><b class="ui-num">${won(hv(G, live))}</b></div><div class="g-kv"><span>${I("landmark")}이 집 대출 · 분기 이자</span><b class="ui-num">${won(live.loan)} · ${won(rd(live.loan * homeRate(G, live) / 400))}</b></div>${homeChartHtml(live, "hcLive")}</div>`; }
   else { const left = T.base ? null : T.end - G.t; cur = `<div class="g-res"><div class="ui-head"><span class="ui-em">${I("g-key")}</span><b style="flex:1">${esc(resLabel(T))} · ${ZONES[T.zone].n}</b><span class="ui-cap">${left == null ? "처음 방" : left <= 0 ? "이번 턴 만기" : left + "턴 뒤 만기"}</span></div>
     <div class="g-kv"><span>${I("g-key")}보증금(돌려받을 돈)</span><b class="ui-num">${won(G.dep)}</b></div><div class="g-kv"><span>${I("coins")}분기 월세</span><b class="ui-num ${T.rent ? "ui-bad" : ""}">${T.rent ? "−" + won(T.rent) : "0"}</b></div>
     ${T.k === "j" ? `<div class="g-kv"><span>${I("shield")}보증금 사고 확률</span><b class="ui-num ${T.ins ? "" : "g-risk"}">${T.ins ? "보험 · 손실 0" : rd(T.risk * 100) + "%"}</b></div>` : ""}
@@ -4446,7 +4784,7 @@ function homeTabHtml() {
   if (!unl(G, "rent")) act = `<div class="g-need"><span>${I("lock", "sm")} 팔고 세 살기 · 방 구하기</span><b class="ui-cap">2년차 봄</b></div>`;
   else if (live) { const q0 = quoteSell(G, live), os = rentOffers(G), w = os.find(o => o.k === "w"), j = os.filter(o => o.k === "j").sort((a, b) => a.dep - b.dep)[0];   // 가장 싼 월세 · 가장 싼 전세
     const ro = resOptions(true), idx = o => o ? ro.findIndex(x => !x.base && x.lot === o.lot && x.k === o.k) : -1;
-    const cell = (ic, t, net, flow, sub, o) => `<button ${o ? `data-sl="${idx(o)}"` : 'class="on" disabled'}><span>${I(ic)}</span><span>${t}</span><small>손에 ${won(net)}</small><small>분기 ${won(flow, 1)}</small>${sub ? `<small>${sub}</small>` : ""}</button>`;
+    const cell = (ic, t, net, flow, sub, o) => net < 0 && o ? `<button class="no" disabled><span>${I(ic)}</span><span>${t}</span><small class="g-dn">${won(-net)} 부족</small><small>${sub || ""}</small></button>` : `<button ${o ? `data-sl="${idx(o)}"` : 'class="on" disabled'}><span>${I(ic)}</span><span>${t}</span><small>손에 ${won(net)}</small><small>분기 ${won(flow, 1)}</small>${sub ? `<small>${sub}</small>` : ""}</button>`;
     const flowIf = o => quarterFlow(G) - (o ? o.rent : 0) + (live.loan ? rd(live.loan * homeRate(G, live) / 400) : 0);   // 팔면 이 집 이자가 없어지고 월세가 생김
     act = `<span class="ui-cap">팔고 세 살면 (지금 셈 · 세금·수수료 뺀 값)</span><div class="g-cmp3">${cell("house", "그대로", 0, quarterFlow(G), "지금")}${w ? cell("g-key", "월세", quoteSell(G, live, false, w).net, flowIf(w), TYPES[w.type].n, w) : ""}${j ? cell("shield", "전세", quoteSell(G, live, false, j).net, flowIf(j), "사고 " + rd(j.risk * 100) + "%", j) : ""}</div>
     <button class="ui-btn primary" id="mSell" ${q0.blocked ? "disabled" : ""}>${I("coins")}팔고 세 살기</button>`; }
@@ -4457,9 +4795,14 @@ function homeTabHtml() {
 function bindHomeTab() {
   if ($("mSell")) $("mSell").onclick = () => { SFX.tap(); resSel = 0; openSell(liveHome(G), true); };
   if ($("mRooms")) $("mRooms").onclick = () => { SFX.tap(); openRooms(); };
-  $("sheet").querySelectorAll("[data-sl]").forEach(b => b.onclick = () => { SFX.tap(); resSel = Math.max(0, +b.dataset.sl); openSell(liveHome(G), true); });
-  $("sheet").querySelectorAll("[data-hh]").forEach(b => b.onclick = () => { SFX.tap(); closeSheet(); const h = homeOf(G, b.dataset.hh); if (h) enterHome(h, LOT[h.lot]); });
+  $("sheet").querySelectorAll("[data-sl]").forEach(b => b.onclick = () => { SFX.tap(); resSel = Math.max(0, +b.dataset.sl); sellMore = false; sellDet = false; resIns = true; openSell(liveHome(G), true, true); });
+  $("sheet").querySelectorAll("[data-hh]").forEach(b => b.onclick = () => { SFX.tap(); const h = homeOf(G, b.dataset.hh); if (h) openHomeChart(h); });
 }
+// 2.3 집 한 채 시세 그래프(산 날 표시 · 산 값 위/아래 색 띠)
+function openHomeChart(h) { const v = hv(G, h), d = v - h.buyP;
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${ZONES[LOT[h.lot].zone].n} ${TYPES[LOT[h.lot].type].n} ${h.unit}호</b><span class="ui-cap">산 날 T${h.buyT} ${won(h.buyP)} · 지금 ${won(v)} <b class="${d >= 0 ? "g-up" : "g-dn"}">${won(d, 1)}</b></span></div>${closeBtn()}</div>
+  <div class="g-stack">${homeChartHtml(h, "hcOne")}<div class="g-row2"><button class="ui-btn" id="hcMkt">${I("chart-column")}시장 · 금리</button><button class="ui-btn primary" id="hcIn">${I("house")}집으로</button></div><button class="ui-btn ghost" id="hcBack">${I("chevron-left")}지갑</button></div>`);
+  paintHomeChart($("hcOne"), h); $("hcIn").onclick = () => { SFX.tap(); closeSheet(); enterHome(h, LOT[h.lot]); }; $("hcMkt").onclick = () => { SFX.tap(); openMoney("mkt"); }; $("hcBack").onclick = () => { SFX.tap(); openMoney("home"); }; }
 // 살 곳 고르기 목록(팔기·방 구하기 공용). base = 처음 원룸(보증금 1,000만 · 분기 150만)
 let resSel = 0, resIns = true;
 function resOptions(withBase) { return (withBase ? [{ base: 1, k: "w", type: "oneroom", zone: "old", lot: "o1", dep: START.dep, rent: RENT_SAVE, risk: 0 }] : []).concat(rentOffers(G)); }
@@ -4467,15 +4810,24 @@ function resListHtml(opts) {
   return opts.map((o, i) => `<button class="ui-item ${i === resSel ? "g-on" : ""}" data-ro="${i}"><span class="ui-em">${I(o.k === "j" ? "shield" : "g-key")}</span><span class="ui-grow"><b>${o.k === "j" ? "전세" : "월세"} ${TYPES[o.type].n} · ${ZONES[o.zone].n}${o.base ? " · 처음 방" : ""}</b><small class="ui-num">보증금 ${won(o.dep)} · 분기 ${o.rent ? "−" + won(o.rent) : "0"}${o.k === "j" ? ` · <span class="g-risk">사고 ${rd(o.risk * 100)}%</span>` : ""}</small></span>${i === resSel ? I("circle-check") : ""}</button>`).join("")
     + (opts[resSel] && opts[resSel].k === "j" ? `<button class="ui-item ${resIns ? "g-on" : ""}" id="resIns"><span class="ui-em">${I("shield")}</span><span class="ui-grow"><b>보증보험 ${resIns ? "가입" : "안 함"}</b><small>보증금 0.4% · ${won(insFee(opts[resSel]))} · 사고 나도 손실 0</small></span>${I(resIns ? "circle-check" : "minus")}</button>` : "");
 }
-function openRooms() {
-  if (liveHome(G)) return openMoney("home");
-  const opts = resOptions(false); if (resSel >= opts.length) resSel = 0; const o = opts[resSel], q = o ? quoteMove(G, o, resIns) : null;
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">방 구하기</b><span class="ui-cap">지금 ${esc(resLabel(tenNow(G)))} · 보증금 ${won(G.dep)}</span></div>${helpBtn("rooms")}${closeBtn()}</div>
-  <div class="g-stack">${resListHtml(opts)}
-  ${q ? `<div class="g-need ${q.ok ? "" : "bad"}"><span>${G.moveT === G.t ? "이사는 분기에 한 번" : "더 낼 돈 · 수수료 " + won(q.fee) + " 포함"}</span><b class="ui-num">${won(q.need)}</b></div>` : ""}
-  <button class="ui-btn primary" id="rmGo" ${q && q.ok ? "" : "disabled"}>${I("g-key")}이사하기</button>
+let roomMore = false;
+function openRooms(keep) {
+  if (liveHome(G)) return openMoney("home"); if (!keep) { resSel = null; resIns = true; roomMore = false; }
+  const opts = resOptions(false), cashOf = o => cfPreview(G, c => moveTo(c, o, resIns)), pc = placeCards(G, opts, cashOf);
+  if (resSel == null || !opts[resSel]) resSel = Math.max(0, opts.indexOf(pc.rec ? pc.rec.o : opts[0]));
+  const o = opts[resSel], q = o ? quoteMove(G, o, resIns) : null, pv = o ? cashOf(o) : cfPreview(G, () => false);
+  const card = (x, tag) => { const i = opts.indexOf(x), r = cashOf(x), nm = { rec: ["추천", "sparkles"], save: ["아끼기", "piggy-bank"], jeonse: ["전세", "shield"], etc: [x.k === "j" ? "전세" : "월세", x.k === "j" ? "shield" : "g-key"] }[tag], qq = quoteMove(G, x, resIns);
+    return `<button class="g-opt${i === resSel ? " on" : ""}" data-ro="${i}" ${r.ok ? "" : "disabled"}>${I(nm[1])}<b>${nm[0]}</b><small>${x.k === "j" ? "전세" : "월세"} ${TYPES[x.type].n} · ${ZONES[x.zone].n}</small><small class="ui-num">${r.ok ? "분기 " + won(r.after.flow, 1) : G.moveT === G.t ? "분기에 한 번" : won(qq.short) + " 부족"}</small>${x.k === "j" ? `<small class="${x.risk > .05 ? "g-risk" : ""}">사고 ${rd(x.risk * 100)}%</small>` : ""}${tag === "rec" && pc.rec && pc.rec.tag === "rec" ? '<span class="g-rtag">추천</span>' : ""}</button>`; };
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">어디로 옮길까요?</b><span class="ui-cap">지금 ${esc(resLabel(tenNow(G)))} · 보증금 ${won(G.dep)}</span></div>${helpBtn("rooms")}${closeBtn()}</div>
+  <div class="g-stack"><div class="g-opts">${pc.main.map(x => card(x.o, x.tag)).join("")}</div>${roomMore ? `<div class="g-opts">${pc.more.map(x => card(x, "etc")).join("")}</div>` : pc.more.length ? `<button class="ui-btn ghost g-more" id="rmMore">${I("chevron-right", "sm")}다른 곳 ${pc.more.length}</button>` : ""}
+  ${o && o.k === "j" ? `<button class="ui-item ${resIns ? "g-on" : ""}" id="resIns"><span class="ui-em">${I("shield")}</span><span class="ui-grow"><b>보증보험 ${resIns ? "가입" : "안 함"}</b><small>${won(insFee(o))} · 사고 나도 손실 0</small></span>${I(resIns ? "circle-check" : "minus")}</button>` : ""}
+  ${cfHtml(pv)}
+  <button class="ui-btn primary" id="rmGo" ${q && q.ok ? "" : "disabled"}>${I("g-key")}이사하기${q ? " · " + won(q.need) : ""}</button>
   <p class="ui-cap" style="text-align:center">2년 계약 · 1번은 5% 안에서 갱신 · 게임용 단순화</p></div>`);
-  sheetBack = openRooms; bindHelp($("sheet")); bindRes(openRooms);
+  sheetBack = () => openRooms(true); bindHelp($("sheet"));
+  $("sheet").querySelectorAll("[data-ro]").forEach(b => b.onclick = () => { SFX.tick(4); resSel = +b.dataset.ro; openRooms(true); });
+  if ($("resIns")) $("resIns").onclick = () => { SFX.tick(6); resIns = !resIns; openRooms(true); };
+  if ($("rmMore")) $("rmMore").onclick = () => { SFX.tap(); roomMore = true; openRooms(true); };
   $("rmGo").onclick = () => { const T = moveTo(G, opts[resSel], resIns); if (!T) return SFX.no(); SFX.keys(); SFX.coin(); closeSheet(); cache = null; hud(); persist(); syncTerms(); UI.toast("이사 완료 · " + resLabel(T), 1800, "top"); };
 }
 function bindRes(again) { $("sheet").querySelectorAll("[data-ro]").forEach(b => b.onclick = () => { SFX.tick(4); resSel = +b.dataset.ro; again(); }); if ($("resIns")) $("resIns").onclick = () => { SFX.tick(6); resIns = !resIns; again(); }; }
@@ -4488,17 +4840,21 @@ $("nwChip").onclick = () => { if (busy || !G) return; SFX.tap(); openMoney(); };
 
 /* ---------- 선거 (2026-11-30 보강) ---------- */
 let elecRes = null;
+// 2.3 공약 돈길 한 줄: 내 '예상 득실'을 남은 임기 분기 수로 나눈 값(campGain 그대로)
+function campPreview(camp) { const b = cfStat(G), T = Math.max(1, Math.min(8, 25 - G.t)), per = rd(campGain(G, camp) / T); return { ok: true, before: b, after: Object.assign({}, b, { flow: b.flow + per }), lost: 0 }; }
 function openElection() {
   if (!G || !G.elec || G.elec.done) return;
   const k = G.elec.k, order = k % 2 ? ["prog", "cons"] : ["cons", "prog"];   // 공약 순서는 선거마다 바꾼다(앞자리 쏠림 방지)
   const nx = ELEC_T[k + 1] || 24;
   const card = id => { const C = CAMPS[id], g = campGain(G, id); return `<div class="g-camp" style="--cc:${C.c}"><div class="ui-head"><b class="ui-h">${C.n} 공약</b><span class="ui-cap">내 예상 <b class="ui-num ${g > 0 ? "g-up" : g < 0 ? "g-dn" : ""}">${won(g, 1)}</b></span></div>
     ${C.pl.map(x => `<div class="g-pl">${I(x.ic)}<span>${x.t}</span><small>${x.fx}</small></div>`).join("")}
+    ${cfHtml(campPreview(id), { one: 1 })}
     <div class="g-gb"><span>${I("trending-up")}유리 · ${C.good}</span><span>${I("trending-down")}불리 · ${C.bad}</span></div>
     <button class="ui-btn g-vbtn" data-v="${id}">${I("g-vote")}${C.n}에 투표</button></div>`; };
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">솔내동 선거</b><span class="ui-cap">다음 분기 ~ ${nx}턴 규칙이 바뀌어요</span></div>${closeBtn()}</div>
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">솔내동 선거</b><span class="ui-cap">다음 분기 ~ ${nx}턴 규칙이 바뀌어요</span></div>${noteChip("n7", { camp: order[0] })}${closeBtn()}</div>
   <div class="g-stack">${order.map(card).join("")}<button class="ui-btn ghost" data-v="skip">기권</button><p class="ui-cap" style="text-align:center">게임용 단순화 · 어느 쪽도 정답 아님</p></div>`, () => { if (G.elec && !G.elec.done) hud(); });
   $("sheet").querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const v = b.dataset.v; SFX.stamp(); doVote(v === "skip" ? null : v); });
+  bindNoteChips($("sheet")); sheetRe = openElection;
 }
 async function doVote(me) {
   if (online() && G.elec && !G.elec.done) { try { const r = await Net.vote(G.server, weekKey(Date.now()), G.elec.k, save.ids.anon, me); if (r) { G.realVotes = G.realVotes || {}; G.realVotes[G.elec.k] = { cons: r.cons | 0, prog: r.prog | 0 }; } } catch (e) { } }
@@ -4575,24 +4931,42 @@ function openSettings() {
   <button class="ui-item" id="sSnd"><span class="ui-em">${I(save.snd ? "volume-2" : "volume-x")}</span><span class="ui-grow"><b>소리</b></span><span class="ui-val">${save.snd ? "켬" : "끔"}</span></button>
   <button class="ui-item" id="sCut"><span class="ui-em">${I("newspaper")}</span><span class="ui-grow"><b>사건 장면</b></span><span class="ui-val">${save.cut !== false ? "켬" : "끔"}</span></button>
   ${townMode || NET_ON ? `<button class="ui-item" id="sNick"><span class="ui-em">${I("users")}</span><span class="ui-grow"><b>동네 이름 바꾸기</b><small>${esc(save.nick)}</small></span>${I("repeat")}</button>` : ""}
+  <button class="ui-item" id="sGma"><span class="ui-em">${I("users")}</span><span class="ui-grow"><b>할머니 한마디</b></span><span class="ui-val">${save.gmaOff ? "끔" : "켬"}</span></button>
+  <button class="ui-item" id="sNote"><span class="ui-em">${I("lightbulb")}</span><span class="ui-grow"><b>경제 노트 반짝임</b></span><span class="ui-val">${save.noteBlink === false ? "끔" : "켬"}</span></button>
   <button class="ui-item" id="sCoach"><span class="ui-em">${I("info")}</span><span class="ui-grow"><b>처음 안내 다시 보기</b><small>화면 설명 6장</small></span>${I("chevron-right")}</button>
   <button class="ui-item" id="sQuit"><span class="ui-em">${I("flag")}</span><span class="ui-grow"><b>처음 화면으로</b><small>이어하기로 돌아올 수 있어요</small></span></button></div><p class="ui-cap" style="text-align:center">빌드 ${BUILD}</p>`);
   $("sSnd").onclick = () => { save.snd = !save.snd; store.set(save); openSettings(); }; $("sCut").onclick = () => { save.cut = save.cut === false; store.set(save); openSettings(); };
   if ($("sNick")) $("sNick").onclick = () => { save.nick = nickFrom(R((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0)); store.set(save); SFX.tap(); openSettings(); };
+  $("sGma").onclick = () => { save.gmaOff = !save.gmaOff; store.set(save); openSettings(); alertRow(); }; $("sNote").onclick = () => { save.noteBlink = save.noteBlink === false; store.set(save); openSettings(); };
   $("sCoach").onclick = () => { SFX.tap(); closeSheet(); if (townMode) setTownMode(false); setTimeout(() => startCoach(), 250); };
   $("sQuit").onclick = () => { persist(); closeSheet(); visit = null; showTitle(); };
 }
 
 /* ---------- 2.1 첫 안내(코치 마크): 한 줄 · 아이콘 · 한 번에 하나 · 건너뛰기 · 처음 한 번(설정에서 다시) ---------- */
 const COACH = [
-  { el: "cCash", ic: "coins", t: "현금 · 지금 쓸 수 있는 돈" },
-  { el: "nwChip", ic: "trending-up", t: "순자산 · 집값까지 합친 내 돈 · 이웃 순위" },
-  { el: "cDate", ic: "calendar", t: "1턴 = 1분기 · 24턴(6년)이 한 판" },
-  { el: "bWallet", ic: "g-wallet", t: "지갑 · 빚 · 보증금 · 사는 곳은 여기" },
-  { el: "bTogether", ic: "users", t: "함께 · 친구 동네 · 채팅 · 랭킹" },
-  { el: "bEnd", ic: "footprints", t: "발걸음 3개 · 다 쓰면 턴 끝" },
+  { el: "nwChip", ic: "trending-up", t: "현금 · 순자산 · 이웃 순위는 위에" },
+  { el: "bWallet", ic: "g-wallet", t: "지갑 · 빚 · 보증금 · 사는 곳" },
+  { el: "gma", ic: "users", t: "할머니 한마디 · 다음 할 일 하나" },
+  { el: "bEnd", ic: "footprints", t: "할 게 없으면 턴 끝" },
 ];
 let coachI = -1, coachDone = null;
+/* ---------- 2.3 경제 노트: 💡왜? 칩(처음 3번 반짝) → 카드 3장 · 스스로 열리는 건 판당 3장(①③④, 도장·정산 뒤) ---------- */
+function noteChip(id, ctx) { if (!id || !noteOk(G, id)) return ""; const k = "nc" + (++noteChip.n); noteChip.ctx[k] = ctx || {}; return `<button class="g-why${!save.notes[id] && save.noteBlink !== false ? " blink" : ""}" data-note="${id}" data-nc="${k}" aria-label="왜? ${NOTE_T[id][0]}">${I("lightbulb")}왜?</button>`; }
+noteChip.n = 0; noteChip.ctx = {};
+function bindNoteChips(root) { root.querySelectorAll("[data-note]").forEach(b => b.onclick = e => { e.stopPropagation(); SFX.tap(); const back = sheetOpen() ? sheetRe : null; openNote(b.dataset.note, noteChip.ctx[b.dataset.nc] || {}, back); }); }
+let sheetRe = null;   // 노트를 닫으면 돌아갈 시트(다시 그리기)
+function openNote(id, ctx, back) {
+  const cards = noteCards(G, id, ctx), T = NOTE_T[id];
+  if (G) { G.noteSeen = G.noteSeen || {}; G.noteSeen[id] = 1; }
+  save.notes[id] = save.notes[id] || { t: Date.now(), m: cards.map(c => c.m) }; store.set(save);
+  sheet(`<div class="g-shead"><span class="ui-em">${I(T[1], "lg")}</span><div class="g-grow"><b class="ui-h">${T[0]}</b><span class="ui-cap">경제 노트 · 내 숫자로</span></div>${closeBtn()}</div>
+  <div class="g-notes">${cards.map((c, i) => `<div class="g-note"><span class="g-nn">${i + 1} / ${cards.length}</span><p>${esc(c.r)}</p><div class="g-nm">${esc(c.m)}</div><div class="g-nviz"><i style="height:${[60, 40, 80][i]}%"></i><i style="height:${[30, 70, 45][i]}%"></i></div></div>`).join("")}</div>
+  ${id === "n1" || id === "n3" ? `<button class="ui-btn ghost" id="ntChart" style="width:100%">${I("chart-column")}${id === "n1" ? "금리 그래프" : "내 집 시세 그래프"}</button>` : ""}<button class="ui-btn primary" id="ntOk" style="width:100%">${I("check")}알겠어요</button><p class="ui-cap" style="text-align:center">게임용 단순화 · 투자 권유 아님</p>`);
+  $("ntOk").onclick = () => { SFX.tap(); if (back) back(); else closeSheet(); };
+  if ($("ntChart")) $("ntChart").onclick = () => { SFX.tap(); const h = ctx.h || liveHome(G) || G.homes[0]; if (id === "n3" && h) openHomeChart(h); else openMoney("mkt"); };
+}
+// 스스로 열기: 판당 3장, 도장·정산이 끝난 뒤 시트가 없을 때만
+function autoNote(id, ctx, force) { if ((BOT && !force) || !G || !id || save.notes[id] || (G.noteAuto || 0) >= 3 || sheetOpen() || busy || !noteOk(G, id)) return false; G.noteAuto = (G.noteAuto || 0) + 1; openNote(id, ctx); return true; }
 /* ---------- 2.2 새로 열림: 카드 한 장(한 줄 + 아이콘) → 새 버튼에 빛, 한 번 누르면 꺼짐 ---------- */
 const UNL_EL = { shop: "bOffice", loan: "bHome", remod: "bHome", invest: "bOffice", town: "bTogether", rent: "bWallet", credit: "bWallet", sub: "bOffice", auc: "bOffice" };
 let unlBusy = false;
@@ -4849,7 +5223,7 @@ function ensureIds() {
   if (!save.ids || !save.ids.town) { const r = R((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0); save.ids = { town: newId("D", r) }; }
   if (!save.ids.anon) save.ids.anon = newId("T", R((Date.now() ^ Math.floor(Math.random() * 1e9) ^ 0x5bd1e995) >>> 0));   // 서버용 테스터 번호(동네 ID와 따로)
   if (!save.nick) save.nick = nickFrom(R(hash(save.ids.town, "nick")));
-  for (const [k, v] of [["tips", {}], ["chat", {}], ["blocked", []], ["reported", []], ["albaDay", { d: "", n: 0 }], ["week", {}]]) if (!save[k]) save[k] = v;
+  for (const [k, v] of [["notes", {}], ["tips", {}], ["chat", {}], ["blocked", []], ["reported", []], ["albaDay", { d: "", n: 0 }], ["week", {}]]) if (!save[k]) save[k] = v;
 }
 migrateG037(); ensureIds(); store.set(save);
 const sheetOpen = () => $("sheet").classList.contains("on");
@@ -5745,7 +6119,7 @@ function selftestCore() {
     // 팔고 월세 / 전세 (화면 흐름) + 보증금 돌려받기
     const res = {};
     for (const k of ["w", "j"]) { G = newGame(6, { noTut: true, rivals: true }); G.t = 10; G.cash = 20000; G.everOwned = true; const L = mkListing(G, { l: LOT.o3, u: 1 }, "g", R(4)); const h = newHome(G, L); h.buyP = L.v; h.buyT = 1; h.live = true; G.dep = 0; G.homes.push(h); hud();
-      resSel = 0; openSell(h, false); const opts = resOptions(true); resSel = opts.findIndex(o => o.k === k && !o.base); resIns = true; openSell(h); const q = quoteSell(G, h, false, opts[resSel], true), c0 = G.cash; $("slGo").click();
+      openSell(h, false); const opts = resOptions(true); resSel = opts.findIndex(o => o.k === k && !o.base); resIns = true; openSell(h, null, true); const q = quoteSell(G, h, false, opts[resSel], true), c0 = G.cash; $("slGo").click();
       const r1 = endTurn(G); res[k] = { ok: !liveHome(G) && G.ten && G.ten.k === k && G.cash - c0 === q.net + r1.lines.reduce((a, l) => a + l.a, 0) && G.dep === opts[resSel].dep, rent: (r1.lines.find(l => l.k === "myrent") || { a: 0 }).a, flow: quarterFlow(G) }; }
     ck("W", "집 팔고 월세 · 전세로: 판 뒤 살 곳 고르기 · 손에 남는 돈 = 화면 · 주거비 줄", res.w.ok && res.j.ok && res.w.rent < 0 && res.j.rent === 0 && res.j.flow > res.w.flow, "월세 " + res.w.rent + "만/분기 · 전세 0 · 분기 남는 돈 " + res.w.flow + " vs " + res.j.flow);
     { const g = newGame(7, { noTut: true }); g.cash = 40000; const o = rentOffers(g).find(x => x.k === "j"); moveTo(g, o, false); const L = mkListing(g, { l: LOT.c1, u: 1 }, "g", R(3)); L.acc = L.ask; const lim = quoteBuy(g, L, "live", 0).lim, qb = quoteBuy(g, L, "live", lim), c0 = g.cash; buy(g, L, "live", lim);
@@ -5774,12 +6148,12 @@ function selftestCore() {
     // 단계 열림: 처음엔 첫 집 사기·살기·지갑 · 턴이나 첫 경험으로 하나씩
     const gg = newGame(12, { noTut: true, rivals: true, gate: true }); G = gg; setHudVisible(true); hud();
     const t1 = !unl(G, "shop") && !unl(G, "loan") && !unl(G, "invest") && !unl(G, "town") && !unl(G, "rent") && $("bWalk").hidden && $("bTogether").hidden;
-    const L1 = G.list.find(x => !x.gone); openContract(L1); const modes1 = $("sheet").querySelectorAll("[data-m]").length; closeSheet();
+    const L1 = G.list.find(x => !x.gone); openContract(L1); const modes1 = buyModes(G, L1).length + $("sheet").querySelectorAll("[data-m]").length; closeSheet();
     const eng = buy(G, Object.assign({}, L1, { acc: L1.ask }), "gap", 0) === null && !buyShop(G, "americano") && credit(G, 1000) === 0;
     const when = {}; for (let t = 0; t < 14 && !G.done; t++) { if (G.t === 1) { const L = G.list.find(x => x.tut) || G.list[0]; L.acc = L.ask; const lim = quoteBuy(G, L, "live", 0).lim; buy(G, L, "live", lim); } for (const k of UNLOCKS.map(u => u.k)) if (G.unl[k] && when[k] == null) when[k] = G.unl[k]; if (G.cash < 0) G.cash = 0; endTurn(G); for (const k of UNLOCKS.map(u => u.k)) if (G.unl[k] && when[k] == null) when[k] = G.unl[k]; }
     const sched = UNLOCKS.map(u => u.k + " T" + (when[u.k] || "-")).join(" · ");
     const okSched = when.shop === 2 && when.loan <= 3 && when.invest <= 5 && when.town === 4 && when.rent === 5 && when.east === EAST_T && when.auc === 12 && G.newUnl.length >= 0;
-    G = gg; view = "map"; hud(); const opened = !$("bWalk").hidden && !$("bTogether").hidden; openContract(G.list.find(x => !x.gone) || L1); const modes2 = $("sheet").querySelectorAll("[data-m]").length; closeSheet();
+    G = gg; view = "map"; hud(); const opened = !$("bWalk").hidden && !$("bTogether").hidden; const L2x = G.list.find(x => !x.gone) || L1; openContract(L2x); ctState.open = 1; renderContract(); const modes2 = $("sheet").querySelectorAll("[data-m]").length; closeSheet();
     const old = newGame(13, { noTut: true }); const oldAll = UNLOCKS.every(u => unl(old, u.k));
     ck("X", "단계 열림: 1턴엔 첫 집(실거주)·지갑만 → 열림 순서 · 엔진도 잠금 · 예전 저장·봇은 모두 열림", t1 && modes1 === 1 && eng && okSched && opened && modes2 === 3 && oldAll, "1턴 잠금 " + t1 + " · 계약 칸 " + modes1 + "→" + modes2 + " · " + sched);
     // 첫해 도움 · 첫 집 추천
@@ -5787,6 +6161,37 @@ function selftestCore() {
     const g3 = newGame(15, { noTut: false, rivals: true, gate: true }); G = g3; const rid = recId(), RL = g3.list.find(x => x.id === rid); const recOk = RL && quoteBuy(g3, RL, "live", quoteBuy(g3, RL, "live", 0).lim).ok;
     ck("X", "첫해(4턴까지) 바닥나면 경고 없이 메워 줌 · 첫 집 추천 매물은 지금 살 수 있음", grace && recOk, "추천 " + (RL ? ZONES[LOT[RL.lot].zone].n + " " + TYPES[LOT[RL.lot].type].n + " " + won(RL.ask) : "없음"));
   } catch (e) { ck("X", "2.2 화면", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
+  // [Y] 2.3: 결정 부담 줄이기 · 경제 알려 주기 (엔진 검사 묶음 + 화면)
+  y23Checks((id, n, ok, info) => ck(id, n, ok, info), 30);
+  try { townMode = false; visit = null; view = "map"; rc = null; tut = 0;
+    G = newGame(21, { noTut: true, rivals: true }); G.t = 10; G.cash = 30000; G.everOwned = true; setHudVisible(true);
+    const L0 = mkListing(G, { l: LOT.o3, u: 1 }, "g", R(2)), hL = newHome(G, L0); hL.buyP = rd(L0.v * .9); hL.buyT = 2; hL.live = true; hL.loan = 9000; G.dep = 0; G.homes.push(hL);
+    const L1 = mkListing(G, { l: LOT.c1, u: 1 }, "g", R(3)), hE = newHome(G, L1); hE.buyP = L1.v; hE.buyT = 6; hE.loan = 8000; G.homes.push(hE);
+    const opn = [], chk = (n, f) => { f(); const S2 = $("sheet"), cf = !!S2.querySelector("[data-cf]"), grp = [...S2.querySelectorAll(".g-opts")], many = grp.some(g => g.children.length > 3), pre = grp.length ? grp.every(g => g.querySelectorAll(".g-opt.on").length === 1) : true; opn.push([n, cf && !many && pre]); closeSheet(); };
+    const LB = G.list.find(x => !x.gone) || mkListing(G, { l: LOT.o2, u: 1 }, "g", R(9)); if (!G.list.includes(LB)) G.list.push(LB); LB.acc = LB.ask;
+    chk("계약", () => { openContract(LB); ctState.open = 1; renderContract(); }); chk("계약②", () => { openContract(LB); ctState.open = 2; renderContract(); });
+    chk("대출", () => openLoan(hL)); chk("팔기", () => openSell(hL, false)); chk("세 놓기", () => openLease(hE)); G.elec = { t: 10, k: 1, done: false }; chk("선거", () => openElection()); G.elec = null;
+    const hS = G.homes.splice(0, 1)[0]; G.dep = 1000; chk("방 구하기", () => openRooms()); G.homes.unshift(hS); G.dep = 0;
+    ck("Y1", "돈 확인 화면마다 돈길 · 한 칸 선택지 ≤ 3 · 미리 골라진 것 1개(선거는 미리 고르지 않음)", opn.every(x => x[1]), opn.map(x => x[0] + (x[1] ? "" : "✗")).join(" · "));
+    // 기본값 1탭: 계약서를 열자마자 도장만 누르면 계약
+    openContract(LB); const one = !!$("ctGo") && !$("ctGo").disabled; closeSheet();
+    // [Y4] 기본값 봇
+    const med2 = a => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; }, dv = [], sv = [], lv = []; let df = 0; for (let i = 0; i < 30; i++) { const r = runBot(1000 + i, "def"); dv.push(r.nw); if (r.failed) df++; sv.push(runs.safe[i].nw); lv.push(runs.lev[i].nw); }
+    ck("Y4", "기본값 봇(추천 방식·기본 프리셋·추천 세입자만): 파산 < 10% · 안전 봇 ≤ 중앙 ≤ 레버리지 봇 · 계약 1탭", df / 30 < .1 && med2(dv) >= med2(sv) && med2(dv) <= med2(lv) && one, "중앙 " + eok(med2(dv)) + " (안전 " + eok(med2(sv)) + " · 레버리지 " + eok(med2(lv)) + ") · 파산 " + rd(df / 30 * 100) + "% · 1탭 " + one);
+    // [Y5] 화면: 자동 열림 판당 ≤ 3 · 시트가 열려 있으면 자동 열림 0
+    { const sv0 = save.notes; save.notes = {}; G.noteAuto = 0; sheet("<p>x</p>"); const blocked = !autoNote("n1", {}, 1); closeSheet(); let opened = 0; for (const id of ["n1", "n3", "n4", "n2"]) { if (autoNote(id, {}, 1)) opened++; closeSheet(); } save.notes = sv0;
+      ck("Y5", "경제 노트 자동 열림: 판당 ≤ 3 · 결정 시트가 열려 있으면 안 열림", blocked && opened === 3, "열림 " + opened + " · 시트 중 막힘 " + blocked); }
+    // [Y7] 칩 자리 하나: 할머니 경고면 소품 칩 대신, 보통이면 소품이 있을 때 숨음
+    { G.prop = { k: "night", used: false }; G.story = null; alertRow(); const a1 = $("alertRow").querySelectorAll(".g-gma").length + $("alertRow").querySelectorAll('[data-a="prop"]').length; G.prop = null; alertRow(); const a2 = $("alertRow").querySelectorAll(".g-gma").length;
+      const gr = gmaRule(); ck("Y7", "칩 자리 동시에 1개 · [가기] 화면이 열려 있고 잠기지 않음", a1 === 1 && a2 === 1 && (!gr || gmaGoOk(gr.go)), "소품 있을 때 " + a1 + " · 없을 때 " + a2 + (gr ? " · R" + gr.r : "")); }
+    // [Y8] 375px: 돈길 2줄 안 넘침 · 날짜 칩 · 첫 안내 카드 화면 안
+    { openContract(LB); const c2 = $("sheet").querySelector(".g-cf2"), c1 = $("sheet").querySelector(".g-cf1"), fit = c2 && c2.scrollWidth <= c2.clientWidth + 1 && c1.scrollWidth <= c1.clientWidth + 1; closeSheet(); G.t = 11; hud(); const dr = $("cDate").getBoundingClientRect(), dOk = dr.right <= innerWidth + .5;
+      save.coach = 0; startCoach(null, true); const bx = document.querySelector("#coach .g-cbox"), br2 = bx ? bx.getBoundingClientRect() : null, cOk = br2 && br2.left >= 0 && br2.right <= innerWidth + .5 && COACH.length === 4; $("coSkip") && $("coSkip").click(); save.coach = 1;
+      ck("Y8", "화면 폭 " + innerWidth + "px: 돈길 안 넘침 · 날짜 칩 · 첫 안내 카드(4장) 화면 안", fit && dOk && cOk, "돈길 " + fit + " · 날짜 " + dOk + " · 안내 " + cOk); }
+    // 그래프 화면: 산 날 표시 위치 · 시장 탭
+    { openMoney("mkt"); const mOk = !!$("mkCv") && $("sheet").querySelectorAll("[data-z]").length === ZK.length; closeSheet(); openHomeChart(hL); const hOk = !!$("hcOne"); closeSheet();
+      ck("Y9", "그래프 화면: 지갑 '시장'(구역 " + ZK.length + " · 기준금리) · 집 한 채 시세(산 날 T" + hL.buyT + ")", mOk && hOk, "시장 " + mOk + " · 집 " + hOk); }
+  } catch (e) { ck("Y", "2.3 화면", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
   townMode = false; visit = null; $("doorBtn").hidden = true; closeSheet(); rc = null; view = "map";
   // 화면 문구(정보): 15자 넘는 한 줄
   const long = []; for (const k in EVENTS) if (EVENTS[k].line.length > 15) long.push(EVENTS[k].line); for (const k in LINES) LINES[k].forEach(s => { if (s.length > 15) long.push(s); });
