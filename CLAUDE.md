@@ -32,7 +32,7 @@ game-designer (아이디어·점수 → 18점 이상 승격 → brief.md)
 ## 절대 규칙
 
 - 동시 진행 10개까지(프로토 + 플레이테스트 합산, 2026-11-26 8개 → 2026-11-27 9개 → 2026-11-30 10개로 사용자 결정). 유지 최대 1개
-- 게임 하나 = `G###_<slug>/` 폴더 하나 = `game/index.html` 하나. 설치·CDN·웹 글꼴 금지(오프라인 동작). 글꼴은 `~/Desktop/NHC/command-center/docs/FONTS.md` 표준
+- 게임 하나 = `G###_<slug>/` 폴더 하나 = `game/index.html` 하나. 실행 때 CDN·웹 글꼴 금지(오프라인 동작). 2026-12-01 사용자 결정: 외부 라이브러리(Three.js 등)·Blender 사용 허용 — 라이브러리는 `tools/js`(버전 고정)에서 묶어 HTML에 인라인, Blender 모델은 .glb로 내보내 HTML에 넣는다(README §2-3). 글꼴은 `~/Desktop/NHC/command-center/docs/FONTS.md` 표준
 - ID 재사용 금지, 폐기해도 폴더 삭제 금지
 - 원작 게임 복제 금지(이름·캐릭터·그림·레벨). 장르·메커닉 참고만
 - 재미 판정은 사람이 한다. 에이전트는 만들고, 검수하고, 기록하고, 센다

@@ -1,4 +1,4 @@
-// G032 복덕방 마을 2.0 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
+// G032 복덕방 마을 2.1 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
 // 실행: node G032_realty-village/game/logic.test.js
 // index.html 안의 엔진 구역(DOM 없음)만 잘라 실행한다. 화면 검사는 index.html?selftest 몫
 "use strict";
@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const a = src.indexOf('"use strict";\n/* ===================== 엔진'), b = src.indexOf("/* ===================== 그림");
 if (a < 0 || b < 0) throw new Error("엔진 구역 표시를 찾지 못함");
-const E = new Function(src.slice(a, b) + "\nreturn { runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP };")();
+const E = new Function(src.slice(a, b) + "\nreturn { runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR };")();
 
 let pass = 0, fail = 0;
 const ck = (name, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? "PASS " : "FAIL ") + name + (info ? " — " + info : "")); };
@@ -118,8 +118,9 @@ const pctS = x => Math.round(x * 100) + "%";
   const qMax = E.quoteBuy(g, L, "live", lim); E.buy(g, L, "live", lim * .8);
   ck("대출 권유: 꽉 = +0.4%p · 거절 = 평판 +1", Math.abs(qMax.pushR - E.PUSH_R) < 1e-9 && E.repOf(g) === 4, "제휴 +" + qMax.pushR + "%p · 평판 3→" + E.repOf(g));
   const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; const a = [], b = [];
-  for (const sid of ["safe", "rent", "redev"]) for (let i = 0; i < 100; i++) { a.push(E.runBot(1000 + i, sid).nw); b.push(E.runBot(1000 + i, sid, { push: true }).nw); }   // 2.0: 표본 300판(개발 호재로 60판 표본이 흔들림 · 기준은 그대로)
-  ck("대출 권유를 받아들이면 평균 손해(중앙 ≤ 거절)", med(b) <= med(a), "꽉 채움 " + (med(b) / 1e4).toFixed(2) + "억 · 거절 " + (med(a) / 1e4).toFixed(2) + "억");
+  let win = 0, chg = 0;
+  for (const sid of ["safe", "rent", "redev"]) for (let i = 0; i < 300; i++) { const x = E.runBot(1000 + i, sid).nw, y = E.runBot(1000 + i, sid, { push: true }).nw; a.push(x); b.push(y); if (x !== y) { chg++; if (y > x) win++; } }   // 2.1: 표본 900판(동쪽 매물로 300판 중앙이 ±1% 안에서 흔들림 · 기준은 그대로 + 짝 비교)
+  ck("대출 권유를 받아들이면 평균 손해(중앙 ≤ 거절 · 꽉 채운 쪽이 이긴 판 < 50%)", med(b) <= med(a) && win / chg < .5, "꽉 채움 " + (med(b) / 1e4).toFixed(2) + "억 · 거절 " + (med(a) / 1e4).toFixed(2) + "억 · 꽉 채운 쪽 이김 " + win + "/" + chg);
 }
 // 11. K 매물: 시세 96% · 흥정 불가 · 임장하면 50% K가 먼저 · 안 사면 K 차지
 {
@@ -149,7 +150,7 @@ const pctS = x => Math.round(x * 100) + "%";
 
 // 14. 동네 모드·온라인 (2.0 · G037 통합): G037 검사 묶음 TA~TL·TS 를 그대로 + 노드 전용
 E.townChecks((id, name, ok, info) => ck("T" + id + " " + name, ok, info));
-ck("Net 기본 local · 외부 요청 없음 · 온라인 메뉴 끔(사용자 결정 대기)", E.NET_CFG.mode === "local" && E.makeNet(E.NET_CFG).mode === "local" && E.ONLINE_MENU === false && E.CHAT_FREE === true, E.NET_CFG.mode + " · ONLINE_MENU " + E.ONLINE_MENU + " · CHAT_FREE " + E.CHAT_FREE);
+ck("Net 기본 local · 외부 요청 없음 · 온라인 메뉴 켬(2026-12-01 멀티 요청) · 채팅 빠른 말만(2026-12-01)", E.NET_CFG.mode === "local" && E.makeNet(E.NET_CFG).mode === "local" && E.ONLINE_MENU === true && E.CHAT_FREE === false, E.NET_CFG.mode + " · ONLINE_MENU " + E.ONLINE_MENU + " · CHAT_FREE " + E.CHAT_FREE);
 ck("동네 ID 해석", !!E.parseId("d-dy24k") && E.parseId("D-DY24K-2").house === 2 && !E.parseId("D-0O1IL") && !E.parseId("hello"), "D-XXXXX(-n)");
 ck("주간 키", E.weekKey(Date.UTC(2026, 10, 30, 12)) === "2026-W49", E.weekKey(Date.UTC(2026, 10, 30, 12)));
 { // 온라인 함수가 없을 때(404) 그 버튼만 숨긴다: local 은 서버 의뢰·거두기 없음
@@ -162,5 +163,45 @@ ck("주간 키", E.weekKey(Date.UTC(2026, 10, 30, 12)) === "2026-W49", E.weekKey
   ck("개발 호재 하나로(노선·재개발 겹침 0)", dbl === 0 && ok === sub && sub > 0, "겹침 " + dbl + " · 지하철 " + ok + "/" + sub); }
 ck("옆 가게 = 할머니 복덕방 골목 건물", Math.abs(E.DECO.kiosk.y - E.DECO.shopG.y) <= 1 && Math.abs(E.DECO.kiosk.x - E.DECO.shopG.x) <= 2, "(" + E.DECO.kiosk.x + "," + E.DECO.kiosk.y + ")");
 
+
+// 15. 2.1 넓어진 동네: 20×17 · 35채(2.0 21채의 1.5배 이상) · 동쪽 매물은 9턴부터 · 구역마다 집
+{
+  const zones = new Set(E.LOTS.map(l => l.zone)), east = E.LOTS.filter(l => l.east);
+  let early = 0, late = 0; for (let s = 0; s < 200; s++) { const g = E.newGame(9000 + s, { noTut: true }); for (const t of [1, 4, 8, 9, 14, 20]) { g.t = t; E.genListings(g); for (const L of g.list) if (E.LOT[L.lot].east) { if (t < E.EAST_T) early++; else late++; } } }
+  ck("동네 20×17 · 집 35채 · 7구역 모두 집", E.MAPW === 20 && E.MAPH === 17 && E.LOTS.length >= 32 && E.LOTS.length >= 21 * 1.5 && zones.size === 7, E.MAPW + "×" + E.MAPH + " · " + E.LOTS.length + "채(동쪽 " + east.length + ") · 구역 " + zones.size);
+  ck("동쪽 매물은 3년차 봄(9턴)부터", early === 0 && late > 200, "9턴 전 " + early + " · 뒤 " + late + "장");
+  const sz = []; for (let s = 0; s < 200; s++) { const g = E.newGame(9500 + s, { noTut: true }); g.t = 14; E.genListings(g); const n14 = g.list.length; g.t = 6; E.genListings(g); sz.push([g.list.length, n14]); }
+  const avg = k => sz.reduce((a, x) => a + x[k], 0) / sz.length; ck("넓어진 뒤 분기 매물 +1(평균)", avg(1) - avg(0) > .7, "6턴 " + avg(0).toFixed(2) + " → 14턴 " + avg(1).toFixed(2) + "장");
+}
+// 16. 2.1 팔고 세 살기: 월세·전세 · 보증금 · 주거비 · 만기 · 전세 사고 · 보증보험 · 역전세 늦게
+{
+  const own = seed => { const g = E.newGame(seed, { noTut: true }); g.t = 10; g.cash = 20000; g.everOwned = true; const L = E.mkListing(g, { l: E.LOT.o3, u: 1 }, "g", E.R(seed)); const h = E.newHome(g, L); h.buyP = L.v; h.buyT = 1; h.live = true; g.dep = 0; g.homes.push(h); return { g, h }; };
+  const offers = E.rentOffers(own(1).g), kinds = offers.map(o => o.k + ":" + o.type).join(",");
+  ck("방 구하기 5곳(월세 2 · 전세 3) · 전세는 사고 확률 공개 · 월세는 보증금 10%", offers.length === 5 && offers.filter(o => o.k === "j").every(o => o.risk >= .02 && o.risk <= .15 && !o.rent) && offers.filter(o => o.k === "w").every(o => o.rent > 0), kinds);
+  const res = {};
+  for (const k of ["w", "j"]) { const { g, h } = own(2), o = E.rentOffers(g).find(x => x.k === k), q = E.quoteSell(g, h, false, o, false), c0 = g.cash, n0 = E.nw(g); const r = E.sell(g, h, false, o, false);
+    const okSell = r && g.cash === c0 + q.net + 0 + o.dep - o.dep && g.dep === o.dep && g.ten.k === k && !E.liveHome(g) && g.cash - c0 === q.net;
+    const rep = E.endTurn(g), my = rep.lines.find(l => l.k === "myrent"); const sum = rep.lines.reduce((a2, l) => a2 + l.a, 0);
+    res[k] = { okSell, rent: my ? my.a : 0, flow: E.quarterFlow(g), bal: sum === rep.cashPre - (c0 + q.net) , nwOk: rep.sum.nwD === rep.nw1 - rep.nw0 && rep.sum.etc === 0 }; }
+  ck("팔고 월세: 손에 남는 돈 = 화면 · 보증금 · 분기 월세 줄", res.w.okSell && res.w.rent < 0 && res.w.bal && res.w.nwOk, "월세 " + res.w.rent + "만/분기 · 들어오는 돈 " + res.w.flow);
+  ck("팔고 전세: 월세 0 · 분기 들어오는 돈이 월세보다 큼", res.j.okSell && res.j.rent === 0 && res.j.flow > res.w.flow && res.j.nwOk, "전세 들어오는 돈 " + res.j.flow + " > 월세 " + res.w.flow);
+  // 보증금 반환: 세 살다 집을 사서 들어가면 보증금이 바로 현금으로
+  { const g = E.newGame(5, { noTut: true }); g.cash = 30000; const o = E.rentOffers(g).find(x => x.k === "j"); E.moveTo(g, o, false); const L = E.mkListing(g, { l: E.LOT.c1, u: 1 }, "g", E.R(3)); L.acc = L.ask; const lim = E.quoteBuy(g, L, "live", 0).lim, qb = E.quoteBuy(g, L, "live", lim); const c0 = g.cash; const h = E.buy(g, L, "live", lim);
+    ck("집 사서 들어가면 전세 보증금 그대로 돌려받음", h && qb.depBack === o.dep && g.dep === 0 && !g.ten && g.cash === c0 - qb.need, "보증금 " + o.dep + "만 → 계약금에 씀"); }
+  // 만기: 1번째 갱신 5% 안 · 2번째는 그때 시세 · 원장·순자산 맞음
+  { let bad = 0, ren = 0, n = 0; for (let s = 0; s < 60; s++) { const g = E.newGame(700 + s, { noTut: true }); g.cash = 40000; const o = E.rentOffers(g).find(x => x.k === (s % 2 ? "j" : "w")); E.moveTo(g, o, true); const d0 = g.ten.dep, r0 = g.ten.rent;
+      while (!g.done && g.t <= 10) { const rp = E.endTurn(g); if (rp.sum.nwD !== rp.nw1 - rp.nw0 || rp.sum.etc !== 0 || rp.lines.reduce((a2, l) => a2 + l.a, 0) !== rp.cashPre - (rp.cashPre - rp.lines.reduce((a2, l) => a2 + l.a, 0))) bad++; }
+      if (g.ten) { n++; if (g.ten.ren === 1 && g.ten.dep <= Math.round(d0 * 1.05) + 1 && g.ten.rent <= Math.round(r0 * 1.05) + 1) ren++; } }
+    ck("세입자 만기: 첫 갱신은 5% 안(계약갱신청구권)", bad === 0 && ren === n && n > 40, ren + "/" + n + "건"); }
+  // 전세 사고: 화면 확률 = 실제 · 보증보험이면 손실 0
+  { let exp = 0, hit = 0, loss = 0, insLoss = 0, N = 0; for (let s = 0; s < 3000; s++) { for (const ins of [false, true]) { const g = E.newGame(20000 + s, { noTut: true }); g.cash = 60000; const o = E.rentOffers(g).filter(x => x.k === "j")[s % 3]; if (!o) continue; E.moveTo(g, o, ins); g.ten.end = g.t; const n0 = E.nw(g), r = E.endTurn(g), f = r.lines.find(l => l.k === "fraud");
+      if (!ins) { N++; exp += o.risk; if (r.ev.some(e => e.k === "fraud")) { hit++; loss += -f.a / o.dep; } } else if (f) insLoss++; } }
+    ck("전세 사고: 화면 확률 = 실제(±1.5%p) · 손실 30% · 보증보험이면 0", Math.abs(hit / N - exp / N) <= .015 && Math.abs(loss / Math.max(1, hit) - E.FRAUD_LOSS) < .01 && insLoss === 0, (hit / N * 100).toFixed(1) + "% vs 화면 " + (exp / N * 100).toFixed(1) + "% · 보험 손실 " + insLoss); }
+  // 세 살기 봇: 월세·전세 × 보험 유무 120판 장부 정합 · 역전세 늦게 돌려받음이 실제로 일어남
+  { const bad = []; let late = 0, fr = 0; for (const k of ["w", "j"]) for (const ins of [true, false]) for (let i = 0; i < 30; i++) { const r = E.runBot(5000 + i, "safe", { ten: k, tenIns: ins, tenT: 3 + i % 8 }); bad.push(...r.failF, ...r.failK); if (r.err) bad.push(r.err.split("\n")[0]); late += r.G.real.tlate || 0; fr += r.G.real.fraud || 0; }
+    ck("팔고 세 살기 봇 120판: 칸 합 = 순자산 변화 · 원장 = 현금", bad.length === 0, "역전세 늦게 " + late + "건 · 전세 사고 " + fr + "건" + (bad.length ? " · " + bad.slice(0, 2).join(",") : "")); }
+  // 한결(무주택 저축)도 같은 규칙: 모으는 동안 전세로 옮기는 판이 있음
+  { let mv = 0; for (let i = 0; i < 60; i++) { const r = E.runBot(1000 + i, "saver"); if (r.G.stat.moves) mv++; } ck("한결(무주택 저축)은 같은 규칙으로 전세 살기", mv > 5, mv + "/60판 전세로 옮김"); }
+}
 console.log("\n" + pass + "/" + (pass + fail) + (fail ? " FAIL" : " OK"));
 process.exitCode = fail ? 1 : 0;

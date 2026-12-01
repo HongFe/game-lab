@@ -5,6 +5,7 @@
       python3 tools/gen_levels.py --only 13,14 --seed 1314   (그 레벨만 다시 뽑기)
       python3 tools/gen_levels.py --inject-only   (levels.json → index.html만)
       python3 tools/gen_levels.py --only 31-60 --seed 3160 --jobs   (31~60만, 레벨마다 프로세스 하나씩 나눠 계산)
+      61~100(꼬마 차·긴 버스·차단기)은 node tools/gen_more.mjs 가 만든다. 이 스크립트로 1~60을 다시 뽑아도 61~100은 그대로 둔다
 표준 라이브러리만.
 
 규칙 (게임과 같아야 함)
@@ -367,6 +368,7 @@ def main():
         inject(json.loads(out.read_text(encoding="utf-8")))
         return
     seed = int(args[args.index("--seed") + 1]) if "--seed" in args else 21
+    tail = json.loads(out.read_text(encoding="utf-8"))[len(TABLE):] if out.exists() else []   # 61~100 (gen_more.mjs) 보존
     rng = random.Random(seed)
     only = None
     if "--only" in args:   # 일부 레벨만 다시 뽑기 (나머지는 levels.json 그대로)
@@ -383,6 +385,7 @@ def main():
         levels = [made[n] if n in made else old[n - 1] for n in range(1, len(TABLE) + 1)]
         for lv in levels:
             print(f"L{lv['no']:2d} n={lv['n']} opt={lv['opt_moves']:2d} (목표 {lv.get('target', '-')}) states={lv.get('states', '-')}", flush=True)
+        levels += tail
         out.write_text(json.dumps(levels, ensure_ascii=False, indent=0), encoding="utf-8")
         inject(levels)
         return
@@ -397,6 +400,7 @@ def main():
         lv["no"] = lvno
         levels.append(lv)
         print(f"L{lvno:2d} n={lv['n']} opt={lv['opt_moves']:2d} (목표 {lv['target']:2d}) states={lv['states']}", flush=True)
+    levels += tail
     out.write_text(json.dumps(levels, ensure_ascii=False, indent=0), encoding="utf-8")
     inject(levels)
 

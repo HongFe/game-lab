@@ -158,6 +158,10 @@ pre.out{white-space:pre-wrap;background:#14131a;border-radius:10px;padding:10px;
 .row{gap:var(--ui-s2);margin-top:var(--ui-s4)}.row button.pri{background:var(--ui-accent);color:var(--ui-on-accent);box-shadow:var(--ui-shadow1)}
 textarea,input[type=text]{background:var(--ui-surface2);border:1px solid transparent;border-radius:var(--ui-r2);padding:var(--ui-s3);font:400 var(--ui-t3)/1.5 var(--ui-font);color:var(--ui-text)}
 textarea:focus,input[type=text]:focus{outline:none;border-color:var(--ui-accent)}
+/* 2026-12-01 사용자: 피드백 화면은 가운데 모달로 */
+.sheet{align-items:center;padding:16px}
+.sheet .card{border-radius:var(--ui-r3);max-height:86vh;padding-bottom:var(--ui-s5)}
+.ask{text-align:center}.ask h3{margin-bottom:var(--ui-s4)}
 .auto{background:var(--ui-surface2);border:0;border-radius:var(--ui-r2);padding:var(--ui-s2) var(--ui-s3);font:400 var(--ui-t1)/1.5 var(--ui-font);color:var(--ui-muted);margin-top:var(--ui-s3)}
 pre.out{background:var(--ui-surface2);border-radius:var(--ui-r2);padding:var(--ui-s3);font:400 var(--ui-t1)/1.5 var(--ui-font);color:var(--ui-text)}
 .big-toast{background:var(--ui-text);color:var(--ui-bg);border-radius:var(--ui-r1);padding:var(--ui-s3) var(--ui-s4);font:700 var(--ui-t2)/1.25 var(--ui-font);box-shadow:var(--ui-shadow2);transition:opacity 180ms var(--ui-in),transform 180ms var(--ui-in)}
@@ -529,6 +533,7 @@ let slots = [], active = 0;
 function newSession() { return { t0: Date.now(), activeMs: 0, lastInput: Date.now(), levels: 0, fails: 0, starts: 0, events: 0 }; }
 function play(ids) {
   view = "play"; document.body.classList.add("play");
+  try { history.pushState({ nhcPlay: 1 }, ""); } catch (e) {}
   slots = ids.map(id => ({ g: CAT.find(c => c.id === id), s: newSession(), voteAsked: false }));
   active = 0; renderStage();
 }
@@ -569,6 +574,13 @@ function saveSessions() {
 }
 addEventListener("pagehide", () => { if (view === "play") saveSessions(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && view === "play") saveSessions(); });
+// 휴대폰·브라우저 뒤로가기도 ◀ 버튼과 같게: 플레이 중이면 한 칸 다시 쌓고 나가기 흐름(의견 묻기)으로
+addEventListener("popstate", () => {
+  if (view !== "play") return;
+  if ($("sheet").classList.contains("on")) { try { history.pushState({ nhcPlay: 1 }, ""); } catch (e) {} closeSheet(); return; }
+  try { history.pushState({ nhcPlay: 1 }, ""); } catch (e) {}
+  toMenu();
+});
 function toMenu() {
   if (slots.length === 2 && !slots.voted && slots.every(s => s.s.activeMs > 20000)) { openCompare(); return; }
   if (slots.length && slots.some(s => s.s.activeMs > 15000 && !s.sent)) { const i = slots.findIndex(s => s.s.activeMs > 15000 && !s.sent); openFeedback(i, true); return; }
@@ -678,24 +690,30 @@ function openShare(i) {
 function sheet(html) { $("sheetCard").innerHTML = html; $("sheet").classList.add("on"); }
 function closeSheet() { $("sheet").classList.remove("on"); }
 $("sheet").addEventListener("pointerdown", e => { if (e.target.id === "sheet") closeSheet(); });
-function openFeedback(i, leaving) {
-  const sl = slots[i], g = sl.g, f = { liked: !!likes[g.id], rating: 0, again: null, understood: null };
-  sheet(`<h3>${esc(g.title)} 어땠나요?</h3><p class="sub">${leaving ? "나가기 전에 10초만! " : ""}${esc(g.one_liner)}</p>
-    <div class="q">재미 점수</div><div class="stars" id="fStars">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" aria-label="${n}점">${UI.icon("star","xl fill")}</button>`).join("")}</div>
-    <div class="q">시키지 않아도 한 판 더 하고 싶었나요?</div><div class="yn" data-f="again"><button data-v="1">네, 더 하고 싶어요</button><button data-v="0">아니요</button></div>
-    <div class="q">처음 설명 한 줄로 바로 이해됐나요?</div><div class="yn" data-f="understood"><button data-v="1">네</button><button data-v="0">헷갈렸어요</button></div>
-    <div class="q">좋았던 점 · 답답했던 점 · 바라는 점</div><textarea id="fCom" placeholder="예) 전화 걸 때 대사가 웃겼어요 / 차를 끌 때 손가락에 가려요"></textarea>
-    <div class="q">닉네임 (선택 · 실명은 적지 마세요)</div><input type="text" id="fNick" maxlength="20" value="${esc(LS.get("nick", ""))}">
-    <div class="auto">자동 첨부: 플레이 ${fmt(sl.s.activeMs)} · 클리어 ${sl.s.levels} · 실패 ${sl.s.fails} · ${isDesk() ? "desktop" : "mobile"}</div>
+function openFeedback(i, leaving) {   // 2026-12-01 사용자: 간단하게 — 나갈 때 "쓸래요?" 묻고, 글만 받는다
+  const sl = slots[i], g = sl.g;
+  if (leaving) {
+    sheet(`<div class="ask"><h3>${esc(g.title)} 의견 남길래요?</h3>
+      <div class="row"><button id="aNo">그냥 나가기</button><button class="pri" id="aYes">쓰기</button></div></div>`);
+    $("aNo").onclick = () => { closeSheet(); sl.sent = true; toMenu(); };
+    $("aYes").onclick = () => writeFeedback(i, true);
+    return;
+  }
+  writeFeedback(i, false);
+}
+function writeFeedback(i, leaving) {
+  const sl = slots[i], g = sl.g;
+  sheet(`<h3>${esc(g.title)} 의견</h3>
+    <textarea id="fCom" placeholder="좋았던 점 · 답답했던 점 · 바라는 점"></textarea>
     <div class="row"><button id="fCancel">${leaving ? "그냥 나가기" : "닫기"}</button><button class="pri" id="fSend">보내기</button></div>`);
-  const st = $("fStars");
-  st.querySelectorAll("button").forEach(b => b.onclick = () => { f.rating = +b.dataset.n; st.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.n <= f.rating)); beep(600 + f.rating * 120, .05); buzz(6); });
-  $("sheetCard").querySelectorAll(".yn").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => { f[row.dataset.f] = b.dataset.v === "1"; row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); SND.nav(); }));
+  setTimeout(() => { const t = $("fCom"); if (t) t.focus(); }, 60);
   $("fCancel").onclick = () => { closeSheet(); if (leaving) { sl.sent = true; toMenu(); } };
   $("fSend").onclick = async () => {
-    const nick = $("fNick").value.trim().slice(0, 20); LS.set("nick", nick);
-    const row = { game_id: g.id, version: g.version, tester: nick || null, anon_id: anon, liked: f.liked, rating: f.rating || null, again: f.again, understood: f.understood,
-      comment: $("fCom").value.trim().slice(0, 2000) || null, play_seconds: Math.round(sl.s.activeMs / 1000), levels_cleared: sl.s.levels, fails: sl.s.fails, device: isDesk() ? "desktop" : "mobile" };
+    const comment = $("fCom").value.trim().slice(0, 2000);
+    if (!comment) { toast("한 줄만 적어 주세요"); return; }
+    const nick = LS.get("nick", "");
+    const row = { game_id: g.id, version: g.version, tester: nick || null, anon_id: anon, liked: !!likes[g.id], rating: null, again: null, understood: null,
+      comment, play_seconds: Math.round(sl.s.activeMs / 1000), levels_cleared: sl.s.levels, fails: sl.s.fails, device: isDesk() ? "desktop" : "mobile" };
     const r = await DB.add("feedback", row); sl.sent = true; SND.like();
     if (r.local) shareText(feedbackText(g, row), leaving);
     else { closeSheet(); toast(r.ok ? "고마워요! 의견이 저장됐어요" : "저장 실패 — 이 기기에는 남겨 뒀어요"); refreshSummary(); if (leaving) toMenu(); }
