@@ -950,13 +950,13 @@ const rd = Math.round;
 function pickW(r, w) { let s = 0; for (const k in w) s += w[k]; let x = r() * s; for (const k in w) { x -= w[k]; if (x < 0) return k; } return Object.keys(w)[0]; }
 
 const ZONES = {
-  newtown: { n: "신도시", mul: 1.0, beta: 1.4, drift: 0, ltv: .7, reg: false, jr: .56, c: "sky", ic: "building" },
-  station: { n: "역세권", mul: 1.15, beta: 1.2, drift: .0005, ltv: .4, reg: true, jr: .6, c: "lav", ic: "train-front" },
-  school: { n: "학군지", mul: 1.25, beta: .9, drift: .004, ltv: .4, reg: true, jr: .65, c: "butter", ic: "graduation-cap" },
-  old: { n: "구도심", mul: .8, beta: .8, drift: .0005, ltv: .7, reg: false, jr: .72, c: "apricot", ic: "house" },
+  newtown: { n: "신도시", mul: 1.0, beta: 1.4, bdn: 1.6, drift: 0, ltv: .7, reg: false, jr: .56, c: "sky", ic: "building" },
+  station: { n: "역세권", mul: 1.15, beta: 1.2, bdn: 1.1, drift: .0005, ltv: .4, reg: true, jr: .6, c: "lav", ic: "train-front" },
+  school: { n: "학군지", mul: 1.25, beta: .9, bdn: .7, drift: .004, ltv: .4, reg: true, jr: .52, jr1: .65, c: "butter", ic: "graduation-cap" },
+  old: { n: "구도심", mul: .8, beta: .8, bdn: .8, drift: .0005, ltv: .7, reg: false, jr: .72, c: "apricot", ic: "house" },
   redev: { n: "재개발", mul: .7, beta: .9, drift: 0, ltv: .7, reg: false, jr: .6, c: "sand", ic: "hammer" },
   // 2.1 동쪽으로 넓힌 구역: 시세 흔들림은 따로 뽑은 주사위(기존 5구역 시장은 그대로) + 가까운 구역 사건을 조금 따라감(link)
-  outer: { n: "신도시 외곽", mul: .85, beta: 1.15, drift: 0, ltv: .7, reg: false, jr: .54, c: "mint", ic: "building", link: "newtown", lk: 1.2, ext: 1 },
+  outer: { n: "신도시 외곽", mul: .85, beta: 1.15, bdn: 1.4, drift: 0, ltv: .7, reg: false, jr: .54, c: "mint", ic: "building", link: "newtown", lk: 1.2, ext: 1 },
   hill: { n: "주택가", mul: .86, beta: .75, drift: 0, ltv: .7, reg: false, jr: .7, c: "rose", ic: "house", link: "old", lk: .8, ext: 1 },
 };
 const ZK = Object.keys(ZONES), ZK0 = ZK.filter(z => !ZONES[z].ext);   // ZK0 = 처음 5구역(선거 주민 성향 계산은 그대로)
@@ -1005,12 +1005,15 @@ const TRAITS = {
 const TRAIT_P = { sun: .20, park: .10, leak: .15, noise: .15, pipe: .15, none: .25 };
 const TRAIT_P_URG = { sun: .06, park: .02, leak: .19, noise: .18, pipe: .18, none: .37 }; // 급매: 싸지만 나쁜 특성 55%
 const FACES = { "남향": .02, "동향": 0, "서향": -.01, "북향": -.03 };
-const PH = { rec: { n: "회복", ret: .012 }, up: { n: "상승", ret: .105 }, adj: { n: "조정", ret: -.008 }, down: { n: "하락", ret: -.065 } };
+const PH = { rec: { n: "회복", ret: .012 }, up: { n: "상승", ret: .105 }, adj: { n: "조정", ret: -.008 }, down: { n: "하락", ret: -.065 } };   // 1 = 2.3까지 시장(예전 저장)
+// 2.4 시장(경제 검토 반영 · 게임용 단순화): 상승기 +10.5% → +7.5%(실제보다 약 1.5배 빠름) · 국면별 전세가율 방향 · 금리 → 집값(시차)·전세가율 · 규제 효과 · 입주는 전세 먼저
+const MKV = 2, PH2 = { rec: { ret: .012 }, up: { ret: .075 }, adj: { ret: -.008 }, down: { ret: -.05 } }, JPH2 = { rec: .02, up: -.03, adj: 0, down: -.05 }, JPH1 = { rec: 0, up: .02, adj: -.06, down: -.14 };
+const RATE_LAG = { per: .004, left: 4, wait: 1 }, REG_FX = { tightIn: -.006, tightOut: .003, ease: .004, left: 4 }, RATE_JR = .02, BOMB2 = { per: -.02, left: 2, jr: -.10, jrLeft: 3, warn: 4 };
 const RATE_T = [3, 7, 11, 15, 19, 23], REG_T = [5, 13, 21];
 const RATE_P = { up: [.45, .10], adj: [.30, .25], down: [.10, .50], rec: [.15, .35] };   // [인상, 인하], 나머지 동결
 const REG_P = { up: [.60, .10], adj: [.35, .20], down: [.10, .55], rec: [.20, .35] };   // [강화, 완화]
 const STAGES = ["구역지정", "조합설립", "사업시행", "관리처분", "이주·착공", "준공 입주"];
-const STARS = [30000, 60000, 100000];
+const STARS = [30000, 50000, 75000];   // 2.4: 상승기 +7.5%·하락기 3~4턴으로 곡선이 낮아져 별 기준을 다시 맞춤(2.3: 3·6·10억, ★ 비율 그대로 약 95/55/17%)
 const START = { cash: 4000, dep: 1000, Y: 4000 };
 const SAVE_R = .45, RENT_SAVE = 150;
 const OFFERS = [.02, .05, .09];
@@ -1041,12 +1044,12 @@ const CAMPS = {
     { ic: "g-receipt", t: "보유세 완화", fx: "보유세 −40%", k: { tax: .6 } },
     { ic: "landmark", t: "대출 규제 완화", fx: "한도 +10%p · 출렁임↑", k: { ltv: .1, dsr: 1.1, vol: 1.1 } },
     { ic: "hammer", t: "재건축 규제 완화", fx: "재개발 +1%/분기", k: { redev: .01 } },
-    { ic: "g-building", t: "민간 공급 확대", fx: "매물 +1 · 신도시 −1%/분기", k: { supply: -.01, list: 1 } },
+    { ic: "g-building", t: "민간 공급 확대", fx: "매물 +1 · 2년차부터 신도시 −0.5%/분기·전세가율 −3%p", k: { supply: -.005, list: 1, supJr: -.03 } },   // 2.4 P14: 공급은 시차
   ], good: "집주인·대출 쓰는 사람", bad: "무주택·세입자" },
   prog: { n: "진보", c: "#4fae9b", pl: [
     { ic: "g-receipt", t: "보유세 강화", fx: "보유세 +60%", k: { tax: 1.6 } },
-    { ic: "shield", t: "임대차 보호", fx: "새 월세 −8% · 재계약 +15%p", k: { rentK: .92, renew: .15 } },
-    { ic: "house", t: "공공임대 확대", fx: "무주택 +100만/분기 · 집값↓", k: { homeless: 100, drift: -.003 } },
+    { ic: "shield", t: "임대차 보호", fx: "재계약 +15%p · 첫 1년 새 계약 +4%", k: { rentK: 1.04, renew: .15 } },   // 2.4 P15: 단기엔 새 계약 값이 오름(이중가격)
+    { ic: "house", t: "공공임대 확대", fx: "무주택 +100만/분기 · 집값 조금↓", k: { homeless: 100, drift: -.001 } },   // 2.4 P16
     { ic: "landmark", t: "대출 규제 강화", fx: "한도 −10%p · 출렁임↓", k: { ltv: -.1, dsr: .9, vol: .9 } },
   ], good: "무주택·세입자", bad: "집 여러 채·대출 많은 사람" },
 };
@@ -1121,11 +1124,12 @@ function propPlan(seed) {
 }
 
 /* ---------- 시장: 시드 하나로 24턴 전체를 미리 만든다(플레이어 행동과 무관 → 같은 시드 = 같은 동네) ---------- */
-function buildMarket(seed) {
+function buildMarket(seed, ver) {
+  ver = ver || MKV; const v2 = ver >= 2;
   const r = R(hash(seed, "mk")), r2 = R(hash(seed, "mk2"));   // r2 = 2.1 동쪽 구역 전용(기존 5구역 시장·사건 순서는 그대로)
   let ph = "rec", left = 2 + Math.floor(r() * 2), downs = 0;
   const ix = {}; ZK.forEach(z => ix[z] = 1);
-  let base = 3.0, reg = 0, regLeft = 0, subway = 0, subT = 0, bombs = 0, academy = 0;
+  let base = 3.0, reg = 0, regLeft = 0, subway = 0, subT = 0, bombs = 0, academy = 0, phBase = 3.0;
   const eff = []; const jrAdj = {}; ZK.forEach(z => jrAdj[z] = 0); const jrEff = [];
   const pass = []; let tt = 1;
   for (let s = 1; s <= 5; s++) { let d = 2 + Math.floor(r() * 2); const late = r() < .2; if (late) d += 1; tt += d; pass.push({ t: tt, s, late }); }
@@ -1139,11 +1143,12 @@ function buildMarket(seed) {
       if (fcNext && fcNext.k === "rate") {
         const x = r(), [pu, pd] = fcNext.p; const res = x < pu ? "rateUp" : x < pu + pd ? "rateDown" : "rateHold";
         if (res === "rateUp") base = Math.min(5.5, base + .5); if (res === "rateDown") base = Math.max(1.5, base - .5);
-        m.ev.push(res); if (res !== "rateHold") eff.push({ z: "*", per: res === "rateUp" ? -.01 : .01, left: 1 });
+        m.ev.push(res); if (res !== "rateHold") eff.push(v2 ? { z: "*", per: res === "rateUp" ? -RATE_LAG.per : RATE_LAG.per, left: RATE_LAG.left, wait: RATE_LAG.wait, beta: 1, rate: 1 } : { z: "*", per: res === "rateUp" ? -.01 : .01, left: 1 });   // 2.4 P1: 1턴 뒤부터 4턴 · 구역 beta
         m.fcRes = { k: "rate", res, p: fcNext.p };
       } else if (fcNext && fcNext.k === "reg") {
         const x = r(), [pt, pe] = fcNext.p; const res = x < pt ? "tight" : x < pt + pe ? "ease" : "regHold";
-        if (res === "tight") { reg = -1; regLeft = 4; } if (res === "ease") { reg = 1; regLeft = 4; }
+        if (res === "tight") { reg = -1; regLeft = 4; if (v2) { eff.push({ z: "*r", per: REG_FX.tightIn, left: REG_FX.left }); eff.push({ z: "*n", per: REG_FX.tightOut, left: REG_FX.left }); } }   // 2.4 P11: 규제구역 둔화 · 풍선효과
+        if (res === "ease") { reg = 1; regLeft = 4; if (v2) eff.push({ z: "*", per: REG_FX.ease, left: REG_FX.left }); }   // 2.4 P12
         m.ev.push(res); m.fcRes = { k: "reg", res, p: fcNext.p };
       } else if (r() < .42) {
         const w = {}; if (!subway && t <= 18) w.subway = 1; if (subway === 1 && t >= subT + 2) w.subDelay = 1.4; if (!academy) w.academy = 1; if (bombs < 2) w.bomb = .9;
@@ -1152,15 +1157,15 @@ function buildMarket(seed) {
           if (e === "subway") { subway = 1; subT = t; eff.push({ z: "station", per: .08 / 3, left: 3 }); }
           if (e === "subDelay") { subway = 2; eff.push({ z: "station", per: -.02, left: 2 }); }
           if (e === "academy") { academy = 1; eff.push({ z: "school", per: .03, left: 2 }); jrEff.push({ z: "school", v: .03, left: 4 }); }
-          if (e === "bomb") { bombs++; eff.push({ z: "newtown", per: -.04, left: 2 }); jrEff.push({ z: "newtown", v: -.06, left: 4 }); }
+          if (e === "bomb") { bombs++; if (v2) { eff.push({ z: "newtown", per: BOMB2.per, left: BOMB2.left }); jrEff.push({ z: "newtown", v: BOMB2.jr, left: BOMB2.jrLeft }); for (let k = 1; k <= BOMB2.warn; k++) if (mk[t - k]) mk[t - k].bombSoon = t; } else { eff.push({ z: "newtown", per: -.04, left: 2 }); jrEff.push({ z: "newtown", v: -.06, left: 4 }); } }   // 2.4 P10: 매매 −2%×2 · 전세가율 −10%p×3 · 4턴 전 예고
         }
       }
       const p = pass.find(q => q.t === t); if (p) { stage = p.s; m.stage = stage; m.ev.push("redevPass"); eff.push({ z: "redev", per: stage === 5 ? .12 : .05, left: 1 }); m.late = p.late; }
       if (t % 4 === 2) m.ev.push("taxBill");
     }
     m.reg = reg; m.base = base; m.stage = stage;
-    const jph = ph === "down" ? -.14 : ph === "adj" ? -.06 : ph === "up" ? .02 : 0;
-    ZK.forEach(z => m.jr[z] = clamp(ZONES[z].jr + jrAdj[z] + jph, .4, .8));
+    const jph = (v2 ? JPH2 : JPH1)[ph], jrr = v2 ? -RATE_JR * (base - 3.0) : 0;   // 2.4 P7 국면별 · P8 금리 1%p↑ → −2%p
+    ZK.forEach(z => m.jr[z] = clamp((v2 || ZONES[z].jr1 == null ? ZONES[z].jr : ZONES[z].jr1) + jrAdj[z] + jph + jrr, .4, .8));
     m.ix = Object.assign({}, ix);
     if (SUB_T.includes(t)) m.sub = { cutoff: cutoff[SUB_T.indexOf(t)] };
     if (t >= 12 && t % 3 === 0 && t <= 24) m.auc = { k: aucOrder[t] };
@@ -1172,18 +1177,21 @@ function buildMarket(seed) {
     mk.push(m);
     // t → t+1 시세 이동
     ZK.forEach(z => {
-      const Z = ZONES[z]; let d = PH[ph].ret * Z.beta + Z.drift + ((Z.ext ? r2() : r()) - .5) * .012;
-      for (const e of eff) if (e.z === z || e.z === "*") d += e.per; else if (Z.link && e.z === Z.link) d += e.per * Z.lk * .5;   // 옆 구역 사건을 반쯤 따라감
+      const Z = ZONES[z], ret = (v2 ? PH2 : PH)[ph].ret; let d = ret * (v2 && ret < 0 && Z.bdn != null ? Z.bdn : Z.beta) + Z.drift + ((Z.ext ? r2() : r()) - .5) * .012;   // 2.4 P6: 내릴 땐 하락 beta
+      for (const e of eff) { if (e.wait) continue; if (e.z === z || e.z === "*" || (e.z === "*r" && Z.reg) || (e.z === "*n" && !Z.reg)) d += e.per * (e.beta ? Z.beta : 1); else if (Z.link && e.z === Z.link) d += e.per * Z.lk * .5; }   // 옆 구역 사건을 반쯤 따라감
       ix[z] *= 1 + d;
     });
-    for (const e of eff) e.left--; for (let i = eff.length - 1; i >= 0; i--) if (eff[i].left <= 0) eff.splice(i, 1);
+    for (const e of eff) { if (e.wait) e.wait--; else e.left--; } for (let i = eff.length - 1; i >= 0; i--) if (eff[i].left <= 0) eff.splice(i, 1);
     ZK.forEach(z => jrAdj[z] = 0); for (const e of jrEff) { jrAdj[e.z] += e.v; for (const z of ZK) if (ZONES[z].link === e.z) jrAdj[z] += e.v * .5; e.left--; } for (let i = jrEff.length - 1; i >= 0; i--) if (jrEff[i].left <= 0) jrEff.splice(i, 1);
     if (regLeft > 0 && --regLeft === 0) reg = 0;
     prevPh = ph;
+    if (v2 && ph === "up" && base >= phBase + 1.0 && left > 1) left--;   // 2.4 P2: 쌓인 금리 인상이 상승기를 줄임
+    if (v2 && ph === "rec" && base <= phBase - 1.0 && left > 1) left--;   //        쌓인 인하가 회복기를 줄임(상승이 빨리 옴)
     if (--left <= 0) {
+      phBase = base;
       if (ph === "rec") { ph = "up"; left = 4 + Math.floor(r() * 4); }
       else if (ph === "up") { ph = "adj"; left = 2 + Math.floor(r() * 3); }
-      else if (ph === "adj") { if (downs === 0 || r() < .5) { ph = "down"; downs++; left = 2 + Math.floor(r() * 2); } else { ph = "rec"; left = 3 + Math.floor(r() * 3); } }
+      else if (ph === "adj") { if (downs === 0 || r() < .5) { ph = "down"; downs++; left = (v2 ? 3 : 2) + Math.floor(r() * 2); /* 2.4 P4: 하락기 −5% × 3~4턴 */ } else { ph = "rec"; left = 3 + Math.floor(r() * 3); } }
       else { ph = "rec"; left = 3 + Math.floor(r() * 3); }
     }
   }
@@ -1249,7 +1257,7 @@ function newGame(seed, opts) {
   ZK.forEach(z => G.pix[z] = 1);
   if (opts.shadow != null) { G.lseed = hash(seed, "rv", opts.shadow); G.rs.s = hash(seed, "rvp", opts.shadow); G.shadow = 1; }
   if (opts.gate) { G.gate = 1; G.unl = {}; }
-  G.mk = opts.mk || buildMarket(G.seed);
+  G.mv = opts.mv || MKV; G.mk = opts.mk || buildMarket(G.seed, G.mv);
   startTurn(G);
   if (opts.rivals) mkRivals(G);
   return G;
@@ -1345,7 +1353,9 @@ function cgt(G, h, P) {
 function ctaxOf(G) { const n = G.homes.length, sum = G.homes.reduce((s, h) => s + hv(G, h), 0); const over = sum - (n === 1 ? 120000 : 90000); return over > 0 ? rd(over * (n >= 3 ? .012 : .005) * taxK(G) * (G.landlord ? .5 : 1)) : 0; }   // 임대사업자 등록: 종부세 절반
 function ptaxOf(G) { return rd(G.homes.reduce((s, h) => s + hv(G, h), 0) * .0015 * taxK(G)); }
 const taxK = G => G.pol ? G.pol.tax : 1;
-function jdepOf(G, h) { return rd(hv(G, h) * MK(G).jr[LOT[h.lot].zone]); }
+const polOn4 = G => G.pol && G.t - (G.pol.from || 0) >= 4;   // 2.4: 임기 다섯째 턴부터(공급은 시차)
+const jrOf = (G, z) => clamp(MK(G).jr[z] + (G.pol && G.pol.supJr && polOn4(G) && (z === "newtown" || z === "outer") ? G.pol.supJr : 0), .4, .8);
+function jdepOf(G, h) { return rd(hv(G, h) * jrOf(G, LOT[h.lot].zone)); }
 
 function nw(G) {
   let s = G.cash + G.dep - G.mt - G.cl;
@@ -1412,7 +1422,7 @@ function genListings(G) {
   for (let i = 0; i < nM && pool.length; i++) G.list.push(mkListing(G, pool.shift(), "m", r));
   for (const L of G.list) if (L.urgent) meet(G, "urgent");
 }
-function urgP(G, b) { const down = MK(G).ph === "down"; return Math.min(.8, (down ? .35 : .15) * (b === "m" ? 2 : 1) + (G.hearts[b] >= 5 ? .1 : 0) + (G.t <= 10 && G.homes.length <= 1 ? .15 : 0)); }
+function urgP(G, b) { const down = MK(G).ph === "down"; return Math.min(.8, (MK(G).reg === -1 ? .05 : 0) + (down ? .35 : .15) * (b === "m" ? 2 : 1) + (G.hearts[b] >= 5 ? .1 : 0) + (G.t <= 10 && G.homes.length <= 1 ? .15 : 0)); }
 function mkListing(G, pu, b, r, fix) {
   fix = fix || {}; const lot = pu.l;
   const m = MK(G);
@@ -1453,7 +1463,7 @@ function quoteBuy(G, L, mode, loan, feeCut) {
   const lot = LOT[L.lot], P = L.auc ? L.price : (L.acc || L.ask), v = L.v, n = G.homes.length + 1;
   const acq = acqTax(G, P, lot.zone, n), feeR = L.auc ? 0 : (L.b === "m" && feeCut ? .003 : .005), fee = rd(P * feeR);
   const repair = TRAITS[L.trait] && L.trait === "leak" ? rd(v * .03) : 0;
-  const jdep = mode === "gap" ? rd(v * MK(G).jr[lot.zone]) : 0;
+  const jdep = mode === "gap" ? rd(v * jrOf(G, lot.zone)) : 0;
   const lim = mode === "gap" ? 0 : loanLimit(G, lot.zone, v);
   loan = clamp(rd(loan == null ? 0 : loan), 0, lim);
   const depBack = mode === "live" && !liveHome(G) ? G.dep : 0;
@@ -1521,7 +1531,7 @@ const tenNow = G => liveHome(G) ? { k: "own" } : G.ten ? G.ten : { k: "w", type:
 function jRisk(G, jr) { const ph = MK(G).ph; return Math.round(clamp(.02 + Math.max(0, jr - .6) * .8 + (ph === "down" ? .05 : ph === "adj" ? .02 : 0), .02, .15) * 100) / 100; }
 const lateP = (a, dep) => Math.round(clamp(a / dep * 4, 0, .6) * 100) / 100;   // 역전세: 돌려줄 차액이 클수록 집주인이 늦게(10% 차액 → 40%)
 function tenVal(G, lot) { return rd(rawValue(G, lot, 3, "동향", "none")); }
-function tenMarket(G, k, lot) { const v = tenVal(G, lot), jr = MK(G).jr[lot.zone]; return k === "j" ? { dep: rd(v * jr), rent: 0, risk: jRisk(G, jr), v } : { dep: rd(v * .1), rent: rd(v * .0085 * rentK(G)), risk: 0, v }; }
+function tenMarket(G, k, lot) { const v = tenVal(G, lot), jr = jrOf(G, lot.zone); return k === "j" ? { dep: rd(v * jr), rent: 0, risk: jRisk(G, jr), v } : { dep: rd(v * .1), rent: rd(v * rentY(lot) * rentK(G)), risk: 0, v }; }
 // 이번 분기 '방 구하기' 5곳: 월세 원룸·빌라 · 전세 원룸·빌라·구축 아파트 (내 집·지금 사는 곳은 빼고, 열린 구역에서)
 function rentOffers(G) {
   const r = R(hash(G.seed, G.t, "room")), mine = new Set(G.homes.map(h => h.lot)), cur = G.ten && G.ten.lot;
@@ -1601,8 +1611,8 @@ const TEN_TRAITS = [{ n: "깔끔해요", sat: 1 }, { n: "조용해요", sat: 0 }
 const TEN_NAMES = ["콩이", "보리", "솔이", "도토", "밤이", "율무", "녹두", "강낭", "완두", "팥순"];
 function tenantName(G, id, i) { const r = R(hash(G.seed, G.t, id, i, "nm")); return TEN_NAMES[Math.floor(r() * TEN_NAMES.length)]; }
 function tenantOffers(G, h) {
-  const r = R(hash(G.seed, G.t, h.id, "ten")), v = hv(G, h), jr = MK(G).jr[LOT[h.lot].zone];
-  const mk = (k, i) => { const tr = TEN_TRAITS[Math.floor(r() * TEN_TRAITS.length)]; return { k, who: tenantName(G, h.id, i + 1), tr: tr.n, sat: 3 + tr.sat - (h.trait === "noise" ? 1 : 0), dep: k === "j" ? Math.max(0, Math.min(rd(v * jr), rd(v * .9) - h.loan)) : rd(v * .1), rent: k === "j" ? 0 : rd(v * .0085 * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)) }; };
+  const r = R(hash(G.seed, G.t, h.id, "ten")), v = hv(G, h), jr = jrOf(G, LOT[h.lot].zone);
+  const mk = (k, i) => { const tr = TEN_TRAITS[Math.floor(r() * TEN_TRAITS.length)]; return { k, who: tenantName(G, h.id, i + 1), tr: tr.n, sat: 3 + tr.sat - (h.trait === "noise" ? 1 : 0), dep: k === "j" ? Math.max(0, Math.min(rd(v * jr), rd(v * .9) - h.loan)) : rd(v * .1), rent: k === "j" ? 0 : rd(v * rentY(LOT[h.lot]) * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)) }; };
   return [mk("j", 0), mk("w", 1)];
 }
 function canLease(G, h) { return !h.live && !h.lease && h.delay <= G.t && !(LOT[h.lot].zone === "redev" && MK(G).stage === 4); }
@@ -1612,8 +1622,8 @@ function lease(G, h, i) {
   h.lease = { k: o.k, dep: o.dep, rent: o.rent, start: G.t, end: G.t + 8, ren: 0, sat: o.sat, who: o.who }; G.stat.tenants++; G.stat.leases++;
   meet(G, o.k === "j" ? "jeonse" : "wolse"); meet(G, "lease2"); return true;
 }
-function renewP(G, h) { return Math.round(clamp(.55 + (cozyStars(h) >= 4 ? .25 : 0) + (h.lease.sat - 3) * .05 + (G.pol ? G.pol.renew : 0) + (repOf(G) - REP0) * REP_RENEW, .1, .95) * 100) / 100; }
-const rentK = G => G.pol ? G.pol.rentK : 1;
+function renewP(G, h) { return Math.round(clamp((LOT[h.lot] && LOT[h.lot].zone === "school" ? .05 : 0) + .55 + (cozyStars(h) >= 4 ? .25 : 0) + (h.lease.sat - 3) * .05 + (G.pol ? G.pol.renew : 0) + (repOf(G) - REP0) * REP_RENEW, .1, .95) * 100) / 100; }
+const rentK = G => !G.pol ? 1 : G.pol.camp === "prog" ? (G.t - (G.pol.from || 0) < 4 ? G.pol.rentK : 1) : G.pol.rentK;   // 2.4 P15: 진보 첫 4턴만 새 계약 ×1.04
 const homelessAid = G => (G.pol && !G.homes.length) ? G.pol.homeless : 0;   // 공공임대 확대: 집이 없을 때 주거비가 줄어든 만큼 저축
 // 집 담보 대출 늘리기/줄이기(전세 낀 집은 안 됨). 한도 = min(시세×LTV, DSR 남은 한도)
 function refiMax(G, h) { if (h.lease && h.lease.k === "j") return h.loan; return Math.max(h.loan, Math.min(rd(hv(G, h) * ltv(G, LOT[h.lot].zone)), dsrCap(G) - (debt(G) - h.loan))); }
@@ -1659,7 +1669,7 @@ function storyAt(G) {
     if (w) return { k: "bossy", npc: "bossy", ic: "g-key", line: "세입자 내보내고 올려 받아!", fx: w.lease.who + " · 월세 " + won(w.lease.rent), hid: w.id, chip: "왕사장",
       opts: [{ id: "evict", t: "내보내기", d: "새 월세 +15% · 이번 분기 공실 · 평판 −2", ic: "g-key" }, { id: "keep", t: "버티기", d: "월세 그대로 · 평판 유지", ic: "shield" }] };
     const exp = G.homes.filter(h => h.lease && h.lease.k === "j").sort((a, b) => a.lease.end - b.lease.end)[0];
-    if (exp) { const mkt = rd(hv(G, exp) * MK(G).jr[LOT[exp.lot].zone]), d = Math.min(rd(exp.lease.dep * 1.05), mkt) - exp.lease.dep; return { k: "revWarn", ic: "g-key", who: "tenant", line: "역전세 조심하세요", fx: "만기 T" + exp.lease.end + " · 차액 " + won(d, 1) }; }
+    if (exp) { const mkt = rd(hv(G, exp) * jrOf(G, LOT[exp.lot].zone)), d = Math.min(rd(exp.lease.dep * 1.05), mkt) - exp.lease.dep; return { k: "revWarn", ic: "g-key", who: "tenant", line: "역전세 조심하세요", fx: "만기 T" + exp.lease.end + " · 차액 " + won(d, 1) }; }
     if (n) return { k: "gapPitch", ic: "g-key", who: "broker", line: "전세 끼고 한 채 더?", fx: "전세가율 " + rd(MK(G).jr.old * 100) + "%부터" };
     return { k: "subPitch", ic: "ticket", who: "broker", line: "청약 가점 쌓는 중", fx: "가점 " + gajum(G).total + "점" };
   }
@@ -1710,7 +1720,9 @@ const vacNow = (G, Ls) => Ls.vac && G.t <= Ls.vac && G.t >= (Ls.vac0 || 0);
 function rentTarget(G) { return G.homes.filter(h => h.lease && h.lease.k === "w" && !h.live && !(h.lease.vac >= G.t)).sort((a, b) => b.lease.rent - a.lease.rent)[0] || null; }
 function leakTarget(G) { return G.homes.filter(h => h.lease && !h.live && !h.dmg).sort((a, b) => hv(G, b) - hv(G, a))[0] || null; }
 function chiefTarget(G) { const z = h => (LOT[h.lot] || {}).zone; return G.homes.filter(h => z(h) === "redev" || z(h) === "old").sort((a, b) => (z(b) === "redev") - (z(a) === "redev") || hv(G, b) - hv(G, a))[0] || null; }
-const marketRent = (G, h) => rd(hv(G, h) * .0085 * rentK(G) * (G.landlord ? .95 : 1));
+const RENT_Y = { oneroom: .012, villa: .010, oldapt: .0075, newapt: .0065, house: .006 };   // 2.4 P17: 분기 월세 수익률(연 4.8·4.0·3.0·2.6·2.4%) · 게임용 단순화
+const rentY = lot => RENT_Y[(lot && lot.type) || "villa"] || .0085;
+const marketRent = (G, h) => rd(hv(G, h) * rentY(LOT[h.lot]) * rentK(G) * (G.landlord ? .95 : 1));
 const leakFix = (G, h) => rd(hvNoCozy(G, h) / (1 - (h.dmg || 0)) * .01);
 function npcStoryAt(G) {
   if (G.shadow || !NPC_T.includes(G.t)) return null;
@@ -1849,7 +1861,7 @@ function endTurn(G) {
     const p = renewP(G, h), ok = Ls.ren === 0 && rp(G) < p; const v = hv(G, h);
     G.renewLog = G.renewLog || []; if (Ls.ren === 0) G.renewLog.push({ cozy: cozyStars(h), ok });
     if (Ls.k === "j") {
-      const mkt = rd(v * m.jr[LOT[h.lot].zone]);
+      const mkt = rd(v * jrOf(G, LOT[h.lot].zone));
       // 하락기에 재계약이 안 되면 세입자가 보증금 전액 반환을 요구하고 나간다(새 세입자는 직접 구해야 함)
       if (!ok && (m.ph === "down" || (m.ph === "adj" && rp(G) < .2))) { add("jeonse", "보증금 반환 요구", -Ls.dep, "key"); meet(G, "reverse"); G.real.rev++; h.lease = null; ev.push({ k: "moveout", h: h.id }); continue; }
       const nd = ok ? Math.min(rd(Ls.dep * (G.landlord ? 1 : 1.05)), mkt) : mkt; const d = nd - Ls.dep;
@@ -1857,9 +1869,9 @@ function endTurn(G) {
       if (!ok) add("fee", "새 세입자 중개보수", -nd * .003, "handshake");
       h.lease = { k: "j", dep: nd, rent: 0, start: G.t, end: G.t + 8, ren: ok ? 1 : 0, sat: ok ? Ls.sat : 3, who: ok ? Ls.who : tenantName(G, h.id, 9) };
     } else {
-      const mr = rd(v * .0085 * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)), nr = ok ? Math.min(rd(Ls.rent * (G.landlord ? 1 : 1.05)), mr) : mr; if (!ok) add("fee", "새 세입자 중개보수", -nr * 4 * .003, "handshake");
+      const mr = rd(v * rentY(LOT[h.lot]) * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)), nr = ok ? Math.min(rd(Ls.rent * (G.landlord ? 1 : 1.05)), mr) : mr; if (!ok) add("fee", "새 세입자 중개보수", -nr * 4 * .003, "handshake");
       // 공실: 새 세입자를 구하는 동안 월세 0 — 보통 1분기, 조정·하락기엔 2분기
-      h.lease = { k: "w", dep: Ls.dep, rent: nr, start: G.t, end: G.t + 8, ren: ok ? 1 : 0, sat: ok ? Ls.sat : 3, who: ok ? Ls.who : tenantName(G, h.id, 9), vac: ok ? 0 : G.t + (m.ph === "down" || m.ph === "adj" ? 2 : 1) + (repOf(G) <= 1 ? 1 : 0) };   // 평판 1 이하면 새 세입자 구하는 데 1분기 더
+      h.lease = { k: "w", dep: Ls.dep, rent: nr, start: G.t, end: G.t + 8, ren: ok ? 1 : 0, sat: ok ? Ls.sat : 3, who: ok ? Ls.who : tenantName(G, h.id, 9), vac: ok ? 0 : G.t + ((m.ph === "down" || m.ph === "adj") && LOT[h.lot].zone !== "school" ? 2 : 1) + (repOf(G) <= 1 ? 1 : 0) };   // 2.4 P9: 학군지 = 전세 수요가 많아 공실이 짧음   // 평판 1 이하면 새 세입자 구하는 데 1분기 더
     }
     ev.push({ k: ok ? "renew" : "newten", h: h.id }); meet(G, "lease2");
   }
@@ -1921,9 +1933,9 @@ function whyOf(G, m, homes) {
   if (G.pol && G.pol.camp) out.push({ ic: "g-vote", t: CAMPS[G.pol.camp].n + " 정책", d: 0, camp: G.pol.camp });
   return out.slice(0, 3);
 }
-function stepPolicyIndex(G) {
+function stepPolicyIndex(G) {   // 2.4 P14: 공급 효과는 임기 다섯째 턴부터
   const a = G.mk[Math.min(G.t, 25)], b = G.mk[Math.min(G.t + 1, 25)], P = G.pol || POL0;
-  ZK.forEach(z => { const r0 = b.ix[z] / a.ix[z] - 1; const d = (P.vol - 1) * r0 + P.drift + (z === "redev" ? P.redev : 0) + (z === "newtown" ? P.supply : 0); G.pix[z] *= 1 + d + devStep(G, z, G.t); });
+  ZK.forEach(z => { const r0 = b.ix[z] / a.ix[z] - 1; const d = (P.vol - 1) * r0 + P.drift + (z === "redev" ? P.redev : 0) + (z === "newtown" && polOn4(G) ? P.supply : 0); G.pix[z] *= 1 + d + devStep(G, z, G.t); });
 }
 
 /* ---------- 선거 ---------- */
@@ -2098,7 +2110,7 @@ function bigReason(G, rep, m) {
 function advisorRule(G, warnOnly) {
   const qf = quarterFlow(G), m = MK(G), save4 = rd(G.Y / 4 * SAVE_R), hold = qf < 0 ? Math.max(0, Math.floor(G.cash / -qf)) : 99;
   if (qf < 0 && hold <= 3) return { r: 1, txt: "적자예요 · 버틸 턴 " + hold, go: "loan" };
-  for (const h of G.homes) { const Ls = h.lease; if (!Ls || Ls.k !== "j" || Ls.end - G.t > 2 || Ls.end < G.t) continue; const mkt = rd(hv(G, h) * m.jr[LOT[h.lot].zone]), d = Ls.dep - Math.min(rd(Ls.dep * 1.05), mkt); if (d > 0 && d > G.cash) return { r: 2, txt: "만기 차액 " + won(d) + " · 현금 모아요", go: "wallet" }; }
+  for (const h of G.homes) { const Ls = h.lease; if (!Ls || Ls.k !== "j" || Ls.end - G.t > 2 || Ls.end < G.t) continue; const mkt = rd(hv(G, h) * jrOf(G, LOT[h.lot].zone)), d = Ls.dep - Math.min(rd(Ls.dep * 1.05), mkt); if (d > 0 && d > G.cash) return { r: 2, txt: "만기 차액 " + won(d) + " · 현금 모아요", go: "wallet" }; }
   const iq = interestQ(G); if (m.fc && m.fc.k === "rate" && m.fc.p[0] >= .4 && iq >= save4 * .3) return { r: 3, txt: "금리 오를 수도 · 이자 +" + won(rd(debt(G) * .5 / 400)), go: "note:n1" };
   if (warnOnly) return null;
   const empty = G.homes.find(h => !h.live && canLease(G, h)); if (empty && unl(G, "invest")) return { r: 4, txt: "빈집 · 세 놓으면 분기 +" + won(tenantOffers(G, empty)[1].rent), go: "lease:" + empty.id };
@@ -2114,15 +2126,15 @@ const pctN = (v, d) => (Math.round(v * Math.pow(10, d || 1) * 100) / Math.pow(10
 function noteCards(G, id, ctx) {
   ctx = ctx || {}; const live = liveHome(G), h0 = ctx.h || live || G.homes.find(h => h.loan) || G.homes[0];
   if (id === "n1") { const D = debt(G), iq = rd(interestQ(G)), r = D ? iq * 4 / D * 100 : loanRate(G), fc = MK(G).fc && MK(G).fc.k === "rate" ? MK(G).fc.p[0] : null, nx = RATE_T.find(t => t > G.t);
-    return [{ r: "빌린 돈 × 금리 = 1년 이자", m: won(D) + " × " + r.toFixed(1) + "% = " + won(iq * 4) }, { r: "한 턴(분기)엔 4분의 1", m: "분기 이자 " + won(iq) }, { r: "금리 +0.5%p면", m: "분기 +" + won(rd(D * .5 / 400)) + (fc != null ? " · 다음 발표 인상 " + Math.round(fc * 100) + "%" : nx ? " · 다음 발표 T" + nx : "") }]; }
+    return [{ r: "빌린 돈 × 금리 = 1년 이자", m: won(D) + " × " + r.toFixed(1) + "% = " + won(iq * 4) }, { r: "한 턴(분기)엔 4분의 1", m: "분기 이자 " + won(iq) }, { r: "금리 +0.5%p면 · 집값엔 1턴 뒤부터 4턴에 걸쳐", m: "분기 이자 +" + won(rd(D * .5 / 400)) + " · 전세가율 −1%p" + (fc != null ? " · 다음 발표 인상 " + Math.round(fc * 100) + "%" : nx ? " · 다음 발표 T" + nx : "") }]; }
   if (id === "n2") { const L = ctx.L, z = L ? LOT[L.lot].zone : h0 ? LOT[h0.lot].zone : "old", v = L ? L.v : h0 ? hv(G, h0) : 0, l = ltv(G, z), A = rd(v * l), B = Math.max(0, dsrCap(G) - debt(G));
     return [{ r: "집값 × LTV", m: won(v) + " × " + Math.round(l * 100) + "% = " + won(A) }, { r: "연봉으로 갚을 수 있는 만큼(DSR)", m: "연봉 " + won(G.Y) + " → " + won(B) }, { r: "둘 중 작은 쪽", m: "내 한도 " + won(Math.min(A, B)) }]; }
   if (id === "n3") { const h = h0, v = h ? hv(G, h) : 0, loan = h ? h.loan : 0, rr = ctx.pct != null ? Math.abs(ctx.pct) : .04, d = rd(v * rr), eq = Math.max(1, v - loan - (h && h.lease ? h.lease.dep : 0));
     return [{ r: "집값 변화는 다 내 몫", m: won(v) + " × " + pctN(rr) + " = " + won(d) }, { r: "내 돈은 일부만 냈어요", m: "내 돈 " + won(eq) + " → " + pctN(d / eq) }, { r: "내리면 똑같이 크게", m: "−" + pctN(rr) + "면 −" + won(d) }]; }
   if (id === "n4") { const s = ctx.sum || G.sumHist[G.sumHist.length - 1] || { inc: 0, int: 0, tax: 0, cost: 0, mkt: 0, cash: 0 }, qf = quarterFlow(G), hold = qf < 0 ? Math.max(0, Math.floor(G.cash / -qf)) : null;
     return [{ r: "남는 돈 = 실제로 오간 현금", m: won(s.inc) + " − " + won(-s.int) + " − " + won(-(s.tax + s.cost)) + " = " + won(s.cash, 1) }, { r: "시세는 팔아야 손에 와요", m: "시세 " + won(s.mkt, 1) + " (아직 종이 위)" }, { r: "남는 돈이 마이너스면 현금이 줄어요", m: hold == null ? "지금은 분기마다 " + won(qf, 1) + " · 적자 없음" : "현금 " + won(G.cash) + " ÷ " + won(-qf) + " = 버틸 턴 " + hold }]; }
-  if (id === "n5") { const L = ctx.L, z = L ? LOT[L.lot].zone : "old", P = L ? (L.acc || L.ask) : 0, jd = L ? rd(L.v * MK(G).jr[z]) : 0;
-    return [{ r: "집값 − 전세금 = 내가 낼 돈", m: won(P) + " − " + won(jd) + " = " + won(P - jd) }, { r: "전세금은 돌려줄 돈", m: (G.t + 8) + "턴에 " + won(jd) }, { r: "전세가 내리면 차액은 내 현금", m: "−5%면 −" + won(rd(jd * .05)) }]; }
+  if (id === "n5") { const L = ctx.L, z = L ? LOT[L.lot].zone : "old", P = L ? (L.acc || L.ask) : 0, jd = L ? rd(L.v * jrOf(G, z)) : 0;
+    return [{ r: "집값 − 전세금 = 내가 낼 돈", m: won(P) + " − " + won(jd) + " = " + won(P - jd) }, { r: "전세금은 돌려줄 돈", m: (G.t + 8) + "턴에 " + won(jd) }, { r: "전세가가 내리면 차액은 내 현금 · 금리 1%p↑ → 전세가율 −2%p", m: "−5%면 −" + won(rd(jd * .05)) }]; }
   if (id === "n6") { const h = h0; if (!h) return [{ r: "판 값 − 산 값 = 차익", m: "아직 집이 없어요" }, { r: "오래 가질수록 세금↓", m: "1년 안 70% · 2년 안 60%" }, { r: "1주택 8턴이면 0", m: "12억 넘는 부분만" }];
     const P = rd(hv(G, h) * .99), c0 = cgt(G, h, P), held = G.t - h.buyT, t2 = held < 4 ? 4 : held < 8 ? 8 : held, c2 = cgt(Object.assign({}, G, { t: h.buyT + t2 }), h, P);
     return [{ r: "판 값 − 산 값 = 차익", m: won(P) + " − " + won(h.buyP + h.remodSpent) + " = " + won(P - h.buyP - h.remodSpent, 1) }, { r: "오래 가질수록 세금↓", m: "지금(보유 " + held + "턴) " + Math.round(c0.r * 100) + "% = " + won(c0.tax) }, { r: G.homes.length === 1 ? "1주택 8턴이면 0" : "다주택은 2년 지나면 30%", m: t2 > held ? (t2 - held) + "턴 뒤면 " + won(c2.tax) : "지금이 가장 낮아요 · " + won(c0.tax) }]; }
@@ -2180,6 +2192,32 @@ function y23Checks(ck, nG) {
   // 그래프: 데이터 길이 = 지난 턴 수 · 산 날 표시 = 산 턴·값 · 금리 선 = 엔진 기준금리
   { let ok = 0, n = 0, rOk = true; for (let i = 0; i < 20; i++) { const r = runBot(8000 + i, STRAT_IDS[i % 4]), G = r.G; for (const h of G.homes) { n++; const d = homeHist(G, h); if (d.length === G.t && d[h.buyT - 1] != null && Math.abs(d[d.length - 1] - hv(G, h)) <= 1) ok++; } const rh = rateHist(G); if (rh.length !== G.t || rh.some((v, t) => v !== G.mk[t + 1].base)) rOk = false; }
     ck("Y9", "그래프: 시세 이력 길이 = 지난 턴 · 지금 값 = 시세 · 금리 선 = 엔진 기준금리", ok === n && n > 10 && rOk, ok + "/" + n + "채 · 금리 " + rOk); }
+}
+/* ---------- 2.4 시장 규칙 검사(경제 검토 반영) — node·selftest 공용 ---------- */
+function m24Checks(ck) {
+  // P7·P8: 구도심 전세가율(사건 없음) = 기본 72% + 국면(상승 −3 · 조정 0 · 하락 −5 · 회복 +2) − 2%p × (기준금리 − 3)
+  { let n = 0, bad = 0, up = [], rec = []; for (let s = 0; s < 200; s++) { const mk = buildMarket(30000 + s); for (let t = 1; t <= 24; t++) { const m = mk[t], want = clamp(ZONES.old.jr + JPH2[m.ph] - RATE_JR * (m.base - 3), .4, .8); n++; if (Math.abs(m.jr.old - want) > 1e-9) bad++; (m.ph === "up" ? up : m.ph === "rec" ? rec : []).push(m.jr.old); } }
+    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    ck("Z1", "전세가율: 상승기 −3%p · 회복기 +2%p · 금리 1%p↑ → −2%p (P7·P8)", bad === 0 && avg(up) < avg(rec), n + "턴 어긋남 " + bad + " · 상승기 평균 " + Math.round(avg(up) * 100) + "% < 회복기 " + Math.round(avg(rec) * 100) + "%"); }
+  // P9: 학군지 전세가율 52%(비싼 핵심지는 낮음) · 수요는 재계약 +5%p · 공실 짧음
+  { const g = newGame(31, { noTut: true }); g.t = 6; const L = mkListing(g, { l: LOT.c3, u: 1 }, "g", R(3)), h = newHome(g, L), L2 = mkListing(g, { l: LOT.o3, u: 1 }, "g", R(3)), h2 = newHome(g, L2); h.lease = h2.lease = { k: "w", dep: 1000, rent: 100, start: 1, end: 9, ren: 0, sat: 3 };
+    ck("Z2", "학군지 전세가율 52% · 재계약 +5%p (P9)", ZONES.school.jr === .52 && Math.abs(renewP(g, h) - renewP(g, h2) - .05) < 1e-9 && buildMarket(5)[2].jr.school < buildMarket(5)[2].jr.old, "학군지 " + Math.round(buildMarket(5)[2].jr.school * 100) + "% · 구도심 " + Math.round(buildMarket(5)[2].jr.old * 100) + "%"); }
+  // P10: 입주 폭탄 4턴 전 예고 · 전세가율 −10%p
+  { let n = 0, ok = 0; for (let s = 0; s < 300; s++) { const mk = buildMarket(31000 + s); for (let t = 6; t <= 24; t++) if (mk[t].ev.includes("bomb")) { n++; const m1 = mk[t + 1], want = clamp(ZONES.newtown.jr + JPH2[m1.ph] - RATE_JR * (m1.base - 3) + BOMB2.jr, .4, .8); if ([1, 2, 3, 4].every(k => mk[t - k].bombSoon === t || mk[t - k].bombSoon > t) && m1.jr.newtown <= want + .005) ok++; } }
+    ck("Z3", "입주 폭탄: 4턴 전 예고 칩 · 그 뒤 신도시 전세가율 −10%p (P10)", n > 20 && ok === n, ok + "/" + n); }
+  // P1·P2: 금리 인상 뒤 집값 효과는 1턴 늦게 4턴(구역 beta), 인상이 쌓이면 상승기가 짧아짐 — 같은 시드의 2.3 시장(v1)과 비교
+  { let n = 0, lag = 0, upLen = [0, 0]; for (let s = 0; s < 300; s++) { const a = buildMarket(32000 + s, 2), b = buildMarket(32000 + s, 1); for (let t = 3; t <= 20; t++) if (a[t].ev.includes("rateUp") && a[t].ph === b[t].ph && a[t + 1].ph === a[t].ph) { n++; const d0 = a[t + 1].ix.old / a[t].ix.old, d1 = a[t + 2].ix.old / a[t + 1].ix.old; if (d1 < d0 + .0035) lag++; } for (let t = 1; t <= 24; t++) { if (a[t].ph === "up") upLen[0]++; if (b[t].ph === "up") upLen[1]++; } }
+    ck("Z4", "금리 인상 → 다음 턴부터 집값 둔화(P1) · 인상이 쌓이면 상승기 짧아짐(P2)", n > 30 && lag / n > .6 && upLen[0] <= upLen[1], "둔화 " + lag + "/" + n + " · 상승기 턴 " + upLen[0] + " vs 2.3 " + upLen[1]); }
+  // P11: 대출 규제 강화 중 급매 +5%p · P15 진보 첫 4턴 새 계약 ×1.04 · P17 유형별 월세
+  { const g = newGame(33, { noTut: true }); let t = 2; while (t < 24 && g.mk[t].reg !== -1) t++; g.t = t; const a = urgP(g, "g"); g.mk = buildMarket(33); g.t = 2; while (g.mk[g.t].reg !== 0 || g.mk[g.t].ph !== g.mk[t].ph) { g.t++; if (g.t > 24) break; }
+    const ok11 = g.mk[t] && g.mk[t].reg === -1 ? Math.abs(a - (urgP(g, "g") + .05)) < 1e-9 || g.t > 24 : true;
+    const g2 = newGame(34, { noTut: true }); g2.t = 6; setPolicy(g2, "prog", 5); const k1 = rentK(g2); g2.t = 10; const k2 = rentK(g2);
+    const g3 = newGame(35, { noTut: true }), ho = newHome(g3, mkListing(g3, { l: LOT.o1, u: 1 }, "g", R(1))), hn = newHome(g3, mkListing(g3, { l: LOT.n1, u: 1 }, "g", R(1)));
+    const yo = marketRent(g3, ho) / hv(g3, ho), yn = marketRent(g3, hn) / hv(g3, hn);
+    ck("Z5", "규제 강화 중 급매 +5%p(P11) · 진보 첫 4턴 새 계약 ×1.04 뒤 ×1.0(P15) · 원룸 월세 수익률 > 신축(P17)", ok11 && k1 === 1.04 && k2 === 1 && yo > yn * 1.7, "새 계약 " + k1 + " → " + k2 + " · 원룸 " + (yo * 400).toFixed(1) + "% · 신축 " + (yn * 400).toFixed(1) + "%/년"); }
+  // 예전 저장: 시장 버전이 없으면 2.3 규칙(v1) — 학군지 65% · 국면 전세가율 상승 +2%p
+  { const mk = buildMarket(36, 1); let bad = 0; for (let t = 1; t <= 24; t++) { const m = mk[t], want = clamp(ZONES.old.jr + JPH1[m.ph], .4, .8); if (Math.abs(m.jr.old - want) > 1e-9) bad++; }
+    ck("Z6", "예전 저장은 그 판 끝까지 2.3 시장(v1) · 새 판부터 2.4(v2)", bad === 0 && newGame(37, { noTut: true }).mv === MKV, "v1 어긋남 " + bad + " · 새 판 mv " + MKV); }
 }
 /* ===================== 전략 봇 (사람 근사) — selftest · autoplay 공용 ===================== */
 const STRATS = {
@@ -3737,7 +3775,7 @@ const pct = (v, s) => (s && v > 0 ? "+" : "") + (Math.round(v * 1000) / 10) + "%
 
 /* ---------- 저장 (막혀도 동작) ---------- */
 const KEY = "g032v1";              // 저장 키는 그대로(기록을 지우지 않음). 판 데이터 형식은 G.v로 구분
-const BUILD = "2.3 · 2026-12-01";
+const BUILD = "2.4 · 2026-12-01";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { if (BOT) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
 let save = Object.assign({ best: 0, bestStars: 0, terms: {}, cut: true, snd: true, runs: 0, cur: null, rooms: {} }, BOT ? {} : store.get());
 function persist() { if (BOT || !G) return; const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = G.done ? null : c; store.set(save); }
@@ -3745,7 +3783,7 @@ function persist() { if (BOT || !G) return; const c = Object.assign({}, G); dele
 function loadCur() {
   if (!save.cur) return null;
   try {
-    const g = save.cur; g.mk = buildMarket(g.seed);
+    const g = save.cur; g.mk = buildMarket(g.seed, g.mv || 1);   // 2.4: 예전 저장(시장 버전 없음)은 그 판이 끝날 때까지 2.3 시장 · 새 판부터 2.4 시장
     if (!g.pol) g.pol = polOf(null); if (!g.pix) g.pix = {}; ZK.forEach(z => { if (g.pix[z] == null) g.pix[z] = z === "outer" ? g.pix.newtown || 1 : z === "hill" ? g.pix.old || 1 : 1; });   // 2.1 새 구역: 이웃 구역 정책 보정을 이어받음 if (!g.polHist) g.polHist = []; if (!g.sumHist) g.sumHist = [];
     if (!g.real) g.real = { vac: 0, rev: 0, hike: 0, hikeHi: 0, forced: 0, ctax: 0, polTax: 0 }; if (g.lseed == null) g.lseed = g.seed; if (g.elec === undefined) g.elec = null;
     if (g.prop && PROP_OLD[g.prop.k]) g.prop.k = PROP_OLD[g.prop.k]; if (g.rep == null) g.rep = REP0;   // 1.2 → 1.3
@@ -3913,11 +3951,12 @@ $("bTogether").onclick = () => { if (busy || !G) return; SFX.tap(); openPhone();
 function fcChip() {
   const el = $("fc"), m = MK(G); let html = null, bad = false;
   const exp = G.homes.filter(h => h.lease && h.lease.k === "j" && h.lease.end - G.t <= 2 && h.lease.end >= G.t).sort((a, b) => a.lease.end - b.lease.end)[0];
-  if (exp) { const mkt = rd(hv(G, exp) * m.jr[LOT[exp.lot].zone]), d = Math.min(rd(exp.lease.dep * 1.05), mkt) - exp.lease.dep; html = I("g-key") + (exp.lease.end - G.t === 0 ? "이번 턴" : (exp.lease.end - G.t) + "턴 뒤") + " 만기 · 차액 " + won(d, 1); bad = d < 0; }
+  if (exp) { const mkt = rd(hv(G, exp) * jrOf(G, LOT[exp.lot].zone)), d = Math.min(rd(exp.lease.dep * 1.05), mkt) - exp.lease.dep; html = I("g-key") + (exp.lease.end - G.t === 0 ? "이번 턴" : (exp.lease.end - G.t) + "턴 뒤") + " 만기 · 차액 " + won(d, 1); bad = d < 0; }
   if (m.fc && !html) { const p = m.fc.p; html = m.fc.k === "rate" ? I("landmark") + "금리 예고 ▲" + rd(p[0] * 100) + "% ▼" + rd(p[1] * 100) + "%" : ELEC_T.includes(G.t + 1) ? I("g-vote") + "다음 분기 선거 · " + I("newspaper") + "강화 " + rd(p[0] * 100) + "%" : I("newspaper") + "규제 예고 · 강화 " + rd(p[0] * 100) + "%"; }
   if (!html && ELEC_T.includes(G.t + 1)) html = I("g-vote") + "다음 분기 선거";
   if (!html && season(G.t) === 3 && ctaxOf(G) > 0) { html = I("mail") + "이번 겨울 종부세 −" + won(ctaxOf(G)); bad = true; }
   if (!html && season(G.t) === 1 && G.homes.length) html = I("mail") + "이번 여름 재산세";
+  if (!html && m.bombSoon) html = I("g-building") + "T" + m.bombSoon + " 신도시 입주 · 전세 먼저 흔들려요";   // 2.4 P10: 입주는 미리 보인다
   if (!html && G.strikes) { html = I("triangle-alert") + (G.strikes === 1 ? "마이너스 통장 사용 중" : "다음 바닥은 파산"); bad = true; }
   el.hidden = !html; if (html) { el.innerHTML = html; el.classList.toggle("bad", bad); }
 }
@@ -4041,7 +4080,7 @@ function openListing(L) {
    ${showHurry ? '<div class="g-bubble">이사가 급하대요</div>' : ""}
    ${L.k ? `<div class="g-bubble">${I("g-k", "sm")} K도 노려요 · 임장하면 ${rd(K_P * 100)}% K가 먼저</div>` : ""}
    ${L.urgent && !L.seen ? '<p class="ui-cap">급매는 나쁜 특성 55%</p>' : ""}
-   ${L.b === "g" && !L.auc ? `<p class="ui-cap">${I("g-key", "sm")}할머니 · 전세가율 ${rd(MK(G).jr[lot.zone] * 100)}% · 전세 끼면 ${won(Math.max(0, quoteBuy(G, L, "gap", 0).need))}</p>` : ""}
+   ${L.b === "g" && !L.auc ? `<p class="ui-cap">${I("g-key", "sm")}할머니 · 전세가율 ${rd(jrOf(G, lot.zone) * 100)}% · 전세 끼면 ${won(Math.max(0, quoteBuy(G, L, "gap", 0).need))}</p>` : ""}
    <div class="g-need ${af.short > 0 ? "bad" : ""}"><span>${af.short > 0 ? "대출 최대로 해도 부족" : "필요 현금 · " + { live: "실거주", gap: "전세 끼고", keep: "빈집" }[af.m]}</span><b class="ui-num">${won(af.short > 0 ? af.short : Math.max(0, af.need))}</b></div>
    <div class="g-row2"><button class="ui-btn" id="lsIn" ${L.seen ? "" : G.steps < 1 && !G.freeInsp ? "disabled" : ""}>${I(L.seen ? "eye" : G.freeInsp ? "g-shirt" : "footprints")}${L.seen ? "집 보기" : G.freeInsp ? "임장 · 무료" : "임장 · 1"}</button><button class="ui-btn ${af.short > 0 ? "" : "primary"}" id="lsNego">${I(L.k ? "stamp" : "handshake")}${L.acc ? "계약하기" : L.k ? "바로 계약" : "흥정"}</button></div>
   </div>`);
@@ -4126,7 +4165,7 @@ function renderContract() {
    <div class="g-kv"><span>${I("landmark")}취득세${!G.everOwned ? " · 생애최초" : ""}</span><b class="ui-num">${won(q.acq)}</b></div>
    ${L.auc ? "" : `<div class="g-kv"><span>${I("handshake")}중개보수 ${(q.feeR * 100).toFixed(1)}%</span><b class="ui-num">${won(q.fee)}</b>${L.b === "m" && !st.feeCut ? '<button class="ui-btn ghost" id="ctCut" style="min-height:40px;padding:0 8px">깎기</button>' : ""}</div>`}
    <div class="g-kv"><span>${I("g-drop")}수리비</span><b class="ui-num">${L.seen ? won(q.repair) : "?"}</b></div>
-   ${st.mode === "gap" ? `<div class="g-kv"><span>${I("g-key")}전세금 받음 · ${rd(MK(G).jr[lot.zone] * 100)}%</span><b class="ui-num ui-good">${won(q.jdep, 1)}</b></div>` : `<div class="g-kv" style="border:0"><span>${I("landmark")}대출 · LTV ${rd(q.ltv * 100)}% · DSR ${won(Math.max(0, q.dsr))}</span><b class="ui-num" id="ctLoan">${won(q.loan)}</b></div>
+   ${st.mode === "gap" ? `<div class="g-kv"><span>${I("g-key")}전세금 받음 · ${rd(jrOf(G, lot.zone) * 100)}%</span><b class="ui-num ui-good">${won(q.jdep, 1)}</b></div>` : `<div class="g-kv" style="border:0"><span>${I("landmark")}대출 · LTV ${rd(q.ltv * 100)}% · DSR ${won(Math.max(0, q.dsr))}</span><b class="ui-num" id="ctLoan">${won(q.loan)}</b></div>
    <input type="range" class="g-range" id="ctRange" min="0" max="${q.lim}" step="100" value="${q.loan}" style="--p:${q.lim ? q.loan / q.lim * 100 : 0}%" ${q.lim ? "" : "disabled"}>
    <div class="g-kv"><span>${I("clock")}분기 이자 · ${q.rate.toFixed(1)}%${q.pushR ? " · 제휴" : ""}${q.boostR ? " · 한도 넘김" : ""}</span><b class="ui-num ui-bad">−${won(q.qInt)}</b></div>`}
    <div class="g-kv"><span>${I("coins")}필요 현금</span><b class="ui-num">${won(Math.max(0, q.need))}</b></div></div>` : "";
@@ -4687,6 +4726,7 @@ function drawChart(cv, o) {
   const [l0, l1] = rng("L"), [r0, r1] = rng("R"), X = i => Lp + (w - Lp - Rp) * i / (n - 1), Y = (v, ax) => { const [a, b] = ax === "R" ? [r0, r1] : [l0, l1]; return T + (h - T - B) * (1 - (v - a) / (b - a)); };
   c.font = "12px " + FONT; c.textBaseline = "middle";
   for (let k = 0; k <= 3; k++) { const v = l0 + (l1 - l0) * k / 3, y = Y(v, "L"); c.strokeStyle = "rgba(90,69,53,.1)"; c.lineWidth = 1; c.beginPath(); c.moveTo(Lp, y); c.lineTo(w - Rp, y); c.stroke(); c.fillStyle = "#8a7768"; c.textAlign = "right"; c.fillText(o.fmtL(v), Lp - 4, y); if (hasR) { const rv = r0 + (r1 - r0) * k / 3; c.textAlign = "left"; c.fillStyle = "#7a8fb0"; c.fillText(o.fmtR(rv), w - Rp + 4, Y(rv, "R")); } }
+  if (o.spans) for (const sp of o.spans) { const x0 = X(sp.t0 - 1), x1 = X(Math.min(sp.t1, n) - 1); if (sp.t0 > n) continue; c.fillStyle = sp.c; c.fillRect(x0, h - B - 8, Math.max(2, x1 - x0), 6); }
   if (o.bands) { const dx = (w - Lp - Rp) / (n - 1); o.bands.forEach((col, i) => { if (!col) return; c.fillStyle = col; c.fillRect(X(i) - dx / 2, T, dx, h - T - B); }); }
   c.textAlign = "center"; c.fillStyle = "#8a7768"; for (let t = 1; t <= n; t++) if (t === 1 || t % 4 === 1 || t === n) c.fillText("T" + t, X(t - 1), h - 8);
   if (o.ev) for (const e of o.ev) { const x = X(e.t - 1); c.strokeStyle = e.camp ? CAMPS[e.camp].c : "rgba(90,69,53,.25)"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, h - B); c.stroke(); c.setLineDash([]); }
@@ -4706,13 +4746,14 @@ function paintHomeChart(cv, h) {
 let mktSel = null;
 function marketChartHtml() { const mine = new Set(G.homes.map(h => LOT[h.lot].zone)); if (!mktSel) mktSel = new Set(mine.size ? [...mine] : ["old", "newtown"]);
   return `<div class="g-zchips">${ZK.map(z => `<button class="g-zc${mktSel.has(z) ? " on" : ""}" data-z="${z}" style="--zc:${ZONE_TINT[z] ? shade(ZONE_TINT[z], -.35) : "#888"}">${ZONES[z].n}${mine.has(z) ? " ·내" : ""}</button>`).join("")}</div><div class="g-chart"><canvas class="g-graph" id="mkCv" aria-label="구역 시세 지수"></canvas><canvas class="g-graph short" id="mkCv2" aria-label="기준금리"></canvas></div>
-  <div class="g-legend">${Object.keys(PH).map(k => `<span><i class="b" style="background:${PH_BAND[k]}"></i>${PH[k].n}</span>`).join("")}<span><i class="d"></i>선거·사건</span></div><div class="g-evs">${mktEvents(G).slice(-6).reverse().map(e => `<span class="g-tag">${I(e.ic)}T${e.t} ${esc(e.n)}</span>`).join("")}</div>`; }
+  <div class="g-legend">${Object.keys(PH).map(k => `<span><i class="b" style="background:${PH_BAND[k]}"></i>${PH[k].n}</span>`).join("")}<span><i class="d"></i>선거·사건</span>${G.mv >= 2 ? '<span><i style="background:rgba(224,96,92,.55);height:6px"></i>금리 효과(1턴 뒤 4턴)</span>' : ""}</div><div class="g-evs">${mktEvents(G).slice(-6).reverse().map(e => `<span class="g-tag">${I(e.ic)}T${e.t} ${esc(e.n)}</span>`).join("")}</div>`; }
 function paintMarketChart() { const cv = $("mkCv"); if (!cv) return; const mine = new Set(G.homes.map(h => LOT[h.lot].zone));
   // 2.3(경제 검토 반영): 두 칸 · 같은 턴 축 — 위 = 구역 지수 + 경기 국면 띠, 아래 = 기준금리 계단선 + 오르내림 ▲▼
   const n = Math.max(24, G.t), bands = []; for (let t = 1; t <= G.t; t++) bands.push(PH_BAND[G.mk[Math.min(t, 25)].ph]);
   const series = [...mktSel].map(z => ({ d: zoneHist(G, z), c: shade(ZONE_TINT[z], -.35), w: mine.has(z) ? 3 : 2, hi: mine.has(z), label: ZONES[z].n }));
-  drawChart(cv, { series, t1: n, bands, ev: mktEvents(G).filter(e => e.camp || /노선|폭탄|재개발/.test(e.n)), fmtL: v => Math.round(v) });
-  drawChart($("mkCv2"), { series: [{ d: rateHist(G), c: "#5c6f91", w: 2.5, step: 1, label: "기준 " + MK(G).base.toFixed(1) + "%" }], t1: n, fmtL: v => v.toFixed(1) + "%" }); }
+  const spans = mktEvents(G).filter(e => /금리/.test(e.n) && G.mv >= 2).map(e => ({ t0: e.t + 1, t1: e.t + 4, c: /▲/.test(e.n) ? "rgba(224,96,92,.55)" : "rgba(79,155,110,.55)" }));   // 2.4 P1: 금리 효과가 집값에 닿는 4턴(1턴 뒤부터)
+  drawChart(cv, { series, t1: n, bands, spans, ev: mktEvents(G).filter(e => e.camp || /노선|폭탄|재개발/.test(e.n)), fmtL: v => Math.round(v) });
+  drawChart($("mkCv2"), { series: [{ d: rateHist(G), c: "#5c6f91", w: 2.5, step: 1, label: "기준 " + MK(G).base.toFixed(1) + "%" }], t1: n, fmtL: v => v.toFixed(2) + "%" }); }
 const PH_BAND = { rec: "rgba(158,219,197,.22)", up: "rgba(247,220,140,.3)", adj: "rgba(169,211,241,.25)", down: "rgba(240,115,111,.16)" };
 function drawGraph(cv, series) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 300, h = cv.clientHeight || 150; cv.width = rd(w * dpr); cv.height = rd(h * dpr);
@@ -5017,7 +5058,7 @@ function finish() {
   <button class="ui-item g-learn" id="rsLearn"><span class="ui-em">${I("graduation-cap", "lg")}</span><span class="ui-grow"><b>오늘 배운 것 · ${T.t}</b><small>${esc(T.g)}</small></span>${I("chevron-right")}</button>
   <div class="g-route" id="rsRoute"></div>
   <p class="ui-cap">${I("lock-open", "sm")} ${st >= 3 ? "시작 카드 3장 · 곧 고를 수 있어요" : "★" + (st + 1) + " 달성 시 시작 카드 「" + ["신혼부부", "프리랜서", "상속받은 낡은 집"][st] + "」"}</p>
-  <p class="ui-cap">게임용 단순화 · 투자 권유 아님 · 교육용<br>상승기 시세는 게임용으로 과장했어요</p></div>`;
+  <p class="ui-cap">게임용 단순화 · 투자 권유 아님 · 교육용<br>집값은 실제보다 1.5배쯤 빠르게 움직여요</p></div>`;
   if ($("rsGraph")) { drawGraph($("rsGraph"), graphSeries()); paintKongs(el); }
   const rr2 = $("rsRoute"); route.forEach((t, i) => { if (i) rr2.insertAdjacentHTML("beforeend", I("chevron-right")); const c = document.createElement("canvas"); rr2.appendChild(c); thumbBuilding(c, t, t === "oneroom" ? "old" : "newtown", { w: 44, h: 44 }); });
   $("rsAgain").onclick = () => { SFX.good(); el.classList.add("off"); newRun(); };
@@ -5042,14 +5083,14 @@ const TERMS = {
   ltv: { t: "LTV", g: "대출 ≤ 시세×비율. 규제 40%·비규제 70%", r: "집값 대비 대출 한도 비율" },
   dsr: { t: "DSR", g: "연봉 기준 빚 한도. 금리 오르면 줄어요", r: "소득 대비 원리금 상환 비율 규제" },
   lvrisk: { t: "레버리지 위험", g: "게임 규칙: LTV 50% 넘는 대출은 가산금리, 금리 오를수록 커져요. 빚이 많으면 마이너스 통장 한도도 줄어요", r: "실제 은행은 이렇게 매기지 않아요. 다만 빚이 클수록 충격이 커지는 건 같아요" },
-  rate: { t: "기준금리", g: "4턴마다 발표, 한 턴 전 확률 예고", r: "중앙은행이 정해요. 대출 금리에 영향" },
+  rate: { t: "기준금리", g: "4턴마다 발표(한 턴 전 확률 예고). 집값엔 1턴 뒤부터 4턴에 걸쳐 0.4%씩(구역마다 다르게), 인상이 1%p 쌓이면 상승기가 일찍 끝나요 · 게임용 단순화", r: "중앙은행이 정해요. 실제로도 금리는 늦게, 여러 분기에 걸쳐 집값에 닿아요" },
   ptax: { t: "재산세", g: "여름 정산에 시세 0.15%", r: "실제는 공시가격 기준, 7·9월에 내요" },
   ctax: { t: "종합부동산세", g: "겨울 정산. 1주택은 12억, 2주택↑은 9억 넘는 부분에 0.5%(3주택↑ 1.2%). 시세 기준", r: "실제는 공시가격 기준이라 훨씬 적고 공제·세율이 더 복잡해요" },
   cgt: { t: "양도소득세", g: "1년 안 70%·2년 안 60%·다주택 30%", r: "보유 기간·주택 수에 따라 달라요" },
   exempt: { t: "1주택 비과세", g: "2년(8턴) 보유 1주택은 12억까지 비과세", r: "실제는 거주 요건 등 조건이 더 있어요" },
   jeonse: { t: "전세", g: "보증금을 맡기고 월세 없이 사는 계약", r: "만기 때 보증금을 돌려줘야 해요" },
-  wolse: { t: "월세", g: "보증금 10% + 분기마다 시세 0.85%", r: "매달 임대료를 내는 계약" },
-  jr: { t: "전세가율", g: "전세금÷집값. 구역마다 55~70%, 하락기엔 내려가요", r: "높을수록 갭이 작아져요" },
+  wolse: { t: "월세", g: "보증금 10% + 분기마다 시세의 원룸 1.2% · 빌라 1.0% · 구축 0.75% · 신축 0.65% · 단독 0.6% · 게임용 단순화", r: "원룸·오피스텔은 수익률이 높고 아파트는 낮아요(시세 차익에 기대는 편)" },
+  jr: { t: "전세가율", g: "전세금÷집값. 학군지 52% ~ 구도심 72%(비싼 곳일수록 낮음). 상승기 −3%p · 하락기 −5%p · 회복기 +2%p, 금리 1%p 오르면 −2%p · 게임용 단순화", r: "집값이 빨리 오르면 전세가율은 내려가요. 금리가 오르면 전세 대신 월세를 찾아 전세값이 약해져요" },
   gap: { t: "갭 투자", g: "전세 끼고 사기. 집값−전세금만 필요", r: "전세가가 떨어지면 돌려줄 돈이 모자라요" },
   lease2: { t: "임대차 2년", g: "8턴 계약, 갱신 1회, 인상 5% 상한", r: "계약갱신청구권·5% 상한 제도" },
   reverse: { t: "역전세", g: "만기 때 전세가가 내려 차액을 돌려줘요. 조정·하락기에 재계약이 안 되면 보증금 전액 반환", r: "전세가 하락기에 생기는 위험" },
@@ -5063,20 +5104,20 @@ const TERMS = {
   myungdo: { t: "명도", g: "낙찰 뒤 2턴 세를 못 놓을 수 있어요(25%)", r: "살던 사람을 내보내는 절차" },
   remod: { t: "리모델링", g: "도배·바닥·주방·욕실, 시세 +1.5%씩", r: "실제 가치 상승은 집마다 달라요" },
   cozy: { t: "아늑함", g: "가구로 ★. 시세 최대 +3%, ★4↑ 재계약 +25%p", r: "잘 꾸민 집은 세입자가 오래 살아요" },
-  reg: { t: "규제지역", g: "역세권·학군지: LTV 40%, 다주택 취득세 중과", r: "지정·해제는 정부가 바꿔요" },
-  supply: { t: "입주 물량", g: "새 아파트가 몰리면 값·전세가가 내려가요", r: "흔히 '입주 폭탄'이라 불러요" },
+  reg: { t: "규제지역", g: "역세권·학군지: LTV 40%, 다주택 취득세 중과. 대출 규제가 강해지면 4턴 동안 규제구역 −0.6%/턴, 밖은 +0.3%/턴(풍선효과), 급매 +5%p · 게임용 단순화", r: "지정·해제는 정부가 바꿔요. 거래가 먼저 줄고 수요가 규제 밖으로 옮기기도 해요" },
+  supply: { t: "입주 물량", g: "4턴 전에 예고돼요. 입주 때 전세가율 −10%p × 3턴, 매매는 −2% × 2턴 · 게임용 단순화", r: "입주 물량은 몇 년 전 분양으로 미리 알려져요. 입주 때는 전세가 먼저, 더 크게 흔들려요" },
 };
 Object.assign(TERMS, {
   vacancy: { t: "공실", g: "세입자를 못 구한 분기는 월세 0. 조정·하락기엔 2분기", r: "빈 기간에도 대출 이자와 관리비는 나가요" },
   elec: { t: "선거와 공약", g: "2년마다 선거. 이긴 쪽 공약이 다음 8분기 규칙이 돼요", r: "실제 정책은 선거 뒤 국회·정부 절차를 거쳐 천천히 바뀌어요" },
-  pol_cons: { t: "보수 공약", g: "보유세 −40% · 대출 한도 +10%p · 재개발↑ · 민간 공급. 집값 출렁임↑", r: "집 가진 사람 부담은 줄고, 빚이 늘면 하락기 위험도 커질 수 있어요" },
+  pol_cons: { t: "보수 공약", g: "보유세 −40% · 대출 한도 +10%p · 재개발↑ · 민간 공급(임기 다섯째 턴부터 신도시 −0.5%/분기·전세가율 −3%p). 집값 출렁임↑ · 게임용 단순화", r: "공급은 짓는 데 수년이 걸려 효과가 늦게 와요" },
   landlord: { t: "임대사업자 등록", g: "다주택자 선택: 종부세 절반, 대신 재계약 인상 0%·새 월세 −5%", r: "실제 혜택·의무(임대료 증액 제한·의무 기간)는 해마다 바뀌어요" },
   lock: { t: "고정금리", g: "수수료(대출의 0.1%)를 내고 남은 판 금리를 지금 값으로 묶어요", r: "실제는 고정·변동 금리 상품을 고르고, 중도 변경엔 수수료가 붙기도 해요" },
   renewRight: { t: "계약갱신청구권", g: "왕사장·세입자 사연: 내보내면 월세가 오르고 평판이 깎여요", r: "임대차보호법: 세입자는 계약갱신청구권을 한 번 써서 2년 더 살 수 있어요(집주인 실거주 등 예외 있음)" },
   double: { t: "이중매매와 등기", g: "투자자 K와 같은 집을 노려요. 망설이면 K가 가져가요", r: "같은 집을 두 사람에게 팔면, 먼저 소유권 이전 등기를 마친 쪽이 소유권을 가져요" },
   expro: { t: "토지 수용 보상", g: "조합장 사연: 협조는 시세+정착금 확정, 소송은 ±6% 판결", r: "수용 보상은 감정평가법인 평가액(보통 2~3곳 평균)을 기준으로 정하고, 불복하면 이의재결·행정소송을 할 수 있어요" },
   rep: { t: "평판", g: "0~5. 세입자 편을 들면 +1, 내보내면 −1~2. 높으면 재계약↑, 1 이하면 공실 1분기 더", r: "게임용 장치예요. 실제로는 평판보다 계약 조건과 법이 먼저예요" },
-  pol_prog: { t: "진보 공약", g: "보유세 +60% · 월세 상한 · 공공임대 · 대출 한도 −10%p. 출렁임↓", r: "세입자 부담은 줄고, 집주인 수익과 거래는 줄어들 수 있어요" },
+  pol_prog: { t: "진보 공약", g: "보유세 +60% · 임대차 보호(재계약 +15%p, 첫 1년은 새 계약 +4%) · 공공임대(집값 −0.1%/분기) · 대출 한도 −10%p. 출렁임↓ · 게임용 단순화", r: "재계약 인상을 묶으면 단기엔 새 계약 값이 오르는 이중가격이 생기기도 해요" },
 });
 // 2.1 세입자로 살기 (게임용 단순화 · 숫자는 게임 안 값)
 Object.assign(TERMS, {
@@ -5102,7 +5143,7 @@ function dexDetail(k, back) {
   const T = k === "_" ? null : TERMS[k]; const me = G && T ? dexMine(k) : "";
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${T ? T.t : "먼저 읽어 주세요"}</b></div>${closeBtn()}</div><div class="g-dexd">
   ${T ? `<div><p class="lab">게임 규칙</p><p>${esc(T.g)}</p></div><div><p class="lab">실제는 이렇다</p><p>${esc(T.r)}</p></div>${me ? `<div><p class="lab">이번 판에서 나는</p><p>${me}</p></div>` : ""}` :
-      `<p>게임용 단순화 · 투자 권유 아님 · 실제 수치는 바뀌어요.</p><p>솔내동과 모든 집·사람은 가상이에요. 실제 단지·실거래 자료를 쓰지 않아요.</p><p>확률과 비용은 화면에 그대로 보여요.</p>`}</div>`);
+      `<p>게임용 단순화 · 투자 권유 아님 · 실제 수치는 바뀌어요.</p><p>이 동네 집값은 실제보다 1.5배쯤 빠르게 움직여요. 6년이 한 사이클이 되게 줄였어요.</p><p>솔내동과 모든 집·사람은 가상이에요. 실제 단지·실거래 자료를 쓰지 않아요.</p><p>확률과 비용은 화면에 그대로 보여요.</p>`}</div>`);
 }
 function dexMine(k) { const map = { wlive: "myrent", jlive: "deposit", acq: "acq", fee: "fee", cgt: "cgt", ptax: "ptax", ctax: "ctax", rate: "interest", jeonse: "jeonse", wolse: "rent", remod: "remod", forced: "forced", mt: "mt" }; const tag = map[k]; if (tag && G.by[tag]) return won(G.by[tag]) + " 오갔어요"; if (G.met[k]) return year(G.met[k]) + "년차에 처음 만났어요"; return ""; }
 
@@ -5947,7 +5988,7 @@ function selftestCore() {
     const b0 = snap(); setPolicy(g, "cons", 5); const c = snap(); const pixC = (() => { const x = Object.assign({}, g.pix); stepPolicyIndex(g); const o = g.pix.redev / x.redev - 1; g.pix = x; return o; })();
     setPolicy(g, "prog", 5); const p = snap(); g.pol = polOf(null);
     const okC = Math.abs(c.ltv - b0.ltv - .1) < 1e-9 && c.dsr > b0.dsr && Math.abs(c.pt - b0.pt * .6) <= 1 && pixC > 0;
-    const okP = Math.abs(p.ltv - b0.ltv + .1) < 1e-9 && p.dsr < b0.dsr && Math.abs(p.pt - b0.pt * 1.6) <= 1 && p.rent < b0.rent && p.rp > b0.rp;
+    const okP = Math.abs(p.ltv - b0.ltv + .1) < 1e-9 && p.dsr < b0.dsr && Math.abs(p.pt - b0.pt * 1.6) <= 1 && p.rent > b0.rent && p.rp > b0.rp;   // 2.4 P15: 첫 4턴 새 계약 ×1.04
     ck("L", "보수 당선 → 대출 한도↑ · 보유세↓ · 재개발 시세↑", okC, "LTV " + rd(b0.ltv * 100) + "→" + rd(c.ltv * 100) + "% · 재산세 " + b0.pt + "→" + c.pt + "만 · 재개발 " + pct(pixC, 1) + "/분기");
     ck("L", "진보 당선 → 대출 한도↓ · 보유세↑ · 월세 상한 · 재계약↑", okP, "LTV " + rd(p.ltv * 100) + "% · 재산세 " + p.pt + "만 · 새 월세 " + b0.rent + "→" + p.rent + "만 · 재계약 " + rd(b0.rp * 100) + "→" + rd(p.rp * 100) + "%");
     const el = all.flatMap(r => r.elec), full = all.filter(r => r.turns >= 21 && !r.failed);
@@ -6163,6 +6204,7 @@ function selftestCore() {
   } catch (e) { ck("X", "2.2 화면", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
   // [Y] 2.3: 결정 부담 줄이기 · 경제 알려 주기 (엔진 검사 묶음 + 화면)
   y23Checks((id, n, ok, info) => ck(id, n, ok, info), 30);
+  m24Checks((id, n, ok, info) => ck(id, n, ok, info));   // 2.4 시장 규칙(경제 검토)
   try { townMode = false; visit = null; view = "map"; rc = null; tut = 0;
     G = newGame(21, { noTut: true, rivals: true }); G.t = 10; G.cash = 30000; G.everOwned = true; setHudVisible(true);
     const L0 = mkListing(G, { l: LOT.o3, u: 1 }, "g", R(2)), hL = newHome(G, L0); hL.buyP = rd(L0.v * .9); hL.buyT = 2; hL.live = true; hL.loan = 9000; G.dep = 0; G.homes.push(hL);

@@ -32,8 +32,8 @@ const ENEMY = {
   armor: { hp: 40, spd: 50, dmg: 10, reach: 92, wind: .5, rec: .9, cd: [2.4, 3.2], xp: 16, gold: [2, 4], r: 18, h: 52 },
   bat: { hp: 12, spd: 110, dmg: 8, reach: 0, wind: .6, rec: .7, cd: [2.2, 3.0], xp: 8, gold: [1, 2], r: 14, h: 20, fly: 58 },
   mole: { hp: 22, spd: 80, dmg: 9, reach: 0, wind: .6, rec: 2, cd: [.8, 1.4], xp: 12, gold: [2, 3], r: 16, h: 34 },
-  kiln: { hp: 1300, spd: 55, r: 40, h: 110, xp: 0, gold: [0, 0] },
-  witch: { hp: 1050, spd: 70, r: 22, h: 70, xp: 0, gold: [0, 0] },
+  kiln: { hp: 1450, spd: 55, r: 40, h: 110, xp: 0, gold: [0, 0] },
+  witch: { hp: 1210, spd: 70, r: 22, h: 70, xp: 0, gold: [0, 0] },
   wfake: { hp: 1, spd: 70, r: 22, h: 70, xp: 0, gold: [0, 0] },
 };
 const XP_AT = [0, 40, 110, 200, 320];   // Lv1~5 누적 경험치
@@ -51,26 +51,26 @@ const STAGES = [
   { id: 1, name: "잿불 숲", bpm: 100, tokens: 3, boss: "kiln", areas: [
     { len: 2500, device: null, waves: [
       { at: 560, tut: 1, q: [["goblin", 2, 1]] },
-      { at: 1300, q: [["goblin", 3, 1], ["goblin", 2, -1], ["goblin", 1, 1]] },
-      { at: 2050, q: [["goblin", 2, 1], ["hound", 1, 1], ["goblin", 2, -1], ["hound", 1, -1], ["goblin", 2, 1]] } ],
+      { at: 1300, q: [["goblin", 3, 1], ["goblin", 2, -1], ["goblin", 2, 1], ["hound", 1, -1], ["goblin", 2, 1]] },
+      { at: 2050, q: [["goblin", 2, 1], ["hound", 1, 1], ["goblin", 2, -1], ["hound", 1, -1], ["goblin", 3, 1], ["hound", 1, 1], ["goblin", 2, -1]] } ],
       jars: [[820, 70, ["red", "dagger"]], [1020, 30, ["oil"]], [1640, 90, ["coin", "coin"]], [1720, 40, ["blue"]], [2300, 60, ["silver"]]], chest: [2420, 60, ["fire", "gem"]] },
     { len: 2500, device: "trees", waves: [
-      { at: 520, q: [["goblin", 3, 1], ["shroom", 1, 1], ["hound", 1, -1], ["goblin", 1, -1], ["shroom", 1, -1]] },
-      { at: 1300, q: [["goblin", 2, 1], ["hound", 2, -1], ["shroom", 1, 1], ["goblin", 2, -1], ["hound", 1, 1], ["goblin", 2, 1]] },
-      { at: 2050, q: [["shroom", 1, 1], ["hound", 2, 1], ["goblin", 2, -1], ["shroom", 1, -1], ["goblin", 3, 1], ["hound", 1, -1]] } ],
+      { at: 520, q: [["goblin", 3, 1], ["shroom", 1, 1], ["hound", 1, -1], ["goblin", 2, -1], ["shroom", 1, -1], ["goblin", 2, 1]] },
+      { at: 1300, q: [["goblin", 2, 1], ["hound", 2, -1], ["shroom", 1, 1], ["goblin", 3, -1], ["hound", 1, 1], ["goblin", 2, 1], ["shroom", 1, -1]] },
+      { at: 2050, q: [["shroom", 1, 1], ["hound", 2, 1], ["goblin", 3, -1], ["shroom", 1, -1], ["goblin", 3, 1], ["hound", 2, -1], ["goblin", 2, 1]] } ],
       jars: [[300, 40, ["hatchet"]], [880, 80, ["red"]], [1640, 30, ["meat"]], [1700, 95, ["blue", "coin"]], [2280, 55, ["gem"]]], chest: [2420, 60, ["shadow", "gem"]] } ] },
   { id: 2, name: "서리 광산", bpm: 120, tokens: 3, boss: "witch", areas: [
     { len: 2500, device: "ice", waves: [
-      { at: 560, q: [["armor", 1, 1], ["goblin2", 0, 1], ["bat", 1, 1]] },
-      { at: 1300, q: [["armor", 1, 1], ["bat", 2, -1], ["mole", 1, 1], ["bat", 1, 1]] },
-      { at: 2050, q: [["armor", 2, 1], ["mole", 1, -1], ["bat", 2, 1], ["mole", 1, 1]] } ],
-      jars: [[300, 60, ["dagger"]], [900, 30, ["red"]], [1050, 90, ["blue"]], [1650, 60, ["hatchet", "coin"]], [2300, 40, ["red"]]], chest: [2420, 60, ["fire", "gem"]],
+      { at: 560, q: [["armor", 1, 1], ["bat", 2, 1], ["mole", 1, -1]] },
+      { at: 1300, q: [["armor", 1, 1], ["bat", 2, -1], ["mole", 1, 1], ["bat", 1, 1], ["armor", 1, -1], ["mole", 1, 1]] },
+      { at: 2050, q: [["armor", 2, 1], ["mole", 1, -1], ["bat", 2, 1], ["mole", 1, 1], ["armor", 1, -1], ["bat", 1, -1]] } ],
+      jars: [[300, 60, ["dagger"]], [900, 30, ["red"]], [1050, 90, ["blue"]], [1650, 60, ["hatchet", "coin"]], [2300, 40, ["silver"]]], chest: [2420, 60, ["fire", "gem"]],
       ice: [[700, 1000, Z0, 60], [1450, 1700, 50, Z1], [1900, 2250, Z0, 75]] },
     { len: 2500, device: "cart", waves: [
-      { at: 520, q: [["armor", 1, 1], ["mole", 1, -1], ["bat", 2, 1]] },
-      { at: 1300, q: [["armor", 2, 1], ["bat", 2, -1], ["mole", 1, 1]] },
-      { at: 2050, q: [["armor", 1, 1], ["mole", 2, -1], ["bat", 2, 1], ["armor", 1, -1]] } ],
-      jars: [[260, 50, ["dagger"]], [860, 80, ["meat"]], [1050, 30, ["blue"]], [1640, 60, ["oil", "coin"]], [2280, 60, ["red", "gem"]]], chest: [2420, 60, ["shadow", "gem"]],
+      { at: 520, q: [["armor", 1, 1], ["mole", 1, -1], ["bat", 2, 1], ["armor", 1, -1]] },
+      { at: 1300, q: [["armor", 2, 1], ["bat", 2, -1], ["mole", 2, 1], ["bat", 1, 1], ["armor", 1, -1]] },
+      { at: 2050, q: [["armor", 1, 1], ["mole", 2, -1], ["bat", 2, 1], ["armor", 1, -1], ["mole", 1, 1], ["bat", 1, -1]] } ],
+      jars: [[260, 50, ["dagger"]], [860, 80, ["red"]], [1050, 30, ["blue"]], [1640, 60, ["oil", "coin"]], [2280, 60, ["gem"]]], chest: [2420, 60, ["shadow", "gem"]],
       rails: [450, 980, 1250, 1720, 2000] } ] },
 ];
 const ARENA_W = 760;
@@ -110,7 +110,7 @@ function startArea(S, a) {
   if (A.rails) for (const x of A.rails) S.props.push({ id: S.nid++, kind: "rail", x, z: 60, hp: 1e9, next: 3 + S.rng() * 3, cart: null });
   if (A.device === "trees") S.treeT = 4;
   S.segStart = S.t; S.segDmg0 = S.stats.dmgTaken; S.seg = a;
-  S.tokens = stageDef(S).tokens + (a === 1 ? 1 : 0);   // 구역 2는 한 마리 더 덤빈다
+  S.tokens = stageDef(S).tokens + (a === 1 ? (S.stage === 0 ? 2 : 1) : 0);   // 구역 2는 한 마리 더 덤빈다
   ev(S, "area", { stage: S.stage, area: a });
 }
 function startBoss(S) {
@@ -264,7 +264,7 @@ function updPlayer(S, I) {
       p.hitDone = true;
       const last = c === H.hits.length - 1;
       meleeHit(S, { dmg: H.hits[c] + p.atk, reach: H.reach[c], back: S.hero === "iron" ? 18 : 8, knock: last, kind: "melee", c3: last });
-      if (S.hero === "star" && c === 1) shoot(S, { kind: "bolt", x: p.x + p.face * 20, z: p.z, y: 30, vx: p.face * H.bolt.spd, dmg: H.bolt.dmg, range: H.bolt.range, own: "p" });
+      if (S.hero === "star") shoot(S, { kind: "bolt", x: p.x + p.face * 20, z: p.z, y: 30, vx: p.face * H.bolt.spd, dmg: H.bolt.dmg, range: H.bolt.range, own: "p" });
       ev(S, "swing", { c, last });
     }
     // 타격 뒤 빈틈은 이동·점프·특기로 끊을 수 있다(손에 붙는 조작)
@@ -357,7 +357,7 @@ function meleeHit(S, o) {
     if (dx < -o.back || dx > o.reach + (ENEMY[e.type].r || 16) * .5) continue;
     if (!inDepth(p, e)) continue;
     const ey = e.y;
-    if (o.air) { if (Math.abs(ey - p.y) > 44) continue; } else if (ey > 30) continue;
+    if (o.air) { if (Math.abs(ey - p.y) > 44) continue; } else if (ey > 30 && !(e.st === "air" && ey < 90)) continue;   // 띄운 적은 땅에서도 쳐 올릴 수 있음(공중 연속)
     if (o.once) o.once.push(e.id);
     n++;
     dmgEnemy(S, e, o.dmg, { kind: o.kind === "jump" ? "jump" : "melee", x: p.x, knock: o.knock, c3: o.c3 });
@@ -409,21 +409,24 @@ function dmgEnemy(S, e, amt, src) {
   if (src.kind !== "dot") { p.hits++; p.comboT = 2; if (p.hits > S.stats.maxCombo) S.stats.maxCombo = p.hits; }
   const crit = !!(src.c3 || (e.boss && fromBack && e.type === "kiln"));
   ev(S, "hit", { x: e.x, y: e.y + (E.h || 40) * .6, z: e.z, dmg: d, crit, kind: src.kind, elem: src.elem || null, id: e.id, boss: !!e.boss });
-  if (src.kind === "melee" || src.kind === "jump") S.stop = Math.max(S.stop, src.c3 ? .06 : .03);
+  if (src.kind === "melee" || src.kind === "jump") S.stop = Math.max(S.stop, src.c3 ? .085 : .03);
   if (src.kind === "magic") S.stop = Math.max(S.stop, .06);
   if (e.hp <= 0) { kill(S, e); return d; }
   if (e.boss) return d;
   // 반응: 띄우기 > 넘어뜨림 > 경직
-  if (src.launch) { setSt(e, "air"); e.vy = 360; e.y = Math.max(e.y, 1); e.airT = src.launch; e.tok = false; return d; }
+  const away = sgn(e.x - (src.x ?? p.x));
+  if (src.launch) { setSt(e, "air"); e.vy = 360; e.vx = away * 60; e.y = Math.max(e.y, 1); e.airT = src.launch; e.jug = 0; e.tok = false; return d; }
+  // 공중 연속: 떠 있는 적을 치면 다시 띄움(한 번 뜰 때 최대 3번) → 땅에 닿으면 넘어짐
+  if (e.st === "air") { if ((e.jug || 0) < 3) { e.jug = (e.jug || 0) + 1; e.vy = Math.max(e.vy, 250 - e.jug * 30); } e.vx = away * 90; ev(S, "juggle", { id: e.id, n: e.jug }); return d; }
   if (src.knock && e.st !== "down" && e.st !== "getup") {
-    if (S.t - e.lastDown < 6) { stagger(S, e, .45); ev(S, "noknock", { id: e.id }); }    // 꼼수 1: 6초 안 두 번째는 경직만
-    else { e.lastDown = S.t; e.downN++; setSt(e, "down"); e.vx = sgn(e.x - (src.x ?? p.x)) * 220; e.tok = false; if (E.fly) e.y = 0; }
+    if (S.t - e.lastDown < 6) { stagger(S, e, .45); e.x += away * 16; ev(S, "noknock", { id: e.id }); }    // 꼼수 1: 6초 안 두 번째는 경직만
+    else { e.lastDown = S.t; e.downN++; setSt(e, "air"); e.vy = 230; e.vx = away * 330; e.y = Math.max(e.y, 1); e.jug = 1; e.tok = false; ev(S, "blow", { id: e.id }); }   // 끝타: 날려 보냄 → 떨어지며 넘어짐
     return d;
   }
   if (src.stun) { e.stun = Math.max(e.stun, src.stun); e.tok = false; if (e.st !== "down") setSt(e, "hurt"); return d; }
   if (e.st === "wind" || e.st === "rumble") return d;   // 휘두르기 준비 중엔 경직 없음 → 예고를 보고 비키거나 3타째로 끊어야 함
   if (e.hitLog.length >= 3 && S.t - e.hitLog[e.hitLog.length - 3] < 1.3 && e.st !== "hurt" && src.kind !== "magic") return d;   // 버팀: 짧게 3대 맞으면 잠깐 밀리지 않음(무한 경직 방지)
-  if (e.st !== "down" && e.st !== "getup" && e.st !== "air" && e.type !== "armor") stagger(S, e, src.kind === "dot" ? .1 : .32);
+  if (e.st !== "down" && e.st !== "getup" && e.st !== "air" && e.type !== "armor") { stagger(S, e, src.kind === "dot" ? .1 : .32); if (src.kind === "melee" || src.kind === "jump") { e.x += away * 7; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 8, S.lock.x1 - 8); } }
   else if (e.type === "armor" && e.st !== "down") stagger(S, e, .25);
   return d;
 }
@@ -489,7 +492,7 @@ function updProj(S) {
         if (q.kind === "oil") { S.hz.push({ id: S.nid++, kind: "fire", x: q.x, z: q.z, r: 42, life: 2, t: 0, dps: 5, own: "p", tick: 0 }); ev(S, "boom", { x: q.x, z: q.z, elem: "fire", r: 42 }); }
         dead = true; break;
       }
-      if (!dead) for (const m of S.props) if (m.kind === "mirror" && m.hp > 0 && Math.abs(m.x - q.x) < 24 && Math.abs(m.z - q.z) < 26) { hitMirror(S, m); dead = true; break; }
+      if (!dead && q.thrown) for (const m of S.props) if (m.kind === "mirror" && m.hp > 0 && Math.abs(m.x - q.x) < 24 && Math.abs(m.z - q.z) < 26) { hitMirror(S, m); dead = true; break; }
       if (!dead) for (const pr of S.props) if ((pr.kind === "jar" || pr.kind === "chest") && pr.hp > 0 && Math.abs(pr.x - q.x) < 18 && Math.abs(pr.z - q.z) < HZ) { hitProp(S, pr); dead = true; break; }
     } else if (!dead && q.own === "e") {
       // 성채 방벽: 되튕김(×1.5)
@@ -513,8 +516,9 @@ function doSpell(S, sp) {
     const inZone = S.en.filter(e => !e.dead && e.st !== "under" && (e.x - xs) * f >= 0 && (e.x - xe) * f <= 0 && Math.abs(e.z - p.z) <= 60);
     for (let i = 0; i < 6; i++) {
       const tg = inZone[i % Math.max(1, inZone.length)];
-      const x = tg && i < inZone.length * 2 ? tg.x + (S.rng() - .5) * 30 : xs + f * S.rng() * 300;
-      const z = clamp(tg && i < inZone.length * 2 ? tg.z + (S.rng() - .5) * 20 : p.z + (S.rng() - .5) * 120, Z0, Z1);
+      const jx = tg && tg.boss ? 170 : 30, jz = tg && tg.boss ? 70 : 20;   // 큰 하나(보스)에겐 유성이 흩어져 떨어짐 — 떼를 쓸어 버리는 마법
+      const x = tg && i < inZone.length * 2 ? tg.x + (S.rng() - .5) * jx : xs + f * S.rng() * 300;
+      const z = clamp(tg && i < inZone.length * 2 ? tg.z + (S.rng() - .5) * jz : p.z + (S.rng() - .5) * 120, Z0, Z1);
       const at = S.t + .5 + i * .15;
       drops.push({ x, z, at, done: false });
       S.tele.push({ id: S.nid++, shape: "circle", x, z, r: 40, t0: at - .5, hitAt: at, until: at + .05, own: "p", col: "fire" });
@@ -596,7 +600,7 @@ function updSpells(S) {
   for (const e of S.en) { if (e.root > 0) e.root -= DT; }
 }
 function hitMirror(S, m) {
-  if (m.hp <= 0) return; m.hp--; ev(S, "mirror", { x: m.x, z: m.z, broke: m.hp <= 0 });
+  if (m.hp <= 0) return; m.hp--; m.hitT = S.t; ev(S, "mirror", { x: m.x, z: m.z, broke: m.hp <= 0 });
   if (m.hp <= 0 && S.boss && !S.boss.dead) { bossSet(S, S.boss, "stagger", 1.5); ev(S, "bossstun", {}); }
 }
 
@@ -617,9 +621,9 @@ function updHaz(S) {
   if (S.phase === "area" && areaDef(S).device === "trees" && S.lock) {
     S.treeT -= DT;
     if (S.treeT <= 0) {
-      S.treeT = 6 + S.rng() * 3;
+      S.treeT = 4.5 + S.rng() * 2.5;
       const near = S.en.filter(e => !e.dead && !ENEMY[e.type].fly);
-      const rr = S.rng(), base = near.length && rr < .5 ? near[Math.floor(S.rng() * near.length)].x : rr < .8 ? p.x + (S.rng() - .5) * 40 : p.x + (S.rng() < .5 ? -1 : 1) * (60 + S.rng() * 140);
+      const rr = S.rng(), base = near.length && rr < .4 ? near[Math.floor(S.rng() * near.length)].x : rr < .8 ? p.x + (S.rng() - .5) * 40 : p.x + (S.rng() < .5 ? -1 : 1) * (60 + S.rng() * 140);
       const x = clamp(base, S.lock.x0 + 40, S.lock.x1 - 40), at = S.t + 1.0;
       const tl = { id: S.nid++, shape: "rect", x0: x - 22, x1: x + 22, z0: Z0 - 4, z1: Z1 + 4, t0: S.t, hitAt: at, until: at + .12, big: 1, col: "fire", src: "tree", done: false };
       S.tele.push(tl); S.fl.push({ k: "tree", id: tl.id, x, at, dir: S.rng() < .5 ? 1 : -1 }); ev(S, "treewarn", { x });
@@ -706,7 +710,7 @@ function updEnemy(S, e) {
   if (e.hold) { if (e.st === "air") { e.vy -= 1150 * DT; e.y += e.vy * DT; if (e.y <= 0) { e.y = 0; setSt(e, "down"); } } if (e.stun > 0) e.stun -= DT; return; }   // 자체 검사용 고정 과녁
   if (e.boss || e.type === "wfake") { if (e.type === "kiln") bossKiln(S, e); else if (e.type === "witch") bossWitch(S, e); else updFake(S, e); return; }
   // 공통 상태
-  if (e.st === "air") { e.vy -= 1150 * DT; e.y += e.vy * DT; if (e.y <= 0 && e.vy < 0) { e.y = 0; e.vy = 0; setSt(e, "down"); e.lastDown = S.t; ev(S, "land", { x: e.x, z: e.z, e: 1 }); } return; }
+  if (e.st === "air") { e.vy -= 1150 * DT; e.y += e.vy * DT; e.x += (e.vx || 0) * DT; e.vx = (e.vx || 0) * .985; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 10, S.lock.x1 - 10); if (e.y <= 0 && e.vy < 0) { e.y = 0; e.vy = 0; e.vx *= .4; setSt(e, "down"); e.lastDown = S.t; ev(S, "land", { x: e.x, z: e.z, e: 1 }); } return; }
   if (e.st === "down") { e.x += e.vx * DT; e.vx *= .9; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 10, S.lock.x1 - 10); if (e.stT > 1.0) { setSt(e, "getup"); e.inv = 1.0; } return; }   // 일어날 때 1초 무적(꼼수 1)
   if (e.st === "getup") { if (e.stT > .4) { setSt(e, "move"); if (E.fly) e.y = E.fly; e.cd = Math.max(e.cd, .6); } return; }
   if (e.stun > 0) { e.stun -= DT; if (e.stun <= 0 && e.st === "hurt") setSt(e, "move"); return; }
@@ -898,7 +902,7 @@ function bossWitch(S, b) {
       // 가까이 붙으면 순간이동으로 빠짐(대기 있음)
       if (dist < 70 && Math.abs(b.z - p.z) < 30) { b.close = (b.close || 0) + DT; } else b.close = 0;
       if (b.close > 1.6 && b.blinkCd <= 0) { b.blinkCd = 5; b.close = 0; b.nx = clamp(p.x + (p.x < (A.x0 + A.x1) / 2 ? 1 : -1) * (220 + S.rng() * 80), A.x0 + 60, A.x1 - 60); b.nz = Z0 + 20 + S.rng() * 80; bossSet(S, b, "vanish"); ev(S, "vanish", { x: b.x, z: b.z }); return; }
-      if (dist < 200) moveTo(b, b.x + side * 40, b.z + (p.z > b.z ? -10 : 10), ENEMY.witch.spd * .7);
+      if (dist < 200) moveTo(b, b.x + side * 40, b.z + (p.z > b.z ? -10 : 10), ENEMY.witch.spd * .4);
       else if (dist > 300) moveTo(b, p.x + side * 260, clamp(p.z + 20, Z0, Z1), ENEMY.witch.spd);
       b.x = clamp(b.x, A.x0 + 40, A.x1 - 40);
       if (b.ph === 2 && !S.en.some(e => e.type === "wfake" && !e.dead) && (b.refake = (b.refake || 9) - DT) <= 0) { b.refake = 9; bossSet(S, b, "split"); return; }
@@ -991,9 +995,9 @@ function botInput(S, M, kind) {
       else if (soon < .3 && !dang.some(tl => tl.shape === "line" || tl.shape === "lane")) { inp.jump = 1; return inp; }
     }
     // 2) 물약 줍기
-    if (p.hp < p.maxHp * .55) { const pot = S.pk.find(q => (q.kind === "red" || q.kind === "meat") && Math.abs(q.x - p.x) < 360 && (!S.lock || (q.x > S.lock.x0 + 16 && q.x < S.lock.x1 - 16))); if (pot && !inD(pot.x, pot.z)) { inp.mx = clamp((pot.x - p.x) / 20, -1, 1); inp.mz = clamp((pot.z - p.z) / 12, -1, 1); return inp; } }
-    if (p.mp < p.maxMp * .5) { const pot = S.pk.find(q => q.kind === "blue" && Math.abs(q.x - p.x) < 300); if (pot && !inD(pot.x, pot.z) && !S.lock) { inp.mx = clamp((pot.x - p.x) / 20, -1, 1); inp.mz = clamp((pot.z - p.z) / 12, -1, 1); return inp; } }
-    if (kind === "good") { const it = S.pk.find(q => (ITEMS[q.kind].throw || ITEMS[q.kind].scroll) && Math.abs(q.x - p.x) < 260 && (!S.lock || (q.x > S.lock.x0 + 16 && q.x < S.lock.x1 - 16)) && (!p.item || p.item.kind === q.kind || ITEMS[q.kind].scroll) && !inD(q.x, q.z) && (!ITEMS[q.kind].scroll || p.scrolls.length < 2)); if (it) { inp.mx = clamp((it.x - p.x) / 20, -1, 1); inp.mz = clamp((it.z - p.z) / 12, -1, 1); return inp; } }
+    if (p.hp < p.maxHp * .55) { const pot = S.pk.find(q => (q.kind === "red" || q.kind === "meat") && Math.abs(q.x - p.x) < 360 && (S.lock ? (q.x > S.lock.x0 + 16 && q.x < S.lock.x1 - 16) : q.x > S.camX - HALF_W + 30)); if (pot && !inD(pot.x, pot.z)) { inp.mx = clamp((pot.x - p.x) / 20, -1, 1); inp.mz = clamp((pot.z - p.z) / 12, -1, 1); return inp; } }
+    if (p.mp < p.maxMp * .5) { const pot = S.pk.find(q => q.kind === "blue" && Math.abs(q.x - p.x) < 300 && q.x > S.camX - HALF_W + 30); if (pot && !inD(pot.x, pot.z) && !S.lock) { inp.mx = clamp((pot.x - p.x) / 20, -1, 1); inp.mz = clamp((pot.z - p.z) / 12, -1, 1); return inp; } }
+    if (kind === "good") { const it = S.pk.find(q => (ITEMS[q.kind].throw || ITEMS[q.kind].scroll) && Math.abs(q.x - p.x) < 260 && (S.lock ? (q.x > S.lock.x0 + 16 && q.x < S.lock.x1 - 16) : q.x > S.camX - HALF_W + 30) && (!p.item || p.item.kind === q.kind || ITEMS[q.kind].scroll) && !inD(q.x, q.z) && (!ITEMS[q.kind].scroll || p.scrolls.length < 2)); if (it) { inp.mx = clamp((it.x - p.x) / 20, -1, 1); inp.mz = clamp((it.z - p.z) / 12, -1, 1); return inp; } }
     // 3) 마법
     const SP = S.H.spells, near = alive.filter(e => Math.abs(e.x - p.x) < 260 && e.type !== "wfake");
     if (p.st === "idle" || p.st === "walk") {
@@ -1145,8 +1149,9 @@ function selftestRun(only, seeds) {
     ok(sym, "깊이 판정 ±18: 내가 칠 수 있는 칸 = 적이 칠 수 있는 칸");
     { const S = fresh(); const e = mkEnemy(S, "goblin", 650, 60, 1); e.st = "move"; e.hp = 999; e.maxHp = 999; e.cd = 99;
       const hit = (c3) => dmgEnemy(S, e, 1, { kind: "melee", x: S.p.x, knock: c3, c3 });
-      hit(true); const d1 = e.st === "down"; run(S, 1.1); const inv = e.inv > 0; run(S, 1.5); hit(true); const d2 = e.st === "down";
-      S.t += 6; e.st = "move"; hit(true); const d3 = e.st === "down";
+      const downed = () => e.st === "down" || e.st === "air";
+      hit(true); const d1 = downed(); run(S, 1.7); const inv = e.inv > 0 && e.st === "getup"; run(S, 1.0); hit(true); const d2 = downed();
+      S.t += 6; e.st = "move"; hit(true); const d3 = downed();
       ok(d1 && inv && !d2 && d3, "3타 넘어뜨림 → 일어날 때 1초 무적, 6초 안 두 번째는 경직만, 6초 뒤 다시 넘어짐"); }
     { const S = fresh(); S.p.mp = 0; const e = mkEnemy(S, "goblin", 650, 60, 1); e.hp = 999; dmgEnemy(S, e, 20, { kind: "melee", x: S.p.x }); const a = Math.abs(S.p.mp - 5) < .01;
       dmgEnemy(S, e, 20, { kind: "magic", x: S.p.x }); const b = Math.abs(S.p.mp - 5) < .01;
@@ -1183,7 +1188,7 @@ function selftestRun(only, seeds) {
       ok(d.join() === "22,16,12,9,0", `사슬 번개: 22→16→12→9, 160 안, 최대 4 (${d.join(",")})`); }
     { const S = fresh("star"); S.tokens = 0; const E = line(S, [700, 820]); E[0].stun = 0; trySpell(S, "chain"); run(S, .22); ok(E[0].stun > .5 && E[1].stun > .5, "사슬 번개: 0.6초 감전"); }
     { const S = fresh("iron"); S.tokens = 0; const E = line(S, [700, 750, 800], [60, 60, 60]); S.p.scrolls = ["nova"]; S.p.sel = 0; useItem(S); run(S, .4); const d = E.map(e => 200 - e.hp);
-      ok(d[0] === 30 && d[1] === 30 && d[2] === 0 && E[0].st === "down", `화염 두루마리: 반경 160 불고리 30 + 넘어뜨림 (${d.join(",")})`); }
+      ok(d[0] === 30 && d[1] === 30 && d[2] === 0 && (E[0].st === "down" || E[0].st === "air"), `화염 두루마리: 반경 160 불고리 30 + 넘어뜨림 (${d.join(",")})`); }
     { const S = fresh("iron"); S.tokens = 0; const E = line(S, [700, 800]); S.p.scrolls = ["roots"]; S.p.sel = 0; useItem(S); run(S, .3); const x0 = E[0].x; run(S, 2); const still = Math.abs(E[0].x - x0) < 1 && E[0].root > 0;
       const h0 = E[1].hp; dmgEnemy(S, E[1], 10, { kind: "magic", x: 0 }); ok(still && h0 - E[1].hp === 13, "그림자 두루마리: 3초 묶음 + 받는 피해 +30%"); }
     { const S = newRun({ hero: "iron", stage: 0, seed: 3, seg: 2 }); S.boss.st = "walk"; S.p.scrolls = ["roots"]; S.p.sel = 0; useItem(S); run(S, .3); ok(S.boss.root > 0 && S.boss.root <= 1, "그림자 두루마리: 보스는 1초만"); }

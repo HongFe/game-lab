@@ -1,4 +1,4 @@
-// G032 복덕방 마을 2.3 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
+// G032 복덕방 마을 2.4 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
 // 실행: node G032_realty-village/game/logic.test.js
 // index.html 안의 엔진 구역(DOM 없음)만 잘라 실행한다. 화면 검사는 index.html?selftest 몫
 "use strict";
@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const a = src.indexOf('"use strict";\n/* ===================== 엔진'), b = src.indexOf("/* ===================== 그림");
 if (a < 0 || b < 0) throw new Error("엔진 구역 표시를 찾지 못함");
-const E = new Function(src.slice(a, b) + "\nreturn { runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR, UNLOCKS, unl, checkUnlocks, credit, y23Checks, loanPresets, cfPreview, presetPreview, advisorRule, bigReason, homeHist, rateHist };")();
+const E = new Function(src.slice(a, b) + "\nreturn { runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR, UNLOCKS, unl, checkUnlocks, credit, y23Checks, m24Checks, loanPresets, cfPreview, presetPreview, advisorRule, bigReason, homeHist, rateHist };")();
 
 let pass = 0, fail = 0;
 const ck = (name, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? "PASS " : "FAIL ") + name + (info ? " — " + info : "")); };
@@ -29,7 +29,7 @@ const pctS = x => Math.round(x * 100) + "%";
   ck("보수: 대출 한도 +10%p", Math.abs(c.ltv - base.ltv - .1) < 1e-9, pctS(base.ltv) + "→" + pctS(c.ltv));
   ck("보수: 보유세 −40%", Math.abs(c.pt - base.pt * .6) <= 1, base.pt + "→" + c.pt + "만");
   ck("진보: 대출 한도 −10%p · DSR 한도↓", Math.abs(p.ltv - base.ltv + .1) < 1e-9 && p.dsr < base.dsr, pctS(p.ltv));
-  ck("진보: 보유세 +60% · 새 월세 상한 · 재계약↑", Math.abs(p.pt - base.pt * 1.6) <= 1 && p.rent < base.rent && p.rp > base.rp, p.pt + "만 · 월세 " + base.rent + "→" + p.rent + " · 재계약 " + pctS(base.rp) + "→" + pctS(p.rp));
+  ck("진보: 보유세 +60% · 첫 1년 새 계약 +4%(2.4 P15) · 재계약↑", Math.abs(p.pt - base.pt * 1.6) <= 1 && p.rent > base.rent && p.rp > base.rp, p.pt + "만 · 월세 " + base.rent + "→" + p.rent + " · 재계약 " + pctS(base.rp) + "→" + pctS(p.rp));
   const g2 = E.newGame(3, { noTut: true }); g2.t = 6; E.setPolicy(g2, "cons", 5); const x = g2.pix.redev; E.stepPolicyIndex(g2);
   ck("보수: 재개발 구역 시세 보정↑", g2.pix.redev > x, ((g2.pix.redev / x - 1) * 100).toFixed(1) + "%/분기");
   // 같은 입력이면 같은 결과(나중에 공유 DB로 바꿀 함수의 계약)
@@ -218,6 +218,8 @@ ck("옆 가게 = 할머니 복덕방 골목 건물", Math.abs(E.DECO.kiosk.y - E
 
 // 18. 2.3 결정 부담 줄이기 · 경제 알려 주기: 프리셋 · 돈길 = 실제 · 제일 큰 이유 · 할머니 규칙 순서 · 노트 숫자 · 그래프 데이터
 E.y23Checks((id, name, ok, info) => ck(id + " " + name, ok, info), 40);
+// 19. 2.4 시장 규칙(경제 검토 P1·P2·P7~P11·P15·P17 · 예전 저장 v1)
+E.m24Checks((id, name, ok, info) => ck(id + " " + name, ok, info));
 { const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], d = [], sf = [], lv = []; let f = 0; for (let i = 0; i < 30; i++) { const r = E.runBot(1000 + i, "def"); d.push(r.nw); if (r.failed) f++; sf.push(E.runBot(1000 + i, "safe").nw); lv.push(E.runBot(1000 + i, "lev").nw); }
   ck("Y4 기본값 봇: 파산 < 10% · 안전 ≤ 중앙 ≤ 레버리지", f / 30 < .1 && med(d) >= med(sf) && med(d) <= med(lv), (med(d) / 1e4).toFixed(2) + "억 (안전 " + (med(sf) / 1e4).toFixed(2) + " · 레버리지 " + (med(lv) / 1e4).toFixed(2) + ") · 파산 " + Math.round(f / 30 * 100) + "%"); }
 console.log("\n" + pass + "/" + (pass + fail) + (fail ? " FAIL" : " OK"));

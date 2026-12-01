@@ -530,7 +530,7 @@ function initSpellMeshes() {
   beamMesh = poolOf(() => new THREE.Mesh(new THREE.BoxGeometry(1, 10, 14), new THREE.MeshBasicMaterial({ color: "#bff4ff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 4);
   bigFire = poolOf(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uT; uniform float uA; varying vec3 vP; void main(){ float h = vP.y + 0.5; float n = sin(vP.x * 40.0 + uT * 14.0) * 0.5 + sin(vP.x * 17.0 - uT * 9.0 + vP.z * 6.0) * 0.5; float k = (1.0 - h) * (0.7 + 0.3 * n); vec3 c = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.9, 0.4), 1.0 - h); gl_FragColor = vec4(c * max(k, 0.0) * uA * 0.85, 1.0);\n#include <colorspace_fragment>\n}` })); return m; }, 3);
+    fragmentShader: `uniform float uT; uniform float uA; varying vec3 vP; void main(){ float h = vP.y + 0.5; float n = sin(vP.x * 40.0 + uT * 14.0) * 0.5 + sin(vP.x * 17.0 - uT * 9.0 + vP.z * 6.0) * 0.5; float tongue = smoothstep(0.15, 0.0, h - (0.55 + 0.35 * n)); float k = (1.0 - h) * (0.55 + 0.45 * n) * tongue * smoothstep(0.0, 0.08, h); vec3 c = mix(vec3(0.9, 0.22, 0.04), vec3(1.0, 0.75, 0.3), 1.0 - h); gl_FragColor = vec4(c * max(k, 0.0) * uA * 0.5, 1.0);\n#include <colorspace_fragment>\n}` })); return m; }, 3);
 }
 
 // 소품(항아리·상자·가마·거울·레일·수레·줍기·투사체) — 종류별 지오메트리 1개 + 풀
@@ -565,7 +565,27 @@ const PROP_GEO = {
   spore: () => gpart("prspore", [{ g: "sph", s: [7], p: [0, 0, 0], c: GLOW("#9cf27a", 1.6), d: 1 }, { g: "sph", s: [3], p: [4, 4, 3], c: GLOW("#d8ff9a", 1.8), d: 0, o: false }], .8),
   club: () => gpart("prclub", [{ g: "cyl", s: [7, 40, 4], p: [0, 0, 0], r: [0, 0, Math.PI / 2], c: "#4a3020", n: 7 }, { g: "box", s: [6, 6, 6], p: [10, 0, 5], c: GLOW("#ff6a1f", 2), o: false }], 1.2),
 };
-const PROP_MAT = {}; let propMat;
+const PROP_MAT = {}; let propMat, mirrorGeo = null;
+// 수정 거울 유리: 프레넬 테두리 + 비스듬한 반사 띠 + 반짝임 + 맞은 만큼 금(0·1·2단계)
+function mirrorMat() {
+  return new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uCrack: { value: 0 }, uHit: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uT; uniform float uCrack; uniform float uHit; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main(){ vec2 uv = vUv; float fres = pow(1.0 - abs(dot(vN, vV)), 2.0);
+        vec3 base = mix(vec3(0.35, 0.72, 0.9), vec3(0.75, 0.95, 1.0), uv.y);
+        float sheen = smoothstep(0.08, 0.0, abs(uv.x + uv.y * 0.6 - fract(uT * 0.25) * 2.2 + 0.3));
+        vec2 cell = floor(uv * vec2(10.0, 18.0)); vec2 cf = fract(uv * vec2(10.0, 18.0)) - 0.5; cf.x *= 0.56; float star = smoothstep(0.09, 0.0, abs(cf.x) * abs(cf.y) * 30.0 + length(cf) * 0.4); float tw = step(0.9, h21(cell)) * star * pow(0.5 + 0.5 * sin(uT * 6.0 + h21(cell + 3.0) * 30.0), 6.0);
+        vec2 c = uv - vec2(0.42, 0.58); c.x *= 0.56; float r = length(c), a = atan(c.y, c.x);
+        float spokes = smoothstep(0.035, 0.0, abs(fract(a * 7.0 / 6.2832 + h21(floor(vec2(a * 7.0 / 6.2832, 0.0))) * 0.2) - 0.5) * r * 1.4 - 0.0) ;
+        float crack1 = uCrack > 0.5 ? smoothstep(0.012, 0.0, abs(fract(a * 1.1137) - 0.5) * r) * step(r, 0.35) : 0.0;
+        float crack = max(crack1, uCrack > 1.5 ? (spokes * step(r, 0.6) + smoothstep(0.01, 0.0, abs(r - 0.22)) * 0.8) : 0.0);
+        vec3 col = base * 0.55 + vec3(1.0) * (sheen * 0.6 + tw * 1.4 + fres * 0.5) + vec3(1.0) * crack * 1.2 + vec3(0.8, 0.95, 1.0) * uHit;
+        float alpha = 0.55 + sheen * 0.3 + fres * 0.3 + crack * 0.4 + uHit * 0.4;
+        gl_FragColor = vec4(col, min(alpha, 1.0));
+#include <colorspace_fragment>
+} ` });
+}
 const propPools = {};
 function getProp(k) { const p = propPools[k] || (propPools[k] = []); let m = p.pop(); if (!m) { const gk = k === "dagger1" ? "dagger1" : k; m = new THREE.Mesh(PROP_GEO[gk](), propMat); m.frustumCulled = false; scene.add(m); m.userData.k = k; } m.visible = true; return m; }
 function freeProp(m) { m.visible = false; (propPools[m.userData.k] || (propPools[m.userData.k] = [])).push(m); }
@@ -648,6 +668,7 @@ function syncDoll(id, type, x, y, z, face, st, stT, a, dt) {
   return d;
 }
 let frameNo = 0, lastNow = 0;
+let NJ = false;
 const IX = (o, k, a) => o["o" + k] + (o[k] - o["o" + k]) * a;
 const ui = { pops: [], marks: [], bars: [] };   // 덧그림에 넘길 것
 G3D.frame = (S, alpha, realDt, opts) => {
@@ -657,7 +678,7 @@ G3D.frame = (S, alpha, realDt, opts) => {
   pts.material.uniforms.uT.value = performance.now() / 1000;
   shadN = 0;
   if (!S) { renderMenu(dt); return; }
-  G3D.setStage(S);
+  G3D.setStage(S); NJ = !!(opts && opts.nojuice);
   const p = S.p, px = IX(p, "x", alpha), pz = IX(p, "z", alpha), py = IX(p, "y", alpha);
   // 카메라: 진행 방향만 부드럽게
   const want = S.lock ? (S.phase === "boss" ? S.lock.x0 + 380 : (S.lock.x0 + S.lock.x1) / 2) : Math.max(S.camX, px);
@@ -677,6 +698,9 @@ G3D.frame = (S, alpha, realDt, opts) => {
     const dd = syncDoll(e.id, e.type, ex, ey, ez, e.face, e.dead ? "dead" : e.st, e.stT, { face: e.face, type: e.type, wind: e.type === "goblin" ? (e.tut ? .6 : .4) : .5, moving: e.st === "move" || e.st === "enter" || e.st === "walk" || e.st === "float", flash: e.flash > 0 ? 1 : 0, big: !!e.boss, weak: e.boss && e.type === "kiln" && e.back > 0, tint: e.root > 0 ? "#2a1040" : e.stun > 0 && !e.dead ? "#3a2a80" : null }, dt);
     const fade = e.dead ? 1 - Math.min(1, (simT - e.deadT) / (e.boss ? 2.2 : .9)) : 1;
     dd.root.scale.setScalar(e.dead ? .4 + fade * .6 : 1);
+    if (e.flash > 0 && !e.dead && !NJ) { const q = e.flash / .07; dd.root.scale.set(1 + .06 * q, 1 - .08 * q, 1 + .06 * q); }   // 맞으면 찌그러졌다 펴짐
+    if (e.st === "air") dd.body.rotation.x = Math.sin(now * 14) * .25;
+    if (e.boss || e.type === "wfake") bossFx(dd, e, ex, ey, ez, dt);
     if (e.type === "wfake" || (e.type === "witch")) dd.root.position.y = ey + Math.sin(now * 2 + e.id) * 3;
     const r = e.boss ? (e.type === "kiln" ? 44 : 20) : e.type === "hound" ? 18 : 13;
     if (e.type !== "wfake" && e.st !== "under") shadow(ex, ez, r, (1 - Math.min(.7, ey / 100)) * fade);
@@ -685,6 +709,7 @@ G3D.frame = (S, alpha, realDt, opts) => {
   }
   for (const [id, L] of live) if (L.seen !== frameNo && id !== "p") { freeDoll(L.d); live.delete(id); }
   // 소품
+  S_ph2 = !!(S.boss && S.boss.ph === 2);
   syncProps(S, alpha);
   syncSpells(S, alpha, px, py, pz);
   syncTele(S);
@@ -704,6 +729,45 @@ G3D.frame = (S, alpha, realDt, opts) => {
   flushParticles();
   R.render(scene, cam);
 };
+// 보스 꾸밈: 빛나는 부위(더하기 빛 스프라이트) + 2단계 변신 + 떠다니는 수정 조각
+function glowSpr(c, sz) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: G3D.glowT, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); m.scale.set(sz, sz, 1); return m; }
+function bossFx(d, e, x, y, z, dt) {
+  const ph2 = e.ph === 2 || e.type === "wfake" && S_ph2;
+  if (!d.fx) {
+    d.fx = {};
+    if (e.type === "kiln") {
+      d.fx.belly = glowSpr("#ff6a1f", 46); d.torso.add(d.fx.belly); d.fx.belly.position.set(12, 10, 0);
+      d.fx.eye = glowSpr("#ffd23f", 16); d.head.add(d.fx.eye); d.fx.eye.position.set(11, 5, 0);
+      d.fx.back = glowSpr("#ffb03a", 40); d.bel.add(d.fx.back); d.fx.back.position.set(-6, 0, 0);
+      d.fx.club = glowSpr("#ff6a1f", 22); d.wpn.add(d.fx.club); d.fx.club.position.set(0, 30, 0);
+    } else {
+      d.fx.crown = glowSpr("#9ff0ff", 26); d.head.add(d.fx.crown); d.fx.crown.position.set(-1, 14, 0);
+      d.fx.staff = glowSpr("#7fe3ff", 28); d.wpn.add(d.fx.staff); d.fx.staff.position.set(0, 33, 0);
+      d.fx.shards = []; const g = new THREE.OctahedronGeometry(4, 0); const mt = new THREE.MeshBasicMaterial({ color: "#cff6ff" });
+      for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(g, mt); m.scale.y = 2; d.root.add(m); d.fx.shards.push(m); }
+    }
+  }
+  const T = now, F = d.fx;
+  if (e.type === "kiln") {
+    const pulse = .75 + .25 * Math.sin(T * (ph2 ? 9 : 4));
+    F.belly.material.opacity = pulse * (ph2 ? 1 : .7); F.belly.scale.setScalar(46 * (ph2 ? 1.35 : 1) * (.9 + .1 * pulse));
+    F.eye.material.opacity = .8 + .2 * Math.sin(T * 13); F.eye.material.color.set(ph2 ? "#ff3a1a" : "#ffd23f");
+    F.back.material.opacity = e.back > 0 ? .5 + .5 * Math.sin(T * 16) : .25; F.back.scale.setScalar(e.back > 0 ? 40 + e.back * 6 : 30);
+    F.club.material.opacity = e.st === "slamW" || e.st === "throwW" ? 1 : .5;
+    d.body.scale.setScalar(1.9 * (ph2 ? 1.08 : 1));
+    d.mat.emissive.lerp(CO.set(ph2 ? "#5a1606" : "#000000"), .1);   // 2단계: 몸 전체가 달아오름
+    if (ph2 && (frameNo & 1) === 0 && !e.dead) { const sx = (Math.random() - .5) * 50; spawnP(x + sx, y + 90 + Math.random() * 30, z + (Math.random() - .5) * 20, sx * .4, 80 + Math.random() * 60, 0, .7, Math.random() < .5 ? "#ff5a1a" : "#ffb03a", 12, 2, -40, 1); }
+    if (e.st === "roar" && (frameNo & 1) === 0) burst(x, y + 60, z, 4, { c1: "#ff6a1f", c2: "#ffd23f", sp: 220, up: 120, life: .5, s0: 10, s1: 2, g: 100 });
+  } else {
+    const fast = ph2 ? 3.2 : 1.6;
+    F.shards.forEach((m, i) => { const a = T * fast + i * 2.094; m.position.set(Math.cos(a) * 30, 46 + Math.sin(T * 2 + i) * 10, Math.sin(a) * 30); m.rotation.y = T * 3; m.material.color.set(ph2 ? "#d8b8ff" : "#cff6ff"); });
+    F.crown.material.color.set(ph2 ? "#c8a8ff" : "#9ff0ff"); F.crown.material.opacity = .7 + .3 * Math.sin(T * 5);
+    F.staff.material.opacity = e.st === "beamW" ? .6 + .4 * Math.sin(T * 30) : .55; F.staff.scale.setScalar(e.st === "beamW" ? 44 : 28);
+    if ((frameNo & 3) === 0 && !e.dead) spawnP(x + (Math.random() - .5) * 40, y + Math.random() * 60, z + (Math.random() - .5) * 20, 0, 20, 0, .9, ph2 ? "#c8a8ff" : "#bff4ff", 5, 1, -10, 1);
+    if (e.st === "vanish") d.root.scale.setScalar(Math.max(.05, 1 - e.stT / .45));
+  }
+}
+let S_ph2 = false, keepGlass = null;
 function syncProps(S, alpha) {
   const seen = new Set();
   for (const r of S.props) {
@@ -722,7 +786,11 @@ function syncProps(S, alpha) {
     seen.add(r.id);
     m.position.set(r.x, 0, -r.z);
     if (r.kind === "kiln") { m.scale.setScalar(1.15); const hot = r.fire && simT > r.fire - 1 && simT < r.fire + .8; m.position.y = hot ? Math.sin(now * 40) * 1.2 : 0; if (hot && (frameNo & 1) === 0) spawnP(r.x + (Math.random() - .5) * 20, 90, r.z, (Math.random() - .5) * 20, 80, 0, .7, "#ff8a3d", 10, 2, -40, 1); }
-    if (r.kind === "mirror") { m.rotation.y = Math.PI / 2 + (r.i === 0 ? .55 : r.i === 1 ? -.55 : r.i === 2 ? .2 : -.2); if (r.hp > 0 && r.hp < 3) m.position.x += Math.sin(now * 30) * .6; }
+    if (r.kind === "mirror") { m.rotation.y = Math.PI / 2 + (r.i === 0 ? .55 : r.i === 1 ? -.55 : r.i === 2 ? .2 : -.2); const hitT = r.hitT || -9; if (simT - hitT < .25) m.position.x += Math.sin(now * 60) * 1.5;
+      const gk = "g" + r.id; let g = propObjs.get(gk); seen.add(gk);
+      if (!g) { g = (propPools.mglass || []).pop(); if (!g) { g = new THREE.Mesh(mirrorGeo || (mirrorGeo = new THREE.PlaneGeometry(38, 68)), mirrorMat()); g.userData.k = "mglass"; g.frustumCulled = false; scene.add(g); } propObjs.set(gk, g); }
+      g.visible = r.hp > 0; g.position.set(m.position.x, 39, m.position.z); g.rotation.y = m.rotation.y - Math.PI / 2; g.translateZ(5.2);
+      const u = g.material.uniforms; u.uT.value = now; u.uCrack.value = 3 - r.hp; u.uHit.value = Math.max(0, 1 - (simT - hitT) / .3); }
     if (r.kind === "chest") m.rotation.y = -.25;
     if (r.kind === "jar" || r.kind === "chest") shadow(r.x, r.z, r.kind === "chest" ? 20 : 12, 1);
   }
@@ -847,6 +915,8 @@ G3D.fx = (S, list, nojuice) => {
     }
     else if (t === "cast") { const p = S.p, c = ELEM[e.elem] || ELEM.light; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; spawnP(p.x + Math.cos(a) * 26, 2, p.z + Math.sin(a) * 18, -Math.cos(a) * 40, 90, -Math.sin(a) * 30, .45, c[i % 2], 7, 1, 0, 1); } light(p.x, 50, p.z, c[0], 8000, .25); }
     else if (t === "hurt") { if (!nojuice) camShake = Math.max(camShake, .16); burst(e.x, e.y, e.z, 8, { c1: "#ff4a4a", c2: "#ffffff", sp: 120, up: 40, life: .3, s0: 6, s1: 0, g: 100 }); }
+    else if (t === "blow") { const e2 = S.en.find(q => q.id === e.id); if (e2 && !nojuice) { ring(e2.x, 30, e2.z, "#fff0c0", 6, 54, .22, .9); burst(e2.x, 4, e2.z, 10, { c1: "#9a8a7a", sp: 90, up: 40, life: .45, s0: 12, s1: 18, g: 0, add: 0, drag: .8 }); camShake = Math.max(camShake, .1); } }
+    else if (t === "juggle") { const e2 = S.en.find(q => q.id === e.id); if (e2 && !nojuice) burst(e2.x, e2.y + 20, e2.z, 6, { c1: "#ffffff", c2: "#ffd23f", sp: 160, up: 60, life: .25, s0: 6, s1: 0, g: 0 }); }
     else if (t === "guardbreak") { burst(e.x, e.y, e.z, 20, { c1: "#ffd23f", c2: "#ffffff", sp: 240, up: 80, life: .4, s0: 7, s1: 0, g: 200 }); ring(e.x, e.y, e.z, "#ffd23f", 6, 50, .3, 1); }
     else if (t === "ting" || t === "perfect" || t === "blocked") { burst(e.x, e.y || 34, e.z, t === "perfect" ? 18 : 8, { c1: "#ffffff", c2: "#ffe080", sp: 220, up: 30, life: .22, s0: 5, s1: 0, g: 0 }); if (t === "perfect") { ring(e.x, e.y || 34, e.z, "#ffffff", 4, 40, .25, 1); light(e.x, 40, e.z, "#ffffff", 9000, .1); } }
     else if (t === "prop") { const c = e.kind === "chest" ? ["#e0b040", "#8a5a32"] : ["#b8743a", "#7a4a22"]; burst(e.x, 14, e.z, e.broke ? 14 : 5, { c1: c[0], c2: c[1], sp: 140, up: 160, life: .6, s0: 7, s1: 4, g: 600, add: 0 }); }
@@ -901,7 +971,8 @@ G3D.warmUp = () => {
   if (!R) return 0;
   const t0 = performance.now(), keep = [];
   const types = ["iron", "gale", "star", "goblin", "hound", "shroom", "armor", "bat", "mole", "kiln", "witch"];
-  for (const ty of types) { const d = getDoll(ty); d.root.position.set(0, 0, -60); keep.push(d); }
+  for (const ty of types) { const d = getDoll(ty); d.root.position.set(0, 0, -60); keep.push(d); if (ty === "kiln" || ty === "witch") bossFx(d, { type: ty, ph: 1, back: 0, st: "float", stT: 0, dead: true }, 0, 0, 60, .016); }
+  { const g = new THREE.Mesh(mirrorGeo || (mirrorGeo = new THREE.PlaneGeometry(38, 68)), mirrorMat()); g.userData.k = "mglass"; g.frustumCulled = false; scene.add(g); g.position.set(0, 40, -60); g.visible = true; (propPools.mglass || (propPools.mglass = [])).push(g); keepGlass = g; }
   const props = Object.keys(PROP_GEO).map(k => { const m = getProp(k); m.position.set(0, 0, -60); return m; });
   for (const k in telePool) for (const m of telePool[k]) m.visible = true;
   for (const pool of [scorch, iceDecals, rings, slabs, arcs, beamMesh, bigFire, meteorBalls]) for (const m of pool) m.visible = true;
@@ -913,7 +984,7 @@ G3D.warmUp = () => {
   for (const k in telePool) for (const m of telePool[k]) m.visible = false;
   for (const pool of [scorch, iceDecals, rings, slabs, arcs, beamMesh, bigFire, meteorBalls]) for (const m of pool) m.visible = false;
   dome.visible = false; novaRing.visible = false; boltMesh.visible = false; shardM.visible = false; featherI.count = 0; vineI.count = 0; hawk.root.visible = false; ribbons.forEach(r => r.visible = false);
-  for (const d of keep) freeDoll(d); for (const m of props) freeProp(m);
+  for (const d of keep) freeDoll(d); for (const m of props) freeProp(m); if (keepGlass) keepGlass.visible = false;
   return performance.now() - t0;
 };
 
