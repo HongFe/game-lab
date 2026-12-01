@@ -1,0 +1,556 @@
+<!doctype html>
+<!-- G040 잿불 원정대 — 2D 그림 관문 샘플 (2026-12-01). 픽셀 스프라이트는 이 파일 안의 팔레트 문자열로 직접 그렸고, 외곽선·흰 번쩍임·좌우 반전·팔레트 교체는 불러올 때 코드로 굽는다. 외부 그림·글꼴 없음 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>잿불 원정대 — 그림 샘플</title>
+<style>
+html,body{margin:0;height:100%;background:#0c0814;overflow:hidden}
+canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;image-rendering:crisp-edges}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+// ───────── 팔레트 (16진 6자리) ─────────
+const PAL_HERO = {
+  "1": "1c1a52", "2": "2f3898", "3": "4a5fd2", "4": "8ba6ff",           // 모자: 어두움·중간·밝음·하이라이트
+  y: "9a5612", Y: "efb02e", W: "fff1a6",                              // 금장식
+  h: "f8e2a0", H: "c89c58", j: "fff6d6",                              // 머리카락
+  s: "f7c29c", S: "d6896a", m: "f1857c", e: "241433", E: "ffffff",     // 피부·볼·눈
+  c: "f1f1ff", C: "aab0de",                                           // 옷깃
+  r: "211d62", R: "3843b0", L: "5d6fe4", l: "9aa9ff",                 // 로브
+  b: "7c4a26", B: "4a2a14", k: "5c3218",                              // 장화·허리띠
+  w: "9a6534", v: "5e3818", o: "fff6b8", O: "ffd23a", p: "ff9a3a",     // 지팡이·별 구슬
+};
+const PAL_GOB = {
+  a: "231c20", b: "3a2f33", c: "584a4c", d: "7a6a68",                 // 숯 몸: 어두움→밝음
+  f: "ff5a14", F: "ffb02a", G: "fff0a0",                              // 잿불 금
+  n: "e9dcc2", N: "a8987e",                                           // 뿔·이빨
+  e: "ffe14a", E: "ff7a1a",                                           // 눈
+  w: "7a4a24", v: "4a2a14", x: "a8703a",                              // 몽둥이
+  k: "8a3a1a", K: "5a2210",                                           // 허리 천
+};
+const OUT_HERO = "120a24", OUT_GOB = "0e0608";
+
+// ───────── 스프라이트 (1글자 = 1픽셀, '.' = 비움). 오른쪽을 본다 ─────────
+// 반짝(별가루 술사) 몸통 — 지팡이 든 앞팔은 따로 겹친다
+const HERO_HEAD = [
+  "........11",
+  ".......1221",
+  "......12231",
+  "......122331",
+  ".......122331",
+  "......1222331",
+  ".....122233341",
+  ".....1222333341",
+  "....11222333334",
+  "....1222233333441",
+  "...yyYYYYYYWWYYYYy",
+  ".1122223333333344421",
+  "111111222222222222111",
+  "....HHHHHHSSSSSSS",
+  "...HhhhhhhjsssssssS",
+  "...HhhhhhhssseEssseS",
+  "...HhhhhHhsssseesseS",
+  "...HHhhhHssssssssmS",
+  "....HHhHHSsssssssS",
+  ".....HH..SSSSSSS",
+];
+const HERO_BODY = [   // 옷깃 아래부터 (서 있음)
+  ".....ccCCCccccc",
+  "....rcCCcccccCcr",
+  "...rRRCcccccCRLLr",
+  "...rRRRccYccRRLLr",
+  "...rRRRRRYRRRRLLr",
+  "..rrRRRRkkkkRRRLr",
+  "..rrRRRRRYRRRRRLr",
+  "..rrRRRRRYRRRRRLLr",
+  ".rrrRRRRRRRRRRRLLr",
+  ".rrrrRRRRRRRRRRRLr",
+  ".yyyYYYYYYYYYYYYYy",
+];
+const HERO_FEET = {   // 로브 밑 발 (걷기 4 + 서기)
+  stand: ["....bbb...bbbb", "...BBBb...BBBBb"],
+  w1: ["...bbb.....bbbb", "..BBBb......BBBb"],
+  w2: ["....bbbbbbbbb", "....BBBBBBBBb"],
+  w3: [".....bbb.bbbb", "....BBBb.BBBBb"],
+  w4: ["....bbbbbbbbb", "....BBBBBBBBb"],
+};
+// 앞팔 + 지팡이 (손 = 피부, 소매 = 로브)
+const ARM_IDLE = [   // 지팡이를 세워 듦 (지팡이 = 3번째 칸)
+  "...o",
+  "..oOo",
+  ".pOWOp",
+  "..oOo",
+  "...o",
+  "..yYy",
+  "...w",
+  "...w",
+  "...v",
+  "...w",
+  "...w",
+  "...w",
+  "...v",
+  "...w",
+  "...w",
+  "...w",
+  "...w",
+  "RR.w",
+  "RLLs",
+  "RLRs",
+  ".RRw",
+  "...w",
+  "...v",
+  "...w",
+  "...w",
+  "...v",
+  "...v",
+];
+const ARM_UP = [   // 시전: 지팡이를 머리 위로
+  "......o",
+  ".....oOo",
+  "....oOWOo",
+  "...pOWWWOp",
+  "....oOWOo",
+  ".....oOo",
+  "......o",
+  ".....yYy",
+  "......w",
+  "......w",
+  "......w",
+  "......w",
+  "......w",
+  "....sss",
+  "...RLsw",
+  "..RLR.v",
+  ".RLR..v",
+  ".RR...v",
+];
+const ARM_SWING = [   // 휘두름: 지팡이가 앞으로 눕는다
+  "..................o",
+  "RRss.wwwwwwwwyY.oOo",
+  "RLLswwvwwwwwwyYpOWOp",
+  "RLRR............oOo",
+  ".RR..............o",
+];
+const ARM_WIND = [   // 준비: 지팡이를 등 뒤로 젖힘
+  "..o",
+  ".oOo",
+  "pOWOp",
+  ".oOo",
+  "..oy",
+  "...yw",
+  "....ww",
+  ".....ww",
+  "......ww",
+  ".......ww",
+  "........wsR",
+  ".........sLR",
+  "..........RR",
+];
+
+// 숯도깨비 (잿불 졸개) — 서기 기준 22×26
+const GOB_IDLE = [
+  "........n.....n",
+  "........nN...nN",
+  ".......bbbbbbbb",
+  "......bccccccccb",
+  ".....bccdddccccbb",
+  ".....bcdeEcceEcbb",
+  ".....bccddccccccb",
+  ".....bcbnnnnnbcb",
+  "......bbNnNnNbb",
+  ".......bbbbbbb",
+  "....abbbcccccbbba",
+  "...abbccfFcccccbba",
+  "..aabbcccfGfcccbbaa",
+  "..abbbccccFfcccbbbaa",
+  "..abb.bccccccccb.bba",
+  "..ab..bbcccfcccb..ba",
+  "..bb..kkkkkkkkkk..bb",
+  "......kKkkKkkKkk",
+  "......bbbb..bbbb",
+  "......abbb..abbb",
+  ".....aabbb..aabbb",
+];
+const GOB_WALK = [   // 다리만 바뀌는 프레임은 아래에서 합성
+  "......bbbb...bbbb",
+  ".....abbb.....abbb",
+  "....aabbb......aabb",
+];
+const GOB_HIT = [   // 맞음: 몸을 뒤로 젖힘
+  ".........n.....n",
+  ".........nN...nN",
+  "........bbbbbbbb",
+  ".......bccccccccb",
+  "......bccdddccccbb",
+  "......bceEceEcccbb",
+  "......bccddcccccb",
+  "......bcbNnnNbcb",
+  ".......bbnNnNbb",
+  "........bbbbbbb",
+  "....abbbbcccccbbba",
+  "...abbbccfFccccbba",
+  "..aabbbccfGfcccbbaa",
+  ".aabbb.cccFfccccbbb",
+  ".abb...bcccccccb.bba",
+  ".ab....bbcccfccb..ba",
+  ".......kkkkkkkkkk",
+  ".......kKkkKkkKk",
+  "......bbbb..bbbb",
+  ".....abbb....abbb",
+  "....aabbb.....aabb",
+];
+const GOB_DOWN = [   // 넘어짐: 누운 몸 (넓게)
+  "....................nN",
+  "..........bbbbbbb..nN",
+  "...aabbbbbcccccccbbbbbb",
+  "..abbccfFcccccccccdeEcb",
+  ".abbcccfGfcccccdddcccbb",
+  ".kkkkccccFfcccccccNnnb.",
+  "bbkKkkkbbbbbbbbbbbbbb..",
+  "abbb.abbb..............",
+];
+const CLUB = [
+  "....xw",
+  "...xwwv",
+  "..xwwwv",
+  "..xwwvv",
+  "...wwv",
+  "....wv",
+  "....wv",
+  "....v",
+  "....v",
+];
+
+// 소나무 (중간 겹) · 잿불 나무
+const PINE = [
+  "...........a",
+  "..........aba",
+  ".........abba",
+  "........abbcba",
+  ".........abba",
+  "........abbcba",
+  ".......abbbcbba",
+  "......abbbccbbba",
+  ".......abbcbbba",
+  "......abbbcbbbba",
+  ".....abbbbccbbbba",
+  "....abbbbbcccbbbba",
+  ".....abbbbcbbbbba",
+  "....abbbbbccbbbbba",
+  "...abbbbbbcccbbbbba",
+  "..abbbbbbbbccbbbbbba",
+  "...aabbbbbbcbbbbbaa",
+  "..abbbbbbbbccbbbbbba",
+  ".abbbbbbbbbcccbbbbbba",
+  "abbbbbbbbbbbccbbbbbbba",
+  ".aaabbbbbbbbbbbbbbaaa",
+  "....aaaaaatttaaaaa",
+  ".........tTt",
+  ".........tTt",
+  ".........tTt",
+  "........ttTtt",
+];
+
+// ───────── 굽기: 문자열 → 캔버스 (외곽선·흰 번쩍임·반전) ─────────
+const hex = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+function grid(rows) { const w = Math.max(...rows.map(r => r.length)); return rows.map(r => r.padEnd(w, ".")); }
+function bake(rows, pal, o) {
+  o = o || {}; rows = grid(rows); const H = rows.length, W = rows[0].length, pad = o.outline ? 1 : 0;
+  const c = document.createElement("canvas"); c.width = W + pad * 2; c.height = H + pad * 2; const x = c.getContext("2d"), im = x.createImageData(c.width, c.height), D = im.data;
+  const P = {}; for (const k in pal) P[k] = hex(pal[k]);
+  const at = (i, j) => i >= 0 && j >= 0 && j < H && i < W && rows[j][i] !== "." && P[rows[j][i]];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const ch = rows[j][i]; if (ch === "." || !P[ch]) continue; const q = ((j + pad) * c.width + i + pad) * 4, v = o.white ? [255, 255, 255] : P[ch]; D[q] = v[0]; D[q + 1] = v[1]; D[q + 2] = v[2]; D[q + 3] = 255; }
+  if (o.outline) { const oc = o.white ? [255, 255, 255] : hex(o.outline);
+    for (let j = -1; j <= H; j++) for (let i = -1; i <= W; i++) { if (at(i, j)) continue; if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) { const q = ((j + pad) * c.width + i + pad) * 4; D[q] = oc[0]; D[q + 1] = oc[1]; D[q + 2] = oc[2]; D[q + 3] = 255; } } }
+  x.putImageData(im, 0, 0); return c;
+}
+function flip(c) { const f = document.createElement("canvas"); f.width = c.width; f.height = c.height; const x = f.getContext("2d"); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return f; }
+// 조각을 겹쳐 한 프레임으로 → 외곽선은 합친 뒤 한 번 (조각 사이에 선이 생기지 않게)
+function compose(parts, pal, out) {
+  let W = 0, H = 0; for (const [rows, ox, oy] of parts) { const g = grid(rows); W = Math.max(W, ox + g[0].length); H = Math.max(H, oy + g.length); }
+  const m = Array.from({ length: H }, () => Array(W).fill("."));
+  for (const [rows, ox, oy] of parts) grid(rows).forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== ".") m[oy + j][ox + i] = r[i]; });
+  const rows = m.map(r => r.join(""));
+  return { n: bake(rows, pal, { outline: out }), w: bake(rows, pal, { outline: out, white: true }), W: W + 2, H: H + 2 };
+}
+</script>
+<script>
+"use strict";
+// ───────── 영웅·적 프레임 ─────────
+const HF = {};
+function heroFrame(name, arm, armX, armY, feet, bob, behind) {
+  const Y = 8, parts = [];   // 지팡이를 머리 위로 들 자리
+  if (behind) parts.push([arm, armX, armY + Y]);
+  parts.push([HERO_HEAD, 0, bob + Y], [HERO_BODY, 0, 20 + bob + Y], [HERO_FEET[feet], 1, 31 + Y]);
+  if (!behind) parts.push([arm, armX, armY + bob + Y]);
+  HF[name] = compose(parts, PAL_HERO, OUT_HERO);
+}
+function buildHero() {
+  heroFrame("idle0", ARM_IDLE, 17, 3, "stand", 0);
+  heroFrame("idle1", ARM_IDLE, 17, 3, "stand", 1);
+  ["w1", "w2", "w3", "w4"].forEach((f, i) => heroFrame("walk" + i, ARM_IDLE, 17, 3, f, i % 2));
+  heroFrame("wind", ARM_WIND, 0, -4, "stand", 0, true);
+  heroFrame("swing", ARM_SWING, 14, 22, "w1", 1);
+  heroFrame("cast", ARM_UP, 14, -8, "stand", 0);
+}
+const GF = {};
+function buildGob() {
+  const g = (name, rows) => { GF[name] = compose([[rows, 0, 0]], PAL_GOB, OUT_GOB); };
+  g("idle", GOB_IDLE);
+  g("walk0", GOB_IDLE.slice(0, 18).concat(GOB_WALK));
+  const lean = GOB_IDLE.map((r, j) => j < 10 ? r.slice(2) : j < 16 ? r.slice(1) : r).map((r, j) => j === 5 ? r.replace(/eE/g, "NN").replace(/Ec/g, "Nc") : j === 7 ? r.replace("nnnnn", "aaaaa") : r);
+  g("hit", lean); g("down", GOB_DOWN);
+  g("walk1", GOB_IDLE.slice(0, 18).concat(["......bbbb..bbbb", ".......abbbabbb", "......aabbbaabbb"]));
+  GF.club = compose([[CLUB, 0, 0]], PAL_GOB, OUT_GOB);
+}
+</script>
+<script>
+"use strict";
+// ───────── 무대 ─────────
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let VW = 432, VH = 200, SC = 2;
+function fit() {
+  const w = innerWidth, h = innerHeight; SC = Math.max(1, Math.round(h / 200)); VH = Math.ceil(h / SC); VW = Math.ceil(w / SC);
+  cv.width = VW; cv.height = VH; cv.style.width = VW * SC + "px"; cv.style.height = VH * SC + "px"; cx.imageSmoothingEnabled = false;
+}
+fit();
+buildHero(); buildGob();
+if (location.search.includes("sheet")) { removeEventListener("resize", fit); cv.width = 900; cv.height = 300; cv.style.width = "900px"; cv.style.height = "300px"; cx.imageSmoothingEnabled = false; cx.fillStyle = "#5a6a5a"; cx.fillRect(0, 0, 900, 300); let x = 4;
+  for (const k of ["idle0", "walk0", "walk1", "wind", "swing", "cast"]) { const f = HF[k].n; cx.drawImage(f, x, 4, f.width * 3, f.height * 3); x += f.width * 3 + 6; }
+  x = 4; for (const k of ["idle", "walk0", "walk1", "hit", "down"]) { const f = GF[k].n; cx.drawImage(f, x, 160, f.width * 3, f.height * 3); x += f.width * 3 + 6; }
+  const w = HF.idle0.w; cx.drawImage(w, x, 160, w.width * 3, w.height * 3); }
+</script>
+<script>
+"use strict";
+// ───────── 무대 그림: 하늘·먼 산·숲 겹·바닥 (불러올 때 한 번 굽는다) ─────────
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x]; };
+function rnd(seed) { let a = seed >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
+// 색 띠 사이를 바이어 디더로 잇는다(고전 그림판 느낌)
+function ditherBands(x, w, y0, h, cols) {
+  const P = cols.map(hex), n = P.length - 1, im = x.getImageData(0, y0, w, h), D = im.data;
+  for (let j = 0; j < h; j++) { const u = j / Math.max(1, h - 1) * n, k = Math.min(n - 1, Math.floor(u)), f = u - k;
+    for (let i = 0; i < w; i++) { const c = f * 16 > BAYER[(j & 3) * 4 + (i & 3)] + .5 ? P[k + 1] : P[k], q = (j * w + i) * 4; D[q] = c[0]; D[q + 1] = c[1]; D[q + 2] = c[2]; D[q + 3] = 255; } }
+  x.putImageData(im, 0, y0);
+}
+function px(x, c, i, j, w, h) { x.fillStyle = "#" + c; x.fillRect(i, j, w || 1, h || 1); }
+let SKY, MTN, FAR, MID, TRUNK, GROUND, FORE, GROUND_Y;
+function buildStage() {
+  const W = VW, H = VH; GROUND_Y = H - 84;
+  // 하늘: 보라 밤 → 노을 주황 + 큰 잿불 해
+  [SKY] = mk(W, H); { const x = SKY.getContext("2d"); ditherBands(x, W, 0, GROUND_Y - 10, ["1a1030", "2e1840", "4c2250", "7a2e52", "b2443e", "e8723a", "ffa24a"]);
+    const sx = Math.round(W * .62), sy = GROUND_Y - 40, R = 26;   // 해 (디더 테두리)
+    for (let j = -R - 8; j <= R + 8; j++) for (let i = -R - 8; i <= R + 8; i++) { const d = Math.hypot(i, j * 1.05); if (d < R) px(x, d < R - 6 ? "ffe08a" : "ffc25a", sx + i, sy + j); else if (d < R + 8 && (d - R) * 2 < BAYER[((j + 99) & 3) * 4 + ((i + 99) & 3)] * .5) px(x, "ff9a4a", sx + i, sy + j); }
+    for (const [yy, ww] of [[sy - 6, 70], [sy + 6, 54], [sy + 14, 86]]) { x.fillStyle = "#c2485099"; x.fillRect(sx - ww / 2 + 10, yy, ww, 2); }   // 구름 띠
+    const r = rnd(5); for (let k = 0; k < 40; k++) px(x, r() < .5 ? "fff2c8" : "c8a8ff", Math.floor(r() * W), Math.floor(r() * (GROUND_Y - 70)));
+  }
+  // 먼 산 두 줄 (가장자리에 밝은 테)
+  const SW = 512;
+  [MTN] = mk(SW, H); { const x = MTN.getContext("2d"), r = rnd(11);
+    for (const [base, amp, col, rim, step] of [[GROUND_Y - 34, 30, "3a1c3c", "6a2c4c", 37], [GROUND_Y - 14, 22, "28142e", "4a2040", 23]]) {
+      let h0 = 0; const hs = []; for (let i = 0; i <= SW; i++) { if (i % step === 0) h0 = r() * amp; hs.push(h0); }
+      for (let i = 0; i < SW; i++) { const a = hs[i - (i % step)], b = hs[Math.min(SW, i - (i % step) + step)], f = (i % step) / step, top = Math.round(base - (a + (b - a) * (f < .5 ? 2 * f * f : 1 - 2 * (1 - f) * (1 - f)))); px(x, col, i, top, 1, H - top); px(x, rim, i, top); } } }
+  // 먼 숲 선 (작은 뾰족 나무 실루엣)
+  [FAR] = mk(SW, H); { const x = FAR.getContext("2d"), r = rnd(21);
+    for (let i = 0; i < SW; i += 5 + Math.floor(r() * 5)) { const h = 10 + Math.floor(r() * 14), b = GROUND_Y + 2; for (let j = 0; j < h; j++) { const w = Math.max(1, Math.round(j / h * 6)); px(x, j === 0 ? "3a2238" : "1a1022", i - (w >> 1), b - h + j, w, 1); } }
+    px(x, "1a1022", 0, GROUND_Y + 2, SW, H); }
+  // 중간 숲: 소나무 스프라이트 (팔레트 교체로 푸른 나무 · 타는 나무)
+  const PG = { a: "0f1a14", b: "1d3424", c: "2c5034", t: "3a2416", T: "5c3820" }, PB = { a: "1a0c0a", b: "3a1a12", c: "6a2a14", t: "2a1410", T: "4a2416" };
+  const pine = bake(PINE, PG, { outline: "0a0e0a" }), pineB = bake(PINE, PB, { outline: "120606" }), pineS = bake(PINE.slice(4), PG, { outline: "0a0e0a" });
+  [MID] = mk(SW, H); { const x = MID.getContext("2d"), r = rnd(33);
+    for (let k = 0; k < 16; k++) { const burnt = k % 5 === 3, i = Math.floor(k * 32 + r() * 14), sc = r() < .4 ? pineS : burnt ? pineB : pine; x.drawImage(sc, i, GROUND_Y - sc.height + 6);
+      if (burnt) for (let e = 0; e < 7; e++) px(x, r() < .5 ? "ff8a2a" : "ffd04a", i + 5 + Math.floor(r() * 12), GROUND_Y - 22 + Math.floor(r() * 18)); } }
+  // 바닥: 이끼 풀 → 흙길 (디더) + 돌 + 잿불 부스러기
+  [GROUND] = mk(SW, H); { const x = GROUND.getContext("2d"), r = rnd(44), g0 = GROUND_Y;
+    ditherBands(x, SW, g0, 14, ["2c5034", "3e6a3a", "5a7a3a", "7a6434"]);
+    ditherBands(x, SW, g0 + 14, H - g0 - 14, ["8a5a34", "7a4c2c", "643c24", "4a2c1a", "301c12"]);
+    for (let k = 0; k < 70; k++) { const i = Math.floor(r() * SW), j = g0 + 4 + Math.floor(r() * 10); px(x, r() < .5 ? "5e8a44" : "2a4a2c", i, j - 2, 1, 2); px(x, "6e9a4a", i + 1, j - 3); }   // 풀 끝
+    for (let k = 0; k < 140; k++) { const i = Math.floor(r() * SW), j = g0 + 16 + Math.floor(r() * (H - g0 - 18)); px(x, r() < .5 ? "a8764a" : "4e301c", i, j, 2, 1); }
+    for (let k = 0; k < 16; k++) { const i = Math.floor(r() * SW), j = g0 + 22 + Math.floor(r() * (H - g0 - 34)), w = 3 + Math.floor(r() * 4); px(x, "3a2a22", i, j + 1, w + 1, 2); px(x, "8a8070", i, j, w, 2); px(x, "b8ae98", i, j, w - 1, 1); }   // 돌
+    for (let k = 0; k < 24; k++) px(x, r() < .5 ? "ff7a2a" : "ffc24a", Math.floor(r() * SW), g0 + 18 + Math.floor(r() * 40));
+    // 밟혀 다져진 길 (가운데 밝은 띠, 가장자리 디더)
+    const p0 = g0 + 34, ph = 22; for (let j = -4; j < ph + 4; j++) for (let i = 0; i < SW; i++) { const edge = j < 0 ? (j + 4) * 4 : j >= ph ? (ph + 4 - j) * 4 : 16; if (BAYER[((j + 40) & 3) * 4 + (i & 3)] < edge) px(x, (i * 7 + j * 13) % 23 === 0 ? "b88a56" : "946238", i, p0 + j); }
+    for (let k = 0; k < 18; k++) { const i = Math.floor(r() * SW), j = g0 + 18 + Math.floor(r() * 60); px(x, "2c4a2a", i, j, 1, 3); px(x, "4e7a3c", i + 1, j - 1, 1, 4); px(x, "3a5e32", i + 2, j + 1, 1, 2); }   // 풀포기
+    for (let k = 0; k < 6; k++) { const i = Math.floor(r() * SW), j = g0 + 20 + Math.floor(r() * 50); px(x, "e8dcc0", i, j + 2, 1, 2); px(x, "d84a2a", i - 1, j, 3, 2); px(x, "ff9a7a", i - 1, j, 1, 1); } }   // 붉은 버섯
+  // 가까운 나무 기둥 (화면 틀처럼, 영웅 뒤) — 나무껍질 3톤 + 잿불 갈라짐 + 뿌리
+  [TRUNK] = mk(SW, H); { const x = TRUNK.getContext("2d"), r = rnd(66);
+    for (const [cx0, w] of [[30, 34], [330, 42]]) { const bot = GROUND_Y + 14, top = 18;
+      for (let j = top; j < bot; j++) { const sway = Math.round(Math.sin(j / 23 + cx0) * 1.5), wj = w + (j > bot - 12 ? (j - bot + 12) * 1.6 : 0);
+        for (let i = 0; i < wj; i++) { const u = i / wj, n = r(), stripe = ((i + Math.floor(j / 7)) % 6 === 0); const c = u < .1 ? "140a08" : u < .3 ? (stripe ? "1e120c" : "2e1c12") : u < .72 ? (stripe ? "34200e" : n < .1 ? "3e2618" : "4a2e1c") : (n < .2 ? "6e4428" : "56341e"); px(x, c, cx0 + sway + i - Math.round((wj - w) / 2), j); } }
+      for (let k = 0; k < 5; k++) { const j = top + 20 + Math.floor(r() * (bot - top - 40)), i = cx0 + 6 + Math.floor(r() * (w - 12)); px(x, "ff6a1a", i, j, 1, 4); px(x, "ffd04a", i, j + 1, 1, 2); px(x, "8a2a10", i + 1, j, 1, 4); }
+      // 잎 덩어리 (위를 덮음): 디더로 3톤
+      for (let j = 0; j < top + 26; j++) for (let i = -40; i < w + 40; i++) { const dx = (i - w / 2) / (w / 2 + 34), dy = (j - 6) / 30, d = dx * dx + dy * dy + Math.sin(i * .7 + j * .5) * .06; if (d > 1) continue; const sh = d > .75 ? 0 : dy < -.2 && dx < 0 ? 2 : 1, b = BAYER[(j & 3) * 4 + ((i + 64) & 3)]; px(x, sh === 2 ? (b < 8 ? "2e4a30" : "223a26") : sh === 1 ? (b < 4 ? "223a26" : "16261a") : "0e1812", cx0 + i, j); }
+      for (let k = 0; k < 14; k++) px(x, "ff8a3a", cx0 - 20 + Math.floor(r() * (w + 40)), 4 + Math.floor(r() * 36)); } }
+  // 앞 풀숲 (가장 빨리 지나감): 풀잎 덤불 2톤 + 불빛 테
+  [FORE] = mk(SW, 26); { const x = FORE.getContext("2d"), r = rnd(55);
+    for (let i = 0; i < SW; i += 2) { if (i % 128 > 70) continue; const h = 6 + Math.floor(r() * (10 + Math.sin(i / 20) * 8)), lean = r() < .5 ? -1 : 1;
+      for (let j = 0; j < h; j++) { const xx = i + Math.round(lean * j * j / (h * 3)); px(x, j === h - 1 ? "3a1e12" : "0e0a08", xx, 26 - j, j < 3 ? 2 : 1, 1); } } }
+}
+// ───────── 효과 스프라이트 ─────────
+let FX = {};
+function buildFx() {
+  // 휘두름 초승달 3단 (밝음 → 사라짐)
+  const arc = (r0, r1, cols) => { const [c, x] = mk(40, 40); for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const dx = i - 12, dy = j - 20, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (d > r0 && d < r1 && a > -1.3 && a < 1.2) { const k = (d - r0) / (r1 - r0); px(x, k > .66 ? cols[0] : k > .33 ? cols[1] : cols[2], i, j); } } return c; };
+  FX.arc = [arc(13, 19, ["ffffff", "fff2b0", "ffb43a"]), arc(15, 20, ["fff2b0", "ffb43a", "c8582a"]), arc(17, 20, ["ffb43a", "c8582a", "6a2a1a"])];
+  // 타격 별 3단
+  const star = (n, cols) => { const [c, x] = mk(17, 17); const pts = [[8, 0], [8, 16], [0, 8], [16, 8]]; for (let k = 0; k <= n; k++) { px(x, cols[0], 8 - k, 8, 1, 1); px(x, cols[0], 8 + k, 8); px(x, cols[0], 8, 8 - k); px(x, cols[0], 8, 8 + k); } for (let k = 0; k < n * .6; k++) { px(x, cols[1], 8 - k, 8 - k); px(x, cols[1], 8 + k, 8 + k); px(x, cols[1], 8 + k, 8 - k); px(x, cols[1], 8 - k, 8 + k); } px(x, "ffffff", 7, 7, 3, 3); return c; };
+  FX.spark = [star(4, ["ffffff", "ffe27a"]), star(7, ["ffe27a", "ff9a3a"]), star(8, ["ff9a3a", "a8402a"])];
+  // 불덩이 (속 → 겉)
+  const [fb, fx] = mk(13, 13); for (let j = 0; j < 13; j++) for (let i = 0; i < 13; i++) { const d = Math.hypot(i - 6, j - 6); if (d < 6.4) px(fx, d < 2.2 ? "ffffff" : d < 3.8 ? "fff0a0" : d < 5.2 ? "ffb23a" : "ff5a1a", i, j); } FX.fire = fb;
+  // 둥근 빛 (더하기로 찍는다)
+  const glow = (r, col) => { const [c, x] = mk(r * 2, r * 2); const g = x.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2); return c; };
+  FX.glowO = glow(24, "rgba(255,170,60,.9)"); FX.glowY = glow(16, "rgba(255,240,160,.9)"); FX.glowB = glow(30, "rgba(140,160,255,.7)");
+}
+// 바닥 타원 (디더 채움 / 테두리)
+function ellipse(x, cx0, cy0, rx, ry, col, fill, dith) {
+  if (col[0] !== "#" && !col.startsWith("rgb")) col = "#" + col;
+  for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { const d = (i * i) / (rx * rx) + (j * j) / (ry * ry);
+    if (fill ? d <= 1 && (!dith || BAYER[((j + 64) & 3) * 4 + ((i + 64) & 3)] < dith) : d <= 1 && d > 1 - 2.4 / Math.max(rx, 1)) { x.fillStyle = col; x.fillRect(cx0 + i, cy0 + j, 1, 1); } }
+}
+// ───────── 3×5 숫자 글꼴 ─────────
+const FONT = { "0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111", "4": "101101111001001", "5": "111100111001111", "6": "111100111101111", "7": "111001010010010", "8": "111101111101111", "9": "111101111001111", L: "100100100100111", v: "000000101101010", x: "000101010101000" };
+function text(x, s, X, Y, col, sh) { for (const ch of String(s)) { const g = FONT[ch]; if (g) for (let k = 0; k < 15; k++) if (g[k] === "1") { if (sh) px(x, sh, X + (k % 3) + 1, Y + ((k / 3) | 0) + 1); px(x, col, X + (k % 3), Y + ((k / 3) | 0)); } X += 4; } }
+</script>
+<script>
+"use strict";
+// ───────── HUD (화면 위 띠·오른쪽 아래 아이템 고리) ─────────
+let PORT, GPORT, ICONS = {};
+function buildHud() {
+  // 영웅 얼굴: 머리 그림에서 잘라 금테 상자에
+  const head = bake(HERO_HEAD, PAL_HERO, { outline: OUT_HERO });
+  [PORT] = mk(22, 22); { const x = PORT.getContext("2d"); px(x, "2a1a10", 0, 0, 22, 22); px(x, "c8902a", 0, 0, 22, 1); px(x, "c8902a", 0, 0, 1, 22); px(x, "6a3a12", 21, 0, 1, 22); px(x, "6a3a12", 0, 21, 22, 1); px(x, "3a2a5a", 1, 1, 20, 20); x.drawImage(head, -1, -1, head.width, head.height, 1, -8, head.width, head.height); px(x, "c8902a", 0, 0, 22, 1); }
+  const gob = bake(GOB_IDLE.slice(0, 10), PAL_GOB, { outline: OUT_GOB });
+  [GPORT] = mk(18, 14); { const x = GPORT.getContext("2d"); px(x, "1a0e0a", 0, 0, 18, 14); px(x, "a85a2a", 0, 0, 18, 1); px(x, "3a1a10", 1, 1, 16, 12); x.drawImage(gob, -3, 1); }
+  // 아이템 아이콘 10×10
+  const ic = (rows, pal) => bake(rows, pal, { outline: "140a10" });
+  const IP = { s: "e8f4f8", S: "9ab0c0", w: "8a5a30", v: "5a3418", r: "ff3b4a", R: "a81e2e", h: "ffd0d0", g: "e8e0d0", y: "f0b030", Y: "9a5612", o: "ff8a2a", O: "fff0a0", p: "f0e0c0", P: "c8b090", k: "5a3a22" };
+  ICONS.dagger = ic([".......ss", "......sSs", ".....sSs.", "....sSs..", "..ysSs...", "...yy....", "..w.y....", ".w.......", "w........"], IP);
+  ICONS.potion = ic(["...gg....", "...kk....", "..rrrr...", ".rhrrRr..", ".rrrrRr..", ".RrrrRr..", "..RRRR..."], IP);
+  ICONS.scroll = ic(["PppppppP", "Pp.oo.pP", "PpoOOopP", "Pp.oo.pP", "PppppppP"], IP);
+  ICONS.hatchet = ic(["..sss....", ".sSSsw...", ".sS..w...", "......w..", ".......w.", "........w"], IP);
+  ICONS.oil = ic(["...yy...", "...ww...", "..kkkk..", ".kkoOkk.", ".kooOok.", "..kkkk.."], IP);
+  ICONS.star = ic(["...y...", "..yYy..", "yyYYYyy", ".yYYYy.", ".yy.yy."], { y: "ffd23a", Y: "fff3a8" });
+  ICONS.starOff = ic(["...y...", "..yYy..", "yyYYYyy", ".yYYYy.", ".yy.yy."], { y: "3a3450", Y: "4a4466" });
+  ICONS.coin = ic([".yyy.", "yYYYy", "yYyYy", "yYYYy", ".yyy."], { y: "c88a1a", Y: "ffd23a" });
+}
+function bar(x, X, Y, w, h, k, cols, back) {   // 겹 체력 막대: 칸 눈금 + 위 하이라이트
+  px(x, "0c0610", X - 1, Y - 1, w + 2, h + 2); px(x, back || "3a1418", X, Y, w, h);
+  const f = Math.round(w * Math.max(0, Math.min(1, k))); px(x, cols[0], X, Y, f, h); px(x, cols[1], X, Y, f, 1); px(x, cols[2], X, Y + h - 1, f, 1);
+  for (let i = 6; i < w; i += 6) px(x, "0c0610", X + i, Y + 1, 1, h - 1);
+}
+function drawHud(x, st) {
+  const W = VW;
+  // 왼쪽: 얼굴 + 체력 + 마법 횟수 + 레벨 + 금화
+  x.drawImage(PORT, 4, 4);
+  bar(x, 29, 6, 62, 5, st.hp, ["e8383e", "ff9a8a", "9a1a24"]);
+  for (let i = 0; i < 3; i++) x.drawImage(i < st.charges ? ICONS.star : ICONS.starOff, 28 + i * 9, 13);
+  text(x, "Lv3", 60, 15, "ffe08a", "2a1408");
+  x.drawImage(ICONS.coin, 29, 22 - 1); text(x, st.gold, 37, 22, "fff2c8", "2a1408");
+  // 오른쪽: 맞은 적 아이콘 + 겹 체력(두 겹: 위 주황 / 아래 빨강)
+  if (st.enemyShow > 0) { const X = W - 86; x.globalAlpha = Math.min(1, st.enemyShow * 4);
+    x.drawImage(GPORT, X, 4); const layers = st.ehp > 1 ? 2 : 1, k = st.ehp > 1 ? st.ehp - 1 : st.ehp;
+    bar(x, X + 21, 6, 60, 5, layers === 2 ? 1 : 0, ["c8303a", "ff8a8a", "7a1418"]); if (layers === 2) bar(x, X + 21, 6, 60, 5, k, ["ff9a2a", "ffe08a", "a8501a"], "c8303a"); else bar(x, X + 21, 6, 60, 5, k, ["c8303a", "ff8a8a", "7a1418"]);
+    text(x, "x" + layers, X + 21, 14, "ffd0a0", "2a1408"); x.globalAlpha = 1; }
+  // 오른쪽 아래: 아이템 고리 — 칸 5개가 원으로, 지금 칸은 앞(아래)에 크게 + 금테 + 개수
+  const cx0 = W - 30, cy0 = VH - 30, items = ["dagger", "potion", "scroll", "hatchet", "oil"], rot = st.ring;
+  ellipse(x, cx0, cy0, 22, 17, "1a1024", true, 11); ellipse(x, cx0, cy0, 22, 17, "6a4a2a", false); ellipse(x, cx0, cy0, 21, 16, "2e1e30", false);
+  const order = items.map((it, i) => { const a = (i - rot) / items.length * Math.PI * 2 + Math.PI / 2; return { it, a, d: Math.sin(a) }; }).sort((p, q) => p.d - q.d);
+  for (const o of order) { const front = o.d > .95, ix = Math.round(cx0 + Math.cos(o.a) * 15), iy = Math.round(cy0 + Math.sin(o.a) * 10);
+    ellipse(x, ix, iy, front ? 7 : 5, front ? 7 : 5, front ? "3a2a1a" : "241828", true); ellipse(x, ix, iy, front ? 7 : 5, front ? 7 : 5, front ? "ffd23a" : "5a4a5a", false);
+    const ic = ICONS[o.it]; x.globalAlpha = front ? 1 : .7; x.drawImage(ic, ix - (ic.width >> 1), iy - (ic.height >> 1)); x.globalAlpha = 1;
+    if (front) text(x, st.knives, ix + 5, iy + 3, "ffffff", "1a0a10"); }
+}
+</script>
+<script>
+"use strict";
+// ───────── 한 바퀴 장면 (10초): 걸어 들어옴 → 2연타 → 날려 보냄 → 별똥비 → 일어남 ─────────
+let T0 = performance.now(), seekT = null, shake = 0, parts = [];
+window.__seek = t => { seekT = t; };
+function pseudo(n) { return ((Math.sin(n * 127.1) * 43758.5453) % 1 + 1) % 1; }
+function frameAt(t) {
+  const L = 10, tt = t % L, s = { tt };
+  // 영웅
+  s.hx = tt < 1.6 ? 40 + tt * 30 : 88; s.hy = 0;
+  s.hf = tt < 1.6 ? "walk" + (Math.floor(tt * 8) % 4) : (tt > 2.0 && tt < 2.22) || (tt > 2.62 && tt < 2.84) ? "wind" : (tt >= 2.22 && tt < 2.42) || (tt >= 2.84 && tt < 3.06) ? "swing" : tt > 4.9 && tt < 5.7 ? "cast" : "idle" + (Math.floor(tt * 2.5) % 2);
+  s.cam = tt < 1.6 ? tt * 30 : 48;
+  // 적
+  let ex = tt < 1.6 ? 230 - tt * 40 : 166, ey = 0, ef = tt < 1.6 ? "walk" + (Math.floor(tt * 6) % 2) : "idle", flash = 0, ehp = 2, eflip = true;
+  const hit = h => tt >= h && tt < h + .26;
+  if (hit(2.30)) { ef = "hit"; ex += 3; flash = tt < 2.36 ? 1 : 0; }
+  if (tt >= 2.30) ehp = 1.75;
+  if (tt >= 2.92) { ehp = 1.35; const k = tt - 2.92; if (k < .45) { ef = "hit"; ex += 6 + k * 90; ey = Math.max(0, 220 * k - 490 * k * k); flash = k < .06 ? 1 : 0; } else { ex += 6 + .45 * 90; ef = "down"; ey = k < .62 ? Math.round(Math.sin((k - .45) / .17 * Math.PI) * 5) : 0; } }
+  if (tt >= 3.54 && tt < 4.5) { ef = "down"; ex = 166 + 6 + 40; }
+  if (tt >= 4.5 && tt < 5.2) { ex = 212; ef = tt < 4.8 ? "down" : "idle"; }
+  if (tt >= 5.2) { ex = 215; ef = "idle"; }
+  if (tt >= 6.05) { const k = tt - 6.05; ehp = 1.35 - Math.min(.55, k * 4); if (k < .42) { ef = "hit"; ex = 215 + k * 48; ey = Math.max(0, 200 * k - 476 * k * k); flash = k < .06 || (k > .15 && k < .2) ? 1 : 0; } else { ex = 235; ef = "down"; ey = k < .58 ? Math.round(Math.sin((k - .42) / .16 * Math.PI) * 4) : 0; } }
+  if (tt >= 8.0) { ex = 235; ef = tt < 8.35 ? "down" : "idle"; ehp = .8; }
+  if (tt >= 8.6) { const k = Math.min(1, (tt - 8.6) / 1.2); ex = 235 - k * 50; ef = k < 1 ? "walk" + (Math.floor(tt * 6) % 2) : "idle"; }
+  Object.assign(s, { ex, ey, ef, flash, ehp, eflip });
+  // 시전 정지 · 유성
+  s.freeze = tt > 4.9 && tt < 5.5 ? Math.min(1, (tt - 4.9) / .15) * Math.min(1, (5.5 - tt) / .15 + .3) : 0;
+  s.meteors = [5.75, 5.9, 6.05, 6.2].map((h, i) => ({ h, x: [196, 230, 215, 250][i], z: [6, -4, 2, 8][i] }));
+  s.charges = tt > 5.0 ? 1 : 2; s.hp = .82; s.gold = 120 + (tt > 3.2 ? 5 : 0) + (tt > 6.4 ? 20 : 0); s.enemyShow = tt > 2.3 ? Math.min(1, (tt - 2.3) * 3) : 0; s.ring = tt > 7 && tt < 7.6 ? (tt - 7) / .6 : tt >= 7.6 ? 1 : 0; s.knives = 5;
+  return s;
+}
+function loop(now) {
+  const t = seekT != null ? seekT : (now - T0) / 1000;
+  draw(t); requestAnimationFrame(loop);
+}
+function draw(t) {
+  const s = frameAt(t), x = cx, W = VW, H = VH, g = GROUND_Y, tt = s.tt;
+  const shk = [5.75, 5.9, 6.05, 6.2, 2.92].some(h => tt > h && tt < h + .12) ? (Math.floor(tt * 60) % 2 ? 1 : -1) : 0;
+  x.save(); x.translate(0, shk);
+  // 시차 배경
+  x.drawImage(SKY, 0, 0);
+  const tile = (img, f, y) => { const o = -Math.floor((s.cam * f) % img.width); for (let i = o; i < W; i += img.width) x.drawImage(img, i, y || 0); };
+  tile(MTN, .15); tile(FAR, .3); tile(MID, .55); tile(TRUNK, .8); tile(GROUND, 1);
+  // 떠다니는 잿불
+  for (let k = 0; k < 24; k++) { const a = pseudo(k), b = pseudo(k + 9), y = (g - (tt * (8 + a * 10) + b * 200) % (g + 20)), xx = ((a * W * 1.3 - s.cam * .6 + Math.sin(tt * 1.3 + k) * 6) % W + W) % W; px(x, k % 3 ? "ff9a3a" : "ffe08a", Math.round(xx), Math.round(y)); }
+  // 바닥 자국(유성)
+  for (const m of s.meteors) if (tt > m.h && tt < m.h + 2.6) { const fade = 1 - (tt - m.h) / 2.6; x.globalAlpha = fade; ellipse(x, m.x, g + 52 + m.z, 10, 3, "1a0a06", true, 12); ellipse(x, m.x, g + 52 + m.z, 6, 2, "ff6a1a", true, 4); x.globalAlpha = 1; }
+  // 유성 예고 원 (0.45초 먼저)
+  for (const m of s.meteors) if (tt > m.h - .45 && tt < m.h) { const k = (tt - (m.h - .45)) / .45; ellipse(x, m.x, g + 52 + m.z, 12, 4, "ff3a2a", false); ellipse(x, m.x, g + 52 + m.z, Math.round(12 * k), Math.max(1, Math.round(4 * k)), "ff3a2a88", true, 8); }
+  // 발밑 그림자
+  const FEET_H = g + 54, FEET_E = g + 54;
+  ellipse(x, Math.round(s.hx + 12), FEET_H, 11, 2, "1a0e0a", true, 10);
+  ellipse(x, Math.round(s.ex + 10), FEET_E, s.ef === "down" ? 14 : 10, 2, "1a0e0a", true, 10);
+  // 시전 마법진 (영웅 발밑)
+  if (s.freeze > 0 || (tt > 4.9 && tt < 5.8)) { const k = Math.min(1, (tt - 4.9) / .3), rx = Math.round(22 * k), ry = Math.round(6 * k); ellipse(x, Math.round(s.hx + 12), FEET_H, rx, ry, "ffd23a", false); ellipse(x, Math.round(s.hx + 12), FEET_H, Math.max(1, rx - 5), Math.max(1, ry - 2), "ff9a3a", false);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + tt * 2; px(x, "fff3a8", Math.round(s.hx + 12 + Math.cos(a) * rx), Math.round(FEET_H + Math.sin(a) * ry)); } }
+  // 적
+  const E = GF[s.ef] || GF.idle, ei = s.flash ? E.w : E.n, eimg = s.eflip ? flipC(ei) : ei;
+  x.drawImage(eimg, Math.round(s.ex), Math.round(FEET_E - E.H + 2 - s.ey));
+  if (s.ef !== "down") { const cl = flipC(GF.club.n); x.drawImage(cl, Math.round(s.ex - 7 + (s.ef === "hit" ? 3 : 0)), Math.round(FEET_E - E.H + 9 - s.ey)); }
+  // 영웅
+  const Hf = HF[s.hf] || HF.idle0;
+  x.drawImage(Hf.n, Math.round(s.hx), Math.round(FEET_H - Hf.H + 2));
+  // 휘두름 궤적 · 타격 별
+  for (const h of [2.22, 2.84]) if (tt >= h && tt < h + .15) { const k = Math.min(2, Math.floor((tt - h) / .05)); x.drawImage(FX.arc[k], Math.round(s.hx + 20), Math.round(FEET_H - 44)); }
+  for (const h of [2.30, 2.92]) if (tt >= h && tt < h + .15) { const k = Math.min(2, Math.floor((tt - h) / .05)); x.drawImage(FX.spark[k], Math.round(166 + 2), Math.round(FEET_E - 30)); }
+  // 시전: 화면 어둡게(영웅만 밝게) + 지팡이 끝 빛
+  if (s.freeze > 0) { x.fillStyle = `rgba(10,4,24,${.5 * s.freeze})`; x.fillRect(0, 0, W, H); x.drawImage(Hf.n, Math.round(s.hx), Math.round(FEET_H - Hf.H + 2));
+    x.globalCompositeOperation = "lighter"; x.drawImage(FX.glowB, Math.round(s.hx + 12 - 30), Math.round(FEET_H - 34 - 30)); x.drawImage(FX.glowY, Math.round(s.hx + 21 - 16), Math.round(FEET_H - Hf.H + 3 - 16)); x.globalCompositeOperation = "source-over";
+    for (let i = 0; i < 10; i++) { const a = pseudo(i) * 6.28 + tt * 3, r = 14 + (tt * 30 + i * 7) % 18; px(x, i % 2 ? "fff3a8" : "8ba6ff", Math.round(s.hx + 21 + Math.cos(a) * r * .8), Math.round(FEET_H - Hf.H + 3 + Math.sin(a) * r * .5)); } }
+  // 유성: 왼쪽 위에서 비스듬히 + 꼬리
+  for (const m of s.meteors) { const k = (tt - (m.h - .4)) / .4; if (k < 0 || k > 1) continue; const fx = m.x - 70 * (1 - k), fy = (g + 52 + m.z) - 140 * (1 - k);
+    for (let j = 1; j < 10; j++) { const tx = fx - j * 5, ty = fy - j * 10, c = j < 3 ? "fff0a0" : j < 6 ? "ffb23a" : "c8402a"; if (pseudo(j + Math.floor(tt * 30)) < .85) px(x, c, Math.round(tx + pseudo(j * 3) * 3), Math.round(ty), j < 4 ? 3 : 2, j < 4 ? 3 : 2); }
+    x.globalCompositeOperation = "lighter"; x.drawImage(FX.glowO, Math.round(fx - 24), Math.round(fy - 24)); x.globalCompositeOperation = "source-over"; x.drawImage(FX.fire, Math.round(fx - 6), Math.round(fy - 6)); }
+  // 유성 닿음: 퍼지는 고리 + 불티
+  for (const m of s.meteors) { const k = (tt - m.h) / .35; if (k < 0 || k > 1) continue; const cy0 = g + 52 + m.z; ellipse(x, m.x, cy0, Math.round(8 + 20 * k), Math.round(3 + 6 * k), k < .5 ? "fff0a0" : "ff8a2a", false); if (k < .4) { x.globalCompositeOperation = "lighter"; x.drawImage(FX.glowO, m.x - 24, cy0 - 30); x.globalCompositeOperation = "source-over"; }
+    for (let j = 0; j < 10; j++) { const a = pseudo(j + m.h * 10) * Math.PI, sp = 20 + pseudo(j * 7 + m.h) * 30; px(x, j % 2 ? "ffd23a" : "ff6a1a", Math.round(m.x + Math.cos(a) * sp * k * (j % 2 ? 1 : -1)), Math.round(cy0 - Math.sin(a) * sp * k + 40 * k * k)); } }
+  // 앞 풀숲
+  x.drawImage(FORE, -Math.floor(s.cam * 1.4 % FORE.width), H - 24); x.drawImage(FORE, FORE.width - Math.floor(s.cam * 1.4 % FORE.width), H - 24);
+  x.restore();
+  drawHud(x, s);
+}
+const flipMemo = new Map(); function flipC(c) { let f = flipMemo.get(c); if (!f) { f = flip(c); flipMemo.set(c, f); } return f; }
+function start() { fit(); buildStage(); buildFx(); buildHud(); requestAnimationFrame(loop); }
+if (!location.search.includes("sheet")) { addEventListener("resize", () => { fit(); buildStage(); }); start(); }
+</script>
+</body>
+</html>
