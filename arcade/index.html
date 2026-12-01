@@ -112,10 +112,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   .slot{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none}
   .slot iframe{border-radius:0}
   .slot .tag,.slot .stats,.tabs{display:none}
-  .slot .bar{position:absolute;z-index:5;left:env(safe-area-inset-left);top:50%;transform:translateY(-50%);padding:0;background:none}
-  .slot .bar > :not([data-act="menu"]){display:none}
-  .slot .bar [data-act="menu"]{background:rgba(10,10,16,.35);border:1px solid rgba(255,255,255,.16);border-left:0;border-radius:0 12px 12px 0;color:#fff;opacity:.7;padding:10px 6px 10px 3px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-  .slot .bar [data-act="menu"]:active{opacity:1}
+  .slot .bar{position:absolute;z-index:5;left:env(safe-area-inset-left);top:50%;transform:translateY(-50%);padding:0;background:none;flex-direction:column;gap:4px;align-items:flex-start}
+  .slot .bar > :not([data-act="menu"]):not([data-act="like"]):not([data-act="share"]){display:none}
+  .slot .bar .pill{background:rgba(10,10,16,.35);border:1px solid rgba(255,255,255,.16);border-left:0;border-radius:0 12px 12px 0;color:#fff;opacity:.7;padding:7px 6px 7px 3px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .slot .bar [data-act="menu"]{padding:10px 6px 10px 3px}
+  .slot .bar .pill .ui-icon{width:16px;height:16px}
+  .slot .bar [data-act="menu"] .ui-icon{width:20px;height:20px}
+  .slot .bar .pill.on{background:rgba(255,77,122,.75);opacity:.9}
+  .slot .bar .pill:active{opacity:1}
 }
 
 /* ── 시트 (피드백·비교·결과) ── */
