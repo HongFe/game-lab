@@ -29,6 +29,9 @@ node G040_ember-raid/build.mjs --import art/stage1_src      (= python3 G040_embe
 | 숯도깨비(적) | `enemy_charimp_idle.png` `enemy_charimp_walk.png` `enemy_charimp_hit.png` `enemy_charimp_down.png` (+ 있으면 `enemy_charimp_attack.png`) |
 | 잿불 숲 배경 | `bg_emberforest_far_1.png` `bg_emberforest_far_2.png` · `bg_emberforest_mid_1.png` `bg_emberforest_mid_2.png` · `bg_emberforest_near_1.png` `bg_emberforest_near_2.png` |
 | 선택 포즈 | `_run` `_attack2` `_attack3` `_jump` `_block` (없으면 가까운 포즈로 대신: walk→idle, cast→attack→idle, down→hit→idle …) |
+| 걷기 프레임 (2.1) | `<캐릭터>_walk_a.png`(왼발 앞 접지) · `<캐릭터>_walk_b.png`(오른발 앞 접지) — 둘 다 있으면 게임이 `walk_a → walk → walk_b → walk` 순으로 돌림(보폭 = 실제 움직인 거리, 발 안 미끄러짐). 순서는 import.json `"walkCycle"` 로 바꿈. 없으면 walk 한 장을 다리 두 조각으로 나눠 번갈아 흔듦(`"legs": {"hip": .34, "spread": .17}`) |
+| 이펙트 (2.1) | `art/fx_src/fx_<이름>_1.png` `_2` `_3` — **검정 배경 그대로**(게임이 더하기 합성 'lighter' 로 그려 검정 = 투명). 3장을 번갈아 깜빡이고 코드가 크기·회전·늘이기를 더함. 이름: `fireball` `explosion` `lightning`(세로, 위→아래) `chain_lightning`(가로, 왼→오른) `ice_storm` `meteor`(머리가 아래, 꼬리가 위) `holy_pillar`(바닥 기준) `quake` `poison_cloud` `magic_circle`(위에서 본 원, 게임이 납작하게) `hit_spark` `slash_arc`. 가져오면 최대 512px WebP. import.json `"fx": {"meteor": {"anchor": [0.5, 0.8], "max": 640}}` |
+| 2.1 그 밖 | 보스 화면 틀 `boss_<보스>_frame_front_left.png` `_front_right` `_back` · 초상 `ui_portrait_hero_<영웅>.png` · 소품 `prop_jar.png` `prop_chest.png` `prop_cart.png` · 메뉴 배경 `bg_menu.png` · 배경 겹이 한 장이면 `bg_<무대>_<겹>.png` |
 
 **캐릭터 그림 권장**
 - 캔버스: 세로 1200 안팎(2배 기준), 캐릭터 키 **900~1100px**, 발끝까지·무기까지 **전신**이 다 들어가게(잘리면 안 됨), 위아래 여백 조금

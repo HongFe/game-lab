@@ -1,6 +1,6 @@
 // ── logic:start (G040 잿불 원정대 — 판 규칙·전투·보스·봇·자체 검사. DOM·three 없음 → node 로 그대로 돌린다)
 // 좌표: x = 진행(오른쪽 +), z = 깊이(0 = 화면 앞, 120 = 안쪽), y = 높이. 단위는 brief 수치와 같다(사거리 140 = 140)
-const G040_VER = "0.2.0";
+const G040_VER = "2.1.0";
 const DT = 1 / 60;
 const Z0 = 8, Z1 = 112, HZ = 18, HALF_W = 320;
 function rngOf(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
