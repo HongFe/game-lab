@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G038 파이트쉽 v0.4.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: three.js r158(MIT) 3D + 캔버스 덧그림, 빌드 node build.mjs · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
+<!-- G038 파이트쉽 v0.4.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: three.js r158(MIT) 3D + 캔버스 덧그림, 빌드 node build.mjs · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
-<meta name="version" content="0.4.0">
+<meta name="version" content="0.4.1">
 <title>파이트쉽</title>
 <style>
 :root{--sea:#0b2238;--blue:#4d9bff;--red:#ff5d5d;--gold:#ffcf4d}
@@ -120,6 +120,7 @@ canvas#gl{pointer-events:none}
 /* 등대 점화 배너 · 판 소개(VS 3·2·1) */
 #banner{position:absolute;left:50%;top:calc(max(var(--ui-s2),env(safe-area-inset-top)) + 64px);transform:translateX(-50%) rotate(-2deg) scale(.6);opacity:0;pointer-events:none;display:flex;align-items:center;gap:var(--ui-s2);padding:var(--ui-s2) var(--ui-s5);border-radius:var(--ui-r2);font:800 var(--ui-t4)/1.1 var(--ui-font);color:#fff;white-space:nowrap;box-shadow:var(--ui-shadow2);transition:opacity .18s,transform .25s cubic-bezier(.2,1.6,.4,1)}
 #banner.on{opacity:1;transform:translateX(-50%) rotate(-2deg) scale(1)}
+@media (max-width:599px){#banner{top:calc(max(var(--ui-s2),env(safe-area-inset-top)) + 204px);font-size:var(--ui-t3);padding:var(--ui-s2) var(--ui-s4)}}   /* 휴대폰: 오른쪽 위 소식(3줄)·왼쪽 위 작은 지도 아래로 — 겹치지 않게 */
 #banner .ui-icon{width:24px;height:24px;color:#ffe08a}
 #banner.b{background:linear-gradient(90deg,#1d5fb8,#3f8cf0)}#banner.r{background:linear-gradient(90deg,#a3262a,#e8524f)}#banner.n{background:linear-gradient(90deg,#6b4bb8,#9a6bff)}
 #vs{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ui-s4);pointer-events:none;background:radial-gradient(ellipse at center,rgba(8,22,38,.55),rgba(8,22,38,.15) 70%);opacity:0;transition:opacity .2s}
@@ -758,28 +759,28 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 // ── logic:start ── (규칙·전투·봇·리그·통신 규약: DOM 없음, node 단위 테스트가 이 구간만 떼어 돌린다)
 // ───────── 상수 ─────────
 const AW = 1600, AH = 2400, DT = 1 / 30;           // 넓은 바다(가로 1600 × 세로 2400 — 휴대폰 화면의 약 4배·2.5배) · 시뮬레이션 30Hz
-const MATCH_T = 300, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 3;
+const MATCH_T = 270, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 3;
 const BOOST = { t: 5, k: 1.6 };                    // 부활 직후 항진: 5초 동안 1.6배(쏘거나 맞으면 끝) — 넓은 바다에서 전장 복귀
 const SHIPS = {
-  dd: { n: "날치호", cls: "구축함", spd: 102, hp: 84, r: 11, sk: "dash", cd: 5, skn: "가속" },
-  cr: { n: "든든호", cls: "순양함", spd: 90, hp: 100, r: 13, sk: "heal", cd: 13, skn: "수리" },
-  bb: { n: "고집호", cls: "전함", spd: 96, hp: 205, r: 16, sk: "wall", cd: 9, skn: "방벽" },
-  ss: { n: "숨바꼭질호", cls: "잠수정", spd: 100, hp: 112, r: 11, sk: "dive", cd: 7, skn: "잠항" },
+  dd: { n: "날치호", cls: "구축함", spd: 90, hp: 76, r: 11, sk: "dash", cd: 5, skn: "가속" },
+  cr: { n: "든든호", cls: "순양함", spd: 95, hp: 100, r: 13, sk: "heal", cd: 13, skn: "수리" },
+  bb: { n: "고집호", cls: "전함", spd: 98, hp: 215, r: 16, sk: "wall", cd: 9, skn: "방벽" },
+  ss: { n: "숨바꼭질호", cls: "잠수정", spd: 104, hp: 120, r: 11, sk: "dive", cd: 7, skn: "잠항" },
 };
 const WEAPONS = {
-  gun: { n: "쌍둥이 주포", rng: 215, rof: .57, dmg: 3.3, spd: 360, nb: 3, scat: 7, rad: 11 },   // 곡사 3발: 떨어질 자리에 원이 보이고, 그 자리를 벗어나면 피한다
-  torp: { n: "부채 어뢰", rng: 245, rof: 1.8, dmg: 25, spd: 200, nb: 2, fan: .24 },   // v0.4 줄다리기 재조정(아래 brief 구현 메모)
+  gun: { n: "쌍둥이 주포", rng: 215, rof: .57, dmg: 3.1, spd: 360, nb: 3, scat: 7, rad: 11 },   // 곡사 3발: 떨어질 자리에 원이 보이고, 그 자리를 벗어나면 피한다
+  torp: { n: "부채 어뢰", rng: 245, rof: 1.6, dmg: 25, spd: 210, nb: 2, fan: .24 },   // v0.4 줄다리기 재조정(아래 brief 구현 메모)
   msl: { n: "따라쟁이 미사일", rng: 205, rof: 1.1, dmg: 3.9, spd: 175, turn: 2.2, nb: 2, fan: .9 },   // 2발이 양옆으로 벌어졌다 돌아 들어온다
-  mine: { n: "말썽 기뢰", rng: 170, rof: 1.4, dmg: 38, spd: 0 },   // v0.4 연사 1→1.3초(줄다리기 등대 방어가 너무 쉬움)
+  mine: { n: "말썽 기뢰", rng: 170, rof: 1.2, dmg: 42, spd: 0 },   // v0.4 연사 1→1.3초(줄다리기 등대 방어가 너무 쉬움)
 };
 const SHIP_KEYS = ["dd", "cr", "bb", "ss"], WEAP_KEYS = ["gun", "torp", "msl", "mine"];
 const PK = ["gun", "torp", "msl", "mine", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam"];   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
 // 상성(가위바위보): 무기 × 배 피해 배수. 각 무기는 배 하나에 강하고(≥1.2) 하나에 약하다(≤0.85). 포대 탄은 모두 1
 const MULT = {
   gun: { dd: 1, cr: 1.2, bb: .55, ss: 1.1 },
-  torp: { dd: .75, cr: 1, bb: 1.4, ss: .9 },
-  msl: { dd: 1.3, cr: 1, bb: 1, ss: .85 },
-  mine: { dd: .8, cr: 1.1, bb: 1, ss: 1.7 },
+  torp: { dd: .8, cr: 1.05, bb: 1.4, ss: .9 },
+  msl: { dd: 1.35, cr: 1, bb: 1, ss: .88 },
+  mine: { dd: .8, cr: 1.2, bb: 1.05, ss: 1.7 },
   sh: { dd: 1, cr: 1, bb: 1, ss: 1 },
   fm: { dd: 1, cr: 1, bb: 1, ss: 1 },
   shot: { dd: 1.2, cr: 1, bb: .8, ss: 1 },     // 보조 무기(상점, v0.4)
@@ -791,10 +792,10 @@ const MULT = {
 };
 // 변형 배(덤덤항 조선대, 조개돈으로 산다): 기본 배와 스킬 하나만 다르고 더 세지 않다(맞바꾼 것이 있음) — brief 4절 · world.md
 const VARS = {
-  dd: { n: "번개날치호", hp: 74, ch: 2, cd: 6, sk: "가속 두 번 연속" },
+  dd: { n: "번개날치호", hp: 72, ch: 2, cd: 6, sk: "가속 두 번 연속" },
   cr: { n: "등대지기호", cd: 16, heal: 16, ally: 12, rad: 110, sk: "우리 팀을 함께 수리" },
-  bb: { n: "철벽고집호", spd: 88, wall: 3.5, sk: "방벽이 더 오래" },
-  ss: { n: "그림자호", cd: 8, mine: 46, trig: 26, sk: "숨어서도 기뢰를 놓는다" },
+  bb: { n: "철벽고집호", spd: 90, wall: 3.1, sk: "방벽이 더 오래" },
+  ss: { n: "그림자호", cd: 8, mine: 60, trig: 30, sk: "숨어서도 기뢰를 놓는다" },
 };
 const shipName = (s, v) => v ? VARS[s].n : SHIPS[s].n;
 const SKILL = { dash: { t: 1.2, k: 2.2 }, heal: { hp: 18 }, wall: { t: 2.5, k: .3 }, dive: { t: 3, k: .8, regen: 2 } };
@@ -826,7 +827,8 @@ const CURRENTS = CUR0.concat(CUR0.map(c => [AW - c[2], AH - c[3], AW - c[0], AH 
 // 소용돌이: 반경 안의 배를 가운데로 천천히 끈다 [x, y, 반지름, 힘]
 const WHIRLS = sym([[505, 1215, 66, 24]]);
 const OBST = ISLES.concat(ROCKS.map(r => [r[0], r[1], r[2], 4]));   // 배가 못 지나가는 것 전부(섬 + 바위)
-const FORT = { cap: 150, capT: 5, rng: 300, rof: 1.5, dmg: 7, mspd: 165, turn: 2.1, life: 2.6, nz: 220, nRof: 1.3, nDmg: 6, nRad: 26, nT: 1.35, nH: 120, nB: 3, nSpread: 34, lock: 60, homeRof: .85, homeDmg: 9, homeRng: 340 };
+const FORT = { cap: 150, capT: 2.5, rng: 300, rof: 1.5, dmg: 7, mspd: 165, turn: 2.1, life: 2.6, nz: 220, nRof: 1.3, nDmg: 6, nRad: 26, nT: 1.35, nH: 120, nB: 3, nSpread: 34, lock: 30, homeRof: .85, homeDmg: 9, homeRng: 340, relock: 20, exposedRng: 300, contK: .5, fwdLostRespawn: 4, pushT: 90, pushCap: 1.5 };
+// v0.4.1 '끝나는 판': 두 번째부터 잠김 짧게(relock) · 전진 등대를 잃은 팀은 본진 포대 이점 없음(보통 등대와 같음)·부활 늦게(+fwdLostRespawn초) · 마지막 pushT초는 '최후 돌격'(잠김 없음, 점령 빠르게 ×pushCap)
 const HOME = [0, 4], HOMES_OF = t => t === 0 ? 0 : 4;
 // 보급 상자: 대칭인 두 자리에 같이 뜬다. rep = 장갑 +40, pow = 8초 연사 빠르게
 const CRATE_SPOTS = sym([[560, 1450], [205, 1700], [1040, 1760], [800, 1395], [1310, 1255]]);
@@ -890,7 +892,7 @@ function damage(m, src, tgt, base, w, on) {
   if (src) src.dmg += d;
   if (on) on("hit", { x: tgt.x, y: tgt.y, d, i: tgt.i, by: src ? src.i : -1, w, strong: MULT[w][tgt.s] >= 1.2, weak: MULT[w][tgt.s] < .9, wall: tgt.wall > 0 });
   if (tgt.hp <= 0) {
-    tgt.hp = 0; tgt.dead = RESPAWN; tgt.deaths++; tgt.dash = tgt.wall = tgt.dive = tgt.pow = 0; tgt.chg = 0; tgt.ctg = -1; tgt.slow = 0;
+    tgt.hp = 0; tgt.dead = RESPAWN + (fwdLost(m, tgt.team) ? FORT.fwdLostRespawn : 0); tgt.deaths++; tgt.dash = tgt.wall = tgt.dive = tgt.pow = 0; tgt.chg = 0; tgt.ctg = -1; tgt.slow = 0;
     if (src) src.kills++;
     if (src && src.team !== tgt.team) {   // 금화: 격침 40 · 도움 20(4초 안에 피해를 준 배) · 현상금(연속 격침 3회 이상인 적)
       give(m, src, ECON.kill);
@@ -952,7 +954,7 @@ function useSkill(m, sh, on) {
   else if (S.sk === "wall") sh.wall = V ? V.wall : SKILL.wall.t;
   else if (S.sk === "dive") { sh.dive = SKILL.dive.t;
     if (V) { for (let j = m.proj.length - 1; j >= 0; j--) if (m.proj[j].smine && m.proj[j].o === sh.i) m.proj.splice(j, 1);   // 그림자호: 잠항하며 뒤에 기뢰 1개(주무기 기뢰와 따로, 한 배 1개)
-      m.proj.push({ id: m.nextId++, k: "mine", smine: 1, team: sh.team, o: sh.i, x: sh.x - Math.cos(sh.a) * sh.r * 1.5, y: sh.y - Math.sin(sh.a) * sh.r * 1.5, fly: 0, arm: MINE.arm, life: MINE.life, age: 0, dmg: V.mine, trig: V.trig }); } }
+      m.proj.push({ id: m.nextId++, k: "mine", smine: 1, team: sh.team, o: sh.i, x: sh.x - Math.cos(sh.a) * sh.r * 1.5, y: sh.y - Math.sin(sh.a) * sh.r * 1.5, fly: 0, arm: .4, life: 7, age: 0, dmg: V.mine, trig: V.trig }); } }
   if (V && V.ch) { sh.ch--; if (sh.scd <= 0) sh.scd = cd; } else sh.scd = cd;
   if (on) on("skill", { i: sh.i, sk: S.sk, x: sh.x, y: sh.y });
   return true;
@@ -962,27 +964,32 @@ function endMatch(m, win, on) { if (m.over) return; m.over = true; m.win = win; 
 
 // 등대(줄다리기): 0 파랑 본진 · 1 파랑 전진 · 2 가운데 · 3 빨강 전진 · 4 빨강 본진. 진행 prog −1(빨강) ~ 0(중립) ~ +1(파랑)
 //   팀 t 는 자기 쪽 바로 옆 등대를 가진 등대만 공격할 수 있다(가운데 → 상대 전진 → 상대 본진). 상대 본진 점령 = 승리
-//   점령한 등대는 60초 잠김(그동안 다시 못 빼앗음). 내 등대는 적에게 미사일, 본진 등대는 더 빠르고 세게(홈 이점). 가운데(중립)는 근처 배 모두에게 포격
+//   점령한 등대는 잠김(처음 30초, 두 번째부터 20초, 그동안 다시 못 빼앗음). 수가 많은 쪽이 민다. 내 등대는 적에게 미사일, 본진 등대는 전진 등대가 있을 때만 더 빠르고 세게(홈 이점). 가운데(중립)는 근처 배 모두에게 포격
 function canAttack(m, t, i) { const F = m.forts, f = F[i]; if (!f || f.owner === t || f.lock > 0) return false; return t === 0 ? i === 0 || F[i - 1].owner === 0 : i === F.length - 1 || F[i + 1].owner === 1; }
 const frontOf = (m, t) => { const F = m.forts, ord = t === 0 ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0]; for (const i of ord) if (F[i].owner !== t) return i; return -1; };
 const ownedBy = (m, t) => m.forts.filter(f => f.owner === t).length;
+const fwdLost = (m, t) => !!m.forts && m.forts.length === 5 && m.forts[t === 0 ? 1 : 3].owner !== t;
+const finalPush = m => !m.ot && m.t >= MATCH_T - FORT.pushT;
 function fortStep(m, on) {
+  const push = finalPush(m);
+  if (push && !m.pushOn) { m.pushOn = true; for (const f of m.forts) f.lock = 0; if (on) on("push", {}); }
   for (const f of m.forts) {
-    if (f.lock > 0) f.lock = Math.max(0, f.lock - DT);
+    if (f.lock > 0) f.lock = push ? 0 : Math.max(0, f.lock - DT);
     const n = [0, 0];
     for (const s of m.ships) if (!s.dead && hyp(s.x - f.x, s.y - f.y) < FORT.cap) n[s.team]++;
     f.n = n;
-    const can0 = n[0] && canAttack(m, 0, f.i), can1 = n[1] && canAttack(m, 1, f.i);
-    const dir = can0 && !n[1] ? 1 : can1 && !n[0] ? -1 : 0;
+    // v0.4.1: 수가 많은 쪽이 민다(적이 있어도 더 많으면 천천히 진행: 차이만큼). 같으면 멈춤
+    const can0 = n[0] && canAttack(m, 0, f.i), can1 = n[1] && canAttack(m, 1, f.i), lead = n[0] - n[1];
+    const dir = can0 && lead > 0 ? 1 : can1 && lead < 0 ? -1 : 0;
     if (dir) {
-      f.prog = clamp(f.prog + dir * DT / FORT.capT * Math.min(2, dir > 0 ? n[0] : n[1]), -1, 1);
+      f.prog = clamp(f.prog + dir * DT / FORT.capT * Math.min(2, Math.abs(lead)) * (n[0] && n[1] ? FORT.contK : 1) * (push ? FORT.pushCap : 1), -1, 1);
       if ((f.owner === 1 && f.prog >= 0) || (f.owner === 0 && f.prog <= 0)) { f.owner = -1; f.cd = 1; if (on) on("neut", { x: f.x, y: f.y, by: f.i }); }
       const t = f.prog >= 1 ? 0 : f.prog <= -1 ? 1 : -1;
-      if (t >= 0 && f.owner !== t) { f.owner = t; f.cd = .6; f.lock = FORT.lock; for (const s of m.ships) if (s.team === t) give(m, s, ECON.cap); if (on) on("cap", { x: f.x, y: f.y, by: f.i, d: t });
+      if (t >= 0 && f.owner !== t) { f.owner = t; f.cd = .6; f.caps = (f.caps || 0) + 1; f.lock = f.lockMax = push ? 0 : f.caps > 1 ? FORT.relock : FORT.lock; for (const s of m.ships) if (s.team === t) give(m, s, ECON.cap); if (on) on("cap", { x: f.x, y: f.y, by: f.i, d: t });
         if (f.i === HOMES_OF(1 - t)) endMatch(m, t, on); else if (m.ot) endMatch(m, t, on); }
-    } else if (!(n[0] && n[1])) { const g = f.owner === 0 ? 1 : f.owner === 1 ? -1 : 0, r = DT / (FORT.capT * 2) * (f.n[f.owner] ? 3 : 1); f.prog = f.prog < g ? Math.min(g, f.prog + r) : Math.max(g, f.prog - r); }   // 아무도 못 뺏으면 주인 쪽으로 돌아감(주인 배가 있으면 빨리)
+    } else if (!(n[0] && n[1]) && !(f.owner >= 0 && n[1 - f.owner] && !canAttack(m, 1 - f.owner, f.i))) { const g = f.owner === 0 ? 1 : f.owner === 1 ? -1 : 0, r = DT / (FORT.capT * 2) * (f.n[f.owner] ? 3 : 1); f.prog = f.prog < g ? Math.min(g, f.prog + r) : Math.max(g, f.prog - r); }   // 아무도 못 뺏으면 주인 쪽으로 돌아감(주인 배가 있으면 빨리)
     f.cd -= DT; if (f.cd > 0) continue;
-    const home = HOME.includes(f.i), rng = home ? FORT.homeRng : FORT.rng;
+    const home = HOME.includes(f.i) && !fwdLost(m, f.owner), rng = home ? FORT.homeRng : HOME.includes(f.i) ? FORT.exposedRng : FORT.rng;   // 본진 이점은 전진 등대가 있을 때만
     if (f.owner >= 0) {   // 우리 등대: 사거리 안 가장 가까운 적에게 미사일(본진은 더 빠르고 세게)
       let best = null, bd = rng;
       for (const o of m.ships) if (o.team !== f.owner && !o.dead && o.dive <= 0 && !hidden(o, f)) { const d = hyp(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; best = o; } }
@@ -1012,7 +1019,7 @@ function crateStep(m) {
 
 // ───────── 판 안 상점 (v0.4 · brief '상점·인벤토리·배 성장 설계' 2·3절) ─────────
 // 금화: 판마다 시작 60에서. 시간·격침·도움·포대·상자·현상금으로 번다. 덤덤항 부두(우리 출발점 둘레) 안이거나 가라앉아 기다리는 동안만 산다
-const ECON = { start: 105, perSec: .72, kill: 35, assist: 15, assistT: 4, cap: 20, crate: 10, bAt: 3, bBase: 30, bStep: 10, bMax: 60, cbGap: 3, cbK: 1.3, sell: .6, dock: 160, magicAt: 60 };
+const ECON = { start: 105, perSec: .85, kill: 35, assist: 15, assistT: 4, cap: 25, crate: 10, bAt: 3, bBase: 30, bStep: 10, bMax: 60, cbGap: 3, cbK: 1.3, sell: .6, dock: 160, magicAt: 60 };
 // 보조 무기 칸(1칸): 주무기와 따로, 사거리 안 가장 가까운 적을 자동으로. 마법은 팀마다 같은 것 1개, 60초 뒤부터
 const SUBW = {
   shot: { cost: 150, cls: "short", rng: 130, rof: 1.1, dmg: 2.3, nb: 5, fan: .42, spd: 420 },
@@ -1026,14 +1033,14 @@ const SUB_KEYS = Object.keys(SUBW);
 // 모듈 칸(기본 2, 선체 보강 2단·3단에서 1칸씩). 같은 모듈 두 개 금지
 const MODS = {
   whale: { cost: 130, dr: .12 },          // 받는 피해 −12%, 한 발 4 이하는 추가 −1
-  bubble: { cost: 140, regen: 7 },        // 첫 공격 1번을 막고 터짐, 7초 안 맞으면 다시(brief 8초 → 봇 리그로 7초)
+  bubble: { cost: 140, regen: 5 },        // 첫 공격 1번을 막고 터짐, 5초 안 맞으면 다시(brief 8초 → 봇 리그로 5초)
   dolphin: { cost: 110, spd: .1 },        // 평소 속도 +10%
   wind: { cost: 130, cd: .2 },            // 배 스킬 대기 −20%
-  barnacle: { cost: 140, wait: 6, hps: 1.2 }, // 6초 안 맞으면 초당 +1.2 (brief 3초·+3 → 줄다리기 봇 리그에서 너무 세서)
+  barnacle: { cost: 140, wait: 6, hps: .8 }, // 6초 안 맞으면 초당 +0.8 (brief 3초·+3 → 줄다리기 봇 리그에서 너무 세서)
   aa: { cost: 140, every: 1.8, rng: 120, n: 2 }, // 파리채 포탑: 나를 쫓는 미사일 1.8초에 한 쌍(2발) 격추(brief 2.5초·1발 → 봇 리그로)
 };
 const MOD_KEYS = Object.keys(MODS);
-const HULL = [null, { slots: 2, hp: 0, spd: 0 }, { cost: 180, slots: 3, hp: .08, spd: 0 }, { cost: 300, slots: 4, hp: .06, spd: .04 }];
+const HULL = [null, { slots: 2, hp: 0, spd: 0 }, { cost: 150, slots: 3, hp: .08, spd: 0 }, { cost: 250, slots: 4, hp: .06, spd: .04 }];
 const CAPS = { hp: .35, spd: .2, dr: .4, rof: .2, cd: .3 };   // 어떤 조합으로도 넘지 않는 상한
 const SHOP_WHY = ["", "away", "poor", "dup", "full", "max", "early", "magic1", "bad"];
 const DOCK = [0, 1].map(t => spawnPos(t, 1)), dockOf = team => DOCK[team];
@@ -1370,7 +1377,8 @@ function botInput(m, sh, mem) {
   if (sh.x < 40) mx += .8; if (sh.x > AW - 40) mx -= .8; if (sh.y < 40) my += .8; if (sh.y > AH - 40) my -= .8;
   // 장보기: 다음 품목을 살 금화가 있고 다쳤으면 부두로(가까울 때) — 사람처럼 '돌아가서 산다'
   if (!m.noShop && mem.plan && mem.pi < mem.plan.length) { const it = mem.plan[mem.pi], c = it === "hull" ? (HULL[sh.hull + 1] || {}).cost : it === "MAGIC" ? 250 : itemCost(it), dk = dockOf(sh.team), d = hyp(dk.x - sh.x, dk.y - sh.y) || 1;
-    if (c && sh.gold >= c && d < 1000 && (sh.hp < sh.max * .7 || sh.gold >= c + 70)) { mx += (dk.x - sh.x) / d * 1.1; my += (dk.y - sh.y) / d * 1.1; } }
+    const late = m.t > MATCH_T - 80 && sh.gold >= MODS.dolphin.cost;   // 막바지: 무엇이든 살 돈이 있으면 장보기
+    if (c && (sh.gold >= c || late) && (d < 550 || (d < 1000 && (sh.hp < sh.max * .4 || late)))) { mx += (dk.x - sh.x) / d * 1.1; my += (dk.y - sh.y) / d * 1.1; } }
   // 체력이 낮으면 물러난다
   if (sh.hp < sh.max * .3 && tgt && SK !== "heal") { const home = spawnPos(sh.team, 1), d = hyp(home.x - sh.x, home.y - sh.y) || 1; mx += (home.x - sh.x) / d * .7; my += (home.y - sh.y) / d * .7; }
   const n = (1 - q) * .5; mx += (R() - .5) * n; my += (R() - .5) * n;
@@ -1433,7 +1441,7 @@ function encodeSnap(m, seq, ev) {
       Math.floor(s.gold || 0), s.sec ? SUB_KEYS.indexOf(s.sec) : -1, s.hull || 1, (s.mods || []).reduce((b, k) => b | 1 << MOD_KEYS.indexOf(k), 0), Math.round((s.chg || 0) * 10), s.ctg == null ? -1 : s.ctg, (s.bub ? 1 : 0) | (s.slow > 0 ? 2 : 0), s.streak || 0, Math.round(s.max * 10), Math.round(s.earn || 0), s.buys || 0, s.ch || 0]),
     pr: m.proj.map(p => { const a = [p.id, PK.indexOf(p.k), Math.round(p.x), Math.round(p.y), Math.round(Math.atan2(p.vy || 0, p.vx || 1) * 10), p.team, p.k === "mine" || p.k === "clam" ? (p.fly > 0 ? 1 : p.arm > 0 ? 2 : 3) : 0];
       if (p.lob) a.push(Math.round(p.tx), Math.round(p.ty), Math.round(p.u * 100), Math.round(p.H), p.rad); else if (p.tg != null) a.push(p.tg); else if (p.k === "clam") a.push(Math.round(p.tx), Math.round(p.ty)); return a; }),
-    fo: m.forts.map(f => [f.owner, Math.round(f.prog * 100), Math.ceil(f.lock || 0)]),
+    fo: m.forts.map(f => [f.owner, Math.round(f.prog * 100), Math.ceil(f.lock || 0), f.lockMax || 0]),
     cr: m.crates.map(c => [c.id, c.x, c.y, c.k === "pow" ? 1 : 0]),
     ev: ev || [] };
 }
@@ -1444,7 +1452,7 @@ function applySnap(view, sn) {
     if (a.length > 10) { s.gold = a[10]; s.sec = a[11] >= 0 ? SUB_KEYS[a[11]] : null; s.hull = a[12]; s.mods = MOD_KEYS.filter((k, j) => a[13] & 1 << j); s.chg = a[14] / 10; s.ctg = a[15]; s.bub = a[16] & 1; s.slow = a[16] & 2 ? .1 : 0; s.streak = a[17]; s.max = a[18] / 10; s.earn = a[19]; s.buys = a[20]; s.ch = a[21] || 0; } });
   view.proj = sn.pr.map(a => { const p = { id: a[0], k: PK[a[1]], x: a[2], y: a[3], a: a[4] / 10, team: a[5], st: a[6], fly: a[6] === 1 ? 1 : 0, arm: a[6] === 2 ? 1 : 0 };
     if (a.length >= 12) { p.lob = 1; p.tx = a[7]; p.ty = a[8]; p.u = a[9] / 100; p.H = a[10]; p.rad = a[11]; } else if (a.length === 8) p.tg = a[7]; else if (a.length === 9) { p.tx = a[7]; p.ty = a[8]; } return p; });
-  if (sn.fo) sn.fo.forEach((a, i) => { const f = view.forts[i]; if (f) { f.owner = a[0]; f.prog = a[1] / 100; f.lock = a[2] || 0; } });
+  if (sn.fo) sn.fo.forEach((a, i) => { const f = view.forts[i]; if (f) { f.owner = a[0]; f.prog = a[1] / 100; f.lock = a[2] || 0; f.lockMax = a[3] || 0; } });
   view.crates = (sn.cr || []).map(a => ({ id: a[0], x: a[1], y: a[2], k: a[3] ? "pow" : "rep" }));
 }
 function lerpView(out, A, B, u) { // A·B: applySnap 결과. 배·탄 위치 보간
@@ -1775,10 +1783,10 @@ function selftestRun(only) {
       lob(mm, "gun", 0, 0, 800, 2000, 800, 1820, .8, 10, WEAPONS.gun.rad, 40); for (let i = 0; i < 30; i++) { step(mm, [{}, mv]); mm.ships.forEach(s => s.cd = 99); } return t.max - t.hp; };
     const hitStay = lobT({ mx: 0, my: 0 }), hitMove = lobT({ mx: 1, my: 0 });
     ok(hitStay > 0 && hitMove === 0, "곡사 포탄: 떨어질 자리에 있으면 맞고, 비키면 피함", `가만히 −${hitStay} · 비킴 −${hitMove}`);
-    // 등대(줄다리기): 가운데를 혼자 5초 머물면 점령·60초 잠김 · 중립은 포격 · 우리 등대는 적에게 미사일 · 잠긴 동안은 못 빼앗음
+    // 등대(줄다리기): 가운데를 혼자 머물면 점령·잠김 · 중립은 포격 · 우리 등대는 적에게 미사일 · 잠긴 동안은 못 빼앗음
     m = newMatch(4, ro2({ s: "cr", w: "gun" }, { s: "dd", w: "gun" })); const F0 = m.forts[2], cs = m.ships[0]; m.ships[1].x = 1500; m.ships[1].y = 100;
     cs.x = F0.x + 100; cs.y = F0.y; let shF = 0; for (let i = 0; i < (FORT.capT + .5) / DT; i++) { step(m, [{}, {}], (k, d) => { if (k === "fire" && d.w === "sh") shF++; }); m.ships.forEach(s => s.cd = 99); cs.x = F0.x + 100; cs.y = F0.y; cs.inv = 1; cs.hp = cs.max; }
-    ok(F0.owner === 0 && F0.lock > FORT.lock - 1 && shF > 0, "가운데 등대: 혼자 머물면 점령 · 60초 잠김 · 중립일 땐 포격", `주인 ${F0.owner} · 잠김 ${F0.lock.toFixed(0)}초 · 포격 ${shF}번`);
+    ok(F0.owner === 0 && F0.lock > FORT.lock - 1 && shF > 0, `가운데 등대: 혼자 머물면 점령 · ${FORT.lock}초 잠김 · 중립일 땐 포격`, `주인 ${F0.owner} · 잠김 ${F0.lock.toFixed(0)}초 · 포격 ${shF}번`);
     const ens = m.ships[1]; ens.x = F0.x - 100; ens.y = F0.y; ens.inv = 0; const p0 = F0.prog; let fmF = 0;
     for (let i = 0; i < 60; i++) { step(m, [{}, {}], (k, d) => { if (k === "fire" && d.w === "fm") fmF++; }); m.ships.forEach(s => s.cd = 99); ens.x = F0.x - 100; ens.y = F0.y; cs.x = F0.x + 100; cs.y = F0.y; ens.hp = ens.max; }
     ok(F0.owner === 0 && Math.abs(F0.prog - p0) < .01 && fmF > 0, "등대: 잠긴 동안·같이 있으면 못 빼앗음 · 우리 등대가 적에게 미사일", `미사일 ${fmF}발`);
@@ -1891,9 +1899,9 @@ function selftestRun(only) {
       ok(two && healed && wallT === VARS.bb.wall && sm && sm.dmg === VARS.ss.mine && d2.max === VARS.dd.hp && Math.abs(b2.spd0 - VARS.bb.spd) < .01 && s2.scd === VARS.ss.cd && c2.scd === VARS.cr.cd,
         "변형 배: 번개날치호 가속 2번 연속 · 등대지기호 우리 편도 수리 · 철벽고집호 방벽 3.5초 · 그림자호 잠항 기뢰", `가속 ${two} · 수리 ${healed} · 방벽 ${wallT} · 기뢰 ${sm ? sm.dmg : "-"}`); }
     // 봇 경제
-    const fb = [], earn = []; for (let s = 0; s < 8; s++) { const mm = simMatch(500 + s, botRosterFill([], mulberry32(500 + s), .7)); for (const sh of mm.ships) { fb.push(sh.firstBuy >= 0 ? sh.firstBuy : 999); earn.push(sh.earn); } }
+    const fb = [], earn = []; for (let s = 0; s < 12; s++) { const mm = simMatch(500 + s, botRosterFill([], mulberry32(500 + s), .7)); for (const sh of mm.ships) { fb.push(sh.firstBuy >= 0 ? sh.firstBuy : 999); earn.push(sh.earn); } }
     const md = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
-    ok(md(fb) <= 75 && md(earn) >= 400 && md(earn) <= 650, "봇 경제: 첫 구매 중앙값·1인 수입(목표 30~60초 · 450~550)", `첫 구매 ${md(fb).toFixed(0)}초 · 수입 ${md(earn).toFixed(0)} (8판)`);
+    ok(md(fb) <= 75 && md(earn) >= 330 && md(earn) <= 650, "봇 경제: 첫 구매 중앙값·1인 수입(100판 목표 30~60초·450~550, 본진 점령으로 일찍 끝나는 판이 섞인 12판 표본이라 330~650)", `첫 구매 ${md(fb).toFixed(0)}초 · 수입 ${md(earn).toFixed(0)} (12판)`);
   }
   if (want("L")) { // 밸런스: 조합 리그
     const L = league(6);
@@ -2037,7 +2045,7 @@ function selftestRun(only) {
 // ── logic:end ──
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const VER = "0.4.0";
+const VER = "0.4.1";
 const QS = new URLSearchParams(location.search);
 const AUTO = QS.has("autoplay"), TEST = QS.has("selftest");
 
@@ -2403,6 +2411,7 @@ function onEv(k, d) {
     if (d.d === myT) { SFX.cap(); if (GF) GF.scorePop($("gold"), "+" + ECON.cap, { color: "#ffcf4d" }); } else SFX.lose1(); }
   else if (k === "neut") { ring(d.x, d.y, "#ffffff", FORT.cap, .5, 2); }
   else if (k === "shop") onShopEv(d);
+  else if (k === "push") { banner(`${UI.icon("flame")}최후 돌격 · 잠김 해제`, "n", 2200); SFX.cap(); }
   else if (k === "pop") { burst(d.x, d.y, 8, 8, 2, { spd: 60, up: 40, life: .4, r: 1.6, cols: ["#ffffff", "#bfefff"] }); ring(d.x, d.y, "rgba(200,240,255,.9)", 30, .3, 3); if (d.i === meIdx || near > .4) SFX.pop(); }
   else if (k === "aa") { burst(d.x, d.y, 14, 5, 4, { spd: 90, up: 40, life: .25, r: 1.4, cols: ["#fff6c8", "#ffd166"] }); glow(d.x, d.y, 14, 10, .08, "255,230,160"); if (d.i === meIdx || near > .4) SFX.aa(); }
   else if (k === "zap") { const t = shipAt(d.i); if (t) { if (JUICE) fx.zaps.push({ x1: d.x, y1: d.y, x2: t.x, y2: t.y, t: 0 }); glow(t.x, t.y, 10, 14, .15, "200,160,255"); } if (sfxGate("zap", 60)) SFX.zap(Math.max(.3, near)); }
@@ -2632,7 +2641,7 @@ function drawFortZone(c, f, T, myTeam, me) {   // 바다 위 점령 원(채운 �
   const col = f.owner >= 0 ? TEAMC[f.owner] : "#ffffff";
   if (f.owner < 0 && me && !me.dead && hyp(me.x - f.x, me.y - f.y) < FORT.nz + 80) { gCircle(c, f.x, f.y, FORT.nz); c.fillStyle = "rgba(255,70,60,.05)"; c.fill(); c.lineWidth = 1.5 / CAM.s0; c.strokeStyle = "rgba(255,110,90,.45)"; c.stroke(); }
   gCircle(c, f.x, f.y, FORT.cap); c.fillStyle = f.owner >= 0 ? (f.owner === myTeam ? "rgba(77,155,255,.08)" : "rgba(255,93,93,.08)") : "rgba(255,255,255,.05)"; c.fill(); c.lineWidth = 2 / CAM.s0; c.strokeStyle = f.owner >= 0 ? (f.owner === myTeam ? "rgba(77,155,255,.5)" : "rgba(255,93,93,.5)") : "rgba(255,255,255,.35)"; c.stroke();
-  if (f.lock > 0) { c.beginPath(); c.arc(0, 0, FORT.cap + 10, -Math.PI / 2, -Math.PI / 2 + f.lock / FORT.lock * 6.283); c.lineWidth = 4 / CAM.s0; c.strokeStyle = "rgba(255,255,255,.75)"; c.stroke(); }   // 잠김 남은 시간(60초)
+  if (f.lock > 0) { c.beginPath(); c.arc(0, 0, FORT.cap + 10, -Math.PI / 2, -Math.PI / 2 + f.lock / (f.lockMax || FORT.lock) * 6.283); c.lineWidth = 4 / CAM.s0; c.strokeStyle = "rgba(255,255,255,.75)"; c.stroke(); }   // 잠김 남은 시간(60초)
   else if (canAttack(view, myTeam, f.i) && frontOf(view, myTeam) === f.i) { c.beginPath(); c.arc(0, 0, FORT.cap + 10, 0, 6.283); c.lineWidth = (2 + Math.sin(T * 5)) / CAM.s0; c.strokeStyle = "rgba(255,207,77,.6)"; c.stroke(); }   // 지금 공격할 등대
   if (Math.abs(f.prog) > .01 && Math.abs(f.prog) < .999 || (f.owner < 0 && Math.abs(f.prog) > .01)) { c.beginPath(); c.arc(0, 0, FORT.cap, -Math.PI / 2, -Math.PI / 2 + Math.abs(f.prog) * 6.283); c.lineWidth = 7 / CAM.s0; c.strokeStyle = f.prog > 0 ? TEAMC[0] : TEAMC[1]; c.stroke(); }
   void col; resetT(c);
@@ -2824,7 +2833,7 @@ function drawMini(c, myTeam) {
   for (const f of view.forts) { const [x, y] = miniXY(r, f.x, f.y), home = HOME.includes(f.i), hs = home ? 4.5 : 3.5;
     if (f.i === tgtI && canAttack(view, myTeam, f.i)) { c.strokeStyle = `rgba(255,207,77,${.5 + .5 * tP})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7 + tP * 2, 0, 6.283); c.stroke(); }
     c.fillStyle = f.owner < 0 ? "#e9eef2" : f.owner === myTeam ? TEAMC[0] : TEAMC[1]; c.beginPath(); c.arc(x, y, hs, 0, 6.283); c.fill(); c.strokeStyle = "#0a1a2c"; c.lineWidth = 1; c.stroke();
-    if (f.lock > 0) { c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, hs + 2.5, -Math.PI / 2, -Math.PI / 2 + f.lock / FORT.lock * 6.283); c.stroke(); } }
+    if (f.lock > 0) { c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, hs + 2.5, -Math.PI / 2, -Math.PI / 2 + f.lock / (f.lockMax || FORT.lock) * 6.283); c.stroke(); } }
   for (const cr of view.crates || []) { const [x, y] = miniXY(r, cr.x, cr.y); c.fillStyle = "#ffcf4d"; c.fillRect(x - 2, y - 2, 4, 4); }
   // 지금 보는 곳
   const cs = [camU(CAM, 0, hudB), camU(CAM, VW, hudB), camU(CAM, VW, VH), camU(CAM, 0, VH)];
@@ -2866,6 +2875,7 @@ function showResult(info, won, draw, stars, rd) {
   openOv(`<div class="ui-center">
     ${flag}
     <p class="g-big ${won ? "win" : "lose"} ui-enter">${title}</p>
+    ${wt === 0 || wt === 1 ? (view.forts[HOMES_OF(1 - wt)].owner === wt ? `<p class="g-line ui-enter-2">${I("flame")}${won ? "적 본진 점령" : "본진을 빼앗김"}</p>` : `<p class="g-line ui-enter-2">${I("timer")}시간 끝 · 등대 ${ownedBy(view, 0)}:${ownedBy(view, 1)}</p>`) : ""}
     <div class="ui-enter-2" id="stars">${UI.stars(stars, 3, "big")}</div>
     <div class="g-track ui-enter-2" style="margin:0">${I("anchor")}${(me.team === 0 ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0]).map(i => { const f = view.forts[i]; return `<i class="tp ${f.owner < 0 ? "n" : f.owner === me.team ? "b" : "r"}${HOME.includes(i) ? " home" : ""}"></i>`; }).join("")}${I("flag")}</div>
     <p class="g-line ui-enter-2">${I("target")}격침 <b class="g-sc b" style="font-size:var(--ui-t4);min-width:0">${info.score[0]}</b>:<b class="g-sc r" style="font-size:var(--ui-t4);min-width:0">${info.score[1]}</b>${mvp === meIdx ? `<span class="ui-badge" style="position:static;background:var(--ui-accent);color:var(--ui-on-accent)">MVP</span>` : ""}</p>
@@ -2901,7 +2911,7 @@ if (MONEY) addEventListener("gl-coins", () => document.querySelectorAll(".g-coin
 const I = (n, c) => UI.icon(n, c);
 // 판 밖 화면. show = 뒤에 실제 3D 배(쇼케이스, 흐림 막 없음) · y = 배가 놓일 화면 높이
 let showKey = null, showY = .3;
-function openOv(html, show) { const ov = $("ov"); $("box").innerHTML = html; ov.classList.add("on"); ov.scrollTop = 0; closeShop(); $("gold").hidden = true; $("vs").hidden = true;
+function openOv(html, show) { const ov = $("ov"); $("box").innerHTML = html; const fd = $("feed"); if (fd) fd.innerHTML = ""; $("banner").classList.remove("on"); ov.classList.add("on"); ov.scrollTop = 0; closeShop(); $("gold").hidden = true; $("vs").hidden = true;
   const on3 = !!(show && G3D_OK); ov.classList.toggle("show", on3); ov.classList.toggle("lo", on3 && !!show.lo); showKey = on3 ? show.key : null; showY = show && show.y || .3; menuDrawn = false; }
 function srvChip() { if (NETMODE === "off") return ""; const o = ensureOnline(); const n = o.counts[o.server]; return `<button class="ui-btn ghost" id="bSrv" style="min-height:40px;padding:0 var(--ui-s3)">${I("server")}서버 ${o.server}<span class="ui-cap" id="srvN">${n != null ? " · " + n + "명" : ""}</span></button>`; }
 function menu() {
