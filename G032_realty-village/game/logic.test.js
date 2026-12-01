@@ -1,4 +1,4 @@
-// G032 복덕방 마을 2.1 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
+// G032 복덕방 마을 2.2 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
 // 실행: node G032_realty-village/game/logic.test.js
 // index.html 안의 엔진 구역(DOM 없음)만 잘라 실행한다. 화면 검사는 index.html?selftest 몫
 "use strict";
@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const a = src.indexOf('"use strict";\n/* ===================== 엔진'), b = src.indexOf("/* ===================== 그림");
 if (a < 0 || b < 0) throw new Error("엔진 구역 표시를 찾지 못함");
-const E = new Function(src.slice(a, b) + "\nreturn { runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR };")();
+const E = new Function(src.slice(a, b) + "\nreturn { runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR, UNLOCKS, unl, checkUnlocks, credit };")();
 
 let pass = 0, fail = 0;
 const ck = (name, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? "PASS " : "FAIL ") + name + (info ? " — " + info : "")); };
@@ -202,6 +202,18 @@ ck("옆 가게 = 할머니 복덕방 골목 건물", Math.abs(E.DECO.kiosk.y - E
     ck("팔고 세 살기 봇 120판: 칸 합 = 순자산 변화 · 원장 = 현금", bad.length === 0, "역전세 늦게 " + late + "건 · 전세 사고 " + fr + "건" + (bad.length ? " · " + bad.slice(0, 2).join(",") : "")); }
   // 한결(무주택 저축)도 같은 규칙: 모으는 동안 전세로 옮기는 판이 있음
   { let mv = 0; for (let i = 0; i < 60; i++) { const r = E.runBot(1000 + i, "saver"); if (r.G.stat.moves) mv++; } ck("한결(무주택 저축)은 같은 규칙으로 전세 살기", mv > 5, mv + "/60판 전세로 옮김"); }
+}
+
+// 17. 2.2 단계 열림: 잠긴 기능은 엔진에서도 막힘 · 첫 집을 사면 앞당겨 열림 · 잠가도 판 균형(봇) 그대로 · 예전 판은 모두 열림
+{
+  const g = E.newGame(30, { noTut: true, gate: true }); const L = g.list[0]; L.acc = L.ask;
+  const locked = E.buy(g, L, "gap", 0) === null && !E.buyShop(g, "americano") && E.credit(g, 500) === 0 && !E.unl(g, "town");
+  const g2 = E.newGame(31, { noTut: false, gate: true }); const T = g2.list.find(x => x.tut); T.acc = T.ask; E.buy(g2, T, "live", E.quoteBuy(g2, T, "live", 0).lim); E.endTurn(g2);
+  ck("단계 열림: 1턴 잠금이 엔진에서도 · 첫 집 사면 대출 2턴에 열림", locked && g2.unl.loan === 2 && !g2.unl.invest, "대출 T" + g2.unl.loan);
+  const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; const rows = [];
+  for (const sid of E.STRAT_IDS) { const a = [], b = []; let fa = 0, fb = 0; for (let i = 0; i < 30; i++) { const x = E.runBot(1000 + i, sid), y = E.runBot(1000 + i, sid, { gate: true }); a.push(x.nw); b.push(y.nw); fa += x.failed; fb += y.failed; } rows.push([sid, med(b) / med(a) - 1, fa, fb]); }
+  ck("단계 열림 판도 균형 그대로(봇 중앙 ±5%)", rows.every(r => Math.abs(r[1]) <= .05), rows.map(r => r[0] + " " + (r[1] * 100).toFixed(1) + "% 파산 " + r[2] + "→" + r[3]).join(" · "));
+  ck("예전 판(단계 열림 없음)은 모두 열림", E.UNLOCKS.every(u => E.unl(E.newGame(32, { noTut: true }), u.k)), E.UNLOCKS.length + "개");
 }
 console.log("\n" + pass + "/" + (pass + fail) + (fail ? " FAIL" : " OK"));
 process.exitCode = fail ? 1 : 0;
