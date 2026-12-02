@@ -37,6 +37,24 @@ window.CATALOG = [
   "coin_cost": 0
  },
  {
+  "id": "G014",
+  "title": "명절 마트 카트",
+  "one_liner": "명절 전날 마트, 카트를 드리프트로 몰아 장보기 목록을 쓸어 담고 마감 전에 계산대로 — 참치캔 탑을 들이받으면 영수증에 변상금이 찍힌다.",
+  "type": "웃긴 샌드박스",
+  "stage": "프로토",
+  "deadline": "2026-12-09",
+  "created": "2026-12-02",
+  "path": "../G014_mart-cart/game/index.html",
+  "color": "#26b5a6",
+  "icon": "🛒",
+  "version": "2026-12-02 20:41",
+  "note": "새 프로토 G014 명절 마트 카트 v0.1 (8레벨·드리프트·탑 무너…",
+  "rating": null,
+  "hot": false,
+  "pop": null,
+  "coin_cost": 0
+ },
+ {
   "id": "G021",
   "title": "꼬마 주차요원",
   "one_liner": "장난감 차를 앞뒤로 밀어 길을 열고, 모든 차를 같은 색 주차칸에 넣어라. 적은 수로 넣을수록 별이 많다.",
