@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#cdeef3">
 <title>복덕방 마을</title>
 <style>
-/* G032 복덕방 마을 2.4.1 (정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
+/* G032 복덕방 마을 2.5.0 (복덕방 매매·전세·월세 칸 · 매물 종류·크기·층·연식·주변 · 2.4.1 정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
 html:root{--ui-accent:#f08d5e;--ui-on-accent:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -206,7 +206,7 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .g-card:active{transform:scale(.97)}
 .g-card:before{content:"";position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffb3a6,#e0524f);box-shadow:0 2px 2px rgba(0,0,0,.25)}
 .g-card canvas{width:100%;height:84px;border-radius:8px;background:linear-gradient(#e9f6fa,#fff4e4)}
-.g-card .g-cz{font-size:12px;color:var(--ui-muted);display:flex;align-items:center;gap:var(--ui-s1)}
+.g-card .g-cz{font-size:12px;color:var(--ui-muted);display:flex;align-items:center;gap:var(--ui-s1);white-space:nowrap;max-width:100%}
 .g-card .g-cz .ui-icon{width:14px;height:14px}
 .g-card b{font-size:20px;font-variant-numeric:tabular-nums}
 .g-card .g-qs{display:flex;gap:var(--ui-s1)}
@@ -218,6 +218,16 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .g-card .g-af .ui-icon{width:14px;height:14px}
 .g-card.no{opacity:.62}.g-card.no .g-af{color:#b94744}
 .g-t14{font-size:14px;color:var(--ui-muted)}
+.g-cat{margin-bottom:var(--ui-s3);background:rgba(255,253,247,.7);box-shadow:var(--ui-shadow1)}
+.g-cat button{display:flex;align-items:center;justify-content:center;gap:var(--ui-s1);min-height:44px;white-space:nowrap}
+.g-cat button .ui-icon{width:16px;height:16px}
+.g-cat .g-cn{min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.07);font:700 12px/20px var(--ui-font);color:inherit}
+.g-cat button.on .g-cn{background:var(--ui-accent,#f08d5e);color:#fff}
+.g-card .g-xl{font-size:12px;color:var(--ui-muted);display:flex;align-items:center;gap:var(--ui-s1);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.g-card .g-xl .ui-icon{width:14px;height:14px;flex:none}
+.g-card .g-xt{color:#5b6b3a;font-weight:700}
+.g-card .g-hot.g-jb{background:#5f8fc7}.g-card .g-hot.g-wb{background:#e39a52}.g-card .g-hot.g-aucb{background:#7a5c46}
+.g-card .g-af.mid{color:var(--ui-muted)}
 .g-card.lockc{display:grid;place-items:center;min-height:160px;color:var(--ui-muted);gap:8px}
 
 /* 컷신 · 정산 */
@@ -956,7 +966,7 @@ const ZONES = {
   old: { n: "구도심", mul: .8, beta: .8, bdn: .8, drift: .0005, ltv: .7, reg: false, jr: .72, c: "apricot", ic: "house" },
   redev: { n: "재개발", mul: .7, beta: .9, drift: 0, ltv: .7, reg: false, jr: .6, c: "sand", ic: "hammer" },
   // 2.1 동쪽으로 넓힌 구역: 시세 흔들림은 따로 뽑은 주사위(기존 5구역 시장은 그대로) + 가까운 구역 사건을 조금 따라감(link)
-  outer: { n: "신도시 외곽", mul: .85, beta: 1.15, bdn: 1.4, drift: 0, ltv: .7, reg: false, jr: .54, c: "mint", ic: "building", link: "newtown", lk: 1.2, ext: 1 },
+  outer: { n: "신도시 외곽", sh: "외곽", mul: .85, beta: 1.15, bdn: 1.4, drift: 0, ltv: .7, reg: false, jr: .54, c: "mint", ic: "building", link: "newtown", lk: 1.2, ext: 1 },
   hill: { n: "주택가", mul: .86, beta: .75, drift: 0, ltv: .7, reg: false, jr: .7, c: "rose", ic: "house", link: "old", lk: .8, ext: 1 },
 };
 const ZK = Object.keys(ZONES), ZK0 = ZK.filter(z => !ZONES[z].ext);   // ZK0 = 처음 5구역(선거 주민 성향 계산은 그대로)
@@ -996,6 +1006,52 @@ const lotOpen = (l, t) => !l.east || t >= EAST_T;
 const UNITS = { oneroom: 4, villa: 4, oldapt: 6, newapt: 6, house: 1 };   // 건물 한 동에 집 여러 채(호수)
 const PSITE = { id: "ps", zone: "newtown", type: "newapt", x: 2, y: 5, w: 2, d: 1 }; // 분양 단지(청약)
 LOT.ps = PSITE;
+/* 2.5 매물 특징(게임용 단순화): 건물마다 이름·종류·연식·주변(고정) + 호수마다 크기·층(판 시드로 고정).
+   값 = 지금까지 식 × (크기·층·연식·주변 배수) × 구역 지수^(beta−1). 배수는 비싸게 사면 비싸게 팔리는 값이라 같은 몫이고,
+   종류마다 다른 건 '움직임(beta)·월세 수익·취득세' 하나씩 — 어느 하나가 늘 낫지 않게(오피스텔·상가주택 = 월세↑ 값 덜 움직임, 재건축·재개발 기대 = 더 출렁임·월세↓).
+   G.lx 없는 예전 저장은 그 판 끝까지 특징 없이(이웃 기록 그대로) */
+const LXV = 1;
+const KINDS = {
+  oneroom: { n: "원룸", sz: [[20, .88], [26, 1], [33, 1.1]], H: 5, age: 15 },
+  officetel: { n: "오피스텔", sz: [[24, .9], [30, 1], [42, 1.15]], H: 15, age: 8, yld: .002, beta: .65, acq: .046, fx: "월세 ↑ · 값 덜 움직임 · 취득세 4.6%" },
+  villa: { n: "빌라", sz: [[40, .88], [50, 1], [62, 1.12]], H: 4, age: 20 },
+  oldapt: { n: "구축 아파트", sz: [[59, .88], [74, .97], [84, 1.08]], H: 15, age: 25 },
+  newapt: { n: "신축 아파트", sz: [[59, .88], [84, 1.02], [114, 1.2]], H: 25, age: 3 },
+  house: { n: "단독주택", sz: [[99, .9], [132, 1], [165, 1.12]], H: 0, age: 25 },
+  shophouse: { n: "상가주택", sz: [[99, .9], [132, 1], [165, 1.12]], H: 0, age: 25, yld: .003, beta: .85, fx: "1층 가게 월세 ↑ · 값 덜 움직임" },
+};
+const XTAGS = {
+  stn: { n: "역 5분", ic: "train-front", mul: 1.03, fx: "값 +3% · 같은 몫으로 오르내림" },
+  sch: { n: "학교 앞", ic: "graduation-cap", mul: 1.03, fx: "값 +3% · 같은 몫으로 오르내림" },
+  reb: { n: "재건축 기대", ic: "hammer", mul: 1.05, beta: 1.15, yld: -.002, fx: "오를 때 더 · 내릴 때 더 · 월세 ↓" },
+  rdv: { n: "재개발 기대", ic: "hammer", mul: 1.05, beta: 1.15, yld: -.002, fx: "오를 때 더 · 내릴 때 더 · 월세 ↓" },
+};
+// [건물 이름, 종류, 처음 연식(년), 주변] — 솔내동 가상 이름(실제 단지·브랜드 아님)
+const BLDG = {
+  n1: ["햇살마을 1단지", "newapt", 3], n2: ["햇살마을 2단지", "newapt", 2], n3: ["숲속마을", "newapt", 6, "sch"], n4: ["햇살 오피스텔", "officetel", 4, "stn"],
+  s1: ["역앞 오피스텔", "officetel", 9], s2: ["솔내역 1차", "oldapt", 27], s3: ["솔내역 2차", "oldapt", 31, "reb"], s4: ["역마루", "newapt", 1],
+  c1: ["글방빌라", "villa", 18], c2: ["학마을 3단지", "oldapt", 26, "sch"], c3: ["학마을 5단지", "oldapt", 22], c4: ["느티나무집", "house", 24],
+  o1: ["골목 원룸", "oneroom", 15], o2: ["시장통 원룸", "oneroom", 22], o3: ["솔내빌라", "villa", 27, "rdv"], o4: ["골목빌라", "villa", 20, "stn"], o5: ["솔내상회", "shophouse", 33],
+  r1: ["언덕빌라", "villa", 34], r2: ["청기와빌라", "villa", 36], r3: ["옛골빌라", "villa", 38], r4: ["옛골 원룸", "oneroom", 30],
+  x1: ["새솔마을 1단지", "newapt", 1], x2: ["새솔마을 2단지", "newapt", 1], x3: ["신역 오피스텔", "officetel", 2, "stn"], x4: ["새솔마을 3단지", "newapt", 2], x5: ["새솔빌라", "villa", 4], x6: ["새솔 원룸", "oneroom", 3],
+  h1: ["돌담집", "house", 29], h2: ["언덕마루빌라", "villa", 16], h3: ["언덕 원룸", "oneroom", 19], h4: ["솔바람빌라", "villa", 25, "rdv"], h5: ["솔언덕 1차", "oldapt", 30, "reb"],
+  r5: ["옛장터빌라", "villa", 35], r6: ["옛우물빌라", "villa", 37], r7: ["옛장터 원룸", "oneroom", 33],
+};
+const kindOf = lot => BLDG[lot.id] ? BLDG[lot.id][1] : lot.type;
+// 호수 하나의 특징(같은 판 = 같은 값). 종류·크기·층·연식·주변 → 값 배수(mul) · 움직임(beta) · 분기 월세 수익 가산(yld)
+function listingX(G, lot, u) {
+  if (!G.lx || !BLDG[lot.id]) return null;
+  const B = BLDG[lot.id], K = KINDS[B[1]], T = B[3] ? XTAGS[B[3]] : null, r = R(hash(G.seed, lot.id, u, "x"));
+  const [sz, szm] = K.sz[Math.floor(r() * K.sz.length)];
+  let fl = 0, flm = 1;
+  if (K.H) { fl = 1 + Math.floor(r() * K.H); flm = fl <= (K.H <= 5 ? 1 : 2) ? .97 : fl === K.H ? (K.H <= 5 ? .98 : 1) : fl >= Math.ceil(K.H * .6) ? 1.02 : 1; }
+  const agem = clamp(1 - .003 * (B[2] - K.age), .94, 1.06);
+  return { k: B[1], sz, fl, top: K.H > 0 && fl === K.H, age: B[2], tag: B[3] || null, mul: Math.round(szm * flm * agem * (T ? T.mul : 1) * 1e4) / 1e4, beta: Math.round((K.beta || 1) * (T && T.beta || 1) * 1e4) / 1e4, yld: (K.yld || 0) + (T && T.yld || 0) };
+}
+const xName = (lot, x) => x ? KINDS[x.k].n : TYPES[lot.type].n;
+const xAge = (G, x) => x ? x.age + year(G.t) - 1 : 0;
+// 한 줄 특징: '30㎡ · 12층 · 9년' (층 없는 단독은 '대지')
+const xLine = (G, x) => !x ? "" : x.sz + "㎡" + (KINDS[x.k].H ? " · " + x.fl + "층" : " 대지") + " · " + xAge(G, x) + "년";
 
 const TRAITS = {
   sun: { n: "햇살 맛집", ic: "sun", v: .03, good: 1 }, park: { n: "공원 뷰", ic: "tree", v: .04, good: 1 },
@@ -1257,6 +1313,7 @@ function newGame(seed, opts) {
   ZK.forEach(z => G.pix[z] = 1);
   if (opts.shadow != null) { G.lseed = hash(seed, "rv", opts.shadow); G.rs.s = hash(seed, "rvp", opts.shadow); G.shadow = 1; }
   if (opts.gate) { G.gate = 1; G.unl = {}; }
+  G.lx = opts.lx != null ? opts.lx : LXV;   // 2.5 매물 특징 판 버전(0 = 예전 저장)
   G.mv = opts.mv || MKV; G.mk = opts.mk || buildMarket(G.seed, G.mv);
   startTurn(G);
   if (opts.rivals) mkRivals(G);
@@ -1271,13 +1328,14 @@ const year = t => 1 + Math.floor((t - 1) / 4);
 const SEASONS = ["봄", "여름", "가을", "겨울"];
 
 function condMul(c) { return 1 + .04 * (c - 3); }
-function rawValue(G, lot, cond, face, trait, t) {
-  const m = G.mk[Math.min(t || G.t, 25)], Z = ZONES[lot.zone];
-  let v = TYPES[lot.type].base * Z.mul * m.ix[lot.zone] * (G.pix ? G.pix[lot.zone] : 1) * condMul(cond) * (1 + FACES[face]) * (1 + (TRAITS[trait].v || 0));
+function rawValue(G, lot, cond, face, trait, t, x) {
+  const m = G.mk[Math.min(t || G.t, 25)], Z = ZONES[lot.zone], ixz = m.ix[lot.zone] * (G.pix ? G.pix[lot.zone] : 1);
+  let v = TYPES[lot.type].base * Z.mul * ixz * condMul(cond) * (1 + FACES[face]) * (1 + (TRAITS[trait].v || 0));
+  if (x) v *= x.mul * (x.beta !== 1 ? Math.pow(ixz, x.beta - 1) : 1);   // 2.5 매물 특징: 크기·층·연식·주변 배수 · 종류별 움직임
   if (lot.zone === "redev" && m.stage >= 5) v *= 1.25;
   return v;
 }
-function hvNoCozy(G, h, t) { let v = rawValue(G, LOT[h.lot], h.cond, h.face, h.trait, t); v *= 1 + .015 * Object.keys(h.remod).length; if (h.dmg) v *= 1 - h.dmg; return v; }   // dmg = 누수 미룸(−3%)
+function hvNoCozy(G, h, t) { let v = rawValue(G, LOT[h.lot], h.cond, h.face, h.trait, t, h.x); v *= 1 + .015 * Object.keys(h.remod).length; if (h.dmg) v *= 1 - h.dmg; return v; }   // dmg = 누수 미룸(−3%)
 function hv(G, h, t) { return rd(hvNoCozy(G, h, t) * (1 + cozyBonus(h))); }
 function cozyBonus(h) { return .006 * cozyStars(h); }
 
@@ -1336,8 +1394,9 @@ function ltv(G, zone, base) { const m = MK(G), boost = !base && G.energy >= G.t;
 function dsrCap(G) { return rd(G.Y * 7 * 4.3 / Math.max(2.5, loanRate(G)) * (G.pol ? G.pol.dsr : 1)); }
 function debt(G) { return G.homes.reduce((s, h) => s + h.loan, 0) + G.mt + G.cl; }
 function loanLimit(G, zone, v) { return Math.max(0, Math.min(rd(v * ltv(G, zone)), dsrCap(G) - debt(G))); }
-function acqTax(G, P, zone, nAfter) {
-  let r; if (ZONES[zone].reg && nAfter === 2) r = .08; else if (ZONES[zone].reg && nAfter >= 3) r = .12; else if (nAfter === 3) r = .08; else if (nAfter >= 4) r = .12; else r = P <= 60000 ? .01 : P <= 90000 ? .02 : .03;
+function acqTax(G, P, zone, nAfter, x) {
+  let r; if (x && KINDS[x.k].acq) return Math.max(0, rd(P * KINDS[x.k].acq));   // 2.5 오피스텔: 주택 수와 상관없이 4.6%(게임용 단순화)
+   if (ZONES[zone].reg && nAfter === 2) r = .08; else if (ZONES[zone].reg && nAfter >= 3) r = .12; else if (nAfter === 3) r = .08; else if (nAfter >= 4) r = .12; else r = P <= 60000 ? .01 : P <= 90000 ? .02 : .03;
   return Math.max(0, rd(P * r) - (G.everOwned ? 0 : 200));
 }
 function cgt(G, h, P) {
@@ -1431,7 +1490,8 @@ function mkListing(G, pu, b, r, fix) {
   const face = fix.face || pickW(r, { "남향": 4, "동향": 3, "서향": 2, "북향": 1 });
   const trait = fix.trait || pickW(r, urgent ? TRAIT_P_URG : TRAIT_P);
   const slot = fix.slot != null ? fix.slot : Math.floor(r() * 3);
-  const v = rd(rawValue(G, lot, cond, face, trait));
+  const x = fix.x !== undefined ? fix.x : listingX(G, lot, pu.u);   // 2.5: 따로 뽑은 주사위(기존 매물 주사위 순서 그대로)
+  const v = rd(rawValue(G, lot, cond, face, trait, undefined, x));
   const ask = rd(urgent ? v * (.88 + r() * .06) : v * (1 + r() * .08 + (m.ph === "up" ? .04 : 0)));
   const hurried = r() < .25, hurry = hurried ? .06 + r() * .04 : r() * .04;
   const floor = rd(urgent ? ask * (1 - (.01 + r() * .03)) : v * (1 - hurry));
@@ -1440,7 +1500,7 @@ function mkListing(G, pu, b, r, fix) {
   const own = []; const kinds = ["sofa", "bed", "plant", "shelf", "table", "chair", "lamp", "rug2", "frame", "tv", "flower", "desk"]; const n = 3 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) own.push(kinds[Math.floor(r() * kinds.length)]);
   const wall = ["plain", "stripe", "check", "dot", "plain", "tile"][Math.floor(r() * 6)], fl = ["wood", "wood", "check", "tile", "plain", "wood"][Math.floor(r() * 6)];
-  return { id: G.uid++, lot: lot.id, unit: pu.u, hid: lot.id + "-" + pu.u, b, urgent, cond, face, trait, slot, v, ask, ask0: ask, floor, hurried, statedCond, over, trades, tries: 2, seen: false, acc: null, gone: false, own, wall, fl, sulk: 0 };
+  return { id: G.uid++, lot: lot.id, unit: pu.u, hid: lot.id + "-" + pu.u, b, urgent, cond, face, trait, slot, v, ask, ask0: ask, floor, hurried, statedCond, over, trades, tries: 2, seen: false, acc: null, gone: false, own, wall, fl, sulk: 0, x };
 }
 const offRate = k => k === 3 ? SNACK_OFF : OFFERS[k];   // 3 = 삼각김밥으로 열리는 −14% 칸
 function offerPrice(L, k) { return rd(L.ask * (1 - offRate(k))); }
@@ -1461,7 +1521,7 @@ function inspect(G, L) { if (L.seen || L.gone) return false; if (G.freeInsp > 0)
 
 function quoteBuy(G, L, mode, loan, feeCut) {
   const lot = LOT[L.lot], P = L.auc ? L.price : (L.acc || L.ask), v = L.v, n = G.homes.length + 1;
-  const acq = acqTax(G, P, lot.zone, n), feeR = L.auc ? 0 : (L.b === "m" && feeCut ? .003 : .005), fee = rd(P * feeR);
+  const acq = acqTax(G, P, lot.zone, n, L.x), feeR = L.auc ? 0 : (L.b === "m" && feeCut ? .003 : .005), fee = rd(P * feeR);
   const repair = TRAITS[L.trait] && L.trait === "leak" ? rd(v * .03) : 0;
   const jdep = mode === "gap" ? rd(v * jrOf(G, lot.zone)) : 0;
   const lim = mode === "gap" ? 0 : loanLimit(G, lot.zone, v);
@@ -1485,7 +1545,7 @@ function quarterFlow(G, extraInt, becomesOwner) {
 }
 function newHome(G, L) {
   const lot = LOT[L.lot], [W, D] = roomSize(lot.type);
-  return { id: L.hid, lot: L.lot, unit: L.unit, buyP: 0, buyT: G.t, loan: 0, live: false, lease: null, trait: L.trait, known: L.seen, cond: L.cond, face: L.face, remod: {}, remodSpent: 0, room: { wall: "plain", floor: "wood", items: [] }, delay: 0, W, D };
+  return { id: L.hid, lot: L.lot, unit: L.unit, buyP: 0, buyT: G.t, loan: 0, live: false, lease: null, trait: L.trait, known: L.seen, cond: L.cond, face: L.face, remod: {}, remodSpent: 0, room: { wall: "plain", floor: "wood", items: [] }, delay: 0, W, D, x: L.x || null };
 }
 function buy(G, L, mode, loan, feeCut) {
   if (mode !== "live" && !unl(G, "invest")) return null;
@@ -1531,12 +1591,26 @@ const tenNow = G => liveHome(G) ? { k: "own" } : G.ten ? G.ten : { k: "w", type:
 function jRisk(G, jr) { const ph = MK(G).ph; return Math.round(clamp(.02 + Math.max(0, jr - .6) * .8 + (ph === "down" ? .05 : ph === "adj" ? .02 : 0), .02, .15) * 100) / 100; }
 const lateP = (a, dep) => Math.round(clamp(a / dep * 4, 0, .6) * 100) / 100;   // 역전세: 돌려줄 차액이 클수록 집주인이 늦게(10% 차액 → 40%)
 function tenVal(G, lot) { return rd(rawValue(G, lot, 3, "동향", "none")); }
-function tenMarket(G, k, lot) { const v = tenVal(G, lot), jr = jrOf(G, lot.zone); return k === "j" ? { dep: rd(v * jr), rent: 0, risk: jRisk(G, jr), v } : { dep: rd(v * .1), rent: rd(v * rentY(lot) * rentK(G)), risk: 0, v }; }
+function tenMarket(G, k, lot, mul) { const v = rd(tenVal(G, lot) * (mul || 1)), jr = jrOf(G, lot.zone); return k === "j" ? { dep: rd(v * jr), rent: 0, risk: jRisk(G, jr), v } : { dep: rd(v * .1), rent: rd(v * rentY(lot) * rentK(G)), risk: 0, v }; }
 // 이번 분기 '방 구하기' 5곳: 월세 원룸·빌라 · 전세 원룸·빌라·구축 아파트 (내 집·지금 사는 곳은 빼고, 열린 구역에서)
 function rentOffers(G) {
   const r = R(hash(G.seed, G.t, "room")), mine = new Set(G.homes.map(h => h.lot)), cur = G.ten && G.ten.lot;
   const pick = type => { const c = LOTS.filter(l => l.type === type && lotOpen(l, G.t) && !mine.has(l.id) && l.id !== cur && !(l.zone === "redev" && MK(G).stage >= 3)); return c.length ? c[Math.floor(r() * c.length)] : null; };
   return [["w", "oneroom"], ["w", "villa"], ["j", "oneroom"], ["j", "villa"], ["j", "oldapt"]].map(([k, type], i) => { const lot = pick(type); if (!lot) return null; const m = tenMarket(G, k, lot); return { i, k, type, zone: lot.zone, lot: lot.id, dep: m.dep, rent: m.rent, risk: m.risk }; }).filter(Boolean);
+}
+// 2.5 복덕방 '전세 · 월세' 목록 = 위 5곳(숫자 그대로, 봇·검사가 쓰는 곳) + 따로 뽑은 주사위로 월세 3 · 전세 2 더(종류·크기 다양하게)
+const RENT_X = { w: { officetel: 3, villa: 2, oldapt: 2, newapt: 2, house: 1 }, j: { newapt: 3, oldapt: 2, officetel: 2, villa: 1, house: 2 } };
+const midSz = lot => { const K = KINDS[kindOf(lot)]; return K ? K.sz[1][0] : 0; };
+function rentList(G) {
+  const core = rentOffers(G).map(o => Object.assign(o, { kind: kindOf(LOT[o.lot]), sz: midSz(LOT[o.lot]), mul: 1 }));
+  const r = R(hash(G.seed, G.t, "room2")), mine = new Set(G.homes.map(h => h.lot)), cur = G.ten && G.ten.lot, used = new Set(core.map(o => o.k + o.lot)), out = core.slice();
+  for (const k of ["w", "w", "w", "j", "j"]) {
+    const kind = pickW(r, RENT_X[k]), K = KINDS[kind], si = Math.floor(r() * K.sz.length), pick = r();
+    const c = LOTS.filter(l => kindOf(l) === kind && lotOpen(l, G.t) && !mine.has(l.id) && l.id !== cur && !used.has(k + l.id) && !(l.zone === "redev" && MK(G).stage >= 3));
+    if (!c.length) continue; const lot = c[Math.floor(pick * c.length)], [sz, mul] = K.sz[si], m = tenMarket(G, k, lot, mul); used.add(k + lot.id);
+    out.push({ i: out.length, k, type: lot.type, kind, zone: lot.zone, lot: lot.id, dep: m.dep, rent: m.rent, risk: m.risk, sz, mul, more: 1 });
+  }
+  return out;
 }
 const insFee = o => o.k === "j" ? rd(o.dep * INS_R) : 0;
 const moveFee = (o, ins) => rd(o.dep * .003) + MOVE_FEE + (ins ? insFee(o) : 0);   // 중개보수 + 이삿짐(+보증보험)
@@ -1544,6 +1618,7 @@ function quoteMove(G, o, ins) { const fee = moveFee(o, ins), need = o.dep - G.de
 function startTenancy(G, o, ins) {
   addCash(G, -o.dep, "deposit"); G.dep = o.dep; addCash(G, -moveFee(o, ins), "tfee");
   G.ten = { k: o.k, type: o.type, zone: o.zone, lot: o.lot, dep: o.dep, rent: o.rent, risk: o.risk, ins: o.k === "j" && !!ins, start: G.t, end: G.t + TEN_TERM, ren: 0 };
+  if (o.kind) { G.ten.kind = o.kind; G.ten.sz = o.sz; } if (o.mul && o.mul !== 1) G.ten.mul = o.mul;   // 2.5: 방 종류·크기(갱신 때도 같은 크기로)
   G.moveT = G.t; G.route.push(o.type); G.tenLesson = G.tenLesson || (o.k === "j" ? "jlive" : "wlive"); meet(G, o.k === "j" ? "jlive" : "wlive"); if (G.ten.ins) meet(G, "jins"); G.stat.moves = (G.stat.moves || 0) + 1;
   return G.ten;
 }
@@ -1554,7 +1629,7 @@ function tenTurn(G, add, ev) {
   const T = G.ten; if (!T || liveHome(G)) return;
   if (T.owed && T.owed.t === G.t) { add("tdep", "늦게 돌려받은 보증금", T.owed.a, "g-key"); G.dep -= T.owed.a; T.owed = null; }
   if (T.end !== G.t) return;
-  const lot = LOT[T.lot] || LOT.o1, m = tenMarket(G, T.k, lot), ph = MK(G).ph;
+  const lot = LOT[T.lot] || LOT.o1, m = tenMarket(G, T.k, lot, T.mul), ph = MK(G).ph;
   if (T.k === "j" && hash(G.seed, G.t, T.lot, "tfraud") / 4294967296 < T.risk) {   // 보증금 사고: 집이 경매로 넘어감
     add("tdep", "전세 보증금 돌려받음", G.dep, "g-key"); G.dep = 0; T.owed = null;
     if (!T.ins) { const loss = rd(T.dep * FRAUD_LOSS); add("fraud", "전세 사고 · 못 받은 보증금", -loss, "triangle-alert"); G.real.fraud = (G.real.fraud || 0) + 1; G.tenLesson = "jfraud"; meet(G, "jfraud"); ev.push({ k: "fraud", a: loss }); }
@@ -1612,7 +1687,7 @@ const TEN_NAMES = ["콩이", "보리", "솔이", "도토", "밤이", "율무", "
 function tenantName(G, id, i) { const r = R(hash(G.seed, G.t, id, i, "nm")); return TEN_NAMES[Math.floor(r() * TEN_NAMES.length)]; }
 function tenantOffers(G, h) {
   const r = R(hash(G.seed, G.t, h.id, "ten")), v = hv(G, h), jr = jrOf(G, LOT[h.lot].zone);
-  const mk = (k, i) => { const tr = TEN_TRAITS[Math.floor(r() * TEN_TRAITS.length)]; return { k, who: tenantName(G, h.id, i + 1), tr: tr.n, sat: 3 + tr.sat - (h.trait === "noise" ? 1 : 0), dep: k === "j" ? Math.max(0, Math.min(rd(v * jr), rd(v * .9) - h.loan)) : rd(v * .1), rent: k === "j" ? 0 : rd(v * rentY(LOT[h.lot]) * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)) }; };
+  const mk = (k, i) => { const tr = TEN_TRAITS[Math.floor(r() * TEN_TRAITS.length)]; return { k, who: tenantName(G, h.id, i + 1), tr: tr.n, sat: 3 + tr.sat - (h.trait === "noise" ? 1 : 0), dep: k === "j" ? Math.max(0, Math.min(rd(v * jr), rd(v * .9) - h.loan)) : rd(v * .1), rent: k === "j" ? 0 : rd(v * rentYh(h) * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)) }; };
   return [mk("j", 0), mk("w", 1)];
 }
 function canLease(G, h) { return !h.live && !h.lease && h.delay <= G.t && !(LOT[h.lot].zone === "redev" && MK(G).stage === 4); }
@@ -1722,7 +1797,8 @@ function leakTarget(G) { return G.homes.filter(h => h.lease && !h.live && !h.dmg
 function chiefTarget(G) { const z = h => (LOT[h.lot] || {}).zone; return G.homes.filter(h => z(h) === "redev" || z(h) === "old").sort((a, b) => (z(b) === "redev") - (z(a) === "redev") || hv(G, b) - hv(G, a))[0] || null; }
 const RENT_Y = { oneroom: .012, villa: .010, oldapt: .0075, newapt: .0065, house: .006 };   // 2.4 P17: 분기 월세 수익률(연 4.8·4.0·3.0·2.6·2.4%) · 게임용 단순화
 const rentY = lot => RENT_Y[(lot && lot.type) || "villa"] || .0085;
-const marketRent = (G, h) => rd(hv(G, h) * rentY(LOT[h.lot]) * rentK(G) * (G.landlord ? .95 : 1));
+const rentYh = h => rentY(LOT[h.lot]) + (h.x ? h.x.yld : 0);   // 2.5: 오피스텔·상가주택 +, 재건축·재개발 기대 −
+const marketRent = (G, h) => rd(hv(G, h) * rentYh(h) * rentK(G) * (G.landlord ? .95 : 1));
 const leakFix = (G, h) => rd(hvNoCozy(G, h) / (1 - (h.dmg || 0)) * .01);
 function npcStoryAt(G) {
   if (G.shadow || !NPC_T.includes(G.t)) return null;
@@ -1869,7 +1945,7 @@ function endTurn(G) {
       if (!ok) add("fee", "새 세입자 중개보수", -nd * .003, "handshake");
       h.lease = { k: "j", dep: nd, rent: 0, start: G.t, end: G.t + 8, ren: ok ? 1 : 0, sat: ok ? Ls.sat : 3, who: ok ? Ls.who : tenantName(G, h.id, 9) };
     } else {
-      const mr = rd(v * rentY(LOT[h.lot]) * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)), nr = ok ? Math.min(rd(Ls.rent * (G.landlord ? 1 : 1.05)), mr) : mr; if (!ok) add("fee", "새 세입자 중개보수", -nr * 4 * .003, "handshake");
+      const mr = rd(v * rentYh(h) * rentK(G) * (G.landlord ? .95 : 1) * rentCozy(h)), nr = ok ? Math.min(rd(Ls.rent * (G.landlord ? 1 : 1.05)), mr) : mr; if (!ok) add("fee", "새 세입자 중개보수", -nr * 4 * .003, "handshake");
       // 공실: 새 세입자를 구하는 동안 월세 0 — 보통 1분기, 조정·하락기엔 2분기
       h.lease = { k: "w", dep: Ls.dep, rent: nr, start: G.t, end: G.t + 8, ren: ok ? 1 : 0, sat: ok ? Ls.sat : 3, who: ok ? Ls.who : tenantName(G, h.id, 9), vac: ok ? 0 : G.t + ((m.ph === "down" || m.ph === "adj") && LOT[h.lot].zone !== "school" ? 2 : 1) + (repOf(G) <= 1 ? 1 : 0) };   // 2.4 P9: 학군지 = 전세 수요가 많아 공실이 짧음   // 평판 1 이하면 새 세입자 구하는 데 1분기 더
     }
@@ -1987,7 +2063,7 @@ function castVote(G, me) {
 }
 
 /* ---------- 이웃(라이벌) ---------- */
-function mkRivals(G) { G.rv = RIVALS.map((r, i) => ({ sid: r.sid, i, G: newGame(G.seed, { noTut: true, shadow: i, mk: G.mk }) })); }
+function mkRivals(G) { G.rv = RIVALS.map((r, i) => ({ sid: r.sid, i, G: newGame(G.seed, { noTut: true, shadow: i, mk: G.mk, lx: G.lx || 0 }) })); }
 function stepRivals(G) { for (const R of G.rv) { const g = R.G; if (g.done) continue; botTurn(g, R.sid); endTurn(g); } }
 // 저장에는 이웃을 넣지 않는다: 시드 + 선거 기록만으로 같은 이웃을 다시 만든다(결정적)
 function rebuildRivals(G) {
@@ -3063,6 +3139,44 @@ function cutChecks(ck, nG) {
   ck("CUT2", "금리 변동 턴은 늘 컷신 · 회복/조정만 있는 턴은 알림 · 알림으로 내린 사건도 한 줄 남음", rateT > 0 && rateCut === rateT && softCut === 0 && lost === 0, "금리 " + rateCut + "/" + rateT + " · 회복/조정 컷신 " + softCut + "/" + softT + " · 빠진 알림 " + lost);
 }
 
+/* 2.5 매물 특징 · 전세/월세 목록 검사 — node·selftest 공용 */
+function x25Checks(ck, nG) {
+  const strip = g => JSON.stringify(g.list.map(L => [L.hid, L.b, L.ask, L.x]));
+  { const a = newGame(41, { noTut: true }), b = newGame(41, { noTut: true }), l1 = strip(a); endTurn(a); endTurn(b);
+    ck("X1", "같은 시드 = 같은 매물·특징 · 분기마다 목록 바뀜", l1 === strip(newGame(41, { noTut: true })) && strip(a) === strip(b) && strip(a) !== l1, a.list.length + "장 · T2 목록 다름"); }
+  let mn = Infinity, mx = 0; const K = {}, T = {}, SZ = new Set(), FL = new Set(); let jn = 0, wn = 0, nn = 0, badV = 0, nL = 0;
+  for (let s = 0; s < nG; s++) { const g = newGame(100 + s, { noTut: true });
+    for (let t = 1; t <= 24; t++) { g.t = t; genListings(g); for (const L of g.list) { nL++; if (!L.x) { badV++; continue; } if (L.v !== rd(rawValue(g, LOT[L.lot], L.cond, L.face, L.trait, undefined, L.x))) badV++;
+      mn = Math.min(mn, L.ask); mx = Math.max(mx, L.ask); K[L.x.k] = 1; T[L.x.tag || "-"] = 1; SZ.add(L.x.k + L.x.sz); if (L.x.fl) FL.add(L.x.fl); }
+      const rl = rentList(g); nn++; jn += rl.filter(o => o.k === "j").length; wn += rl.filter(o => o.k === "w").length; } }
+  ck("X2", "주거 7종 · 주변 4종 모두 나옴 · 크기 3단 · 값 = 식 그대로 · 값 폭 1억 아래 ~ 15억 위", Object.keys(K).length === 7 && Object.keys(T).length === 5 && SZ.size === 21 && badV === 0 && mn < 10000 && mx > 150000,
+    Object.keys(K).map(k => KINDS[k].n).join("·") + " · 크기 " + SZ.size + " · 층 " + FL.size + "가지 · " + won(mn) + " ~ " + won(mx) + " · 어긋남 " + badV + "/" + nL);
+  ck("X3", "전세·월세 목록: 분기마다 전세 ≥4 · 월세 ≥4(평균)", jn / nn >= 4 && wn / nn >= 4, "전세 " + (jn / nn).toFixed(1) + " · 월세 " + (wn / nn).toFixed(1) + "곳");
+  // 어느 종류·주변도 '정답'이 아님: 같은 구역의 보통 매물보다 평균(월세 포함·취득세 뺌)도 높고 바닥(하위 10%)도 높은 특별 매물이 없음
+  { const grp = {}, q = (a, p) => { const x = a.slice().sort((u, v) => u - v); return x[Math.floor(x.length * p)]; }, avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+    for (let s = 0; s < nG * 4; s++) { const g = newGame(7000 + s, { noTut: true }); for (let t0 = 1; t0 + 8 <= 24; t0 += 3) { g.t = t0; genListings(g);
+      for (const L of g.list) { if (!L.x) continue; const lot = LOT[L.lot], v0 = rawValue(g, lot, L.cond, L.face, L.trait, t0, L.x), v1 = rawValue(g, lot, L.cond, L.face, L.trait, t0 + 8, L.x);
+        const sp = KINDS[L.x.k].beta || KINDS[L.x.k].yld ? L.x.k : L.x.tag && XTAGS[L.x.tag].beta ? L.x.tag : "plain", key = lot.zone + ":" + sp;
+        (grp[key] = grp[key] || []).push([v1 / v0 - 1, v1 / v0 - 1 + (RENT_Y[lot.type] + L.x.yld) * 8 - acqTax(g, v0, lot.zone, 2, L.x) / v0]); } } }
+    const dom = [], seen = [];
+    for (const k in grp) { const [z, sp] = k.split(":"); if (sp === "plain" || !grp[z + ":plain"]) continue; const a = grp[k], b = grp[z + ":plain"];
+      const mA = avg(a.map(x => x[1])), mB = avg(b.map(x => x[1])), pA = q(a.map(x => x[0]), .1), pB = q(b.map(x => x[0]), .1); seen.push(k + " " + (mA * 100).toFixed(0) + "/" + (mB * 100).toFixed(0) + "%");
+      if (mA > mB && pA > pB) dom.push(k); }
+    ck("X4", "어느 종류·주변도 정답 아님(같은 구역 보통 매물보다 평균·바닥 둘 다 높은 것 없음)", dom.length === 0 && seen.length >= 5, (dom.length ? "정답 " + dom.join(",") + " · " : "") + seen.join(" · ")); }
+  { const P = 50000, xo = { k: "officetel", yld: KINDS.officetel.yld }, h0 = { lot: "s1", x: null }, h1 = { lot: "s1", x: listingX({ lx: 1, seed: 3 }, LOT.s1, 1) }, hr = { lot: "s3", x: listingX({ lx: 1, seed: 3 }, LOT.s3, 1) };
+    ck("X5", "오피스텔 취득세 4.6% · 월세 수익 +0.2%p/분기 · 재건축 기대 −0.2%p · 움직임 0.65 / 1.15", acqTax({ everOwned: true }, P, "station", 1, xo) === rd(P * .046) && Math.abs(rentYh(h1) - rentYh(h0) - .002) < 1e-9 && Math.abs(rentYh(hr) - RENT_Y.oldapt + .002) < 1e-9 && h1.x.beta === .65 && hr.x.beta === 1.15,
+      "취득세 " + acqTax({ everOwned: true }, P, "station", 1, xo) + "만 · 수익 " + (rentYh(h0) * 400).toFixed(1) + " → " + (rentYh(h1) * 400).toFixed(1) + "%/년"); }
+  { const g = newGame(43, { noTut: true, lx: 0, rivals: true }), g1 = newGame(43, { noTut: true, rivals: true }); const L = g1.list[0], h = newHome(g1, L);
+    ck("X6", "예전 저장(lx 없음)은 특징 없이 · 값 식 그대로 · 이웃도 같음 / 새 판은 산 집이 특징을 가짐", g.list.every(x => !x.x && x.v === rd(rawValue(g, LOT[x.lot], x.cond, x.face, x.trait))) && g.rv.every(R2 => R2.G.lx === 0) && g1.rv.every(R2 => R2.G.lx === LXV) && h.x === L.x && !!L.x, "lx 0 매물 " + g.list.length + "장"); }
+  { let core = 0, bad = 0, ext = 0, ren = 0, renBad = 0;
+    for (let s = 0; s < nG; s++) { const g = newGame(200 + s, { noTut: true }); g.cash = 200000; g.t = 6; genListings(g);
+      const ro = rentOffers(g), rl = rentList(g); ro.forEach((o, i) => { core++; const x = rl[i]; if (!x || x.k !== o.k || x.lot !== o.lot || x.dep !== o.dep || x.rent !== o.rent || x.mul !== 1) bad++; });
+      rl.slice(ro.length).forEach(o => { ext++; const m = tenMarket(g, o.k, LOT[o.lot], o.mul); if (o.dep !== m.dep || o.rent !== m.rent || !o.more) bad++; });
+      const o = rl.slice(ro.length).find(x => x.mul !== 1); if (!o) continue; const T0 = moveTo(g, o, true); if (!T0 || T0.mul !== o.mul || T0.kind !== o.kind) { bad++; continue; }
+      while (!g.done && g.t < T0.end) endTurn(g); const T = g.ten; if (!T || g.done) continue; const lot = LOT[T.lot], m = tenMarket(g, T.k, lot, T.mul), exp = T.k === "j" ? Math.min(rd(T.dep * 1.05), m.dep) : Math.min(rd(T.rent * 1.05), m.rent);
+      endTurn(g); if (g.ten === T && T.ren === 1) { ren++; if ((T.k === "j" ? T.dep : T.rent) !== exp) renBad++; } }
+    ck("X7", "전세·월세: 앞 5곳 = 방 구하기 그대로 · 더 나온 곳 = 시세 × 크기 배수 · 이사·갱신에도 같은 크기", bad === 0 && renBad === 0 && ren > 0, "앞 " + core + " · 더 " + ext + " · 갱신 " + ren + "건 · 어긋남 " + (bad + renBad)); }
+}
 /* ===================== 그림: 아이소메트릭 렌더러 하나 (동네·방·가구·콩주민 공용) =====================
    광원은 늘 왼쪽 위: 윗면 가장 밝게 · 왼쪽 앞면 기본색 · 오른쪽 앞면 어둡게. 외곽선은 짙은 갈색 한 굵기(LW) */
 const PAL = {
@@ -3803,7 +3917,7 @@ const pct = (v, s) => (s && v > 0 ? "+" : "") + (Math.round(v * 1000) / 10) + "%
 
 /* ---------- 저장 (막혀도 동작) ---------- */
 const KEY = "g032v1";              // 저장 키는 그대로(기록을 지우지 않음). 판 데이터 형식은 G.v로 구분
-const VER = "2.4.1", BUILD = VER + " · 2026-12-02";
+const VER = "2.5.0", BUILD = VER + " · 2026-12-02";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { if (BOT) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
 let save = Object.assign({ best: 0, bestStars: 0, terms: {}, cut: true, snd: true, runs: 0, cur: null, rooms: {} }, BOT ? {} : store.get());
 function persist() { if (BOT || !G) return; const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = G.done ? null : c; store.set(save); }
@@ -3816,6 +3930,7 @@ function loadCur() {
     if (!g.real) g.real = { vac: 0, rev: 0, hike: 0, hikeHi: 0, forced: 0, ctax: 0, polTax: 0 }; if (g.lseed == null) g.lseed = g.seed; if (g.elec === undefined) g.elec = null;
     if (g.prop && PROP_OLD[g.prop.k]) g.prop.k = PROP_OLD[g.prop.k]; if (g.rep == null) g.rep = REP0;   // 1.2 → 1.3
     if (!g.town) g.town = townInit(); if (!g.zix) { g.zix = []; const zi = {}; for (const z of ZK) zi[z] = g.mk[Math.min(g.t, 25)].ix[z] * g.pix[z]; g.zix[g.t] = zi; }   // 2.3: 예전 저장은 지금부터 그래프 기록
+    if (g.lx == null) g.lx = 0;   // 2.5: 예전 저장은 그 판 끝까지 매물 특징 없이(이웃 기록 그대로)
     g.v = 2; rebuildRivals(g); return g;
   } catch (e) { return null; }
 }
@@ -4028,20 +4143,71 @@ const closeBtn = () => '<button class="ui-btn icon round ghost" data-close aria-
 /* ---------- 복덕방 ---------- */
 let officeWho = "g", officeLine = "";
 const LINES = { g: ["천천히 봐요", "오늘 볕이 좋네", "급할수록 돌아가요", "차 한잔 해요"], m: ["오늘 안 하면 나가요!", "이거 진짜 싸요!", "급매 들어왔어요!", "손님 딱 맞는 집!"] };
-function openOffice(who) {
-  officeWho = who || officeWho; view = "office"; $("office").classList.remove("off"); setHudVisible(false);
+let officeCat = "buy";   // 2.5 매물 칸: buy 매매 · j 전세 · w 월세
+function openOffice(who, cat) {
+  officeWho = who || officeWho; if (cat) officeCat = cat; if (!unl(G, "rent")) officeCat = "buy"; view = "office"; $("office").classList.remove("off"); setHudVisible(false);
   officeLine = LINES[officeWho][(G.t + G.uid) % 4]; meet(G, "hoga"); renderOffice(); SFX.pick(); if (tut === 1) { tut = 2; handOff(); setTimeout(() => handAt(document.querySelector(".g-card")), 350); }
 }
+const aucOn = () => !!(G.auc && !G.auc.done && unl(G, "auc"));
+// 2.5 칸별 개수: 매매 = 이 중개사 매물(남은 것) + 법원 경매 · 전세/월세 = 세 들어 살 방(두 중개사 같은 목록)
+function officeCounts(rs) { return { buy: G.list.filter(L => L.b === officeWho && !L.gone).length + (aucOn() ? 1 : 0), j: rs.filter(o => o.k === "j").length, w: rs.filter(o => o.k === "w").length }; }
 function renderOffice() {
-  const who = officeWho, Ls = G.list.filter(L => L.b === who);
+  if (!unl(G, "rent")) officeCat = "buy";
+  const who = officeWho, Ls = G.list.filter(L => L.b === who), rs = unl(G, "rent") ? rentList(G) : [], n = officeCounts(rs);
   const tabs = `<div class="g-otab"><button data-w="g" class="${who === "g" ? "on" : ""}">${I("heart", "sm")}할머니 ${G.hearts.g}</button><button data-w="m" class="${who === "m" ? "on" : ""}">${I("zap", "sm")}실장 ${G.hearts.m}</button>${unl(G, "town") ? `<button data-w="n">${I("briefcase", "sm")}일감</button>` : ""}</div>`;
+  const cats = unl(G, "rent") ? `<div class="g-seg g-cat" role="tablist">${[["buy", "house", "매매"], ["j", "shield", "전세"], ["w", "g-key", "월세"]].map(([k, ic, t]) => `<button data-c="${k}" role="tab" aria-selected="${officeCat === k}" class="${officeCat === k ? "on" : ""}">${I(ic, "sm")}${t}<span class="g-cn ui-num">${n[k]}</span></button>`).join("")}</div>` : "";
+  const empty = t => '<div class="g-card lockc">' + I("hourglass", "lg") + "<span>" + t + "</span></div>";
+  const body = officeCat === "buy" ? (Ls.map(L => cardHtml(L)).join("") + (aucOn() ? aucCardHtml() : "")) || empty("오늘 매물 끝")
+    : rs.map((o, i) => o.k === officeCat ? rentCardHtml(o, i) : "").join("") || empty(officeCat === "j" ? "오늘 전세 없음" : "오늘 월세 없음");
   $("office").innerHTML = `<div class="g-ohead"><canvas id="ofCv"></canvas><div class="g-otop"><button class="ui-btn icon" id="ofBack" aria-label="뒤로">${I("chevron-left")}</button>${tabs}</div><div class="g-obubble"><div class="g-bubble"><b class="g-spec">${who === "g" ? "전세 전문" : "급매 전문"}</b>${esc(officeLine)}</div></div></div>
-  <div class="g-board">${unl(G, "shop") ? shopRow() : ""}<div class="g-cards">${Ls.map(L => cardHtml(L)).join("") || '<div class="g-card lockc">' + I("hourglass", "lg") + "<span>오늘 매물 끝</span></div>"}</div></div>`;
+  <div class="g-board">${cats}${officeCat === "buy" && unl(G, "shop") ? shopRow() : ""}<div class="g-cards">${body}</div></div>`;
   $("ofBack").onclick = () => { SFX.tap(); closeOffice(); };
   $("office").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { if (b.dataset.w === "n") { SFX.tap(); return openBoard("alba"); } SFX.tap(); officeWho = b.dataset.w; officeLine = LINES[officeWho][(G.t + 1) % 4]; renderOffice(); });
-  $("office").querySelectorAll("[data-l]").forEach(b => { const L = G.list.find(x => x.id === +b.dataset.l); const c = b.querySelector("canvas"); thumbBuilding(c, (L.lot && LOT[L.lot].zone === "redev" && MK(G).stage >= 5) ? "newapt" : LOT[L.lot].type, LOT[L.lot].zone, { w: c.clientWidth || 150, h: 84, season: season(G.t) }); b.onclick = () => { if (L.gone) return; SFX.tap(); openListing(L); }; });
+  $("office").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { if (officeCat === b.dataset.c) return; SFX.tick(4); officeCat = b.dataset.c; renderOffice(); const c = $("office").querySelector(".g-cards"); if (c && JUICE && c.animate) c.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" }); });
+  const thumb = (c, type, zone) => thumbBuilding(c, type, zone, { w: c.clientWidth || 150, h: 84, season: season(G.t) });
+  $("office").querySelectorAll("[data-l]").forEach(b => { const L = G.list.find(x => x.id === +b.dataset.l); thumb(b.querySelector("canvas"), (L.lot && LOT[L.lot].zone === "redev" && MK(G).stage >= 5) ? "newapt" : LOT[L.lot].type, LOT[L.lot].zone); b.onclick = () => { if (L.gone) return; SFX.tap(); openListing(L); }; });
+  $("office").querySelectorAll("[data-r]").forEach(b => { const o = rs[+b.dataset.r]; thumb(b.querySelector("canvas"), o.type, o.zone); b.onclick = () => { SFX.tap(); openRental(+b.dataset.r); }; });
+  const ab = $("office").querySelector("[data-auc]"); if (ab) { thumb(ab.querySelector("canvas"), LOT[G.auc.lot].type, LOT[G.auc.lot].zone); ab.onclick = () => { SFX.tap(); openAuction(); }; }
   $("office").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { SFX.tap(); openShop(b.dataset.s); });
   ofCv = $("ofCv");
+}
+const xFx = x => !x ? "" : KINDS[x.k].fx || (x.tag && XTAGS[x.tag].beta ? XTAGS[x.tag].fx : "");   // 종류·주변이 바꾸는 것 한 줄(값만 다른 '역 5분'·'학교 앞'은 줄 없음)
+const zIc = z => z.ic === "building" ? "g-building" : z.ic;
+const zSh = z => z.sh || z.n;   // 카드 한 줄용 짧은 구역 이름
+// 2.5 경매 한 장(매매 칸): 감정가 · 발걸음 1
+function aucCardHtml() { const A = G.auc, lot = LOT[A.lot], z = ZONES[lot.zone];
+  return `<button class="g-card" data-auc="1"><span class="g-hot g-aucb">경매</span><canvas></canvas><span class="g-cz">${I(zIc(z))}${zSh(z)} · ${TYPES[lot.type].n}</span><b>${won(A.v)}</b><span class="g-xl">${I("gavel")}감정가 · 발걸음 1</span></button>`; }
+// 2.5 세 들어 살 방 한 장: 전세 = 보증금이 큰 숫자 · 월세 = 분기 월세가 큰 숫자
+function rentStat(o) {
+  if (liveHome(G)) return { ic: "house", t: "팔면 옮겨요", c: "mid" };
+  if (G.moveT === G.t) return { ic: "hourglass", t: "분기에 한 번", c: "bad" };
+  const q = quoteMove(G, o, o.k === "j"); return q.ok ? { ic: "check", t: "들어갈 수 있음", c: "" } : { ic: "lock", t: "부족 " + won(q.short), c: "bad" };
+}
+function rentCardHtml(o, i) { const z = ZONES[o.zone], st = rentStat(o);
+  return `<button class="g-card g-rc${st.c === "bad" ? " no" : ""}" data-r="${i}"><span class="g-hot g-${o.k === "j" ? "jb" : "wb"}">${o.k === "j" ? "전세" : "월세"}</span><canvas></canvas><span class="g-cz">${I(zIc(z))}${zSh(z)} · ${resKN(o)}</span><b>${o.k === "j" ? won(o.dep) : "분기 " + won(o.rent)}</b><span class="g-xl">${o.sz}㎡ · ${o.k === "j" ? `<span class="${o.risk > .05 ? "g-risk" : ""}">사고 ${rd(o.risk * 100)}%</span>` : "보증금 " + won(o.dep)}</span><span class="g-af ${st.c}">${I(st.ic)}${st.t}</span></button>`; }
+let rentIns = true;
+function openRental(i, keep) {
+  const os = rentList(G), o = os[i]; if (!o) return; if (!keep) rentIns = true;
+  const z = ZONES[o.zone], live = liveHome(G), ins = o.k === "j" && rentIns, q = quoteMove(G, o, ins);
+  const qs = live ? quoteSell(G, live, false, o, ins) : null, pv = live ? null : cfPreview(G, c => moveTo(c, o, ins));
+  const why = live ? (qs.blocked ? "재개발 공사 중엔 못 팔아요" : "") : G.moveT === G.t ? "이사는 분기에 한 번" : q.ok ? "" : won(q.short) + " 부족";
+  sheet(`<div class="g-shead"><canvas id="rnCv"></canvas><div class="g-grow"><span class="ui-cap">${z.n} · ${resKN(o)} ${o.sz}㎡</span><span class="g-price ui-num">${o.k === "j" ? won(o.dep) : "분기 " + won(o.rent)}</span><span class="ui-cap">${o.k === "j" ? "전세 · 월세 0" : "월세 · 보증금 " + won(o.dep)}</span></div>${closeBtn()}</div>
+  <div class="g-stack">
+   <div class="g-tags"><span class="g-tag">${I(o.k === "j" ? "shield" : "g-key")}${o.k === "j" ? "전세" : "월세"} 2년</span><span class="g-tag">${I(zIc(z))}${z.n}</span>${o.k === "j" ? `<span class="g-tag ${o.risk > .05 ? "bad" : ""}">${I("triangle-alert")}사고 ${rd(o.risk * 100)}%</span>` : ""}</div>
+   ${o.k === "j" ? `<button class="ui-item ${rentIns ? "g-on" : ""}" id="rnIns"><span class="ui-em">${I("shield")}</span><span class="ui-grow"><b>보증보험 ${rentIns ? "가입" : "안 함"}</b><small>${won(insFee(o))} · 사고 나도 손실 0</small></span>${I(rentIns ? "circle-check" : "minus")}</button>` : ""}
+   ${live ? `<div class="g-need"><span>${I("house", "sm")}내 집 팔고 옮기면 손에</span><b class="ui-num">${won(qs.net)}</b></div>` : cfHtml(pv)}
+   <button class="ui-btn primary" id="rnGo" ${(live ? qs.blocked : !q.ok) ? "disabled" : ""}>${live ? I("coins") + "팔고 옮기기" : I("g-key") + "이사하기 · " + won(q.need)}</button>
+   ${why ? `<p class="ui-cap" style="text-align:center">${why}</p>` : ""}
+   <p class="ui-cap" style="text-align:center">2년 계약 · 1번은 5% 안에서 갱신 · 게임용 단순화</p></div>`);
+  thumbBuilding($("rnCv"), o.type, o.zone, { w: 72, h: 72, season: season(G.t) }); meet(G, o.k === "j" ? "jlive" : "wlive");
+  sheetBack = () => openRental(i, true);
+  if ($("rnIns")) $("rnIns").onclick = () => { SFX.tick(6); rentIns = !rentIns; openRental(i, true); };
+  $("rnGo").onclick = () => {
+    if (live) { const ro = resOptions(true), k = ro.findIndex(x => !x.base && x.k === o.k && x.lot === o.lot); SFX.tap(); resSel = Math.max(0, k); resIns = rentIns; sellMore = true; sellDet = false; return openSell(live, false, true); }
+    const T = moveTo(G, o, ins); if (!T) { SFX.no(); shakeSheet(); return; }
+    SFX.keys(); SFX.coin(); const b = $("rnGo").getBoundingClientRect(); burst(b.left + b.width / 2, b.top, 16);
+    closeSheet(); cache = null; hud(); persist(); syncTerms(); UI.toast("이사 완료 · " + resLabel(T), 1800, "top"); if (view === "office") renderOffice();
+  };
 }
 /* ---------- 복덕방 옆 가게: 중개사 만나기 전에 분기마다 1개 ---------- */
 function shopRow() {
@@ -4086,7 +4252,7 @@ function cardHtml(L) {
   const lot = LOT[L.lot], z = ZONES[lot.zone];
   const qs = [0, 1, 2].map(i => { if (!L.seen) return '<span class="g-q">?</span>'; const t = i === L.slot ? L.trait : "none"; return '<span class="g-q">' + traitIcon(t, "sm") + "</span>"; }).join("");
   const af = L.gone ? null : affordOf(L);
-  return `<button class="g-card${L.gone ? " done" : ""}${af && af.short > 0 ? " no" : ""}" data-l="${L.id}">${L.id === recId() ? '<span class="g-rec">추천</span>' : ""}${L.k ? '<span class="g-hot g-kb">K 경쟁</span>' : L.urgent ? '<span class="g-hot">급매</span>' : ""}<canvas></canvas><span class="g-cz">${I(z.ic === "building" ? "g-building" : z.ic)}${z.n} · ${TYPES[lot.type].n}</span><b>${won(L.acc || L.ask)}</b>${af ? `<span class="g-af">${I(af.short > 0 ? "lock" : "check")}${af.short > 0 ? "부족 " + won(af.short) : "살 수 있음"}</span>` : ""}<span class="g-qs">${qs}</span></button>`;
+  return `<button class="g-card${L.gone ? " done" : ""}${af && af.short > 0 ? " no" : ""}" data-l="${L.id}">${L.id === recId() ? '<span class="g-rec">추천</span>' : ""}${L.k ? '<span class="g-hot g-kb">K 경쟁</span>' : L.urgent ? '<span class="g-hot">급매</span>' : ""}<canvas></canvas><span class="g-cz">${I(zIc(z))}${zSh(z)} · ${xName(lot, L.x)}</span><b>${won(L.acc || L.ask)}</b>${L.x ? `<span class="g-xl">${xLine(G, L.x)}</span>` : ""}${L.x && L.x.tag ? `<span class="g-xl g-xt">${I(XTAGS[L.x.tag].ic)}${XTAGS[L.x.tag].n}</span>` : ""}${af ? `<span class="g-af">${I(af.short > 0 ? "lock" : "check")}${af.short > 0 ? "부족 " + won(af.short) : "살 수 있음"}</span>` : ""}<span class="g-qs">${qs}</span></button>`;
 }
 function traitIcon(t, c) { return I({ sun: "g-sun", park: "g-tree", leak: "g-drop", noise: "g-noise", pipe: "g-pipe", none: "minus" }[t] || "minus", c); }
 function condStars(n) { return UI.stars(n, 5); }
@@ -4099,12 +4265,14 @@ function openListing(L) {
   const cond = L.b === "m" ? L.statedCond : L.cond;
   const showHurry = L.hurried && (L.seen || L.tip || G.hearts[L.b] >= 3);
   const traits = [0, 1, 2].map(i => { if (!L.seen) return '<span class="g-tag q">' + I("g-search") + "?</span>"; const t = i === L.slot ? L.trait : "none", T = TRAITS[t]; return '<span class="g-tag ' + (T.good ? "good" : T.bad ? "bad" : "") + '">' + traitIcon(t) + (t === "none" ? "—" : T.n) + "</span>"; }).join("");
-  sheet(`<div class="g-shead"><canvas id="lsCv"></canvas><div class="g-grow"><span class="ui-cap">${z.n}${z.reg ? " · 규제" : ""} · ${TYPES[lot.type].n} ${L.unit}호</span><span class="g-price ui-num">${won(P)}</span><span class="ui-cap">${L.acc ? "흥정 성공가" : "호가"}${L.urgent ? " · 급매" : ""}</span></div>${closeBtn()}</div>
+  sheet(`<div class="g-shead"><canvas id="lsCv"></canvas><div class="g-grow"><span class="ui-cap">${z.n}${z.reg ? " · 규제" : ""} · ${xName(lot, L.x)} ${L.unit}호</span><span class="g-price ui-num">${won(P)}</span><span class="ui-cap">${L.acc ? "흥정 성공가" : "호가"}${L.urgent ? " · 급매" : ""}</span></div>${closeBtn()}</div>
   <div class="g-stack">
    <div class="g-bars">${bar(P, "ask", L.acc ? "합의가" : "호가")}${L.trades.map((v, i) => bar(v, "", i ? "" : "실거래")).join("")}</div>
    <div class="ui-cap">${diff >= 0 ? "실거래보다 " + pct(diff) + " 비싸요" : "실거래보다 " + pct(-diff) + " 싸요"}</div>
    <div class="g-tags"><span class="g-tag">${condStars(cond)}</span><span class="g-tag">${I("g-sun")}${L.face}</span>${L.urgent ? '<span class="g-tag hot">급매</span>' : ""}</div>
    <div class="g-tags">${traits}</div>
+   ${L.x ? `<div class="g-tags"><span class="g-tag">${I("g-building")}${esc(BLDG[L.lot][0])}</span><span class="g-tag">${xLine(G, L.x)}</span>${L.x.tag ? `<span class="g-tag good">${I(XTAGS[L.x.tag].ic)}${XTAGS[L.x.tag].n}</span>` : ""}</div>` : ""}
+   ${xFx(L.x) ? `<p class="ui-cap">${I("info", "sm")} ${xFx(L.x)}</p>` : ""}
    ${showHurry ? '<div class="g-bubble">이사가 급하대요</div>' : ""}
    ${L.k ? `<div class="g-bubble">${I("g-k", "sm")} K도 노려요 · 임장하면 ${rd(K_P * 100)}% K가 먼저</div>` : ""}
    ${L.urgent && !L.seen ? '<p class="ui-cap">급매는 나쁜 특성 55%</p>' : ""}
@@ -4326,7 +4494,7 @@ function renderRoomUI() {
   $("rTitle").innerHTML = "<b>" + esc(title) + "</b><small>" + esc(sub) + "</small>";
   const cz = r && r.h ? cozyStars(r.h, r.room) : 0; $("cozyChip").innerHTML = I("g-sofa") + UI.stars(cz, 5); $("cozyChip").hidden = k === "inspect"; if (r && r.h && k !== "inspect") $("cozyChip").insertAdjacentHTML("beforeend", '<span class="ui-num">' + interiorScore(r.h, r.room) + "</span>"); $("bShare").hidden = !(townMode && (k === "home" || k === "rent")); $("bShare").innerHTML = I("share-2");
   // 집 칩(여러 채)
-  const hc = $("homeChips"); if (k === "home" || k === "rent") { const list = G.homes.slice(); hc.innerHTML = (liveHome(G) ? "" : '<span class="ui-chip ' + (k === "rent" ? "on" : "") + '" data-h="rent">' + I("g-key") + "세 든 집</span>") + list.map(h => '<span class="ui-chip ' + (rc.h === h ? "on" : "") + '" data-h="' + h.id + '">' + I(h.live ? "house" : h.lease ? "g-key" : "g-building") + TYPES[LOT[h.lot].type].n + " " + h.unit + "</span>").join(""); hc.hidden = list.length + (liveHome(G) ? 0 : 1) < 2; hc.querySelectorAll("[data-h]").forEach(c => c.onclick = () => { SFX.tap(); sel = -1; if (c.dataset.h === "rent") rc = { kind: "rent" }; else rc = { kind: "home", h: G.homes.find(h => h.id === c.dataset.h) }; dropT0 = performance.now(); renderRoomUI(); }); } else hc.hidden = true;
+  const hc = $("homeChips"); if (k === "home" || k === "rent") { const list = G.homes.slice(); hc.innerHTML = (liveHome(G) ? "" : '<span class="ui-chip ' + (k === "rent" ? "on" : "") + '" data-h="rent">' + I("g-key") + "세 든 집</span>") + list.map(h => '<span class="ui-chip ' + (rc.h === h ? "on" : "") + '" data-h="' + h.id + '">' + I(h.live ? "house" : h.lease ? "g-key" : "g-building") + xName(LOT[h.lot], h.x) + " " + h.unit + "</span>").join(""); hc.hidden = list.length + (liveHome(G) ? 0 : 1) < 2; hc.querySelectorAll("[data-h]").forEach(c => c.onclick = () => { SFX.tap(); sel = -1; if (c.dataset.h === "rent") rc = { kind: "rent" }; else rc = { kind: "home", h: G.homes.find(h => h.id === c.dataset.h) }; dropT0 = performance.now(); renderRoomUI(); }); } else hc.hidden = true;
   // 아래: 서랍 + 할 일
   const bot = $("roomBot"); if (k === "inspect") { bot.hidden = false; $("drawer").innerHTML = ""; $("acts").innerHTML = `<button class="ui-btn" id="rbList">${I("store")}매물 카드</button><button class="ui-btn primary" id="rbNego">${I("handshake")}흥정</button>`; $("rbList").onclick = () => { SFX.tap(); openListing(rc.L); }; $("rbNego").onclick = () => { SFX.tap(); if (rc.L.gone) return; rc.L.acc ? openContract(rc.L) : openNego(rc.L); }; renderMags(); return; }
   clearMags(); bot.hidden = false;
@@ -4464,8 +4632,8 @@ function openSell(h, fromWallet, keep) {
   const pc = opts.length ? placeCards(G, opts, cashOf) : null; if (pc && (resSel == null || !opts[resSel])) resSel = opts.indexOf(pc.rec.o);
   const o = opts.length ? opts[resSel] : null, pv = cashOf(o), q = quoteSell(G, h, false, o && !o.base ? o : null, resIns);
   const card = (x, tag) => { const i = opts.indexOf(x), r = cashOf(x), bad = !r.ok || r.after.cash < 0; const nm = { rec: ["추천", "sparkles"], save: ["아끼기", "piggy-bank"], jeonse: ["전세", "shield"], etc: [x.k === "j" ? "전세" : "월세", x.k === "j" ? "shield" : "g-key"] }[tag];
-    return `<button class="g-opt${i === resSel ? " on" : ""}" data-ro="${i}" ${bad ? "disabled" : ""}>${I(nm[1])}<b>${nm[0]}</b><small>${x.k === "j" ? "전세" : "월세"} ${TYPES[x.type].n}${x.base ? " · 처음 방" : ""}</small><small class="ui-num">${!r.ok ? "못 해요" : bad ? won(-r.after.cash) + " 부족" : "분기 " + won(r.after.flow, 1)}</small>${x.k === "j" ? `<small class="${x.risk > .05 ? "g-risk" : ""}">사고 ${rd(x.risk * 100)}%</small>` : ""}${tag === "rec" ? '<span class="g-rtag">추천</span>' : ""}</button>`; };
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">팔까요?</b><span class="ui-cap">${ZONES[LOT[h.lot].zone].n} ${TYPES[LOT[h.lot].type].n} · 보유 ${q0.held}턴</span></div>${closeBtn()}</div>
+    return `<button class="g-opt${i === resSel ? " on" : ""}" data-ro="${i}" ${bad ? "disabled" : ""}>${I(nm[1])}<b>${nm[0]}</b><small>${x.k === "j" ? "전세" : "월세"} ${resKN(x)}${x.base ? " · 처음 방" : ""}</small><small class="ui-num">${!r.ok ? "못 해요" : bad ? won(-r.after.cash) + " 부족" : "분기 " + won(r.after.flow, 1)}</small>${x.k === "j" ? `<small class="${x.risk > .05 ? "g-risk" : ""}">사고 ${rd(x.risk * 100)}%</small>` : ""}${tag === "rec" ? '<span class="g-rtag">추천</span>' : ""}</button>`; };
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">팔까요?</b><span class="ui-cap">${ZONES[LOT[h.lot].zone].n} ${xName(LOT[h.lot], h.x)} · 보유 ${q0.held}턴</span></div>${closeBtn()}</div>
   <div class="g-stack"><div class="g-need ${cash0 >= 0 ? "" : "bad"}"><span>손에 남는 돈 · 세금·대출 뺀 값</span><b class="ui-num" style="font-size:24px">${won(cash0)}</b></div>
   <div class="g-row2" style="align-items:center"><span class="g-tag">${I("clock")}양도세 ${q0.tax ? rd(q0.taxR * 100 || q0.tax / Math.max(1, gain) * 100) + "% · " + won(q0.tax) : "0 · " + q0.taxWhy}</span>${gain > 0 ? noteChip("n6", { h }) : ""}</div>
   <button class="ui-btn ghost g-more" id="slDet">${I(sellDet ? "x" : "chevron-right", "sm")}${sellDet ? "접기" : "자세히"}</button>
@@ -4491,7 +4659,7 @@ function openAuction() {
   sheet(`<div class="g-shead"><canvas id="acCv"></canvas><div class="g-grow"><b class="ui-h">법원 경매</b><span class="ui-cap">${ZONES[lot.zone].n} ${TYPES[lot.type].n} · 감정가 ${won(A.v)}</span></div>${closeBtn()}</div>
   <div class="g-stack"><div class="g-rrow"><canvas data-kong="${BROKER[CHAPTERS[chapOf(G.t)].lv].kind}"></canvas><span class="g-grow"><b>${BROKER[CHAPTERS[chapOf(G.t)].lv].n} · 경매 전문</b><small>${CHAPTERS[chapOf(G.t)].lv >= 2 ? "90%면 반반이에요" : "명도 지연은 각오해요"}</small></span></div>${rows}<div class="g-tags"><span class="g-tag">${I("hourglass")}명도 지연 25%</span><span class="g-tag">${I("g-drop")}숨은 수리비 15%</span></div><p class="ui-cap">발걸음 1 · 대출 최대로 자동</p></div>`);
   thumbBuilding($("acCv"), lot.type, lot.zone, { w: 72, h: 72, season: season(G.t) }); paintKongs($("sheet")); meet(G, "auction");
-  document.querySelectorAll(".g-offer").forEach(b => b.onclick = () => { const k = +b.dataset.k; const L = aucListing(G, k); const lim = quoteBuy(G, L, "keep", 0).lim; const r = bid(G, k, "keep", lim); if (!r) return SFX.no(); closeSheet(); hud(); persist(); syncTerms(); if (r.win) { SFX.stamp(); shake(); SFX.keys(); cache = null; UI.toast("낙찰!" + (r.delay ? " · 명도 2턴" : "") + (r.repair ? " · 수리비 " + won(r.repair) : ""), 2400, "top"); burst(SW / 2, SH / 2, 24); } else { SFX.bad(); UI.toast("패찰 · 다른 사람이 낙찰", 1800, "top"); } });
+  document.querySelectorAll(".g-offer").forEach(b => b.onclick = () => { const k = +b.dataset.k; const L = aucListing(G, k); const lim = quoteBuy(G, L, "keep", 0).lim; const r = bid(G, k, "keep", lim); if (!r) return SFX.no(); closeSheet(); hud(); persist(); syncTerms(); if (view === "office") renderOffice(); if (r.win) { SFX.stamp(); shake(); SFX.keys(); cache = null; UI.toast("낙찰!" + (r.delay ? " · 명도 2턴" : "") + (r.repair ? " · 수리비 " + won(r.repair) : ""), 2400, "top"); burst(SW / 2, SH / 2, 24); } else { SFX.bad(); UI.toast("패찰 · 다른 사람이 낙찰", 1800, "top"); } });
 }
 function openSub() {
   const q = subQuote(G); if (!q) return; meet(G, "sub");
@@ -4766,7 +4934,7 @@ function drawChart(cv, o) {
     let li = S.d.length - 1; while (li >= 0 && S.d[li] == null) li--; if (li >= 0 && !S.dim) { const x = X(li), y = Y(S.d[li], S.axis); c.fillStyle = S.c; c.beginPath(); c.arc(x, y, S.hi ? 4 : 3, 0, 7); c.fill(); if (S.label) { c.font = "700 12px " + FONT; c.textAlign = "left"; const tx = S.label, tw = c.measureText(tx).width; const lx = Math.min(x + 6, w - tw - 2); rr(c, lx - 3, y - 9, tw + 6, 18, 6, "rgba(255,250,242,.92)", false); c.fillStyle = S.c; c.fillText(tx, lx, y); c.font = "12px " + FONT; } } c.globalAlpha = 1; }
   if (o.markers) for (const m of o.markers) { const x = X(m.t - 1), y = Y(m.v, m.axis || "L"); c.fillStyle = "#fff"; c.strokeStyle = m.c || "#f08d5e"; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.stroke(); c.font = "700 12px " + FONT; const tw = c.measureText(m.label).width, lx = clamp(x - tw / 2, Lp, w - tw - 2), ly = y > T + 24 ? y - 16 : y + 16; rr(c, lx - 4, ly - 9, tw + 8, 18, 7, m.c || "#f08d5e", false); c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText(m.label, lx, ly); c.font = "12px " + FONT; }
 }
-function homeChartHtml(h, id) { return `<div class="g-chart"><canvas class="g-graph" id="${id}" data-h="${h.id}" aria-label="${TYPES[LOT[h.lot].type].n} 시세 그래프"></canvas></div>`; }
+function homeChartHtml(h, id) { return `<div class="g-chart"><canvas class="g-graph" id="${id}" data-h="${h.id}" aria-label="${xName(LOT[h.lot], h.x)} 시세 그래프"></canvas></div>`; }
 function paintHomeChart(cv, h) {
   const d = homeHist(G, h), mk = [{ t: h.buyT, v: h.buyP, label: "산 날 " + won(h.buyP) }];
   for (const e of G.log) if (e.id === h.id && e.k !== "buy" && e.t !== h.buyT) mk.push({ t: e.t, v: e.P, label: "판 날 " + won(e.P), c: "#5c6f91" });
@@ -4808,7 +4976,8 @@ function ranksHtml() {
 function paintKongs(root) { root.querySelectorAll("canvas[data-kong]").forEach(cv => kongPortrait(cv, cv.dataset.kong, "smile", 32)); }
 let moneyTab = "me";
 // 2.1 지갑: HUD에서 뺀 내 상황을 한곳에 — 요약(현금·집·빚·보증금·이번 분기) · 집(사는 곳·팔고 세 살기) · 이웃(순자산 추이·순위)
-function resLabel(T) { if (!T || T.k === "own") return "내 집"; return (T.k === "j" ? "전세 " : "월세 ") + TYPES[T.type].n; }
+const resKN = o => o.kind && KINDS[o.kind] ? KINDS[o.kind].n : TYPES[o.type].n;   // 2.5 방 종류 이름
+function resLabel(T) { if (!T || T.k === "own") return "내 집"; return (T.k === "j" ? "전세 " : "월세 ") + (T.kind && KINDS[T.kind] ? KINDS[T.kind].n : TYPES[T.type].n); }
 function openMoney(tab) {
   if (!G) return; moneyTab = ["rv", "home", "mkt"].includes(tab) ? tab : "me"; const b = sheetOf(G), v = nw(G), qf = quarterFlow(G), last = G.sumHist[G.sumHist.length - 1], st = starsOf(v), next = STARS[st], prev = st ? STARS[st - 1] : 0;
   const prog = next ? clamp((v - prev) / (next - prev), 0, 1) : 1, rk = rankInfo();
@@ -4856,10 +5025,10 @@ function homeTabHtml() {
     const ro = resOptions(true), idx = o => o ? ro.findIndex(x => !x.base && x.lot === o.lot && x.k === o.k) : -1;
     const cell = (ic, t, net, flow, sub, o) => net < 0 && o ? `<button class="no" disabled><span>${I(ic)}</span><span>${t}</span><small class="g-dn">${won(-net)} 부족</small><small>${sub || ""}</small></button>` : `<button ${o ? `data-sl="${idx(o)}"` : 'class="on" disabled'}><span>${I(ic)}</span><span>${t}</span><small>손에 ${won(net)}</small><small>분기 ${won(flow, 1)}</small>${sub ? `<small>${sub}</small>` : ""}</button>`;
     const flowIf = o => quarterFlow(G) - (o ? o.rent : 0) + (live.loan ? rd(live.loan * homeRate(G, live) / 400) : 0);   // 팔면 이 집 이자가 없어지고 월세가 생김
-    act = `<span class="ui-cap">팔고 세 살면 (지금 셈 · 세금·수수료 뺀 값)</span><div class="g-cmp3">${cell("house", "그대로", 0, quarterFlow(G), "지금")}${w ? cell("g-key", "월세", quoteSell(G, live, false, w).net, flowIf(w), TYPES[w.type].n, w) : ""}${j ? cell("shield", "전세", quoteSell(G, live, false, j).net, flowIf(j), "사고 " + rd(j.risk * 100) + "%", j) : ""}</div>
+    act = `<span class="ui-cap">팔고 세 살면 (지금 셈 · 세금·수수료 뺀 값)</span><div class="g-cmp3">${cell("house", "그대로", 0, quarterFlow(G), "지금")}${w ? cell("g-key", "월세", quoteSell(G, live, false, w).net, flowIf(w), resKN(w), w) : ""}${j ? cell("shield", "전세", quoteSell(G, live, false, j).net, flowIf(j), "사고 " + rd(j.risk * 100) + "%", j) : ""}</div>
     <button class="ui-btn primary" id="mSell" ${q0.blocked ? "disabled" : ""}>${I("coins")}팔고 세 살기</button>`; }
   else act = `<button class="ui-btn primary" id="mRooms">${I("g-key")}방 구하기 · 월세 ↔ 전세</button>`;
-  const homes = G.homes.map(h => `<button class="ui-item" data-hh="${h.id}"><span class="ui-em">${I(h.live ? "house" : h.lease ? "g-key" : "g-building")}</span><span class="ui-grow"><b>${ZONES[LOT[h.lot].zone].n} ${TYPES[LOT[h.lot].type].n} ${h.unit}호</b><small>${h.live ? "실거주" : h.lease ? (h.lease.k === "j" ? "전세 " : "월세 ") + "놓음 · 보증금 " + won(h.lease.dep) : "빈집"}</small></span><span class="ui-val ui-num">${won(hv(G, h))}</span></button>`).join("");
+  const homes = G.homes.map(h => `<button class="ui-item" data-hh="${h.id}"><span class="ui-em">${I(h.live ? "house" : h.lease ? "g-key" : "g-building")}</span><span class="ui-grow"><b>${ZONES[LOT[h.lot].zone].n} ${xName(LOT[h.lot], h.x)} ${h.unit}호</b><small>${h.live ? "실거주" : h.lease ? (h.lease.k === "j" ? "전세 " : "월세 ") + "놓음 · 보증금 " + won(h.lease.dep) : "빈집"}</small></span><span class="ui-val ui-num">${won(hv(G, h))}</span></button>`).join("");
   return cur + act + (homes ? `<span class="ui-cap">내 집 ${G.homes.length}채</span>` + homes : "");
 }
 function bindHomeTab() {
@@ -4870,14 +5039,14 @@ function bindHomeTab() {
 }
 // 2.3 집 한 채 시세 그래프(산 날 표시 · 산 값 위/아래 색 띠)
 function openHomeChart(h) { const v = hv(G, h), d = v - h.buyP;
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${ZONES[LOT[h.lot].zone].n} ${TYPES[LOT[h.lot].type].n} ${h.unit}호</b><span class="ui-cap">산 날 T${h.buyT} ${won(h.buyP)} · 지금 ${won(v)} <b class="${d >= 0 ? "g-up" : "g-dn"}">${won(d, 1)}</b></span></div>${closeBtn()}</div>
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${ZONES[LOT[h.lot].zone].n} ${xName(LOT[h.lot], h.x)} ${h.unit}호</b><span class="ui-cap">산 날 T${h.buyT} ${won(h.buyP)} · 지금 ${won(v)} <b class="${d >= 0 ? "g-up" : "g-dn"}">${won(d, 1)}</b></span></div>${closeBtn()}</div>
   <div class="g-stack">${homeChartHtml(h, "hcOne")}<div class="g-row2"><button class="ui-btn" id="hcMkt">${I("chart-column")}시장 · 금리</button><button class="ui-btn primary" id="hcIn">${I("house")}집으로</button></div><button class="ui-btn ghost" id="hcBack">${I("chevron-left")}지갑</button></div>`);
   paintHomeChart($("hcOne"), h); $("hcIn").onclick = () => { SFX.tap(); closeSheet(); enterHome(h, LOT[h.lot]); }; $("hcMkt").onclick = () => { SFX.tap(); openMoney("mkt"); }; $("hcBack").onclick = () => { SFX.tap(); openMoney("home"); }; }
 // 살 곳 고르기 목록(팔기·방 구하기 공용). base = 처음 원룸(보증금 1,000만 · 분기 150만)
 let resSel = 0, resIns = true;
-function resOptions(withBase) { return (withBase ? [{ base: 1, k: "w", type: "oneroom", zone: "old", lot: "o1", dep: START.dep, rent: RENT_SAVE, risk: 0 }] : []).concat(rentOffers(G)); }
+function resOptions(withBase) { return (withBase ? [{ base: 1, k: "w", type: "oneroom", zone: "old", lot: "o1", dep: START.dep, rent: RENT_SAVE, risk: 0 }] : []).concat(rentList(G)); }
 function resListHtml(opts) {
-  return opts.map((o, i) => `<button class="ui-item ${i === resSel ? "g-on" : ""}" data-ro="${i}"><span class="ui-em">${I(o.k === "j" ? "shield" : "g-key")}</span><span class="ui-grow"><b>${o.k === "j" ? "전세" : "월세"} ${TYPES[o.type].n} · ${ZONES[o.zone].n}${o.base ? " · 처음 방" : ""}</b><small class="ui-num">보증금 ${won(o.dep)} · 분기 ${o.rent ? "−" + won(o.rent) : "0"}${o.k === "j" ? ` · <span class="g-risk">사고 ${rd(o.risk * 100)}%</span>` : ""}</small></span>${i === resSel ? I("circle-check") : ""}</button>`).join("")
+  return opts.map((o, i) => `<button class="ui-item ${i === resSel ? "g-on" : ""}" data-ro="${i}"><span class="ui-em">${I(o.k === "j" ? "shield" : "g-key")}</span><span class="ui-grow"><b>${o.k === "j" ? "전세" : "월세"} ${resKN(o)} · ${ZONES[o.zone].n}${o.base ? " · 처음 방" : ""}</b><small class="ui-num">보증금 ${won(o.dep)} · 분기 ${o.rent ? "−" + won(o.rent) : "0"}${o.k === "j" ? ` · <span class="g-risk">사고 ${rd(o.risk * 100)}%</span>` : ""}</small></span>${i === resSel ? I("circle-check") : ""}</button>`).join("")
     + (opts[resSel] && opts[resSel].k === "j" ? `<button class="ui-item ${resIns ? "g-on" : ""}" id="resIns"><span class="ui-em">${I("shield")}</span><span class="ui-grow"><b>보증보험 ${resIns ? "가입" : "안 함"}</b><small>보증금 0.4% · ${won(insFee(opts[resSel]))} · 사고 나도 손실 0</small></span>${I(resIns ? "circle-check" : "minus")}</button>` : "");
 }
 let roomMore = false;
@@ -4887,7 +5056,7 @@ function openRooms(keep) {
   if (resSel == null || !opts[resSel]) resSel = Math.max(0, opts.indexOf(pc.rec ? pc.rec.o : opts[0]));
   const o = opts[resSel], q = o ? quoteMove(G, o, resIns) : null, pv = o ? cashOf(o) : cfPreview(G, () => false);
   const card = (x, tag) => { const i = opts.indexOf(x), r = cashOf(x), nm = { rec: ["추천", "sparkles"], save: ["아끼기", "piggy-bank"], jeonse: ["전세", "shield"], etc: [x.k === "j" ? "전세" : "월세", x.k === "j" ? "shield" : "g-key"] }[tag], qq = quoteMove(G, x, resIns);
-    return `<button class="g-opt${i === resSel ? " on" : ""}" data-ro="${i}" ${r.ok ? "" : "disabled"}>${I(nm[1])}<b>${nm[0]}</b><small>${x.k === "j" ? "전세" : "월세"} ${TYPES[x.type].n} · ${ZONES[x.zone].n}</small><small class="ui-num">${r.ok ? "분기 " + won(r.after.flow, 1) : G.moveT === G.t ? "분기에 한 번" : won(qq.short) + " 부족"}</small>${x.k === "j" ? `<small class="${x.risk > .05 ? "g-risk" : ""}">사고 ${rd(x.risk * 100)}%</small>` : ""}${tag === "rec" && pc.rec && pc.rec.tag === "rec" ? '<span class="g-rtag">추천</span>' : ""}</button>`; };
+    return `<button class="g-opt${i === resSel ? " on" : ""}" data-ro="${i}" ${r.ok ? "" : "disabled"}>${I(nm[1])}<b>${nm[0]}</b><small>${x.k === "j" ? "전세" : "월세"} ${resKN(x)} · ${ZONES[x.zone].n}</small><small class="ui-num">${r.ok ? "분기 " + won(r.after.flow, 1) : G.moveT === G.t ? "분기에 한 번" : won(qq.short) + " 부족"}</small>${x.k === "j" ? `<small class="${x.risk > .05 ? "g-risk" : ""}">사고 ${rd(x.risk * 100)}%</small>` : ""}${tag === "rec" && pc.rec && pc.rec.tag === "rec" ? '<span class="g-rtag">추천</span>' : ""}</button>`; };
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">어디로 옮길까요?</b><span class="ui-cap">지금 ${esc(resLabel(tenNow(G)))} · 보증금 ${won(G.dep)}</span></div>${helpBtn("rooms")}${closeBtn()}</div>
   <div class="g-stack"><div class="g-opts">${pc.main.map(x => card(x.o, x.tag)).join("")}</div>${roomMore ? `<div class="g-opts">${pc.more.map(x => card(x, "etc")).join("")}</div>` : pc.more.length ? `<button class="ui-btn ghost g-more" id="rmMore">${I("chevron-right", "sm")}다른 곳 ${pc.more.length}</button>` : ""}
   ${o && o.k === "j" ? `<button class="ui-item ${resIns ? "g-on" : ""}" id="resIns"><span class="ui-em">${I("shield")}</span><span class="ui-grow"><b>보증보험 ${resIns ? "가입" : "안 함"}</b><small>${won(insFee(o))} · 사고 나도 손실 0</small></span>${I(resIns ? "circle-check" : "minus")}</button>` : ""}
@@ -5711,7 +5880,7 @@ function openBank() {
   const b = sheetOf(G);
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">솔내 은행</b><span class="ui-cap">금리 ${loanRate(G).toFixed(1)}% · 대출 한도 LTV·DSR</span></div>${closeBtn()}</div>
   <div class="g-stack"><div class="g-kv big"><span>${I("coins")}현금</span><b class="ui-num">${won(b.cash)}</b></div><div class="g-kv"><span>${I("landmark")}부채</span><b class="ui-num ui-bad">${won(-b.debt)}</b></div>
-  ${G.homes.map(h => `<button class="ui-item" data-h="${h.id}"><span class="ui-em">${I(h.live ? "house" : "g-building")}</span><span class="ui-grow"><b>${TYPES[LOT[h.lot].type].n} ${h.unit}호 대출</b><small>${won(h.loan)} · ${homeRate(G, h).toFixed(1)}%</small></span>${I("chevron-right")}</button>`).join("") || '<p class="ui-cap">집을 사면 담보 대출을 조정할 수 있어요</p>'}
+  ${G.homes.map(h => `<button class="ui-item" data-h="${h.id}"><span class="ui-em">${I(h.live ? "house" : "g-building")}</span><span class="ui-grow"><b>${xName(LOT[h.lot], h.x)} ${h.unit}호 대출</b><small>${won(h.loan)} · ${homeRate(G, h).toFixed(1)}%</small></span>${I("chevron-right")}</button>`).join("") || '<p class="ui-cap">집을 사면 담보 대출을 조정할 수 있어요</p>'}
   <button class="ui-btn primary" id="bkMoney">${I("g-wallet")}내 돈 자세히</button></div>`);
   $("sheet").querySelectorAll("[data-h]").forEach(x => x.onclick = () => { SFX.tap(); openLoan(homeOf(G, x.dataset.h)); });
   $("bkMoney").onclick = () => { SFX.tap(); openMoney("me"); };
@@ -5758,7 +5927,7 @@ function openBoard(tab) {
       + `<div class="g-job"><span class="ui-em">${I("g-brief", "lg")}</span><span class="g-grow"><b>부업</b><small>${I("coins")}${won(rd(G.Y / 4 * SAVE_R * .3))} · 분기 1번</small></span><button class="ui-btn" id="sdJob" ${G.steps < 1 || G.sideT === G.t ? "disabled" : ""}>${I("footprints")}하기</button></div>`
       + (why ? `<p class="ui-cap" style="text-align:center">${{ steps: "발걸음이 없어요", turn: "이번 분기 알바 끝 · 다음 분기에", day: "오늘 알바 끝 · 내일 또" }[why]}</p>` : "");
   } else {
-    const opts = (liveHome(G) ? [] : [{ hid: "rent", n: "월세방" }]).concat(G.homes.map(h => ({ hid: h.id, n: TYPES[LOT[h.lot].type].n + " " + h.unit + "호" })));
+    const opts = (liveHome(G) ? [] : [{ hid: "rent", n: "월세방" }]).concat(G.homes.map(h => ({ hid: h.id, n: xName(LOT[h.lot], h.x) + " " + h.unit + "호" })));
     if (!opts.some(o => o.hid === postSel.hid)) postSel.hid = opts.length ? opts[0].hid : null;
     const fee = jobFeeFor(postSel.budget), mine = T.posted.filter(p => p.state === "open" || p.state === "review");
     if (netPost() && Date.now() - myNet.at > 5000) { myNet.at = Date.now(); Net.myJobs().then(r => { myNet.ok = !!r.ok; if (r.ok) myNet.list = r.list; if (boardTab === "post" && $("sheet").querySelector("#psList")) openBoard("post"); }); }
@@ -6278,6 +6447,27 @@ function selftestCore() {
     ck("CUT3", "정산이 열린 동안 알림·'새로 열림' 카드 없음 · 닫은 뒤 차례로 표시", before && toastBefore && during && after && cardAfter && q === "알림 하나|정산 중 알림", "열기 전 카드 " + before + "·알림 " + toastBefore + " · 정산 중 숨김 " + during + " · 닫은 뒤 순서 " + q + " · 카드 다시 " + cardAfter);
     const u = document.querySelector(".g-unl"); if (u) u.remove(); unlCur = null; unlBusy = false; G.newUnl = []; notesQ.length = 0; heldToasts = []; if (tEl()) tEl().classList.remove("on");
   } catch (e) { ck("CUT3", "정산 중 알림 대기열", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
+  // [X] 2.5 매물 특징 · 전세/월세 목록(엔진) + 복덕방 세 칸(화면)
+  x25Checks((id, n, ok, info) => ck(id, n, ok, info), 20);
+  try { G = newGame(55, { noTut: true, rivals: true }); G.cash = 90000; G.t = 9; genListings(G); busy = false; tut = 0; view = "map";
+    openOffice("g", "buy"); const cnt = () => $("office").querySelectorAll(".g-cards .g-card:not(.lockc)").length, lab = k => +($("office").querySelector('[data-c="' + k + '"] .g-cn') || { textContent: -1 }).textContent;
+    const res = {}; for (const k of ["buy", "j", "w"]) { $("office").querySelector('[data-c="' + k + '"]').click(); res[k] = [cnt(), lab(k)]; }
+    const tabsOk = $("office").querySelectorAll(".g-cat [data-c]").length === 3 && Object.values(res).every(([a, b]) => a === b && a > 0);
+    // 375px: 칸 이름·카드 줄이 넘치지 않음(카드 안 글자가 카드 밖으로 나가지 않음)
+    const over = []; for (const k of ["buy", "j", "w"]) { $("office").querySelector('[data-c="' + k + '"]').click(); $("office").querySelectorAll(".g-cat button").forEach(b => { if (b.scrollWidth > b.clientWidth + 1) over.push("tab"); });
+      $("office").querySelectorAll(".g-cards .g-card").forEach(c => { const r = c.getBoundingClientRect(); c.querySelectorAll(".g-cz,.g-xl,.g-af,b").forEach(e => { const q = e.getBoundingClientRect(); if (q.right > r.right + 1 || e.scrollWidth > e.clientWidth + 1) over.push(k + ":" + e.className); }); }); }
+    ck("X8", "복덕방 세 칸(매매·전세·월세): 칸 숫자 = 카드 수 · 칸·카드 글자 안 넘침(" + innerWidth + "px)", tabsOk && !over.length, Object.entries(res).map(([k, v]) => k + " " + v[0] + "/" + v[1]).join(" · ") + (over.length ? " · 넘침 " + over.slice(0, 3).join(",") : ""));
+    // 전세 칸 한 장 → 시트 → 이사(집 없을 때) · 집이 있으면 '팔고 옮기기'가 그 방을 골라 둔 팔기 화면으로
+    const rl = rentList(G), ji = rl.findIndex(o => o.k === "j" && o.more); $("office").querySelector('[data-c="j"]').click();
+    const card = $("office").querySelector('[data-r="' + ji + '"]'); card && card.click(); const go = $("rnGo"), okBtn = !!go && !go.disabled; const o = rl[ji]; go && go.click();
+    const moved = !!G.ten && G.ten.lot === o.lot && G.ten.kind === o.kind && G.ten.mul === o.mul && G.moveT === G.t; renderOffice(); const after = ($("office").querySelector('[data-r] .g-af') || {}).textContent || "";
+    G.moveT = 0; const L = G.list.find(x => !x.gone); L.acc = L.ask; buy(G, L, "live", quoteBuy(G, L, "live", 0).lim); const rl2 = rentList(G), wi2 = rl2.findIndex(o => o.k === "w"); openRental(wi2); const sb = $("rnGo"), sellTxt = sb ? sb.textContent : ""; sb && sb.click();
+    const ro = resOptions(true), picked = ro[resSel], sellOk = /팔고 옮기기/.test(sellTxt) && picked && picked.lot === rl2[wi2].lot && picked.k === "w" && !!$("sheet").querySelector("[data-ro]");
+    closeSheet(); closeOffice();
+    const gg = newGame(56, { noTut: true, gate: true }), G0 = G; G = gg; openOffice("g"); const gateOk = !$("office").querySelector(".g-cat") && officeCat === "buy"; closeOffice(); G = G0;
+    ck("X9", "전세 카드 → 이사(종류·크기 그대로) · 집 있으면 '팔고 옮기기' → 그 방 골라 둔 팔기 화면 · 처음 판 4턴까지 칸 숨김", okBtn && moved && sellOk && gateOk, "이사 " + moved + " (" + after + ") · 팔기 화면 " + sellOk + " · 단계 열림 숨김 " + gateOk);
+  } catch (e) { ck("X8", "복덕방 세 칸", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
+  townMode = false; closeSheet(); $("office").classList.add("off"); view = "map";
   // 화면 문구(정보): 15자 넘는 한 줄
   const long = []; for (const k in EVENTS) if (EVENTS[k].line.length > 15) long.push(EVENTS[k].line); for (const k in LINES) LINES[k].forEach(s => { if (s.length > 15) long.push(s); });
   CHAPTERS.forEach((C, i) => { for (const s of new Set([C.n, C.line, chapLine({ homes: [], strikes: 1 }, i)])) if (s.length > 15) long.push(s); });

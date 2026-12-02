@@ -426,6 +426,8 @@ function setCam(C) {
 // v: 보이는 판(배·탄·포대·상자) 또는 null(메뉴 배경) · o: { C, T, dt, me, myTeam, fx, part, seen(s) }
 const NOFORT = { owner: -1 };
 const jetPrev = new Map(), C_VOL = new THREE.Color("#2a2d31"), C_NUKE = new THREE.Color("#f2f4f6");
+const C_PLASMA = new THREE.Color("#c9a0ff"), C_REPD = new THREE.Color("#8dffb0"), C_HARP = new THREE.Color("#e3e8ec"), C_HOWZ = new THREE.Color("#3a3f45"), C_CLUS = new THREE.Color("#6a6250"), C_BOMB = new THREE.Color("#ffe2a8"), C_ATORP_MY = new THREE.Color("#2e4a52"), C_ATORP_EN = new THREE.Color("#5a2a3a");
+const SKIP7 = new Set(["laser", "flame", "smoke", "jam"]);   // v0.7: 메시 없이 덧그림·입자로만 그리는 것
 const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
 const C_ARC = new THREE.Color("#4a5058"), C_TRACER = new THREE.Color("#ffb347"), C_FLAK = new THREE.Color("#ffe08a"), C_RAIL = new THREE.Color("#bfe6ff"), C_EMP = new THREE.Color("#8fd0ff"), C_DEPTH = new THREE.Color("#d8f1ff"), C_SH = new THREE.Color("#ffb36b"), C_GUN = new THREE.Color("#fff2c8"), C_CLAM = new THREE.Color("#c9a6ff"), RAINBOW = ["#ff6b6b", "#ffd166", "#7dff9a", "#6bc8ff", "#c38bff"];
 G3D.render = function (v, o) {
@@ -446,7 +448,8 @@ G3D.render = function (v, o) {
     const key = (s.L || s.s) + (s.team === o.myTeam ? 0 : 1); let so = shipObj[i];
     if (!so || so.key !== key) { if (so) scene.remove(so.m.g); so = shipObj[i] = { key, m: newShip(key) }; scene.add(so.m.g); }
     const md = so.m, L = D.look[s.s], en = s.team !== o.myTeam;
-    const sinkT = s.dead ? D.RESPAWN - s.dead : -1;
+    if (!s.dead) so.d0 = 0; else if (!so.d0 || s.dead > so.d0) so.d0 = s.dead;   // 가라앉기 시작 = 격침된 순간(부활 대기가 4초보다 길어도 위로 떠오르지 않게)
+    const sinkT = s.dead ? so.d0 - s.dead : -1;
     const show = s.dead ? sinkT < 2.4 : !(s.dive && en) && o.seen(s);
     md.g.visible = show; if (!show) return;
     const rec = (o.fx.recoil[i] || 0) * 5, bob = Math.sin(T * 2.2 + i) * .5;
@@ -480,14 +483,25 @@ G3D.render = function (v, o) {
   endPool(shellP); endPool(bigShellP); endPool(mslP); endPool(torpP); endPool(mineP); endPool(tracerP); endPool(zoneP); endPool(colP); endPool(jetP);
   if (v && v.posts) postFlags.forEach((pf, j) => { const p = v.posts[j]; if (!p) return; pf.fm.color.copy(p.owner < 0 ? C_FLAG : p.owner === o.myTeam ? TEAM[0] : TEAM[1]); pf.f.rotation.y = Math.sin(T * 3 + j) * .3; pf.coin.rotation.z = T * 2 + j; });
   if (v) for (const p of v.proj) {
-    if (p.lob) { const u = Math.min(1, Math.max(0, p.u)), z = 4 * p.H * u * (1 - u) + 3, big = p.k === "sh" || p.k === "arc" || p.k === "vol", m = take(big ? bigShellP : shellP); if (!m) continue; m.position.set(p.x, z, p.y);
-      if (big) { m.material.color.copy(p.k === "arc" ? C_ARC : p.k === "vol" ? C_VOL : C_SH); m.scale.setScalar(p.k === "arc" ? 1.6 : 1.5); } else { m.material.color.copy(C_GUN); m.scale.setScalar(1); }
+    if (p.lob) { const u = Math.min(1, Math.max(0, p.u)), z = 4 * p.H * u * (1 - u) + 3, big = p.k === "sh" || p.k === "arc" || p.k === "vol" || p.k === "howz" || p.k === "cluster", m = take(big ? bigShellP : shellP); if (!m) continue; m.position.set(p.x, z, p.y);
+      if (big) { m.material.color.copy(p.k === "arc" ? C_ARC : p.k === "vol" ? C_VOL : p.k === "howz" ? C_HOWZ : p.k === "cluster" ? C_CLUS : C_SH); m.scale.setScalar(p.k === "howz" ? 2.1 : p.k === "arc" || p.k === "cluster" ? 1.6 : 1.5); } else { m.material.color.copy(p.k === "bomb" ? C_BOMB : C_GUN); m.scale.setScalar(p.k === "bomb" ? .8 : 1); }
+      if (p.k === "howz" && Math.random() < (lite ? .3 : .7)) o.part(p.x, p.y, z, 1, { spd: 3, life: 1.1, r: 3, grow: 6, g: 0, cols: ["#d9dee3", "#c3cad0"] });
       if (Math.random() < (lite ? .25 : .6)) o.part(p.x, p.y, z, p.k === "arc" ? 1 : big ? 0 : 4, { spd: 3, life: p.k === "arc" ? .7 : .25, r: p.k === "arc" ? 2.2 : big ? 2.6 : 1.6, grow: p.k === "arc" ? 4 : 0, g: 0, cols: p.k === "arc" ? ["#cfd5da", "#b9c0c6"] : p.k === "sh" ? ["#ffb36b"] : ["#ffe2a8"] }); continue; }
     // 예광탄(v0.5): 기관포 = 짧은 주황 줄, 대공포 = 노란 점 줄, 레일건 = 길고 푸른 흰 빛
     if (p.k === "shot" || p.k === "mg" || p.k === "snipe") { const m = take(tracerP); if (!m) continue; const a = p.a != null ? p.a : Math.atan2(p.vy, p.vx), k = p.k;
       m.position.set(p.x, k === "snipe" ? 10 : 7, p.y); m.rotation.set(0, -a, 0); m.scale.set(k === "snipe" ? 1.4 : k === "mg" ? .55 : .3, k === "snipe" ? 1.1 : .7, k === "snipe" ? 1.1 : .7);
       m.material.color.copy(k === "snipe" ? C_RAIL : k === "mg" ? C_TRACER : C_FLAK); continue; }
-    if (p.k === "laser") continue;   // 레이저 빔은 화면 덧그림(흰 심 + 색 외곽)
+    if (SKIP7.has(p.k)) continue;   // 레이저 빔·화염·연막·전자전은 화면 덧그림 + 입자
+    if (p.k === "harp") { const m = take(shellP); if (!m) continue; m.position.set(p.x, p.att >= 0 ? 6 : 8, p.y); m.material.color.copy(C_HARP); m.scale.set(1.3, .7, 1.3); continue; }
+    if (p.k === "plasma") { const m = take(bigShellP); if (!m) continue; m.position.set(p.x, 9, p.y); m.material.color.copy(C_PLASMA); m.scale.setScalar(2.2 + .25 * Math.sin(T * 40 + p.id)); continue; }
+    if (p.k === "repd") { const m = take(shellP); if (!m) continue; m.position.set(p.x, 22 + Math.sin(T * 6 + p.id) * 1.5, p.y); m.material.color.copy(C_REPD); m.scale.setScalar(1.7);
+      if (Math.random() < (lite ? .3 : .7)) o.part(p.x, p.y, 20, 4, { spd: 5, up: -10, life: .4, r: 1.3, g: 0, cols: ["#7dff9a", "#c8ffd4"] }); continue; }
+    if (p.k === "drone") { const a = p.a != null ? p.a : Math.atan2(p.vy, p.vx), g = take(jetP); if (!g) continue; const wob = p.jam ? Math.sin(T * 25 + p.id) * .5 : 0;
+      g.position.set(p.x, 24 + Math.sin(T * 5 + p.id) * 1.5, p.y); g.rotation.set(0, -a + wob, 0); g.scale.setScalar(.75); g.userData.body.rotation.x = wob; g.userData.wm.color.copy(p.team === o.myTeam ? TEAM[0] : TEAM[1]);
+      if (Math.random() < (lite ? .2 : .5)) o.part(p.x - Math.cos(a) * 5, p.y - Math.sin(a) * 5, 24, 5, { spd: 1, life: .4, r: .9, grow: 2, g: 0, cols: ["#ffffff"] }); continue; }
+    if (p.k === "atorp") { const a = p.a != null ? p.a : Math.atan2(p.vy, p.vx), m = take(torpP); if (!m) continue; m.position.set(p.x, -.6, p.y); m.rotation.y = -a; m.material.color.copy(p.team !== o.myTeam ? C_ATORP_EN : C_ATORP_MY);
+      if (Math.random() < (lite ? .35 : .8)) o.part(p.x - Math.cos(a) * 6, p.y - Math.sin(a) * 6, .3, 5, { spd: 5, life: .9, r: 2.4, grow: 4, cols: ["#ffffff"] });
+      if (!lite && Math.random() < .5) o.part(p.x, p.y, .5, 2, { spd: 4, up: 10, life: .5, r: .9, g: 40, cols: ["#e6f7ff", "#bfe9ff"] }); continue; }
     if (p.k === "storm") { const m = take(bigShellP); if (!m) continue; m.position.set(p.x, 7, p.y); m.material.color.copy(C_VOL); m.scale.setScalar(1.3);
       if (Math.random() < (lite ? .3 : .7)) o.part(p.x, p.y, 7, 1, { spd: 3, life: .5, r: 2, grow: 5, g: -2, cols: ["#4a4f55", "#3a3f44"] }); continue; }
     if (p.k === "jet" || p.k === "air") {   // 전투기: 실제로 날아다님(기울며 돈다) · 폭격기: 예고 동안 줄을 따라 날아와 지나감
@@ -512,8 +526,8 @@ G3D.render = function (v, o) {
       if (Math.random() < (lite ? .35 : .8)) o.part(p.x - Math.cos(a) * 6, p.y - Math.sin(a) * 6, .3, 5, { spd: 5, life: .9, r: 3, grow: 5, cols: ["#ffffff"] });
       if (!lite && Math.random() < .6) o.part(p.x - Math.cos(a) * 9, p.y - Math.sin(a) * 9, .5, 2, { spd: 6, up: 14, life: .5, r: 1, g: 40, cols: ["#f4fbff", "#d8f0ff"] }); continue; }   // 어뢰 뒤 기포
     // 미사일(v0.5): 순항 고도 → 표적 가까이에서 내리꽂힘(종말 급강하), 부스터 불꽃 + 흰 연기 꼬리
-    const tg = p.tg != null ? v.ships[p.tg] : null, cruise = p.k === "fm" ? 26 : 15, dT = tg ? Math.hypot(tg.x - p.x, tg.y - p.y) : 999, z = dT < 70 ? 3 + (cruise - 3) * dT / 70 : cruise;
-    const g = take(mslP); if (!g) continue; g.position.set(p.x, z, p.y); g.rotation.set(0, -a, 0); g.scale.setScalar(1); g.userData.b.rotation.z = dT < 70 ? -.5 * (1 - dT / 70) : 0; g.userData.b.material.color.copy(p.team !== o.myTeam ? C_MSL_EN : C_MSL_MY);
+    const tg = p.tg != null ? v.ships[p.tg] : null, cruise = p.k === "fm" ? 26 : p.k === "cruise" ? 24 : 15, dT = tg ? Math.hypot(tg.x - p.x, tg.y - p.y) : 999, z = dT < 70 ? 3 + (cruise - 3) * dT / 70 : cruise;
+    const g = take(mslP); if (!g) continue; g.position.set(p.x, z, p.y); g.rotation.set(0, -a, 0); g.scale.setScalar(p.k === "cruise" ? 1.45 : 1); g.userData.b.rotation.z = dT < 70 ? -.5 * (1 - dT / 70) : 0; g.userData.b.material.color.copy(p.team !== o.myTeam ? C_MSL_EN : C_MSL_MY);
     if (Math.random() < (lite ? .45 : .95)) o.part(p.x - Math.cos(a) * 6, p.y - Math.sin(a) * 6, z, 1, { spd: 2, up: 2, life: lite ? .6 : 1.1, r: 2.2, grow: 7, g: -2, cols: ["#f4f6f8", "#e2e7eb"] });
   }
   // 물기둥(격침·큰 폭발): 솟았다 가라앉는 흰 원뿔

@@ -1,4 +1,4 @@
-// G032 복덕방 마을 2.4.1 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
+// G032 복덕방 마을 2.5.0 — 규칙·경제·선거 + 동네 모드·온라인(G037 통합) 로직 단위 테스트 (브라우저 없이)
 // 실행: node G032_realty-village/game/logic.test.js
 // index.html 안의 엔진 구역(DOM 없음)만 잘라 실행한다. 화면 검사는 index.html?selftest 몫
 "use strict";
@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const a = src.indexOf('"use strict";\n/* ===================== 엔진'), b = src.indexOf("/* ===================== 그림");
 if (a < 0 || b < 0) throw new Error("엔진 구역 표시를 찾지 못함");
-const E = new Function(src.slice(a, b) + "\nreturn { cutChecks, turnEventsOf, runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR, UNLOCKS, unl, checkUnlocks, credit, y23Checks, m24Checks, loanPresets, cfPreview, presetPreview, advisorRule, bigReason, homeHist, rateHist };")();
+const E = new Function(src.slice(a, b) + "\nreturn { cutChecks, turnEventsOf, runBot, newGame, endTurn, botTurn, castVote, tallyElection, setPolicy, polOf, stepPolicyIndex, ltv, dsrCap, ptaxOf, renewP, tenantOffers, mkListing, newHome, LOT, R, nw, sheetOf, myRank, rebuildRivals, buildMarket, STRAT_IDS, ELEC_T, CAMPS, chapCard, CHAP_T, CHAPTERS, BROKER, STORY_T, RATE_T, storyAt, pickStory, useProp, propPlan, PROP_BLOCK, PROP_IDS, PROPS, ctaxOf, loanRate, nightPay, offerP, offer, inspect, MK, hash, FAVOR_P, LOTS, TYPES, NPC_T, TEN_T, K_T, CHIEF_T, TEN_IDS, NPCS, kListing, buyShop, shopOk, SHOP, SHOP_IDS, LOTTO_MAX, LOTTO_WIN, LOTTO_P, ENERGY_LTV, PUSH_R, K_P, K_ASK, SUIT, CHIEF_BONUS, repOf, tenOrder, quoteBuy, buy, leakFix, hv, nw, lesson, ltv, townChecks, chatCheck, NET_CFG, makeNet, parseId, weekKey, ONLINE_MENU, CHAT_FREE, devPlan, DECO, endTurn, botTurn, STRAT_IDS, jobFeeFor, SELL_MAX, USED_ASK, ALBA_CAP, MAPW, MAPH, ZONES, EAST_T, lotOpen, genListings, rentOffers, quoteMove, moveTo, sell, quoteSell, quarterFlow, myRentQ, tenNow, START, RENT_SAVE, FRAUD_LOSS, INS_R, insFee, moveFee, TEN_TERM, liveHome, debt, findPath, SPAWN, DECOR, UNLOCKS, unl, checkUnlocks, credit, y23Checks, m24Checks, loanPresets, cfPreview, presetPreview, advisorRule, bigReason, homeHist, rateHist, x25Checks };")();
 
 let pass = 0, fail = 0;
 const ck = (name, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? "PASS " : "FAIL ") + name + (info ? " — " + info : "")); };
@@ -99,8 +99,9 @@ const pctS = x => Math.round(x * 100) + "%";
     const cof = g.prop && g.prop.k === "tteok"; E.endTurn(g); if (cof && !g.done && g.list.some(L => L.boost)) carry++; } }
   ck("소품: 재사용 0 · 무료 임장 1번(발걸음 안 씀) · 떡 효과 넘어감 0", !reuse && !stack && !carry && freeOk === freeN, "재사용 " + reuse + " · 쌓임 " + stack + " · 무료 임장 " + freeOk + "/" + freeN + " · 넘어감 " + carry);
   const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; const rows = [];
-  for (const sid of E.STRAT_IDS) { const on = [], off = []; for (let i = 0; i < 20; i++) { on.push(E.runBot(1000 + i, sid).nw); off.push(E.runBot(1000 + i, sid, { props: false }).nw); } rows.push([sid, med(on) / med(off) - 1]); }
-  ck("소품이 판을 뒤집지 않음(중앙 +5% 안)", rows.every(x => x[1] < .05), rows.map(([s, v]) => s + " " + (v * 100).toFixed(1) + "%").join(" · "));
+  for (const sid of E.STRAT_IDS) { const on = [], off = []; for (let i = 0; i < 60; i++) { on.push(E.runBot(1000 + i, sid).nw); off.push(E.runBot(1000 + i, sid, { props: false }).nw); } rows.push([sid, med(on) / med(off) - 1]); }
+  // 2.5: 표본 20 → 60판(매물 특징으로 레버리지 20판 중앙이 노이즈로 +6% 흔들림 · 기준은 그대로)
+  ck("소품이 판을 뒤집지 않음(중앙 +5% 안 · 60판)", rows.every(x => x[1] < .05), rows.map(([s, v]) => s + " " + (v * 100).toFixed(1) + "%").join(" · "));
   let exp = 0, got = 0; const gc = E.newGame(78, { noTut: true }); while (E.MK(gc).ph === "up") gc.t++;
   for (let i = 0; i < 4000; i++) { const L = E.mkListing(gc, { l: E.LOTS[i % E.LOTS.length], u: 1 }, "g", E.R(E.hash(i, "cf"))); L.boost = E.FAVOR_P; const k = i % 3; exp += E.offerP(L, k); const r = E.offer(gc, L, k); if (r && r.ok) got++; }
   ck("떡 돌리기 흥정: 화면 확률 = 실제(±2.5%p)", Math.abs(got - exp) / 4000 <= .025, (got / 40).toFixed(1) + "% vs " + (exp / 40).toFixed(1) + "%");
@@ -223,5 +224,6 @@ E.m24Checks((id, name, ok, info) => ck(id + " " + name, ok, info));
 { const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], d = [], sf = [], lv = []; let f = 0; for (let i = 0; i < 30; i++) { const r = E.runBot(1000 + i, "def"); d.push(r.nw); if (r.failed) f++; sf.push(E.runBot(1000 + i, "safe").nw); lv.push(E.runBot(1000 + i, "lev").nw); }
   ck("Y4 기본값 봇: 파산 < 10% · 안전 ≤ 중앙 ≤ 레버리지", f / 30 < .1 && med(d) >= med(sf) && med(d) <= med(lv), (med(d) / 1e4).toFixed(2) + "억 (안전 " + (med(sf) / 1e4).toFixed(2) + " · 레버리지 " + (med(lv) / 1e4).toFixed(2) + ") · 파산 " + Math.round(f / 30 * 100) + "%"); }
 E.cutChecks((id, name, ok, info) => ck(id + " " + name, ok, info), 100);   // 2.4.1 컷신 빈도
+E.x25Checks((id, name, ok, info) => ck(id + " " + name, ok, info), 40);   // 2.5 매물 특징 · 전세/월세 목록
 console.log("\n" + pass + "/" + (pass + fail) + (fail ? " FAIL" : " OK"));
 process.exitCode = fail ? 1 : 0;

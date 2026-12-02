@@ -549,8 +549,9 @@ addEventListener("keydown", e => {
 let slots = [], active = 0;
 function newSession() { return { t0: Date.now(), activeMs: 0, lastInput: Date.now(), levels: 0, fails: 0, starts: 0, events: 0 }; }
 // 게임별 저장 키 — '이어서 / 새로' 고르기(2026-12-01 사용자, 베타라 이 정도로만). 첫 키가 있으면 이어 하기가 가능하다고 본다
+// 2026-12-02 사용자: 스테이지 클리어가 있는 게임만 묻는다(G032 복덕방·G038 파이트쉽은 묻지 않고 바로 시작, 저장은 그대로)
 // 공용 코인(gl_coins)·오락실 기록(nhcpocket_*)은 지우지 않는다. 지운 저장은 nhcpocket_bak_<키> 에 한 벌 남긴다
-const SAVE_KEYS = { G001: ["g001"], G003: ["g003"], G021: ["g021"], G025: ["g025"], G031: ["g031"], G032: ["g032v1", "g037"], G038: ["g038"], G040: ["g040"] };
+const SAVE_KEYS = { G001: ["g001"], G003: ["g003"], G021: ["g021"], G025: ["g025"], G031: ["g031"], G040: ["g040"] };
 const hasSave = id => { const k = SAVE_KEYS[id]; try { return !!(k && k.some(x => localStorage.getItem(x) !== null)); } catch (e) { return false; } };
 function wipeSave(id) {
   (SAVE_KEYS[id] || []).forEach(k => { try { const v = localStorage.getItem(k); if (v !== null) { localStorage.setItem("nhcpocket_bak_" + k, v); localStorage.removeItem(k); } } catch (e) {} });
