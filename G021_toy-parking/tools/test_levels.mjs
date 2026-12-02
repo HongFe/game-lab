@@ -61,6 +61,8 @@ LEVELS.forEach((lv, k) => {
   ok(an.unreached === 0, `L${k + 1} 못 푸는 상태 ${an.unreached}`);
   ok(lv.n === tb[0] && m.colorIdx.length === tb[1] && m.kind.filter(x => x === "G").length === tb[2] && lv.cones.length === tb[3] && Math.abs(lv.opt_moves - tb[4]) <= 1, `L${k + 1} 표와 다름`);
   ok(starsFor(lv.opt_moves, lv.opt_moves) === 3 && starsFor(lv.opt_moves + 2, lv.opt_moves) === 2, `L${k + 1} 별`);
+  // 2026-12-02 기준 v2: 💡를 쓴 판은 최소 수로 깨도 ★★까지(★1은 그대로 ★1)
+  ok(starsFor(lv.opt_moves, lv.opt_moves, 1) === 2 && starsFor(lv.opt_moves, lv.opt_moves, 0) === 3 && starsFor(lv.opt_moves * 3 + 10, lv.opt_moves, 1) === 1, `L${k + 1} 💡 ★2 상한`);
 });
 const opt = LEVELS.map(l => l.opt_moves), jumps = opt.slice(30).map((v, k) => v - opt[29 + k]);
 ok(Math.max(...jumps) <= 2 && Math.max(...opt.slice(30, 60)) <= 25 && Math.max(...opt.slice(60)) <= 28, "31~100 완만");

@@ -74,5 +74,6 @@
 | 턴제 손맛 | 행동 결과가 즉시 화면에 · 적 의도는 항상 표시 | proto-builder, qa-tester |
 | 밸런스 | 봇 1차 → 대조군 비교 → 꼼수(한 수로 끝까지 이김) 없음 확인 | qa-tester |
 | 검증 | 브라우저 없는 로직 단위 테스트 + **처음 보는 눈 1명 사람 플레이 1회 필수** | proto-builder, qa-tester, playtest-recorder |
+| 검수 기준 v2 (2026-12-02 사용자) | 테스터 추가(처음 보는 눈·고인물·평론가·아이) + 관문 상향: 자체 검사 FAIL 0(juice·nojuice), 작은 폰·가로 화면, 터치 44px, CPU 4배 느리게 FPS 45, 꼼수 봇 5종×100판, 테스터별 점수 평균 7.0↑ — 상세 `.claude/agents/qa-tester.md` | qa-tester + tester-* |
 | anti-slop 치명 | 꼼수 하나로 끝까지 이김(무한 기절 공략 등) · 공개본에 작업 흔적 → 무조건 수정 후 재검수 | qa-tester |
 

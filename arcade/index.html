@@ -88,7 +88,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .slot.off{display:none}
 .slot .bar{display:flex;align-items:center;gap:6px;padding:4px 6px 8px;color:#fff}
 .slot .bar .tt{flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slot .bar .tt small{display:block;font-weight:500;font-size:10.5px;color:var(--sub)}
+.slot .bar .tt small{display:block;font-weight:500;font-size:10.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.slot{container-type:inline-size}
+@container (max-width:479px){.slot .bar .tt small .stg,.slot .bar .tt small .yr{display:none}}
 .pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;white-space:nowrap}
 .pill.on{background:#ff4d7a;border-color:#ff4d7a;color:#fff}
 .pill.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1b}
@@ -399,6 +401,10 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 "use strict";
 const CFG = window.ARCADE_CONFIG || { feedback: "local" };
 const CAT = window.CATALOG || [];
+// 아이 대상 게임(2026-12-02): 플레이 화면에 공유·'의견'·자랑하기 토스트를 띄우지 않는다(아이 손에 닿지 않게).
+// 기록(sessions·feedback)은 그대로 쌓이고, 나갈 때 묻는 의견 시트·관리자 화면은 그대로. catalog에 kids:true가 오면 그것도 따른다
+const KIDS = new Set(["G001", "G021"]);
+const isKid = g => !!g && (g.kids === true || KIDS.has(g.id));
 const $ = id => document.getElementById(id);
 const isDesk = () => matchMedia("(min-width:980px)").matches;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -578,6 +584,8 @@ function askContinue(g) {
     $("cWipe").onclick = () => { wipeSave(g.id); SND.ok(); toast("처음부터 시작해요"); go(); };
   };
 }
+// 빌드 표시: 좁은 화면에서는 연도를 빼고 '12-01 09:45'만 (잘리지 않게)
+const verHTML = v => { const m = /^(\d{4}-)(.*)$/.exec(String(v || "")); return m ? `<span class="yr">${esc(m[1])}</span>${esc(m[2])}` : esc(v); };
 function renderStage() {
   const two = slots.length === 2;
   $("stage").innerHTML = slots.map((sl, i) => `
@@ -585,10 +593,10 @@ function renderStage() {
       ${two ? `<div class="tag">${"AB"[i]}</div>` : ""}
       <div class="bar">
         <button class="pill ic" data-act="menu" aria-label="메뉴로">${UI.icon("chevron-left","lg")}</button>
-        <div class="tt">${esc(sl.g.title)}<small>${esc(sl.g.id)} · ${esc(sl.g.stage)} · 빌드 ${esc(sl.g.version)}</small></div>
+        <div class="tt">${esc(sl.g.title)}<small title="${esc(sl.g.id + " · " + sl.g.stage + " · 빌드 " + sl.g.version)}">${esc(sl.g.id)} · <span class="stg">${esc(sl.g.stage)} · </span>빌드 ${verHTML(sl.g.version)}</small></div>
         <button class="pill ic${likes[sl.g.id] ? " on" : ""}" data-act="like" aria-label="좋아요">${UI.icon("heart")}</button>
-        <button class="pill ic" data-act="share" id="sh${i}" aria-label="결과 카드 공유">${UI.icon("share-2")}</button>
-        <button class="pill pri" data-act="fb">의견</button>
+        ${isKid(sl.g) ? "" : `<button class="pill ic" data-act="share" id="sh${i}" aria-label="결과 카드 공유">${UI.icon("share-2")}</button>
+        <button class="pill pri" data-act="fb">의견</button>`}
       </div>
       ${two ? `<div class="tabs">${slots.map((x, j) => `<button class="${j === active ? "on" : ""}" data-tab="${j}">${"AB"[j]} · ${esc(x.g.title)}</button>`).join("")}</div>` : ""}
       <iframe src="${esc(sl.g.path + "?v=" + encodeURIComponent(sl.g.version))}" title="${esc(sl.g.title)}" allow="autoplay; fullscreen"></iframe>
@@ -599,8 +607,9 @@ function renderStage() {
     slots[i].frame = el.querySelector("iframe");
     el.querySelector('[data-act="menu"]').onclick = () => toMenu();
     el.querySelector('[data-act="like"]').onclick = e => toggleLike(i, e);
-    el.querySelector('[data-act="fb"]').onclick = () => openFeedback(i);
-    el.querySelector('[data-act="share"]').onclick = () => openShare(i);
+    const fb = el.querySelector('[data-act="fb"]'), sh = el.querySelector('[data-act="share"]');   // 아이 게임은 없음
+    if (fb) fb.onclick = () => openFeedback(i);
+    if (sh) sh.onclick = () => openShare(i);
     el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { active = +b.dataset.tab; SND.nav(); renderStage(); });
     el.addEventListener("pointerdown", () => { active = i; slots[i].s.lastInput = Date.now(); }, true);
   });
@@ -650,7 +659,7 @@ addEventListener("message", e => {
   // 플레이 시간은 사람이 움직였다는 신호(input·level·fail)로만 센다. 게임이 저절로 보내는 신호(news 등)는 세지 않는다
   if (["input", "level_start", "level_clear", "fail"].includes(d.ev)) sl.s.lastInput = Date.now();
   sl.s.events++;
-  if (d.ev === "level_clear") { sl.s.levels++; const dd = d.data || {}; if (better(dd, sl.best)) { sl.best = dd; sl.bestG = sl.g.id; const b = document.getElementById("sh" + slots.indexOf(sl)); if (b) { b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 1600); } if (!sl.shareHint) { sl.shareHint = true; toast("📤 눌러서 결과 자랑하기"); } } }
+  if (d.ev === "level_clear") { sl.s.levels++; const dd = d.data || {}; if (better(dd, sl.best)) { sl.best = dd; sl.bestG = sl.g.id; const b = document.getElementById("sh" + slots.indexOf(sl)); if (b) { b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 1600); } if (!sl.shareHint && !isKid(sl.g)) { sl.shareHint = true; toast("📤 눌러서 결과 자랑하기"); } } }
   if (d.ev === "fail") sl.s.fails++;
   if (d.ev === "level_start") sl.s.starts++;
 });

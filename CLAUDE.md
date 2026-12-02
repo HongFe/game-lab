@@ -14,6 +14,7 @@
 | `game-designer` | 아이디어 한 문장 → 심사 점수, 승격된 게임의 `brief.md`(보상·성장 설계 포함) | `games.json`(아이디어·점수), `G###_*/brief.md` |
 | `proto-builder` | `brief.md` → `game/index.html` 단일 파일 프로토 제작 | `G###_*/game/`, `_shared/` |
 | `qa-tester` | 사람 테스트 전 자동 검수: 풀림 검사·난이도/보상 곡선·화면·오류·오락실 연결 → `qa.md` (코드 수정 안 함) | `G###_*/qa.md` |
+| `tester-first-timer` · `tester-grinder` · `tester-critic` · `tester-kid` | 페르소나 테스터(2026-12-02): 처음 보는 눈·꼼수/후반·손맛/완성도·아이 눈높이 점수 → qa-tester 기준 v2의 평가 관문 | `G###_*/qa.md` |
 | `playtest-recorder` | 테스트 기록 정리, 판정 계산, 폐기 시 `result.md`·살릴 부품 정리 | `G###_*/playtest.md`, `result.md`, `games.json`(단계·판정) |
 
 ## 작업 흐름
