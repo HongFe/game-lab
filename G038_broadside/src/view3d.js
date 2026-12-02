@@ -61,7 +61,29 @@ function buildShip(s, team) {
 
 // v0.6 전설 배(절차 모델): 바탕 함종 크기 R0 를 기준으로 실루엣이 한눈에 갈리게 — 팀색은 선체 띠·돛 끝·깃발
 const LEG_LOOK = { ghost: "dd", pan: "cr", turtle: "bb", air: "cr", cv: "bb", black: "cr", nuke: "ss" };
-const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || k; };
+const VAR_LOOK = { ddV: "dd", crV: "cr", bbV: "bb", ssV: "ss" };   // v0.8 변형 배: 바탕 배 + 실루엣 특색 부품(클래스 색 빛)
+const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || k; };
+// v0.8 지시 #104-2 변형 배 실루엣: 기본 배와 스킬 하나가 달라서, 그 능력을 겉모습으로도 보이게
+//   DD Viper II(가속 2회) = 뒤쪽 쌍둥이 추진 노즐(하늘빛) + 등 지느러미 · CG Sentinel R(광역 수리) = 레이돔 + 초록 수리 고리
+//   BB Ironclad H(방호 연장) = 현측 덧댄 장갑판 + 뒤쪽 방호 발생기(하늘빛 돔) · SS Phantom M(잠항 기뢰) = 뒤 갑판 기뢰 받침 + 붉은 불빛
+function varParts(md, s) {
+  const L = D.look[s], R0 = D.ships[s].r * D.vs, hh = L.hh, b = md.body, dark = std("#2b333b", { roughness: .5, metalness: .35 });
+  const glow = c => new THREE.MeshStandardMaterial({ color: c, emissive: new THREE.Color(c), emissiveIntensity: .9, roughness: .4 });
+  const add = (geo, mat, x, y, z, rx, ry, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); m.castShadow = true; b.add(m); if (!md.mats.includes(mat)) md.mats.push(mat); return m; };
+  if (s === "dd") { const g = glow("#5ad8ff");   // 갑판 뒤 쌍둥이 추진 노즐(하늘빛 분사구) + 높은 등 지느러미(하늘빛 띠)
+    for (const z of [-.2, .2]) { add(new THREE.CylinderGeometry(R0 * .13, R0 * .17, R0 * .55, 12), dark, -R0 * .72, hh + R0 * .2, z * R0, 0, 0, Math.PI / 2); add(new THREE.CircleGeometry(R0 * .12, 12), g, -R0 * 1.0, hh + R0 * .2, z * R0, 0, -Math.PI / 2, 0); }
+    add(new THREE.BoxGeometry(R0 * .55, R0 * .5, 1), dark, -R0 * .3, hh + R0 * .45, 0, 0, 0, -.4); add(new THREE.BoxGeometry(R0 * .4, R0 * .07, 1.2), g, -R0 * .28, hh + R0 * .62, 0, 0, 0, -.4); }
+  else if (s === "cr") { add(new THREE.SphereGeometry(R0 * .27, 14, 10), std("#eef2f5", { roughness: .5 }), -R0 * .45, hh + R0 * .55, 0);
+    add(new THREE.CylinderGeometry(R0 * .05, R0 * .05, R0 * .4, 6), dark, -R0 * .45, hh + R0 * .25, 0); const ring = add(new THREE.TorusGeometry(R0 * .32, R0 * .045, 6, 20), glow("#7dff9a"), R0 * .55, hh + R0 * .3, 0, Math.PI / 2); ring.castShadow = false; }
+  else if (s === "bb") { const plate = std("#59636d", { roughness: .7, metalness: .2 });   // 갑판 양옆 덧댄 장갑 방벽 + 뒤 방호 발생기(하늘빛 돔 + 기둥 2개)
+    for (const z of [-1, 1]) add(new THREE.BoxGeometry(R0 * 1.1, R0 * .22, 1.6), plate, R0 * .05, hh + R0 * .11, z * R0 * .36);
+    const dome = add(new THREE.SphereGeometry(R0 * .3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), glow("#7fe3ff"), -R0 * .72, hh + .5, 0); dome.castShadow = false;
+    for (const z of [-1, 1]) add(new THREE.CylinderGeometry(R0 * .04, R0 * .04, R0 * .5, 6), glow("#7fe3ff"), -R0 * .72, hh + R0 * .25, z * R0 * .3); }
+  else if (s === "ss") { const mine = std("#1d2329", { roughness: .4, metalness: .5 }), red = glow("#ff5a46");
+    add(new THREE.BoxGeometry(R0 * .75, 1, R0 * .3), dark, -R0 * .6, hh + .6, 0);
+    for (let j = 0; j < 3; j++) { const x = -R0 * (.35 + j * .24); add(new THREE.SphereGeometry(R0 * .1, 10, 8), mine, x, hh + 1.6 + R0 * .08, 0); add(new THREE.SphereGeometry(R0 * .035, 6, 4), red, x, hh + 1.6 + R0 * .19, 0); } }
+  return md;
+}
 function buildLegend(k, team) {
   const b = LEG_LOOK[k], R0 = D.ships[b].r * D.vs, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const T = TEAM[team], add = (geo, mat, x, y, z, ry, rz) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (ry) o.rotation.y = ry; if (rz) o.rotation.z = rz; body.add(o); return o; };
@@ -298,6 +320,40 @@ function fillPoints(parts, glows) {
 // ───────── 초기화 ─────────
 // v0.6 맵 구조물: 수리 도크(부두 + 크레인) · 자원 거점(작은 플랫폼 + 깃발) · 맵 시장(차양 바지선) · 기지 상점 키오스크(분류 색 지붕)
 const postFlags = [];
+// v0.8 지시 #103-4 출발 지점: '생 바다' 대신 우리 기지 항구 — 바다 끝 너머(배가 못 가는 곳)에 부두·잔교·크레인·창고·등대 2개, 그 뒤로 섬 실루엣.
+//   잔교만 출발 자리 사이로 짧게 들어온다(충돌 없음, 배는 잔교 끝보다 앞에서 출발). 팀 색은 보는 사람 기준(우리 = 파랑)이라 그릴 때마다 맞춘다. 빨강 기지는 180° 돌린 자리
+const harbor = { teamM: [[], []], beams: [], lamps: [] };
+function buildHarbor() {
+  const conc = std("#c3c8cc", { roughness: .95 }), concD = std("#9aa1a7", { roughness: .95 }), wood = std("#7b5c3e", { roughness: .9 }), steel = std("#39424b", { roughness: .5, metalness: .3 }),
+    white = std("#f1f3f4", { roughness: .7 }), redB = std("#d9433b", { roughness: .7 }), roofG = std("#5f6b75", { roughness: .8 }), hill = std("#3d6b4a", { roughness: 1 }), hill2 = std("#4f7d8a", { roughness: 1 }), rockM = std("#7d7466", { roughness: 1 });
+  const W = D.AW, H = D.AH, hillG = new THREE.DodecahedronGeometry(1, 1);
+  for (const t of [0, 1]) {
+    const g = new THREE.Group(), tm = std(t ? "#e8524f" : "#3f8cf0", { roughness: .6 }), tmD = std(t ? "#93262a" : "#1d4f94", { roughness: .6 }); harbor.teamM[t].push(tm, tmD);
+    const box = (w, h, d, m, x, y, z, ry) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    const cyl = (r1, r2, h, m, x, y, z, n) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n || 10), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    // 부두(바다 끝 바로 뒤) + 앞면 콘크리트 띠 + 계선주
+    box(820, 7, 95, conc, 800, 3.5, H + 58); box(820, 2.2, 6, concD, 800, 7.2, H + 12);
+    for (let x = 410; x <= 1190; x += 52) cyl(2, 2.4, 4.5, steel, x, 9, H + 16, 8);
+    // 잔교 4개(출발 자리 사이) — 나무 판 + 기둥
+    for (const x of [620, 740, 860, 980]) { box(15, 3, 62, wood, x, 5, H - 18); for (const dz of [-44, -14]) for (const dx of [-6, 6]) cyl(1.2, 1.2, 9, wood, x + dx, 1.5, H + dz, 6); }
+    // 창고 3동(팀 색 지붕) · 컨테이너 · 크레인 2기(팀 색)
+    for (const [x, w] of [[520, 90], [800, 120], [1080, 90]]) { box(w, 26, 46, white, x, 20, H + 78); box(w + 6, 4, 50, tmD, x, 35, H + 78); box(w * .3, 14, 1, concD, x, 14, H + 54.6); }
+    for (const [x, c] of [[640, "#c9a26b"], [660, "#6aa0d8"], [945, "#d9433b"], [965, "#8fbf6a"], [955, "#c9a26b"]]) box(18, 9, 8, std(c, { roughness: .8 }), x, 11.5 + (x === 955 ? 9 : 0), H + 36);
+    for (const x of [580, 1020]) { for (const dx of [-9, 9]) box(3, 52, 3, tm, x + dx, 33, H + 30); box(24, 4, 4, tm, x, 60, H + 30); box(4, 4, 70, tm, x, 60, H + 8); box(8, 6, 8, steel, x, 56, H - 18); }
+    // 방파제 끝 등대 2개(흰·빨강 띠, 불빛 + 도는 빛줄기)
+    for (const x of [395, 1205]) { box(60, 6, 34, rockM, x, 2, H + 30); const tw = new THREE.Group(); tw.position.set(x, 5, H + 26); g.add(tw);
+      [[0, white], [1, redB], [2, white], [3, redB]].forEach(([j, mm]) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(7 - j * .9, 7.6 - j * .9, 13, 12), mm); o.position.y = 6.5 + j * 13; o.castShadow = true; tw.add(o); });
+      const cab = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 7, 10), new THREE.MeshStandardMaterial({ color: "#fff3c4", emissive: new THREE.Color("#ffd166"), emissiveIntensity: 1 })); cab.position.y = 58; tw.add(cab);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(6.5, 6, 10), redB); cap.position.y = 64.5; tw.add(cap); harbor.lamps.push(cab);
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(18, 150, 16, 1, true), new THREE.MeshBasicMaterial({ color: "#fff0b8", transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      beam.geometry.translate(0, -75, 0); beam.geometry.rotateZ(Math.PI / 2); const piv = new THREE.Group(); piv.position.y = 58; piv.add(beam); tw.add(piv); harbor.beams.push(piv); }
+    // 뒤쪽 섬 실루엣(안개에 묻혀 멀리 보이는 언덕 줄)
+    for (const [x, dz, sx, sy, sz, m] of [[180, 230, 210, 70, 120, hill], [520, 300, 260, 95, 140, hill2], [880, 250, 230, 60, 120, hill], [1250, 320, 300, 110, 160, hill2], [1560, 240, 200, 65, 110, hill], [-120, 330, 260, 90, 150, hill2], [1850, 330, 240, 85, 140, hill2]]) {
+      const o = new THREE.Mesh(hillG, m); o.position.set(x, -sy * .25, H + dz); o.scale.set(sx, sy, sz); o.rotation.y = x * .01; o.receiveShadow = true; g.add(o); }
+    if (t) { g.rotation.y = Math.PI; g.position.set(W, 0, H); }   // 빨강 기지 = 가운데 축으로 180°
+    scene.add(g);
+  }
+}
 function buildMapBits() {
   const wood = std("#8a6a48", { roughness: .9 }), conc = std("#b9bfc4", { roughness: .9 }), steel = std("#3a434c", { roughness: .5, metalness: .3 });
   const put = (o, x, y, z) => { o.position.set(x, y, z); o.traverse(q => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); scene.add(o); return o; };
@@ -362,11 +418,13 @@ G3D.init = function (canvas, data) {
   ptsN = makePoints(false); ptsA = makePoints(true);
   for (const s of Object.keys(D.look)) for (const t of [0, 1]) tmpl[s + t] = () => buildShip(s, t);
   for (const k of Object.keys(LEG_LOOK)) for (const t of [0, 1]) tmpl[k + t] = () => buildLegend(k, t);
-  buildMapBits();
+  for (const k of Object.keys(VAR_LOOK)) for (const t of [0, 1]) tmpl[k + t] = () => varParts(tmpl[VAR_LOOK[k] + t](), VAR_LOOK[k]);   // v0.8 변형 배(바탕 모델을 부를 때 glb 로 바뀌었으면 그것)
+  buildMapBits(); buildHarbor();
   G3D.ok = true; return true;
 };
 G3D.resize = function (w, h, dpr) { if (!R) return; R.setPixelRatio(dpr); R.setSize(w, h, false); G3D.w = w; G3D.h = h; };
 G3D.setLite = function (v) { if (!R) return; lite = !!v; R.shadowMap.enabled = !lite; sun.castShadow = !lite; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); isles.forEach(g => { if (g.userData.trees) g.userData.trees.visible = !lite; }); };
+G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
 G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio() } : null;
 // Blender 로 만든 glb(models/make_models.py) 로 바꿔 끼우기. 하나라도 읽기에 실패하면 그 모델만 절차 모델 그대로 남는다
 //   배 dd·cr·bb·ss: 메시 이름 hull* = 팀 색, tur* = 포탑(조준 회전) · 섬 isleA·B·C: 반지름 50·높이 30 기준 → 섬마다 늘임 · fort: 포대 탑
@@ -445,7 +503,7 @@ G3D.render = function (v, o) {
   for (const k in showObj) showObj[k].g.visible = false;
   if (!v) { shipObj.forEach(x => x && (x.m.g.visible = false)); }
   else v.ships.forEach((s, i) => {
-    const key = (s.L || s.s) + (s.team === o.myTeam ? 0 : 1); let so = shipObj[i];
+    const key = (s.L || (s.v ? s.s + "V" : s.s)) + (s.team === o.myTeam ? 0 : 1); let so = shipObj[i];
     if (!so || so.key !== key) { if (so) scene.remove(so.m.g); so = shipObj[i] = { key, m: newShip(key) }; scene.add(so.m.g); }
     const md = so.m, L = D.look[s.s], en = s.team !== o.myTeam;
     if (!s.dead) so.d0 = 0; else if (!so.d0 || s.dead > so.d0) so.d0 = s.dead;   // 가라앉기 시작 = 격침된 순간(부활 대기가 4초보다 길어도 위로 떠오르지 않게)
@@ -469,7 +527,7 @@ G3D.render = function (v, o) {
     const r = D.ships[s.s].r * D.vs;
     if (i === o.me) { G3D.meRing.visible = G3D.meDisc.visible = true; G3D.meRing.position.set(s.x, .55, s.y); G3D.meRing.scale.setScalar(r * 1.9 + Math.sin(T * 4) * 1.2); G3D.meDisc.position.set(s.x, .45, s.y); G3D.meDisc.scale.setScalar(r * 2.3); }
     if (s.bub) { const m = G3D.bubble[i % 6]; m.visible = true; m.position.set(s.x - Math.cos(s.a) * r * .5, L.hh + 6, s.y - Math.sin(s.a) * r * .5); m.scale.setScalar(1.2 + Math.sin(T * 6 + i) * .3); }   // 채프 장전 표시: 뒤쪽 작은 빛
-    if (s.wall) { const m = G3D.shield[i % 6]; m.visible = true; m.position.set(s.x, 0, s.y); m.scale.set(r * 1.7, r * 1.2, r * 1.7); m.material.opacity = .18 + .08 * Math.sin(T * 10); }
+    if (s.wall || s.shb) { const m = G3D.shield[i % 6]; m.visible = true; m.position.set(s.x, 0, s.y); const k = s.wall ? 1.7 : 2; m.scale.set(r * k, r * 1.2 * k / 1.7, r * k); m.material.opacity = (s.wall ? .18 : .14) + .08 * Math.sin(T * (s.wall ? 10 : 16)); }   // v0.8 보호막 부스터도 같은 돔(조금 크게, 빠르게 일렁임)
     if (s.pow) { const m = G3D.powR[i % 6]; m.visible = true; m.position.set(s.x, .8, s.y); m.scale.setScalar(r * 1.6); m.material.opacity = .5 + .3 * Math.sin(T * 12); }
     // 물결 거품(뒤쪽) · 가속 물보라
     const sp = Math.hypot(s.vx || 0, s.vy || 0) || (s.lx != null ? Math.hypot(s.x - s.lx, s.y - s.ly) / Math.max(.001, o.dt) : 0); s.lx = s.x; s.ly = s.y;
@@ -481,6 +539,8 @@ G3D.render = function (v, o) {
   if (v) for (const c of v.crates || []) { const g = take(crateP); if (!g) break; g.position.set(c.x, 5 + Math.sin(T * 3 + c.id) * 1.2, c.y); g.rotation.y = T * .6 + c.id; const k = c.k === "pow" ? 1 : c.k === "gold" ? 2 : c.k === "elite" ? 3 : 0; g.scale.setScalar(c.cen ? 1.5 : 1); if (g.userData.mt[2].map !== g.userData.topT[k]) { g.userData.mt[2].map = g.userData.topT[k]; g.userData.mt[2].needsUpdate = true; } }
   // 탄
   endPool(shellP); endPool(bigShellP); endPool(mslP); endPool(torpP); endPool(mineP); endPool(tracerP); endPool(zoneP); endPool(colP); endPool(jetP);
+  for (const t of [0, 1]) { const mine = t === o.myTeam; harbor.teamM[t][0].color.copy(mine ? TEAM[0] : TEAM[1]); harbor.teamM[t][1].color.copy(mine ? TEAMD[0] : TEAMD[1]); }   // v0.8 항구 팀 색(보는 사람 기준)
+  harbor.beams.forEach((b, j) => { b.rotation.y = T * .9 + j * 2.1; }); harbor.lamps.forEach((l, j) => { l.material.emissiveIntensity = .75 + .25 * Math.sin(T * 3 + j); });
   if (v && v.posts) postFlags.forEach((pf, j) => { const p = v.posts[j]; if (!p) return; pf.fm.color.copy(p.owner < 0 ? C_FLAG : p.owner === o.myTeam ? TEAM[0] : TEAM[1]); pf.f.rotation.y = Math.sin(T * 3 + j) * .3; pf.coin.rotation.z = T * 2 + j; });
   if (v) for (const p of v.proj) {
     if (p.lob) { const u = Math.min(1, Math.max(0, p.u)), z = 4 * p.H * u * (1 - u) + 3, big = p.k === "sh" || p.k === "arc" || p.k === "vol" || p.k === "howz" || p.k === "cluster", m = take(big ? bigShellP : shellP); if (!m) continue; m.position.set(p.x, z, p.y);
