@@ -845,6 +845,10 @@ const SPR = {};
 function spr(key, w, h, paint) { let c = SPR[key]; if (!c) { let x; [c, x] = mk(w, h); paint(x, w, h); SPR[key] = c; } return c; }
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // 불꽃 혀: 아래 흰 심 → 색 → 끝 투명 (더하기로 그림). 아래(밑동)가 기준
+function coreSpr() { return spr("core", 64, 64, x => { const g = x.createRadialGradient(28, 26, 2, 32, 32, 31); g.addColorStop(0, "#ffffff"); g.addColorStop(.3, "#fff2b0"); g.addColorStop(.6, "#ffb040"); g.addColorStop(.85, "rgba(230,80,20,.9)"); g.addColorStop(1, "rgba(200,40,10,0)"); x.fillStyle = g; x.beginPath(); x.arc(32, 32, 31, 0, TAU); x.fill(); }); }
+// 손그림 배경에 맞추기: 구운 소품에 위→아래 명암, 장면 색 덮기(채도 낮춤), 불빛 쪽 가장자리 빛
+function paintify(x, w, h, ice) { x.save(); x.globalCompositeOperation = "source-atop"; const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, ice ? "rgba(190,225,255,.10)" : "rgba(255,190,120,.12)"); g.addColorStop(.6, "rgba(40,20,10,.10)"); g.addColorStop(1, ice ? "rgba(6,14,24,.5)" : "rgba(20,8,4,.5)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = ice ? "rgba(60,90,120,.18)" : "rgba(110,60,30,.2)"; x.fillRect(0, 0, w, h); const r = x.createLinearGradient(w, 0, w * .6, 0); r.addColorStop(0, ice ? "rgba(170,230,255,.35)" : "rgba(255,140,50,.35)"); r.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = r; x.fillRect(0, 0, w, h); x.restore(); }
 function flameSpr(rgb) { return spr("fl" + rgb, 48, 112, (x, w, h) => {
   const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, "rgba(255,255,240,1)"); g.addColorStop(.25, `rgba(${rgb},.95)`); g.addColorStop(.7, `rgba(${rgb},.45)`); g.addColorStop(1, `rgba(${rgb},0)`);
   x.fillStyle = g; x.beginPath(); x.moveTo(w / 2, 0); x.bezierCurveTo(w * .95, h * .45, w, h * .8, w / 2, h); x.bezierCurveTo(0, h * .8, w * .05, h * .45, w / 2, 0); x.fill();
@@ -860,10 +864,14 @@ function hexDomeSpr() { return spr("hexdome", 256, 140, (x, w, h) => { x.save();
   x.restore(); x.strokeStyle = "rgba(255,255,230,.95)"; x.lineWidth = 3; x.beginPath(); x.ellipse(128, 136, 124, 132, 0, Math.PI, 0); x.stroke(); }); }
 // 바위(지형) · 뒤 가장자리 소품
 function rockSpr(seed, ice) { return spr("rk" + seed + (ice ? "i" : ""), 120, 100, (x, w, h) => { const r = rnd(seed * 97 + 5), pts = []; for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI, rr = .75 + r() * .25; pts.push([60 + Math.cos(a) * 56 * rr, 96 + Math.sin(a) * 90 * rr]); }
-  x.fillStyle = grad(x, 0, 0, w, h, ice ? ["#b8d0e0", "#5a7488", "#24384a"] : ["#9a8a76", "#54483c", "#241c16"]); x.beginPath(); x.moveTo(4, 98); for (const q of pts) x.lineTo(q[0], q[1]); x.lineTo(116, 98); x.closePath(); x.fill(); x.strokeStyle = "#140e0a"; x.lineWidth = 3; x.stroke();
-  x.fillStyle = "rgba(0,0,0,.3)"; x.beginPath(); x.moveTo(60, 98); for (const q of pts.slice(3)) x.lineTo(q[0], q[1]); x.lineTo(116, 98); x.closePath(); x.fill();
-  x.strokeStyle = ice ? "rgba(230,250,255,.75)" : "rgba(255,240,210,.35)"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(pts[1][0], pts[1][1]); x.lineTo(pts[2][0], pts[2][1]); x.lineTo(pts[3][0], pts[3][1]); x.stroke();
-  x.fillStyle = ice ? "rgba(255,255,255,.8)" : "rgba(90,130,60,.85)"; x.beginPath(); x.ellipse(pts[3][0] - 4, pts[3][1] + 5, 16, 5, -.2, 0, 7); x.fill(); }); }
+  const body = () => { x.beginPath(); x.moveTo(4, 98); for (const q of pts) x.lineTo(q[0], q[1]); x.lineTo(116, 98); x.closePath(); };
+  const g = x.createRadialGradient(42, 30, 4, 60, 70, 80); g.addColorStop(0, ice ? "#9ab4c6" : "#7c6c5a"); g.addColorStop(.55, ice ? "#4a6276" : "#4a3e34"); g.addColorStop(1, ice ? "#1a2836" : "#1e1814"); body(); x.fillStyle = g; x.fill();
+  x.save(); body(); x.clip(); for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(${r() < .5 ? "0,0,0" : "255,235,200"},${.05 + r() * .07})`; x.beginPath(); x.ellipse(10 + r() * 100, 10 + r() * 86, 4 + r() * 12, 2 + r() * 6, r() * 3, 0, TAU); x.fill(); }
+  x.fillStyle = "rgba(0,0,0,.28)"; x.beginPath(); x.moveTo(62, 100); for (const q of pts.slice(3)) x.lineTo(q[0] + 4, q[1] + 6); x.lineTo(120, 100); x.closePath(); x.fill();
+  if (!ice) { const m = x.createRadialGradient(pts[3][0] - 6, pts[3][1] + 4, 1, pts[3][0] - 6, pts[3][1] + 4, 22); m.addColorStop(0, "rgba(90,120,55,.7)"); m.addColorStop(1, "rgba(90,120,55,0)"); x.fillStyle = m; x.fillRect(0, 0, w, h); }
+  else { x.fillStyle = "rgba(235,248,255,.55)"; x.beginPath(); x.ellipse(pts[3][0] - 4, pts[3][1] + 5, 18, 5, -.2, 0, 7); x.fill(); } x.restore();
+  x.strokeStyle = ice ? "rgba(210,240,255,.5)" : "rgba(255,170,90,.45)"; x.lineWidth = 2; x.beginPath(); x.moveTo(pts[3][0], pts[3][1]); for (const q of pts.slice(4)) x.lineTo(q[0], q[1]); x.stroke();
+  x.strokeStyle = "rgba(10,6,4,.45)"; x.lineWidth = 1.5; body(); x.stroke(); paintify(x, w, h, ice); }); }
 function propSpr(kind, ice) { return spr("sc" + kind + (ice ? "i" : ""), 100, 130, (x, w, h) => { const O = "#140c0a";
   if (kind === "stump") { shape(x, p => { p.moveTo(22, 128); p.lineTo(28, 70); p.quadraticCurveTo(50, 60, 72, 70); p.lineTo(78, 128); }, grad(x, 20, 0, 80, 0, ["#3a2416", "#6a4428", "#2a180e"]), O, 3); shape(x, p => p.ellipse(50, 70, 22, 7, 0, 0, 7), "#a87a4a", O, 2); hl(x, 40, 70, 58, 70, "#7a5232", 2); shape(x, p => p.ellipse(50, 126, 34, 6, 0, 0, 7), "rgba(60,90,40,.8)", null); }
   else if (kind === "lantern") { hl(x, 40, 128, 40, 30, "#3a2a1e", 6); hl(x, 40, 30, 66, 30, "#3a2a1e", 4); x.globalCompositeOperation = "lighter"; glowAt(x, 66, 46, 30, ice ? "rgba(140,220,255,.75)" : "rgba(255,170,60,.75)"); x.globalCompositeOperation = "source-over"; shape(x, p => p.rect(58, 34, 16, 22), ice ? "#bfefff" : "#ffd27a", O, 2); }
@@ -872,10 +880,12 @@ function propSpr(kind, ice) { return spr("sc" + kind + (ice ? "i" : ""), 100, 13
   else if (kind === "crystal") { x.globalCompositeOperation = "lighter"; glowAt(x, 40, 84, 48, "rgba(127,227,255,.3)"); x.globalCompositeOperation = "source-over"; for (const [a, hh, ww, c] of [[38, 90, 14, "#7fe3ff"], [58, 64, 12, "#b8a0ff"], [26, 50, 9, "#bff4ff"]]) shape(x, p => { p.moveTo(a - ww, 128); p.lineTo(a - ww * .6, 128 - hh * .8); p.lineTo(a, 128 - hh); p.lineTo(a + ww * .6, 128 - hh * .8); p.lineTo(a + ww, 128); }, grad(x, a - ww, 128 - hh, a + ww, 128, ["#ffffff", c, shade(c, -.5)]), "#0c1a26", 2); }
   else if (kind === "beam") { shape(x, p => p.rect(14, 6, 14, 122), grad(x, 14, 0, 28, 0, ["#8a5a32", "#5a3a20"]), O, 2); shape(x, p => p.rect(72, 6, 14, 122), grad(x, 72, 0, 86, 0, ["#8a5a32", "#5a3a20"]), O, 2); shape(x, p => p.rect(6, 2, 88, 14), "#6a4428", O, 2); }
   else if (kind === "ore") { for (const [a, b, r] of [[30, 118, 18], [58, 114, 22], [76, 120, 14], [46, 100, 16]]) shape(x, p => p.ellipse(a, b, r, r * .8, 0, 0, 7), grad(x, a - r, b - r, a + r, b + r, ["#8a9aa8", "#3a4652"]), O, 2); for (const [a, b] of [[40, 104], [64, 108], [52, 96]]) shape(x, p => p.rect(a, b, 5, 5), "#b8a0ff", null); }
-  else x.drawImage(rockSpr(kind.length * 7, ice), 0, 30, 100, 98); }); }
+  else x.drawImage(rockSpr(kind.length * 7, ice), 0, 30, 100, 98);
+  if (kind === "stump") { x.save(); x.globalCompositeOperation = "source-atop"; for (let i = 0; i < 6; i++) hl(x, 32 + i * 7, 76, 30 + i * 7.5, 126, "rgba(20,10,4,.35)", 2); x.restore(); }
+  paintify(x, w, h, ice); }); }
 function stoneSpr() { return spr("stone", 100, 125, (x) => { shape(x, p => { p.moveTo(22, 124); p.lineTo(28, 30); p.quadraticCurveTo(50, 2, 72, 28); p.lineTo(80, 124); }, grad(x, 20, 0, 80, 0, ["#8a7c6c", "#5a4e44", "#2a221c"]), "#140e0a", 3);
   hl(x, 34, 40, 34, 110, "rgba(255,240,210,.25)", 3); x.strokeStyle = "#ffb04a"; x.lineWidth = 3; x.beginPath(); x.moveTo(52, 40); x.lineTo(44, 54); x.lineTo(56, 60); x.lineTo(48, 76); x.moveTo(42, 66); x.lineTo(58, 66); x.stroke();
-  shape(x, p => p.ellipse(50, 122, 40, 7, 0, 0, 7), "rgba(60,90,40,.85)", null); }); }
+  shape(x, p => p.ellipse(50, 122, 40, 7, 0, 0, 7), "rgba(60,90,40,.85)", null); paintify(x, 100, 125, false); }); }
 function tuftSpr(ice) { return spr("tuft" + (ice ? "i" : ""), 40, 24, x => { if (ice) { for (const [a, hh, c] of [[12, 16, "#bff4ff"], [22, 22, "#7fe3ff"], [30, 12, "#b8a0ff"]]) shape(x, p => { p.moveTo(a - 4, 24); p.lineTo(a, 24 - hh); p.lineTo(a + 4, 24); }, c, "#0c1a26", 1.5); return; }
   for (let i = 0; i < 7; i++) shape(x, p => { p.moveTo(6 + i * 4, 24); p.lineTo(8 + i * 4 + (i % 2 ? 3 : -3), 6 + (i % 3) * 4); p.lineTo(10 + i * 4, 24); }, "#4a7a3a", null); for (const [a, b, c] of [[12, 8, "#ffd27a"], [24, 5, "#ff9ab0"], [32, 10, "#fff4e0"]]) shape(x, p => p.ellipse(a, b, 3, 3, 0, 0, 7), c, "#3a2a1a", 1); }); }
 function raySpr(rgb) { return spr("ray" + rgb, 64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.5, `rgba(${rgb},.55)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(w * .35, 0); x.lineTo(w * .65, 0); x.lineTo(w, h); x.lineTo(0, h); x.closePath(); x.fill(); x.globalCompositeOperation = "destination-in"; const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(0,0,0,1)"); v.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = v; x.fillRect(0, 0, w, h); }); }
@@ -901,12 +911,13 @@ function drawScenery(x, S, front) {
     const step = 210, i0 = Math.floor((camX - LW / 2 / KX - 100) / step), i1 = Math.ceil((camX + LW / 2 / KX + 100) / step);
     for (let i = i0; i <= i1; i++) { const h = hash(i * 13 + seed), wx = i * step + h * 120; if (h < .22 || wx < 40 || inBridge(S, wx)) continue;
       const kind = L[Math.floor(hash(i * 7 + seed * 3) * L.length)], im = propSpr(kind, ice), sc = .5 + hash(i * 5 + seed) * .3, X = sx(wx), Y = gy(ZHI + 5 + hash(i * 3) * 6);
-      x.drawImage(im, X - 50 * sc, Y - 128 * sc, 100 * sc, 130 * sc); draws++; }
+      x.globalAlpha = .4; ellipseG(x, X, Y, 40 * sc, 7 * sc, "#0a0604"); x.globalAlpha = 1; x.drawImage(im, X - 50 * sc, Y - 128 * sc, 100 * sc, 130 * sc); draws += 2; }
     return; }
   // 앞 실루엣(카메라 가까이, 시차 1.35) — 위에서 늘어진 가지·뿌리(광산: 고드름 바위), 아래 덤불(광산: 돌 끝). 싸우는 띠는 가리지 않음
   const par = 1.35, step = 520, c0 = camX * par, half = LW / 2 / KX, i0 = Math.floor((c0 - half - 300) / step), i1 = Math.ceil((c0 + half + 300) / step);
   x.fillStyle = ice ? "#050a10" : "#07040a";
-  for (let i = i0; i <= i1; i++) { const h = hash(i * 31 + seed * 5); if (h < .3) continue; const X = (i * step + h * 260 - c0) * KX + LW / 2, w = 40 + h * 50, top = h > .6;
+  for (let i = i0; i <= i1; i++) { const h = hash(i * 31 + seed * 5); if (h < .3 || h > .6) continue;   // 2.2 QA: 위에 걸리는 실루엣은 HUD 와 겹치고 지저분해 뺌 — 광산 아래 돌 끝만
+    const X = (i * step + h * 260 - c0) * KX + LW / 2, w = 40 + h * 50, top = false; if (!ice) continue;
     x.beginPath();
     if (ice) { if (top) { x.moveTo(X - w, -10); x.lineTo(X + w, -10); x.lineTo(X + w * .25, LH * .2); x.lineTo(X - w * .1, LH * .26); x.lineTo(X - w * .45, LH * .12); } else { x.moveTo(X - w * 1.2, LH + 10); x.lineTo(X - w * .3, LH - 34); x.lineTo(X + w * .1, LH - 52); x.lineTo(X + w * .6, LH - 30); x.lineTo(X + w * 1.2, LH + 10); } }
     else if (top) {   // 늘어진 덩굴: 가는 줄기 + 잎 (흔들림)
@@ -943,16 +954,21 @@ function bridgeBack(x, t, ice) {
   // 널빤지
   const yT = gy(t.z1 + 3), yB = gy(t.z0 - 3), pw = 13 * KX;
   x.fillStyle = "#1a0e08"; x.fillRect(sx(t.x0), yB, sx(t.x1) - sx(t.x0), 9); draws++;
-  for (let wx = t.x0; wx < t.x1; wx += 15) { const X = sx(wx), v = hash(wx * .13); x.fillStyle = ice ? (v < .5 ? "#7a7a84" : "#6a6a74") : (v < .5 ? "#8a5e3a" : "#74482a"); x.fillRect(X, yT + v * 2, pw, yB - yT - v * 3); x.fillStyle = ice ? "rgba(230,245,255,.35)" : "rgba(255,220,170,.3)"; x.fillRect(X, yT + v * 2, pw, 2); draws += 2; }
+  const PL = plankSpr(ice);
+  for (let wx = t.x0; wx < t.x1; wx += 15) { const X = sx(wx), v = hash(wx * .13); x.globalAlpha = .85 + v * .15; x.drawImage(PL, X, yT + v * 2, pw, yB - yT - v * 3); draws++; } x.globalAlpha = 1;
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = .25; x.drawImage(glowSpr(ice ? "rgba(90,180,255,.8)" : "rgba(255,100,30,.8)", 64), sx(t.x0), yB - 6, sx(t.x1) - sx(t.x0), 22); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws++;   // 아래 불빛이 다리 앞면을 비춤
   rail(x, t, yT, ice);
 }
+function plankSpr(ice) { return spr("plank" + (ice ? "i" : ""), 20, 80, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, ice ? "#5a5e66" : "#5e3e26"); g.addColorStop(.35, ice ? "#7e848e" : "#86603e"); g.addColorStop(1, ice ? "#41454e" : "#3e2616"); x.fillStyle = g; x.fillRect(1, 0, w - 2, h);
+  const r = rnd(ice ? 3 : 5); for (let i = 0; i < 7; i++) { x.strokeStyle = `rgba(20,10,4,${.15 + r() * .2})`; x.lineWidth = 1; x.beginPath(); const xx = 3 + r() * 14; x.moveTo(xx, 0); x.lineTo(xx + (r() - .5) * 3, h); x.stroke(); }
+  x.fillStyle = ice ? "rgba(220,240,255,.35)" : "rgba(255,200,140,.3)"; x.fillRect(1, 0, w - 2, 3); x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(1, h - 6, w - 2, 6); x.fillStyle = "rgba(20,10,4,.6)"; x.fillRect(w / 2 - 1.5, 8, 3, 3); x.fillRect(w / 2 - 1.5, h - 14, 3, 3); }); }
 function rail(x, t, y, ice) { const step = 64, hgt = 24; x.strokeStyle = ice ? "#3a3a44" : "#3a2414"; x.lineWidth = 4; for (let wx = t.x0; wx <= t.x1 + 1; wx += step) { x.beginPath(); x.moveTo(sx(wx), y + 2); x.lineTo(sx(wx), y - hgt); x.stroke(); }
   x.strokeStyle = ice ? "#9aa4b0" : "#b08a5a"; x.lineWidth = 2; x.beginPath(); for (let wx = t.x0; wx < t.x1; wx += step) { const a = sx(wx), b = sx(Math.min(t.x1, wx + step)); x.moveTo(a, y - hgt + 2); x.quadraticCurveTo((a + b) / 2, y - hgt + 9, b, y - hgt + 2); } x.stroke(); draws += 2; }
 function bridgeFront(x, t, ice) { rail(x, t, gy(t.z0 - 3), ice); }
 // 좁은 길: 양옆 큰 바위(뒤 바위는 캐릭터 뒤, 앞 바위는 캐릭터 앞)
 function narrowRocks(x, t, ice, front) {
   for (let wx = t.x0 - RMP + 10, i = 0; wx <= t.x1 + RMP - 10; wx += 40, i++) { const b = bandAt(t, wx); if (b[2] < .2) continue; const h = hash(wx * .07 + (front ? 9 : 0)), X = sx(wx + (h - .5) * 16);
-    if (!front) { const hh = (ZHI - b[1]) * KZ + 34 * b[2] + 20, ww = hh * (1.1 + h * .4), Y = gy(b[1]) + 8; x.drawImage(rockSpr(1 + (i % 5), ice), X - ww / 2, Y - hh, ww, hh); }
+    if (!front) { const hh = (ZHI - b[1]) * KZ + 34 * b[2] + 20, ww = hh * (1.1 + h * .4), Y = gy(b[1]) + 8; x.globalAlpha = .35; ellipseG(x, X, Y - 2, ww * .45, 6, "#0a0604"); x.globalAlpha = 1; x.drawImage(rockSpr(1 + (i % 5), ice), X - ww / 2, Y - hh, ww, hh); }
     else { const hh = (b[0] - ZLO) * KZ + 34, ww = hh * (1.2 + h * .5), Y = gy(ZLO) + 30; x.drawImage(rockSpr(6 + (i % 5), ice), X - ww / 2, Y - hh, ww, hh); }
     draws++; }
 }
@@ -1034,8 +1050,8 @@ function drawCharge(x, S, p, PX, PY) {
   glow(x, HX, HY, `rgba(${rgb},.9)`, 16 + 44 * ek, 1); glow(x, HX, HY, "rgba(255,255,255,1)", 5 + 12 * ek, 1);
   if (sp === "chain" && (frameNo & 1) === 0) { x.globalCompositeOperation = "lighter"; for (let i = 0; i < 2; i++) { const a = Math.random() * TAU; lightning(x, zig([HX, HY], [HX + Math.cos(a) * 34, HY + Math.sin(a) * 34], 4, 10), 1.6, "#d8c4ff"); } x.globalCompositeOperation = "source-over"; }
   else if (sp === "meteor" || sp === "nova") { x.globalCompositeOperation = "lighter"; x.drawImage(flameSpr(rgb), HX - 14 * ek - 6, HY - 50 * ek - 12, 28 * ek + 12, 56 * ek + 14); x.globalCompositeOperation = "source-over"; draws++; }
-  else if (sp === "quake") { for (let i = 0; i < 3; i++) { const a = now * 5 + i * 2.1; ellipseG(x, HX + Math.cos(a) * 22, HY + Math.sin(a) * 10, 4, 3.5, "#a8784a", "#3a2414", 1.5); } }
-  else if (sp === "roots") { ellipseG(x, HX, HY, 7 + 6 * ek, 7 + 6 * ek, "#1a0a28", `rgba(${rgb},1)`, 2); }
+  else if (sp === "quake") { for (let i = 0; i < 3; i++) { const a = now * 5 + i * 2.1, PX2 = HX + Math.cos(a) * 22, PY2 = HY + Math.sin(a) * 10; glow(x, PX2, PY2, `rgba(${rgb},.9)`, 12, 1); glow(x, PX2, PY2, "rgba(255,240,200,1)", 5, 1); } }
+  else if (sp === "roots") { glow(x, HX, HY, `rgba(${rgb},1)`, 18 + 10 * ek, 1); glow(x, HX, HY, "rgba(240,210,255,1)", 6 + 4 * ek, 1); }
   else if (sp === "feather" || sp === "hawk") { x.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(${rgb},.8)`; x.lineWidth = 2; x.beginPath(); x.ellipse(HX, HY, 12 + i * 7, 7 + i * 4, 0, now * 9 + i * 2, now * 9 + i * 2 + 3.4); x.stroke(); } x.globalCompositeOperation = "source-over"; draws += 3; }
 }
 function drawSpells(x, S, px, py, pz) {
@@ -1061,14 +1077,19 @@ function bodyQuake(x, s) {
   const n = Math.floor(reach / 70); V.ring = V.ring || 0; while (V.ring < n) { V.ring++; once({ code: "shock", x: s.x0 + s.f * V.ring * 70, z: s.z, w: 80, rgb: "232,168,88", dur: .32 }); }
   if (!NJ && s.t < .42 && (frameNo & 1) === 0) { for (let i = 0; i < 2; i++) spawn(FX + (Math.random() - .5) * 26, Y - 6, s.f * (60 + Math.random() * 120), -260 - Math.random() * 200, .7, i ? "#7a5232" : "#a8784a", 6 + Math.random() * 5, 1100, 0, 5, Y + 10 + Math.random() * 20); spawn(FX, Y - 8, s.f * 40, -50, .7, "#9a8070", 20, -20, 0, 3); }
   if (fxSet("quake")) { for (let d = 0; d <= reach; d += 64) { const age = s.t - d / 700; if (age < 0 || age > .6) continue; drawFx(x, "quake", sx(s.x0 + s.f * d), Y + 8, { t: age, w: 150, ay: .85, flip: s.f, a: 1 - age / .6, seed: d }); } return; }
-  for (let d = 0; d < reach; d += 30) { const X = sx(s.x0 + s.f * d), age = s.t - d / 700, h = Math.max(0, Math.sin(Math.min(1, age * 2.2) * Math.PI)) * 46; if (h <= 0) continue;
-    for (const dz of [-22, 0, 22]) { const YY = gy(s.z + dz), v = ((d / 30 + dz / 22) % 3 + 3) % 3, w = 15 + v * 4, hh = h * (1 + v * .18), tx = X - w * .3 + dz * .2;
-      glow(x, X, YY - 4, "rgba(255,150,60,.55)", w * 1.6, Math.min(1, h / 30));
-      x.lineJoin = "round"; x.fillStyle = "#9a7048"; x.beginPath(); x.moveTo(X - w, YY); x.lineTo(tx, YY - hh); x.lineTo(X + w * .12, YY - hh * .9); x.lineTo(X + w * .05, YY); x.closePath(); x.fill();
-      x.fillStyle = "#4e3220"; x.beginPath(); x.moveTo(X + w * .05, YY); x.lineTo(X + w * .12, YY - hh * .9); x.lineTo(X + w * .75, YY - hh * .5); x.lineTo(X + w, YY); x.closePath(); x.fill();
-      x.strokeStyle = "#24120a"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(X - w, YY); x.lineTo(tx, YY - hh); x.lineTo(X + w * .12, YY - hh * .9); x.lineTo(X + w * .75, YY - hh * .5); x.lineTo(X + w, YY); x.stroke();
-      hl(x, tx + 2, YY - hh + 4, X - w * .55, YY - hh * .35, "rgba(255,236,200,.75)", 2); } draws += 12; }
+  // 솟는 바위 조각(구운 그림 3종: 밝은 면·그늘 면·가장자리 빛·흙 부스러기) + 밑동 흙먼지·용암 빛
+  for (let d = 0; d < reach; d += 30) { const X = sx(s.x0 + s.f * d), age = s.t - d / 700, up = Math.max(0, Math.sin(Math.min(1, age * 2.2) * Math.PI)); if (up <= 0) continue;
+    for (const dz of [22, 0, -22]) { const YY = gy(s.z + dz), v = ((d / 30 + dz / 22) % 3 + 3) % 3, hh = (34 + v * 9) * up, ww = hh * .62, R = shardRockSpr(v);
+      glow(x, X, YY - 3, "rgba(255,140,50,.55)", ww * 1.4, Math.min(1, up * 1.4));
+      x.save(); x.translate(X + dz * .2, YY + 2); x.rotate((v - 1) * .18 * s.f); x.drawImage(R, -ww / 2, -hh, ww, hh); x.restore();
+      x.globalAlpha = .55 * up; x.drawImage(blobSpr("#6a5240"), X - ww, YY - 10, ww * 2, 16); x.globalAlpha = 1; } draws += 9; }
 }
+function shardRockSpr(v) { return spr("qr" + v, 48, 80, (x, w, h) => { const r = rnd(v * 31 + 3), tip = [w * (.35 + r() * .3), 2], L = [3 + r() * 6, h], Rr = [w - 3 - r() * 6, h], m = [w * (.5 + (r() - .5) * .2), h * (.35 + r() * .2)];
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#b48a5e"); g.addColorStop(.5, "#7a5636"); g.addColorStop(1, "#3a2414"); x.fillStyle = g; x.beginPath(); x.moveTo(L[0], L[1]); x.lineTo(tip[0], tip[1]); x.lineTo(m[0] + 6, m[1]); x.lineTo(Rr[0], Rr[1]); x.closePath(); x.fill();
+  x.fillStyle = "rgba(20,10,4,.45)"; x.beginPath(); x.moveTo(tip[0], tip[1]); x.lineTo(m[0] + 6, m[1]); x.lineTo(Rr[0], Rr[1]); x.lineTo(w * .55, h); x.closePath(); x.fill();
+  for (let i = 0; i < 10; i++) { x.fillStyle = `rgba(${r() < .5 ? "30,16,8" : "240,210,170"},${.12 + r() * .12})`; x.beginPath(); x.ellipse(8 + r() * 32, 14 + r() * 60, 2 + r() * 4, 1 + r() * 2, r() * 3, 0, TAU); x.fill(); }
+  x.strokeStyle = "rgba(255,226,180,.75)"; x.lineWidth = 2; x.beginPath(); x.moveTo(L[0] + 2, L[1] - 4); x.lineTo(tip[0], tip[1] + 2); x.stroke();
+  x.strokeStyle = "rgba(255,120,40,.7)"; x.lineWidth = 2; x.beginPath(); x.moveTo(L[0] + 2, h - 3); x.lineTo(Rr[0] - 2, h - 3); x.stroke(); }); }
 // 성채 방벽: 금빛 육각 돔(가장자리 빛) + 도는 광택 + 바닥 고리 + 맞은 칸 번쩍
 function bodyDome(x, s, PX, G) {
   const k = Math.min(1, s.t / .15) * Math.min(1, (s.life - s.t) / .3); if (drawSheet(x, "rampart", PX, G, s.t, 1.4, 0, true)) return;
@@ -1112,7 +1133,9 @@ function bodyMeteor(x, s) {
     if (drawSheet(x, "meteor", fx, fy, simT, 1.6, .46, true)) continue;
     x.globalCompositeOperation = "lighter"; x.save(); x.translate(fx, fy); x.rotate(ang); const fl = 1 + Math.sin(now * 40 + d.x) * .08;
     x.drawImage(F1, -30 * fl, -190 * fl, 60 * fl, 190 * fl); x.drawImage(F2, -16, -110 * fl, 32, 110 * fl); x.restore();
-    glow(x, fx, fy, "rgba(255,90,30,.85)", 80); glow(x, fx, fy, "rgba(255,200,90,.95)", 44); glow(x, fx, fy, "rgba(255,255,240,1)", 22); x.globalCompositeOperation = "source-over"; ellipseG(x, fx, fy, 11, 11, "#fff8e0", "rgba(255,150,60,.9)", 3); x.globalCompositeOperation = "lighter";
+    x.globalCompositeOperation = "source-over"; x.drawImage(coreSpr(), fx - 20, fy - 20, 40, 40);   // 속이 찬 불덩이 심
+    x.globalCompositeOperation = "lighter"; for (let j = 0; j < 4; j++) { const a2 = ang + (j - 1.5) * .5 + Math.sin(now * 25 + j) * .15; x.save(); x.translate(fx, fy); x.rotate(a2); x.drawImage(F1, -9, -46, 18, 46); x.restore(); }
+    glow(x, fx, fy, "rgba(255,90,30,.85)", 80); glow(x, fx, fy, "rgba(255,200,90,.9)", 40); x.globalCompositeOperation = "lighter";
     x.globalCompositeOperation = "source-over"; draws += 5;
     if (!NJ && (frameNo & 1) === 0) { spawn(fx - ux * 130, fy - uy * 130, -ux * 40 + (Math.random() - .5) * 40, -uy * 40 - 20, .6, "#5a4a46", 16, -30, 0, 3); spawn(fx, fy, -ux * 200 + (Math.random() - .5) * 120, -uy * 200, .3, Math.random() < .5 ? "#ffd27a" : "#ff6a1a", 6, 0, 1, 1); } }
 }
@@ -1247,7 +1270,9 @@ function drawMenu(x, dt) {
   else { const A = bgLayers("menu"); x.drawImage(A.sky.img, 0, 0, LW, LH); x.drawImage(A.far.img, 0, 0, A.far.img.width, LH); x.drawImage(A.mid.img, -200, 0, A.mid.img.width, LH); x.drawImage(A.ground.img, 0, 280, A.ground.img.width, 260); draws += 4; }
   const fx0 = LW / 2, fy0 = MENU_FY * LH - 120;
   glow(x, fx0, fy0, "rgba(255,140,50,.6)", 260, .8 + .2 * Math.sin(now * 13));
-  x.fillStyle = "#4a3020"; x.strokeStyle = "#140a06"; x.lineWidth = 4; for (const a of [-.5, .5, 0]) { x.save(); x.translate(fx0, fy0 + 14); x.rotate(a); x.beginPath(); x.roundRect(-50, -7, 100, 14, 6); x.fill(); x.stroke(); x.restore(); }
+  for (const a of [-.42, .42, .05]) { x.save(); x.translate(fx0, fy0 + 16); x.rotate(a); const g = x.createLinearGradient(0, -8, 0, 8); g.addColorStop(0, "#9a6a40"); g.addColorStop(.5, "#5e3c22"); g.addColorStop(1, "#2a1a0e"); x.fillStyle = g; x.beginPath(); x.roundRect(-46, -7, 92, 14, 7); x.fill();
+    x.fillStyle = "#c08a58"; for (const e of [-46, 46]) { x.beginPath(); x.ellipse(e, 0, 4, 7, 0, 0, TAU); x.fill(); } x.restore(); }
+  glow(x, fx0, fy0 + 16, "rgba(255,110,30,.9)", 46, .8 + .2 * Math.sin(now * 9)); glow(x, fx0, fy0 + 8, "rgba(255,220,140,.9)", 18, 1);   // 장작 사이 숯불
   for (let i = 0; i < 3; i++) spawn(fx0 + (Math.random() - .5) * 40, fy0, (Math.random() - .5) * 30, -120 - Math.random() * 80, .7, Math.random() < .5 ? "#ff6a1a" : "#ffd23a", 10, -60);
   drawParticles(x, true);
   const hs = GV.menuHeroes || [], sel = GV.menuSel;
