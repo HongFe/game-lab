@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- G014 명절 마트 카트 v0.1.0 · 효과음: Web Audio 합성(직접 작성, 소리 파일 없음) · 그림: 캔버스 도형·시스템 이모지 · 글꼴: 시스템 글꼴(FONTS.md 표준) · 물리: 원·사각형 충돌 직접 구현 -->
+<html lang="ko" class="ui-light ui-warm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f7f1e8">
+<meta name="version" content="0.1.0">
+<title>명절 마트 카트</title>
+<style>
+html:root{--ui-accent:#ef5b3f;--ui-on-accent:#fff;
+  --ui-font:"Pretendard","Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","맑은 고딕",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --g-ink:#1d2433;--g-good:#2fb36e;--g-bad:#e5484d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9d3c7;font-family:var(--ui-font);word-break:keep-all;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* HUD 한 줄: 목록 칸 · 남은 초 · 일시정지 */
+#hud{gap:var(--ui-s2);padding:var(--ui-s2);padding-top:max(var(--ui-s2),env(safe-area-inset-top));padding-left:max(var(--ui-s2),env(safe-area-inset-left));padding-right:max(var(--ui-s2),env(safe-area-inset-right))}
+#list{display:flex;gap:2px;padding:0 6px;height:44px;flex:0 1 auto;min-width:0}
+.g-slot{position:relative;width:28px;height:28px;border-radius:var(--ui-r1);display:grid;place-items:center;background:var(--ui-surface2);flex:none;transition:background .15s}
+.g-slot-e{font-size:20px;line-height:1}
+#list.tight .g-slot{width:24px;height:24px}#list.tight .g-slot-e{font-size:17px}
+.g-slot.got{background:color-mix(in srgb,var(--g-good) 22%,var(--ui-surface))}
+.g-slot.got .g-slot-e{opacity:.45}
+.g-chk{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:var(--g-good);color:#fff;display:grid;place-items:center}
+.g-chk .ui-icon{width:11px;height:11px;stroke-width:3.2;color:#fff}
+#time{height:44px;min-width:68px;justify-content:center;flex:none}
+#time .ui-icon{color:var(--ui-muted)}
+#time.warn{color:var(--g-bad)}#time.warn .ui-icon{color:var(--g-bad)}
+#timeN{font-size:var(--ui-t3)}
+#pauseBtn{flex:none;margin-left:auto;background:color-mix(in srgb,var(--ui-surface) 90%,transparent);box-shadow:var(--ui-shadow1)}
+
+/* 레벨 카드(글 3자 이내, 탭하면 닫힘) · 첫 판 손짓 */
+#card{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:var(--ui-s2);padding:var(--ui-s5) var(--ui-s6);min-width:144px;cursor:pointer;animation:ui-pop 300ms var(--ui-in) both}
+#card[hidden]{display:none}
+#card b{font-size:var(--ui-t4);font-weight:700}
+.g-card-e{font-size:56px;line-height:1}
+#hand{left:50%;top:70%;animation:g-drag 1.4s var(--ui-in) infinite}
+@keyframes g-drag{0%{transform:translate(0,0);opacity:0}15%{opacity:1}70%{transform:translate(18px,-64px);opacity:1}100%{transform:translate(18px,-64px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#hand{animation:none}}
+
+/* 시작 화면 */
+.g-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:var(--ui-s2);padding:var(--ui-s3);padding-top:max(var(--ui-s3),env(safe-area-inset-top))}
+.g-hero{width:96px;height:96px;border-radius:var(--ui-r3);background:var(--ui-surface);box-shadow:var(--ui-shadow1)}
+.ui-levels.g-levels{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-levels .ui-level{position:relative;min-height:64px}
+.g-medal{position:absolute;top:3px;right:4px;font-size:13px;line-height:1}
+.ui-level.cur{box-shadow:inset 0 0 0 2px var(--ui-text)}
+
+/* 영수증 */
+.ui-screen.g-resov{background:rgba(40,30,20,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.g-res{gap:var(--ui-s3)}
+.g-receipt{position:relative;width:100%;max-width:300px;background:#fffdf8;color:var(--g-ink);padding:var(--ui-s4) var(--ui-s4) var(--ui-s5);box-shadow:var(--ui-shadow2);font-size:var(--ui-t2);text-align:left;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;animation:g-print 260ms var(--ui-in) both}
+@keyframes g-print{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.g-rh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:var(--ui-s2);border-bottom:2px dashed rgba(29,36,51,.25);margin-bottom:var(--ui-s2);font-size:var(--ui-t3)}
+.g-rh b{font-weight:700;letter-spacing:.1em}
+.g-rh span{font-size:var(--ui-t2);color:var(--ui-muted)}
+#rlines{min-height:20px}
+.g-r{display:flex;align-items:center;gap:var(--ui-s2);min-height:28px;line-height:1.25}
+.g-r .ui-em{width:22px;height:22px;font-size:17px}
+.g-rn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-rv{font-variant-numeric:tabular-nums;white-space:nowrap}
+.g-r.miss{color:var(--ui-muted)}.g-r.miss .ui-em{opacity:.4}
+.g-r.dmg{color:var(--g-bad);font-weight:700}
+.g-r.tot{font-size:var(--ui-t3);font-weight:700;min-height:32px}
+.g-r.sm{color:var(--ui-muted)}
+.g-r.sm>span{display:inline-flex;align-items:center;gap:4px}
+.g-em-s{font-size:14px;line-height:1}
+.g-cut{border-top:2px dashed rgba(29,36,51,.25);margin:var(--ui-s1) 0}
+.g-in{animation:g-line 140ms var(--ui-in) both}
+@keyframes g-line{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.g-stamps{display:flex;align-items:center;justify-content:center;gap:var(--ui-s3);min-height:48px;margin-top:var(--ui-s3)}
+.g-stars-st .ui-stars{color:#f5a623}
+.g-stamp{font-size:var(--ui-t4);font-weight:700;letter-spacing:.08em;padding:var(--ui-s1) var(--ui-s3);border:3px solid currentColor;border-radius:var(--ui-r1);transform:rotate(-8deg);line-height:1.25}
+.g-stamp.chaos{color:var(--g-bad)}
+.g-stamp.closed{color:#5f6878}
+.g-slam{animation:g-slam 260ms cubic-bezier(.2,1.6,.4,1) both}
+@keyframes g-slam{from{transform:scale(2.2) rotate(-8deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+.g-stars-st.g-slam{animation-name:g-slam2}
+@keyframes g-slam2{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+.g-grew{display:flex;align-items:center;justify-content:center;gap:var(--ui-s2);margin:0;font-size:var(--ui-t3);font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.g-grew .ui-icon{color:#fff}
+.g-actions{width:100%;max-width:300px}
+.g-actions .ui-btn.primary{flex:1}
+.g-actions .ui-btn.icon{background:var(--ui-surface)}
+/* 가로·낮은 화면: 시작은 레벨 한 줄, 영수증은 왼쪽·버튼은 오른쪽 */
+@media (max-height:500px) and (orientation:landscape){
+  .ui-screen>.ui-col{max-width:640px}
+  .g-hero{display:none}
+  #box>.ui-col.ui-center:not(.g-res){margin-inline:auto}
+  .ui-levels.g-levels{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .g-levels .ui-level{min-height:56px}
+  .ui-col.ui-center.g-res{flex-direction:row;align-items:center;justify-content:center;gap:var(--ui-s5);max-width:680px}
+  .g-receipt{max-height:calc(100dvh - 48px);overflow:auto;-webkit-mask:none;mask:none;border-radius:var(--ui-r1)}
+  .g-side{flex-direction:column;width:auto}
+  .g-side .g-actions{flex-direction:column;width:200px}
+  .g-side .g-actions .ui-btn{width:100%}
+}
+.g-side{display:flex;flex-direction:column;align-items:center;gap:var(--ui-s3);width:100%}
+#selftest{position:fixed;inset:0;z-index:99;margin:0;padding:10px;background:#101418;color:#9fe3b2;font:12px/1.5 ui-monospace,Menlo,monospace;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="game" data-feel-root>
+  <canvas id="cv" aria-label="마트 바닥: 누르고 끌어서 카트를 몬다"></canvas>
+  <div class="ui-hud" id="hud" hidden>
+    <span class="ui-chip" id="list" aria-label="장보기 목록"></span>
+    <span class="ui-chip" id="time" aria-label="남은 시간">%%CLOCK%%<span class="ui-num" id="timeN">90</span></span>
+    <button class="ui-btn icon round" id="pauseBtn" aria-label="일시정지">%%PAUSE%%</button>
+  </div>
+  <div class="ui-tip" id="card" role="button" aria-label="닫기" hidden></div>
+  <div class="ui-hand" id="hand" hidden aria-hidden="true">👆</div>
+</div>
+<div class="ui-screen" id="ov" hidden><div class="ui-col" id="box"></div></div>
+<script id="g-logic">
+%%LOGIC%%
+</script>
+<script id="g-main">
+%%MAIN%%
+%%SELFTEST%%
+</script>
+</body>
+</html>
