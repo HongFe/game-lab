@@ -1,6 +1,6 @@
 // ── logic:start (G040 잿불 원정대 — 판 규칙·전투·보스·봇·자체 검사. DOM·three 없음 → node 로 그대로 돌린다)
 // 좌표: x = 진행(오른쪽 +), z = 깊이(0 = 화면 앞, 120 = 안쪽), y = 높이. 단위는 brief 수치와 같다(사거리 140 = 140)
-const G040_VER = "2.1.0";
+const G040_VER = "2.2.0";
 const DT = 1 / 60;
 const Z0 = 8, Z1 = 112, HZ = 18, HALF_W = 320;
 function rngOf(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -49,42 +49,58 @@ const LANES = [[Z0, 43], [43, 78], [78, Z1]];
 const laneOf = z => z < 43 ? 0 : z < 78 ? 1 : 2;
 
 // 스테이지: 구역마다 웨이브 3개(at = 화면 잠금 지점), 항아리, 지형 장치
+// 2.2: 구역 길이 2500 → 3800(굴 1700 → 2500, 환기 굴 2300 → 3300). 싸움 사이에 지형 구간·함정·보물을 넣어 리듬을 만든다
+//   terrain: bridge(좁은 다리 — 아래는 낭떠러지) · narrow(바위 사이 좁은 길) · clearing(넓은 공터 — 보물·함정) · 화면은 S.terr 를 읽어 그린다
+//   bridge·narrow 는 깊이 칸(z)을 [z0, z1]로 좁힌다(양 끝 RAMP 만큼 서서히). 웨이브 화면 잠금 구간(at ± 300)과 겹치지 않게 둔다
+//   traps: [x, z] — 0.9초 바닥 원 예고 → 솟구침(피해 6). 잠금 중이 아닐 때 가까이 가면 돈다(숲 = 잿불 분화구, 광산 = 고드름)
+//   cache: [x0, x1, z, n, 종류] — 바닥에 줄지어 놓인 보물(자석으로 빨려 옴)
+const RAMP = 70;
 const STAGES = [
   { id: 1, name: "잿불 숲", bpm: 100, tokens: 3, boss: "kiln", areas: [
-    { len: 2500, device: null, waves: [
-      { at: 560, tut: 1, q: [["goblin", 2, 1]] },
-      { at: 1300, q: [["goblin", 3, 1], ["goblin", 2, -1], ["goblin", 2, 1], ["hound", 1, -1], ["goblin", 2, 1]] },
-      { at: 2050, q: [["goblin", 2, 1], ["hound", 1, 1], ["goblin", 2, -1], ["hound", 1, -1], ["goblin", 3, 1], ["hound", 1, 1], ["goblin", 2, -1]] } ],
-      jars: [[820, 70, ["red", "dagger"]], [1020, 30, ["oil"]], [1640, 90, ["coin", "coin"]], [1720, 40, ["blue"]], [2300, 60, ["silver"]]], chest: [2420, 60, ["fire", "gem"]] },
-    { len: 2500, device: "trees", waves: [
-      { at: 520, q: [["goblin", 3, 1], ["shroom", 1, 1], ["hound", 1, -1], ["goblin", 2, -1], ["shroom", 1, -1], ["goblin", 2, 1]] },
-      { at: 1300, q: [["goblin", 2, 1], ["hound", 2, -1], ["shroom", 1, 1], ["goblin", 3, -1], ["hound", 1, 1], ["goblin", 2, 1], ["shroom", 1, -1]] },
-      { at: 2050, q: [["shroom", 1, 1], ["hound", 2, 1], ["goblin", 3, -1], ["shroom", 1, -1], ["goblin", 3, 1], ["hound", 2, -1], ["goblin", 2, 1]] } ],
-      jars: [[300, 40, ["hatchet"]], [880, 80, ["red"]], [1640, 30, ["meat"]], [1700, 95, ["blue", "coin"]], [2280, 55, ["gem"]]], chest: [2420, 60, ["shadow", "gem"]] } ],
+    { len: 3800, device: null, waves: [
+      { at: 620, tut: 1, q: [["goblin", 2, 1]] },
+      { at: 1900, q: [["goblin", 3, 1], ["goblin", 2, -1], ["goblin", 2, 1], ["hound", 1, -1], ["goblin", 2, 1]] },
+      { at: 3100, q: [["goblin", 2, 1], ["hound", 1, 1], ["goblin", 2, -1], ["hound", 1, -1], ["goblin", 3, 1], ["hound", 1, 1], ["goblin", 2, -1]] } ],
+      jars: [[860, 70, ["red", "dagger"]], [1010, 30, ["oil"]], [1980, 90, ["coin", "coin"]], [2060, 40, ["blue"]], [2520, 60, ["silver"]]], chest: [3700, 60, ["fire", "gem"]],
+      terrain: [{ k: "bridge", x0: 1100, x1: 1420, z0: 40, z1: 80 }, { k: "clearing", x0: 2250, x1: 2750 }, { k: "narrow", x0: 3500, x1: 3620, z0: 30, z1: 92 }],
+      traps: [[2400, 38], [2630, 86]], cache: [[2300, 2700, 62, 7, "coin"]] },
+    { len: 3800, device: "trees", waves: [
+      { at: 580, q: [["goblin", 3, 1], ["shroom", 1, 1], ["hound", 1, -1], ["goblin", 2, -1], ["shroom", 1, -1], ["goblin", 2, 1]] },
+      { at: 1900, q: [["goblin", 2, 1], ["hound", 2, -1], ["shroom", 1, 1], ["goblin", 3, -1], ["hound", 1, 1], ["goblin", 2, 1], ["shroom", 1, -1]] },
+      { at: 3100, q: [["shroom", 1, 1], ["hound", 2, 1], ["goblin", 3, -1], ["shroom", 1, -1], ["goblin", 3, 1], ["hound", 2, -1], ["goblin", 2, 1]] } ],
+      jars: [[300, 40, ["hatchet"]], [960, 80, ["red"]], [1980, 30, ["meat"]], [2050, 95, ["blue", "coin"]], [2520, 55, ["gem"]]], chest: [3700, 60, ["shadow", "gem"]],
+      terrain: [{ k: "narrow", x0: 1060, x1: 1420, z0: 34, z1: 86 }, { k: "clearing", x0: 2250, x1: 2750 }],
+      traps: [[2380, 84], [2600, 36]], cache: [[2300, 2680, 60, 6, "coin"], [2490, 2490, 60, 1, "silver"]] } ],
     // 갈림길: 모닥불에서 고름 — 숲길(위 구역 2) / 굴 지름길(짧고 재들개 떼, 잠긴 상자 = 열쇠)
-    alt: { 1: { route: "tunnel", len: 1700, device: null, waves: [
-      { at: 520, q: [["hound", 3, 1], ["goblin", 2, -1], ["hound", 1, -1]] },
-      { at: 1250, q: [["hound", 2, 1], ["shroom", 1, 1], ["goblin", 3, -1], ["hound", 2, 1]] } ],
-      jars: [[300, 60, ["key"]], [900, 30, ["red"]], [1400, 90, ["gem", "silver"]]], chest: [1620, 60, ["fire", "gem", "gem"]], locked: 1 } } },
+    alt: { 1: { route: "tunnel", len: 2500, device: null, waves: [
+      { at: 600, q: [["hound", 3, 1], ["goblin", 2, -1], ["hound", 1, -1]] },
+      { at: 1750, q: [["hound", 2, 1], ["shroom", 1, 1], ["goblin", 3, -1], ["hound", 2, 1]] } ],
+      jars: [[300, 60, ["key"]], [960, 30, ["red"]], [2150, 90, ["gem", "silver"]]], chest: [2400, 60, ["fire", "gem", "gem"]], locked: 1,
+      terrain: [{ k: "narrow", x0: 1000, x1: 1300, z0: 36, z1: 84 }], traps: [[2100, 40]], cache: [[2120, 2320, 60, 5, "coin"]] } } },
   { id: 2, name: "서리 광산", bpm: 120, tokens: 2, boss: "witch", areas: [
-    { len: 2500, device: "ice", waves: [
-      { at: 560, q: [["armor", 1, 1], ["bat", 2, 1], ["mole", 1, -1]] },
-      { at: 1300, q: [["armor", 1, 1], ["bat", 2, -1], ["mole", 1, 1], ["bat", 1, 1], ["armor", 1, -1], ["mole", 1, 1]] },
-      { at: 2050, q: [["armor", 2, 1], ["mole", 1, -1], ["bat", 2, 1], ["mole", 1, 1], ["armor", 1, -1], ["bat", 1, -1]] } ],
-      route: "gate", jars: [[300, 60, ["dagger"]], [900, 30, ["red"]], [1050, 90, ["blue"]], [1650, 60, ["hatchet", "coin"]], [2300, 40, ["silver"]]], chest: [2420, 60, ["fire", "gem"]],
-      ice: [[700, 1000, Z0, 60], [1450, 1700, 50, Z1], [1900, 2250, Z0, 75]] },
-    { len: 2500, device: "cart", waves: [
-      { at: 520, q: [["armor", 1, 1], ["mole", 1, -1], ["bat", 2, 1], ["armor", 1, -1]] },
-      { at: 1300, q: [["armor", 2, 1], ["bat", 2, -1], ["mole", 2, 1], ["bat", 1, 1], ["armor", 1, -1]] },
-      { at: 2050, q: [["armor", 1, 1], ["mole", 2, -1], ["bat", 2, 1], ["armor", 1, -1], ["mole", 1, 1], ["bat", 1, -1]] } ],
-      jars: [[260, 50, ["dagger"]], [860, 80, ["red"]], [1050, 30, ["blue"]], [1640, 60, ["oil", "coin"]], [2280, 60, ["gem"]]], chest: [2420, 60, ["shadow", "gem"]],
-      rails: [450, 980, 1250, 1720, 2000] } ],
+    { len: 3800, device: "ice", waves: [
+      { at: 620, q: [["armor", 1, 1], ["bat", 2, 1], ["mole", 1, -1]] },
+      { at: 1900, q: [["armor", 1, 1], ["bat", 2, -1], ["mole", 1, 1], ["bat", 1, 1], ["armor", 1, -1], ["mole", 1, 1]] },
+      { at: 3100, q: [["armor", 2, 1], ["mole", 1, -1], ["bat", 2, 1], ["mole", 1, 1], ["armor", 1, -1], ["bat", 1, -1]] } ],
+      route: "gate", jars: [[300, 60, ["dagger"]], [960, 30, ["red"]], [1010, 90, ["blue"]], [2000, 60, ["hatchet", "coin"]], [2520, 40, ["silver"]]], chest: [3700, 60, ["fire", "gem"]],
+      ice: [[760, 1060, Z0, 60], [2050, 2300, 50, Z1], [2900, 3250, Z0, 75]],
+      terrain: [{ k: "bridge", x0: 1160, x1: 1460, z0: 38, z1: 82 }, { k: "clearing", x0: 2350, x1: 2750 }, { k: "narrow", x0: 3500, x1: 3620, z0: 30, z1: 92 }],
+      traps: [[2440, 86], [2650, 36]], cache: [[2380, 2720, 60, 7, "coin"]] },
+    { len: 3800, device: "cart", waves: [
+      { at: 580, q: [["armor", 1, 1], ["mole", 1, -1], ["bat", 2, 1], ["armor", 1, -1]] },
+      { at: 1900, q: [["armor", 2, 1], ["bat", 2, -1], ["mole", 2, 1], ["bat", 1, 1], ["armor", 1, -1]] },
+      { at: 3100, q: [["armor", 1, 1], ["mole", 2, -1], ["bat", 2, 1], ["armor", 1, -1], ["mole", 1, 1], ["bat", 1, -1]] } ],
+      jars: [[260, 50, ["dagger"]], [920, 80, ["red"]], [1000, 30, ["blue"]], [1980, 60, ["oil", "coin"]], [2780, 60, ["gem"]]], chest: [3700, 60, ["shadow", "gem"]],
+      rails: [500, 1120, 1750, 2050, 2950, 3250],
+      terrain: [{ k: "clearing", x0: 1250, x1: 1550 }, { k: "narrow", x0: 2300, x1: 2620, z0: 34, z1: 86 }],
+      traps: [[1300, 40], [1500, 84]], cache: [[1280, 1520, 62, 5, "coin"]] } ],
     // 갈림길: ①→② 사이에서 고름 — 정문(위 구역 1: 녹슨 갑옷·빙판) / 환기 굴(박쥐·두더지·광석 수레)
-    alt: { 0: { route: "vent", len: 2300, device: "cart", waves: [
-      { at: 520, q: [["bat", 2, 1], ["mole", 2, -1]] },
-      { at: 1200, q: [["bat", 3, -1], ["mole", 1, 1], ["armor", 1, 1], ["bat", 1, 1]] },
-      { at: 1900, q: [["mole", 2, 1], ["bat", 2, -1], ["armor", 1, -1], ["mole", 1, 1]] } ],
-      jars: [[300, 40, ["hatchet"]], [880, 80, ["red"]], [1500, 30, ["gem"]], [2100, 60, ["blue"]]], chest: [2220, 60, ["fire", "silver"]], rails: [700, 1100, 1600, 2050] } } },
+    alt: { 0: { route: "vent", len: 3300, device: "cart", waves: [
+      { at: 600, q: [["bat", 2, 1], ["mole", 2, -1]] },
+      { at: 1650, q: [["bat", 3, -1], ["mole", 1, 1], ["armor", 1, 1], ["bat", 1, 1]] },
+      { at: 2650, q: [["mole", 2, 1], ["bat", 2, -1], ["armor", 1, -1], ["mole", 1, 1]] } ],
+      jars: [[300, 40, ["hatchet"]], [960, 80, ["red"]], [2000, 30, ["gem"]], [2120, 60, ["blue"]]], chest: [3150, 60, ["fire", "silver"]], rails: [780, 1500, 1800, 2700],
+      terrain: [{ k: "bridge", x0: 990, x1: 1200, z0: 38, z1: 82 }], traps: [[2080, 84]], cache: [[2020, 2200, 40, 4, "coin"]] } } },
 ];
 const ARENA_W = 760;
 
@@ -137,6 +153,9 @@ function startArea(S, a) {
   if (A.ice) for (const r of A.ice) S.hz.push({ id: S.nid++, kind: "ice", x0: r[0], x1: r[1], z0: r[2], z1: r[3], life: 1e9, t: 0 });
   if (A.rails) for (const x of A.rails) S.props.push({ id: S.nid++, kind: "rail", x, z: 60, hp: 1e9, next: 3 + S.rng() * 3, cart: null });
   if (A.device === "trees") S.treeT = 4;
+  S.terr = (A.terrain || []).map(t => Object.assign({}, t));
+  for (const [x, z] of A.traps || []) S.props.push({ id: S.nid++, kind: "trap", x, z, r: 30, hp: 1e9, ph: "idle", next: .6, tl: null, hitDone: false });
+  for (const [x0, x1, z, n, kind] of A.cache || []) for (let i = 0; i < n; i++) S.pk.push({ id: S.nid++, kind, x: n > 1 ? x0 + (x1 - x0) * i / (n - 1) : x0, z: z + Math.sin(i * 1.7) * 14, y: 0, vy: 0, n: 1, t: 0 });
   S.segStart = S.t; S.segDmg0 = S.stats.dmgTaken; S.seg = a;
   S.tokens = stageDef(S).tokens + (a === 1 && S.stage === 0 ? 2 : 0);   // 구역 2는 한 마리 더 덤빈다
   ev(S, "area", { stage: S.stage, area: a });
@@ -144,6 +163,7 @@ function startArea(S, a) {
 function startBoss(S) {
   S.phase = "boss"; S.seg = 2; S.segStart = S.t; S.segDmg0 = S.stats.dmgTaken;
   S.en.length = 0; S.pr.length = 0; S.pk.length = 0; S.props.length = 0; S.hz.length = 0; S.tele.length = 0; S.sp.length = 0;
+  S.terr = [];
   const p = S.p, A0 = 0; p.x = p.ox = A0 + 150; p.z = p.oz = 60; p.y = p.vy = 0; p.st = "idle"; p.face = 1;
   p.mp = Math.min(p.maxMp, p.mp + 20);
   S.lock = { x0: A0, x1: A0 + ARENA_W }; S.camX = A0 + ARENA_W / 2; S.go = false;
@@ -259,8 +279,18 @@ function moveSpd(S) { return 140 * S.H.spd * (hasRing(S, "wind") ? 1.15 : 1); }
 function onIce(S, x, z) { for (const h of S.hz) if (h.kind === "ice" && x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1) return true; else if (h.kind === "icepatch" && h.t > .6 && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return true; return false; }
 function clampP(S, p) {
   const L = S.lock; let x0 = L ? L.x0 + 14 : S.camX - HALF_W + 18, x1 = L ? L.x1 - 14 : (S.phase === "area" ? areaDef(S).len : 1e9);
-  p.x = clamp(p.x, x0, x1); p.z = clamp(p.z, Z0, Z1);
+  p.x = clamp(p.x, x0, x1); const zb = zBand(S, p.x); p.z = clamp(p.z, zb[0], zb[1]);
 }
+// 지형이 좁히는 깊이 칸: 다리·좁은 길 안은 [z0, z1], 양 끝 RAMP 거리에서 서서히 좁아짐(갑자기 밀리지 않게)
+const ZB = [Z0, Z1];
+function zBand(S, x) {
+  let lo = Z0, hi = Z1;
+  if (S.terr) for (const t of S.terr) { if (t.k !== "bridge" && t.k !== "narrow") continue; if (x < t.x0 - RAMP || x > t.x1 + RAMP) continue;
+    const k = x < t.x0 ? 1 - (t.x0 - x) / RAMP : x > t.x1 ? 1 - (x - t.x1) / RAMP : 1, e = k * k * (3 - 2 * k);
+    lo = Math.max(lo, Z0 + (t.z0 - Z0) * e); hi = Math.min(hi, Z1 + (t.z1 - Z1) * e); }
+  ZB[0] = lo; ZB[1] = hi; return ZB;
+}
+const approach = (v, t, a) => v < t ? Math.min(t, v + a) : Math.max(t, v - a);
 function setSt(a, st) { a.st = st; a.stT = 0; }
 function updPlayer(S, I) {
   const p = S.p, H = S.H;
@@ -317,7 +347,9 @@ function updPlayer(S, I) {
     const sp = moveSpd(S) * (run ? 1.55 : 1);
     const tvx = I.mx * sp, tvz = I.mz * sp * .72;
     if (onIce(S, p.x, p.z)) { const a = sp / .4 * DT; p.vx += clamp(tvx - p.vx, -a, a); p.vz += clamp(tvz - p.vz, -a, a); }
-    else { p.vx = tvx; p.vz = tvz; }
+    else {   // 2.2 가감속: 0.1초에 최고 속도까지 붙고, 손을 떼거나 반대로 틀면 0.05초(3걸음) 안에 멈춤 → 출발은 부드럽게, 멈출 땐 미끄러짐 없음
+      const up = sp / .1 * DT, dn = sp / .05 * DT, brake = (t, v) => t * v < 0 || Math.abs(t) < Math.abs(v);
+      p.vx = approach(p.vx, tvx, brake(tvx, p.vx) ? dn : up); p.vz = approach(p.vz, tvz, brake(tvz, p.vz) ? dn : up); }
     p.x += p.vx * DT; p.z += p.vz * DT;
     if (Math.abs(I.mx) > .1) p.face = sgn(I.mx);
     p.runT = run && Math.abs(I.mx) > .3 ? p.runT + DT : 0;
@@ -693,6 +725,16 @@ function updHaz(S) {
 function updProps(S) {
   const p = S.p;
   for (const r of S.props) {
+    if (r.kind === "trap") {
+      // 함정 (잠금 중이 아닐 때, 가까이 가면): 쉼 → 0.9초 바닥 원 예고 → 0.35초 솟구침(피해 6, 한 번) → 쉼 1.6초
+      const near = !S.lock && Math.abs(r.x - p.x) < 420;
+      if (r.ph === "idle") { r.next -= near ? DT : 0; if (r.next <= 0) { r.ph = "warn"; const at = S.t + .9; r.tl = addTele(S, { shape: "circle", x: r.x, z: r.z, r: r.r, hitAt: at, until: at + .35, col: S.stage ? "ice" : "fire", src: "trap" }); r.at = at; r.hitDone = false; ev(S, "trapwarn", { x: r.x, z: r.z }); } }
+      else if (r.ph === "warn" && S.t >= r.at) { r.ph = "burst"; ev(S, "trap", { x: r.x, z: r.z, r: r.r, ice: !!S.stage }); }
+      if (r.ph === "burst") {
+        if (!r.hitDone && Math.hypot(p.x - r.x, (p.z - r.z) * 1.2) <= r.r && p.y < 40 && p.st !== "dead") { r.hitDone = true; hurtPlayer(S, 6, { x: r.x, kind: "trap" }); }
+        if (S.t >= r.at + .35) { r.ph = "idle"; r.next = 1.6; r.tl = null; } }
+      continue;
+    }
     if (r.kind === "rail") {
       // 서리 광산 구역 2: 광석 수레 — 레일 깜빡임 1초 예고 후 깊이 방향으로 가로질러 달림
       const near = Math.abs(r.x - p.x) < HALF_W + 80 && (S.lock || Math.abs(r.x - p.x) < 260);
@@ -1187,7 +1229,7 @@ function selftestRun(only, seeds) {
   const out = []; let pass = 0, total = 0;
   const ok = (c, m) => { total++; if (c) pass++; out.push((c ? "ok   " : "FAIL ") + m); };
   const want = k => !only || only.includes(k);
-  const fresh = (hero, stage) => { const S = newRun({ hero: hero || "iron", stage: stage || 0, seed: 5, seg: 0, res: "mp", nofreeze: 1 }); S.en.length = 0; S.wi = 99; S.lock = { x0: 0, x1: 2000 }; S.p.x = 600; S.p.z = 60; S.camX = 600; return S; };
+  const fresh = (hero, stage) => { const S = newRun({ hero: hero || "iron", stage: stage || 0, seed: 5, seg: 0, res: "mp", nofreeze: 1 }); S.en.length = 0; S.pk.length = 0; S.terr = []; S.props = S.props.filter(r => r.kind !== "trap"); S.wi = 99; S.lock = { x0: 0, x1: 2000 }; S.p.x = 600; S.p.z = 60; S.camX = 600; return S; };
   const run = (S, sec, inp) => { for (let i = 0; i < sec / DT; i++) stepRun(S, inp || IN0); };
   if (want("A")) {
     out.push("[A] 규칙 단위");
@@ -1292,6 +1334,27 @@ function selftestRun(only, seeds) {
     { const S = newRun({ hero: "iron", stage: 1, seed: 2, seg: 0, routes: { 0: "vent" } }); const A = areaDef(S); const S2 = newRun({ hero: "iron", stage: 0, seed: 2, seg: 1, routes: { 1: "tunnel" } }); ok(A.route === "vent" && S.props.some(p => p.kind === "rail") && areaDef(S2).route === "tunnel" && S2.props.some(p => p.kind === "chest" && p.locked), "갈림길: ② 환기 굴(광석 수레) · ① 굴 지름길(잠긴 상자)"); }
     { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 1, routes: { 1: "tunnel" } }); const ch = S.props.find(p => p.kind === "chest"); hitProp(S, ch); const a = ch.hp === 3; S.p.keys = 1; hitProp(S, ch); ok(a && !ch.locked && ch.hp === 2 && S.p.keys === 0, "잠긴 상자: 열쇠가 있어야 열림"); }
     { const S = newRun({ hero: "gale", stage: 0, seed: 2, seg: 0 }); S.p.gold = 77; S.p.pots = 2; S.p.rings = ["vamp"]; const c = carryOf(S); const S2 = newRun({ hero: "gale", stage: 1, seed: 3, carry: c }); ok(S2.p.gold === 77 && S2.p.pots === 2 && S2.p.rings[0] === "vamp" && S2.p.hp === S2.p.maxHp, "스테이지 사이: 금화·물약·반지를 들고 감"); }
+  }
+  if (want("N")) {
+    out.push("[N] 2.2 맵·움직임");
+    { const OLD = [[2500, 2500, 1700], [2500, 2500, 2300]], L = [], R = [];
+      STAGES.forEach((D, st) => { D.areas.forEach((A, i) => { L.push(A.len); R.push(A.len / OLD[st][i]); }); for (const k in D.alt) { L.push(D.alt[k].len); R.push(D.alt[k].len / OLD[st][2]); } });
+      ok(R.every(r => r >= 1.4), `맵 길이: 구역마다 2.1 보다 1.4배 이상 (${L.join("·")})`); }
+    { const all = []; STAGES.forEach(D => { D.areas.forEach(A => all.push(A)); for (const k in D.alt) all.push(D.alt[k]); });
+      const kinds = new Set(); let each = true, clear = true;
+      for (const A of all) { (A.terrain || []).forEach(t => kinds.add(t.k)); if (!(A.terrain || []).length || !(A.traps || []).length || !(A.cache || []).length) each = false;
+        for (const t of A.terrain || []) if (t.k !== "clearing") for (const w of A.waves) if (t.x0 - RAMP < w.at + HALF_W && t.x1 + RAMP > w.at - HALF_W - 40) clear = false; }
+      ok(each && kinds.size >= 3, `구간 변화: 구역마다 지형·함정·보물, 지형 ${[...kinds].join("·")}`);
+      ok(clear, "좁은 다리·길은 싸움 잠금 구간과 안 겹침"); }
+    { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); const t = S.terr.find(q => q.k === "bridge"); S.p.x = (t.x0 + t.x1) / 2; S.p.z = Z0; S.camX = S.p.x; stepRun(S, { mz: -1 }); const a = S.p.z >= t.z0 - .01;
+      S.p.x = t.x0 - RAMP - 10; S.p.z = Z0; stepRun(S, IN0); const b = S.p.z <= Z0 + 1; ok(a && b, `좁은 다리: 다리 위 깊이 ${t.z0}~${t.z1}로 좁아지고 다리 밖은 그대로`); }
+    { const S = fresh("iron"); const full = moveSpd(S); stepRun(S, { mx: .9 }); const v1 = S.p.vx; for (let i = 0; i < 9; i++) stepRun(S, { mx: .9 }); const v2 = S.p.vx;
+      const x0 = S.p.x; let n = 0; while (S.p.vx > 0 && n < 20) { stepRun(S, IN0); n++; } const slide = S.p.x - x0;
+      ok(v1 > 0 && v1 < full * .9 * .5 && Math.abs(v2 - full * .9) < .01 && n <= 3 && slide < 6, `가감속: 첫 걸음 ${v1.toFixed(0)} → 0.17초 ${v2.toFixed(0)}, 손 떼면 ${n}걸음·${slide.toFixed(1)} 만에 멈춤(미끄러짐 없음)`); }
+    { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); const tr = S.props.find(r => r.kind === "trap"); S.p.x = tr.x; S.p.z = tr.z; S.camX = tr.x; S.wi = 99; let tl = null, hp0 = S.p.hp;
+      for (let i = 0; i < 3 / DT && !tl; i++) { stepRun(S, IN0); tl = S.tele.find(q => q.src === "trap"); } const lead = tl ? tl.hitAt - tl.t0 : 0; hp0 = S.p.hp; for (let i = 0; i < 1.2 / DT; i++) stepRun(S, IN0);
+      ok(tl && lead >= .6 && hp0 - S.p.hp === 6, `함정: ${lead.toFixed(2)}초 먼저 바닥 원 → 솟구침 피해 ${hp0 - S.p.hp}`); }
+    { const S = newRun({ hero: "gale", stage: 0, seed: 2, seg: 0 }); const n = S.pk.filter(q => q.kind === "coin").length; ok(n >= 7, `보물: 공터에 금화 ${n}개 줄지어 놓임`); }
   }
   if (want("E")) {
     out.push("[E] 꼼수 8가지");

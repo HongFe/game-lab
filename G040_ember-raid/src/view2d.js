@@ -1,14 +1,15 @@
 // G040 잿불 원정대 v2 — 2D 캔버스 화면 (외부 라이브러리 없음). build.mjs 가 이 파일을 game/index.html 에 그대로 넣는다
 // 판·규칙은 logic 구간이 맡고, 여기는 '보이는 것'만.
-//   논리 화면: 높이 540 고정, 너비 = 540 × 화면비. 세계 x 1 = 1.6px, 깊이 z 1 = 1.3px(앞 z0 → y 506), 높이 y 1 = 1.6px 위
+//   논리 화면: 높이 540 고정, 너비 = 540 × 화면비. 세계 x 1 = 1.4px, 깊이 z 1 = 1.5px(앞 z0 → y 506), 높이 y 1 = 1.3px 위
 //   캐릭터 = 종이 인형(관절마다 부품 그림). 그림은 art/manifest.json(빌드 때 window.G040_ART 로 들어옴) → 없으면 코드가 칠한 자리표시 그림
 //   마법 = 큰 효과(자리표시는 코드로, 시트가 있으면 시트 프레임으로). 시전 때 잠깐 멈춤(판 규칙 S.freeze) + 시전자 둘레만 어둡게(화면 전체 번쩍임 없음)
 //   성능: 모든 부품·배경은 처음에 한 번 캔버스로 굽고 매 프레임은 drawImage 만. 필터·shadowBlur 안 씀. 입자 CPU 풀 300(가볍게 150)
 (function () {
 "use strict";
 const GV = { ok: false, err: "" };
-const LH = 540, KX = 1.6, KZ = 1.3, KY = 1.6, GY0 = 506;   // 2.1: 깊이 띠를 넓힘(1.1 → 1.3) — 무리가 앞뒤로 퍼져 보이게
-let cv, cx, LW = 960, VS = 1, PR = 1, lite = false, now = 0, simT = 0, camX = 0, camShake = 0, draws = 0, frameNo = 0, NJ = false;
+const LH = 540, KX = 1.4, KZ = 1.5, KY = 1.3, GY0 = 506;   // 2.2: 세계를 한 발 물러서 봄(가로 1.6 → 1.4) + 깊이 띠를 넓힘(1.3 → 1.5, 화면 31%)
+const CH = .7, BK = .85;   // 2.2: 캐릭터 키 = 2.1 의 70%(무쇠 184 → 129px = 화면 24%), 보스는 85% — 상대적으로 맵이 넓어 보이게
+let cv, cx, LW = 960, VS = 1, PR = 1, lite = false, now = 0, simT = 0, camX = 0, camV = 0, camLook = 0, camShake = 0, draws = 0, frameNo = 0, NJ = false;
 const ART = { man: null, img: {}, ready: false };
 const D2R = Math.PI / 180, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => k * k * (3 - 2 * k), sat = k => k < 0 ? 0 : k > 1 ? 1 : k;
 function mk(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return [c, c.getContext("2d")]; }
@@ -152,7 +153,7 @@ function buildRig(char) {
   // 엉덩이 높이 = 다리 길이 (바닥에 발이 닿게)
   const lu = parts.leg_upper_front, ll = parts.leg_lower_front, f = parts.foot_front;
   const hipY = (lu.joints.end ? lu.joints.end[1] - lu.pivot[1] : 100) + (ll.joints.end ? ll.joints.end[1] - ll.pivot[1] : 96) + (f ? f.h - f.pivot[1] - 6 : 22) + 30;
-  const height = (ART.man && ART.man.chars && ART.man.chars[char] && ART.man.chars[char].height) || 340;
+  const height = (ART.man && ART.man.chars && ART.man.chars[char] && ART.man.chars[char].height) || 560;   // 2.2: 자리표시 인형의 실제 키(발 → 머리 ≈ 560, 2배 기준)로 맞춤 — 그림 캐릭터와 비율 통일
   const rig = { char, parts, hipY, scale: (L ? L.h : 170) / height, offFront: !!(L && L.offFront), sheets: (ART.man && ART.man.chars && ART.man.chars[char] && ART.man.chars[char].sheets) || {} };
   RIGS[char] = rig; return rig;
 }
@@ -330,6 +331,17 @@ function walkMotion(m, w, run, H) {
   m.sy = 1 - down * .028; m.sx = 1 + down * .018;
   m.rot = (run ? 7 : 3) + Math.sin(ph * TAU * 2) * 1.2;          // 앞으로 기울고 걸음마다 살짝 흔들림
 }
+// 2.2 움직임 다듬기: 걷기↔서기 사이 기울기·눌림을 부드럽게 잇고, 멈추는 순간 발을 딛으며 살짝 눌림(미끄러지는 느낌 대신 '섰다')
+const SMS = new Map();
+function smoothMotion(key, m) {
+  let s = SMS.get(key); const loco = m.pose === "walk" || m.pose === "run" || m.pose === "idle";
+  if (!s || frameNo - s.seen > 3) { s = { rot: m.rot || 0, seen: frameNo, walk: false, stopT: -9 }; SMS.set(key, s); }
+  const k = 1 - Math.exp(-lastDt * 16), walking = m.walk != null;
+  if (loco) { s.rot += ((m.rot || 0) - s.rot) * k; m.rot = s.rot; } else s.rot = m.rot || 0;
+  if (s.walk && !walking && loco) s.stopT = now;
+  s.walk = walking; s.seen = frameNo;
+  const st = now - s.stopT; if (st < .22 && !walking && loco && !NJ) { const u = st / .22, d = Math.sin(u * Math.PI) * (1 - u); m.sy = (m.sy || 1) * (1 - .05 * d); m.sx = (m.sx || 1) * (1 + .03 * d); }
+}
 function stepDust(X, Y, face, H, ice) {
   if (NJ) return;
   for (let i = 0; i < 4; i++) spawn(X + (Math.random() - .5) * 18 - face * 6, Y - 2, -face * (20 + Math.random() * 50), -20 - Math.random() * 30, .45 + Math.random() * .2, ice ? (i % 2 ? "#d8eef8" : "#a8c4d4") : (i % 2 ? "#8a6a4a" : "#6a5038"), (8 + Math.random() * 8) * H / 170, -30, 0, 3);
@@ -431,7 +443,7 @@ function buildKiln() {
   KILN = R; return R;
 }
 function drawKiln(x, b, X, Y, face, white, t) {
-  const R = buildKiln(), st = b.dead ? "down" : b.st, ph2 = b.ph === 2, s = .37;
+  const R = buildKiln(), st = b.dead ? "down" : b.st, ph2 = b.ph === 2, s = .37 * BK;
   x.save(); x.translate(X, Y); x.scale(face * s, s);
   let lean = 0, armA = .3, armB = .2, clubA = .2, jaw = .05, bob = Math.sin(t * 2) * 6;
   if (st === "slamW") { const k = sat(b.stT / .85); armA = lerp(.3, 2.9, ease(k)); clubA = lerp(.2, .4, k); lean = -.12 * k; jaw = .2; }
@@ -531,6 +543,7 @@ let pAlive = 0, pNext = 0;
 function spawn(X, Y, vx, vy, life, col, size, g, add, k, fl) { if (pAlive >= PCAP) return; for (let n = 0; n < PN; n++) { const i = (pNext + n) % PN, p = PP[i]; if (p.on) continue; pNext = i + 1; p.on = true; p.x = X; p.y = Y; p.vx = vx; p.vy = vy; p.life = life; p.t = 0; p.col = col; p.s = size; p.g = g || 0; p.add = add !== 0; p.k = k || 0; p.fl = fl || 0; p.sd = Math.random() * 9; pAlive++; return; } }
 function burst(X, Y, n, o) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = (o.sp || 200) * (.3 + Math.random() * .7); spawn(X + (Math.random() - .5) * (o.jit || 8), Y + (Math.random() - .5) * (o.jit || 8), Math.cos(a) * sp, Math.sin(a) * sp * (o.flat || .7) - (o.up || 80), (o.life || .5) * (.6 + Math.random() * .6), Math.random() < .5 ? o.c1 : (o.c2 || o.c1), o.s || 4, o.g ?? 400, o.add, o.k, o.fl); } }
 function stepParticles(dt) { for (const p of PP) { if (!p.on) continue; p.t += dt; if (p.t >= p.life) { p.on = false; pAlive--; continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= p.k === 1 ? .95 : .985;
+  if (p.k === 4) { p.vx = Math.sin(p.t * 5 + p.sd) * 50; if (p.vy > 45) p.vy = 45; }
   if (p.fl && p.y > p.fl && p.vy > 0) { p.y = p.fl; p.vy *= -.42; p.vx *= .6; if (p.vy > -40) { p.vy = 0; p.g = 0; } } } }
 const DOTS = new Map();
 function dotSpr(col) { let c = DOTS.get(col); if (!c) { let x; [c, x] = mk(32, 32); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "#ffffff"); g.addColorStop(.22, col); g.addColorStop(.55, col.length === 7 ? col + "55" : col); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 32, 32); DOTS.set(col, c); } return c; }
@@ -541,6 +554,8 @@ function drawParticles(x, add) { x.globalCompositeOperation = add ? "lighter" : 
     if (p.k === 1) { x.strokeStyle = p.col; x.lineWidth = Math.max(1, s * .45); x.lineCap = "round"; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .04, p.y - p.vy * .04); x.stroke(); }
     else if (p.k === 2) { const w = Math.abs(Math.cos(p.t * 13 + p.sd)) * p.s * .8 + 1.2; x.globalAlpha = Math.min(1, k * 3); ellipseG(x, p.x, p.y, w, p.s * .8, p.col, "#6a3a08", 1.5); if (w > p.s * .5) ellipseG(x, p.x - w * .3, p.y - p.s * .3, w * .25, p.s * .22, "#fff6c8"); }
     else if (add) x.drawImage(dotSpr(p.col), p.x - s * 1.3, p.y - s * 1.3, s * 2.6, s * 2.6);
+    else if (p.k === 4) { x.globalAlpha = Math.min(1, k * 2); x.save(); x.translate(p.x, p.y); x.rotate(Math.sin(p.t * 5 + p.sd) * .9); x.drawImage(featherSpr(), -p.s * .25, -p.s * .6, p.s * .5, p.s * 1.2); x.restore(); }
+    else if (p.k === 5) { x.globalAlpha = Math.min(1, k * 2); x.save(); x.translate(p.x, p.y); x.rotate(p.t * 9 + p.sd); x.drawImage(shardSpr(p.col, shade(p.col, -.4)), -p.s * .4, -p.s * .6, p.s * .8, p.s * 1.2); x.restore(); }
     else if (p.k === 3) { x.globalAlpha = Math.min(1, k * 1.2) * .7; const r = p.s * (1.4 - .6 * k); x.drawImage(blobSpr(p.col), p.x - r, p.y - r, r * 2, r * 2); }
     else { x.fillStyle = p.col; x.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
     draws++; }
@@ -591,6 +606,9 @@ function drawOnce(x) {
     if (o.code === "flash") { glow(x, X, Y, "rgba(255,255,255,.95)", o.w * .35 * (1 - k * .5), 1 - k); x.globalCompositeOperation = "lighter"; x.globalAlpha = (1 - k) * (o.a ?? 1); const r = o.w * (.4 + .6 * grow); x.save(); x.translate(X, Y); x.rotate(o.rot || 0); x.scale(1, o.sy || 1); x.drawImage(raysSpr(o.rgb), -r, -r, r * 2, r * 2); x.restore(); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws += 2; }
     else if (o.code === "pillar") { const w = o.w * (k < .2 ? .4 + 3 * k : 1 - (k - .2) * .9), hgt = Y + 40; x.globalCompositeOperation = "lighter"; x.globalAlpha = fade; x.drawImage(pillarSpr(o.rgb), X - w / 2, Y - hgt, w, hgt + 10); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; glow(x, X, Y, `rgba(${o.rgb},.8)`, o.w * 1.1, fade); draws++; }
     else if (o.code === "bolt") { x.globalCompositeOperation = "lighter"; const top = [X + (o.dx || 0), -20], pts = zig(top, [X, Y], 10, 46); lightning(x, pts, 7 * (1 - k) + 2, `rgb(${o.rgb})`); for (let b = 0; b < 2; b++) { const j = 2 + Math.floor(Math.random() * 6), q = pts[j]; lightning(x, zig(q, [q[0] + (Math.random() - .5) * 120, q[1] + 40 + Math.random() * 60], 4, 22), 2.5 * (1 - k) + .8, `rgb(${o.rgb})`); } x.globalCompositeOperation = "source-over"; glow(x, X, Y, `rgba(${o.rgb},.9)`, 90, 1 - k); }
+    else if (o.code === "white") { const r = o.w * (.6 + .7 * k); x.globalCompositeOperation = "lighter"; x.globalAlpha = 1 - k; const W = glowSpr("rgba(255,255,255,1)", 64); x.drawImage(W, X - r, Y - r, r * 2, r * 2); x.drawImage(W, X - r * .4, Y - r * .4, r * .8, r * .8); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws += 2; }
+    else if (o.code === "firecol") { const F = flameSpr("255,110,30"), F2 = flameSpr("255,230,150"), up = ease(Math.min(1, k * 3)), a = 1 - Math.max(0, (k - .35) / .65), w = o.w; x.globalCompositeOperation = "lighter"; x.globalAlpha = a; for (let j = 0; j < 3; j++) { const hh = (140 + j * 40) * up * (1 - k * .3), ww = w * (1 - j * .22), jx = Math.sin(now * 30 + j * 2) * 4; x.drawImage(F, X - ww / 2 + jx, Y - hh, ww, hh); } x.drawImage(F2, X - w * .25, Y - 100 * up, w * .5, 100 * up); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; glow(x, X, Y - 20, "rgba(255,120,40,.8)", w * 1.2, a); draws += 5; }
+    else if (o.code === "spikes") { const up = ease(Math.min(1, k * 5)), a = 1 - Math.max(0, (k - .5) / .5), S5 = shardSpr("#e8fbff", "#7fc8ea"); x.globalAlpha = a; for (let j = 0; j < 7; j++) { const an = j / 7 * TAU, hh = (34 + (j % 3) * 14) * up; x.save(); x.translate(X + Math.cos(an) * o.w * .6, Y + Math.sin(an) * o.w * .2); x.rotate(Math.cos(an) * .4); x.drawImage(S5, -7, -hh, 14, hh); x.restore(); } x.globalAlpha = 1; glow(x, X, Y - 20, "rgba(170,230,255,.7)", o.w * 1.3, a); draws += 8; }
     else if (o.code === "shock") { x.globalCompositeOperation = "lighter"; const r = o.w * grow; ellipseG(x, X, Y, r, r * .32, null, `rgba(${o.rgb},${1 - k})`, 10 * (1 - k) + 2); ellipseG(x, X, Y, r * .7, r * .22, null, `rgba(255,255,255,${(1 - k) * .8})`, 3); x.globalCompositeOperation = "source-over"; draws += 2; }
   }
 }
@@ -608,7 +626,7 @@ function drawDecals(x) { for (let i = DECALS.length - 1; i >= 0; i--) { const d 
   if (d.ember && k < .6) { x.globalCompositeOperation = "lighter"; x.globalAlpha = (1 - k / .6) * .8; x.drawImage(glowSpr("rgba(255,110,30,.7)", 40), X - w * .35, Y - w * .12, w * .7, w * .24); x.globalCompositeOperation = "source-over"; draws++; } }
   x.globalAlpha = 1; }
 // 맞은 적 튕김(뒤로 밀렸다 돌아옴 + 살짝 뜸)
-const REC = new Map();
+const REC = new Map(), HITF = new Map();
 function recoil(id) { const r = REC.get(id); if (!r) return null; const k = (now - r.t0) / r.dur; if (k >= 1) { REC.delete(id); return null; } const e = (1 - k) * (1 - k); return [r.dir * r.amp * e, -Math.sin(Math.min(1, k * 2) * Math.PI) * r.amp * .45]; }
 // 보스 등장: 위아래 검은 띠 + 이름 + 한 줄
 const BOSS_TXT = { kiln: ["숯가마 도깨비", "모자란 장작이 제 발로 걸어왔구나!"], witch: ["수정 거울 마녀", "어느 거울 속의 내가 진짜일까?"] };
@@ -633,7 +651,7 @@ GV.init = (canvas, o) => {
 };
 GV.resize = () => { if (!cv) return; const w = Math.max(1, cv.clientWidth || innerWidth), h = Math.max(1, cv.clientHeight || innerHeight); PR = Math.min(window.devicePixelRatio || 1, lite ? 1 : 2); cv.width = Math.round(w * PR); cv.height = Math.round(h * PR); VS = h / LH; LW = w / VS; };
 GV.setLite = v => { lite = !!v; PCAP = lite ? 150 : 300; GV.resize(); };
-GV.info = () => ({ calls: draws, parts: pAlive, cap: PCAP, pr: PR, lw: Math.round(LW) });
+GV.info = () => ({ calls: draws, parts: pAlive, cap: PCAP, pr: PR, lw: Math.round(LW), heroH: Math.round(LOOK.hero_iron.h * CH), heroH21: LOOK.hero_iron.h, lh: LH, kx: KX, kz: KZ });
 GV.project = (x, y, z, out) => { out = out || {}; out.x = sx(x) * VS; out.y = (gy(z) - y * KY) * VS; out.v = true; return out; };
 GV.shake = s => { camShake = Math.max(camShake, Math.min(.5, s)); };
 
@@ -655,18 +673,23 @@ function shadow(x, X, Y, w, a) { x.globalAlpha = .45 * (a ?? 1); ellipseG(x, X, 
 GV.frame = (S, alpha, realDt, opts) => {
   if (!cx) return; frameNo++; draws = 0; NJ = !!(opts && opts.nojuice);
   const dt = Math.min(.05, realDt || .016); lastDt = dt; now = performance.now() / 1000; stepParticles(dt);
-  if ((frameNo & 255) === 0) for (const [k, w] of WALK) if (frameNo - w.seen > 120) WALK.delete(k);
+  if ((frameNo & 255) === 0) { for (const [k, w] of WALK) if (frameNo - w.seen > 120) WALK.delete(k); for (const [k, w] of SMS) if (frameNo - w.seen > 120) SMS.delete(k); }
   cx.setTransform(PR * VS, 0, 0, PR * VS, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = lite ? "low" : "medium";
   if (!S) { drawMenu(cx, dt); return; }
   GV.setStage(S); simT = S.t;
   const p = S.p, px = IX(p, "x", alpha), pz = IX(p, "z", alpha), py = IX(p, "y", alpha);
-  const visW = LW / KX, want = S.lock ? (S.phase === "boss" ? (S.lock.x0 + S.lock.x1) / 2 : (S.lock.x0 + S.lock.x1) / 2) : Math.max(S.camX, px);
-  camX += (want - camX) * Math.min(1, dt * (S.lock ? 3 : 6)); if (Math.abs(camX - want) > 900 || (opts && opts.snap)) camX = want;
+  // 2.2 카메라: 스프링(임계 감쇠)으로 따라감 — 출발·멈춤에 덜컥임 없음. 걷는 쪽을 조금 앞서 봄(앞보기는 천천히 바뀜)
+  const visW = LW / KX, lookT = S.lock ? 0 : p.face * (p.st === "walk" ? (p.runT > .1 ? 70 : 50) : 26);
+  camLook += (lookT - camLook) * (1 - Math.exp(-dt * 2.2));
+  const lc = S.lock ? (S.lock.x0 + S.lock.x1) / 2 : 0, want = S.lock ? (S.phase === "boss" ? lc : lc + (px - lc) * .4) : Math.max(S.camX - 40, px + camLook);   // 싸움 잠금 중에도 영웅 쪽으로 40% 기울여 버튼 밑에 숨지 않게
+  if (Math.abs(camX - want) > 900 || (opts && opts.snap)) { camX = want; camV = 0; }
+  else { const st = S.lock ? .32 : .2, w0 = 2 / st, k = w0 * dt, ex = 1 / (1 + k + .48 * k * k + .235 * k * k * k), ch = camX - want, tmp = (camV + w0 * ch) * dt; camV = (camV - w0 * tmp) * ex; camX = want + (ch + tmp) * ex; }
   const sk = NJ ? 0 : Math.min(.5, Math.max(S.shake || 0, camShake)); if (camShake > 0) camShake -= dt;
   const shx = sk > 0 ? Math.sin(now * 91) * 6 * sk / .25 : 0, shy = sk > 0 ? Math.sin(now * 77) * 4 * sk / .25 : 0;
   const x = cx; x.save(); x.translate(shx, shy);
   const boss = S.phase === "boss" ? (S.stage === 0 ? "kiln" : "witch") : null;
   drawBg(x, envKind, (camX - visW / 2) * KX, boss);
+  if (!boss) { drawMotes(x); drawScenery(x, S, false); drawTerrain(x, S, false); }
   drawDecals(x);
   if (boss === "kiln") drawLanes(x, S);
   drawHazards(x, S);
@@ -681,7 +704,7 @@ GV.frame = (S, alpha, realDt, opts) => {
   for (const q of S.pr) list.push({ z: IX(q, "z", alpha), k: "pr", q });
   list.sort((a, b) => b.z - a.z);
   // 그림자 먼저
-  for (const it of list) { if (it.k === "p") shadow(x, sx(px), gy(pz), 30, 1 - Math.min(.6, py / 140)); else if (it.k === "e" && it.e.type !== "wfake" && it.e.st !== "under") { const e = it.e, big = e.boss ? (e.type === "kiln" ? 110 : 46) : e.type === "hound" ? 40 : e.type === "armor" ? 34 : 26; shadow(x, sx(IX(e, "x", alpha)), gy(IX(e, "z", alpha)), big, 1 - Math.min(.7, IX(e, "y", alpha) / 140)); } }
+  for (const it of list) { if (it.k === "p") shadow(x, sx(px), gy(pz), 30 * CH, 1 - Math.min(.6, py / 140)); else if (it.k === "e" && it.e.type !== "wfake" && it.e.st !== "under") { const e = it.e, big = e.boss ? (e.type === "kiln" ? 110 : 46) * BK : (e.type === "hound" ? 40 : e.type === "armor" ? 34 : 26) * CH; shadow(x, sx(IX(e, "x", alpha)), gy(IX(e, "z", alpha)), big, 1 - Math.min(.7, IX(e, "y", alpha) / 140)); } }
   for (const it of list) {
     if (it.k === "p") drawHero(x, S, px, py, pz);
     else if (it.k === "e") drawEnemy(x, S, it.e, alpha);
@@ -691,13 +714,15 @@ GV.frame = (S, alpha, realDt, opts) => {
     else if (it.k === "pr") drawProj(x, it.q, alpha);
   }
   drawTrees(x, S);
+  if (!boss) drawTerrain(x, S, true);
   drawSpells(x, S, px, py, pz);
+  drawFades(x);
   drawParticles(x, false); drawParticles(x, true);
   drawRings(x);
   drawOnce(x);
   // 앞 겹: 풀숲 / 보스 방 앞 기둥(등장 때 양옆에서 밀려 들어와 화면을 감쌈)
   if (boss) { const F = bossFrame(boss), slide = intro && !NJ ? (1 - ease(sat((now - intro.t0) / .7))) * 300 : 0; x.drawImage(F.left, -40 - slide - Math.max(0, (camX - S.lock.x0 - visW / 2) * .2), 0, 260, LH); x.drawImage(F.right, LW - 220 + slide + Math.max(0, (S.lock.x1 - camX - visW / 2) * .2), 0, 260, LH); draws += 2; }
-  else { const A = bgLayers(envKind); if (A.fore) { const iw = A.fore.img.width * A.fore.s; let o = -(((camX - visW / 2) * KX * 1.3) % iw); if (o > 0) o -= iw; for (let X = o; X < LW; X += iw) { x.drawImage(A.fore.img, X, LH - 75, iw, 75); draws++; } } }
+  else { const A = bgLayers(envKind); if (A.fore) { const iw = A.fore.img.width * A.fore.s; let o = -(((camX - visW / 2) * KX * 1.3) % iw); if (o > 0) o -= iw; for (let X = o; X < LW; X += iw) { x.drawImage(A.fore.img, X, LH - 60, iw, 60); draws++; } } drawScenery(x, S, true); }
   drawEdges(x);
   x.restore();
   drawIntro(x, S);
@@ -706,36 +731,39 @@ GV.frame = (S, alpha, realDt, opts) => {
 function drawHero(x, S, px, py, pz) {
   const p = S.p, PS = poseSet("hero_" + S.hero);
   if (PS) { const blink = p.inv > 0 && p.st !== "roll" && p.st !== "down" && p.st !== "getup" && p.st !== "dead" && p.inv < 1.2 && (frameNo >> 2) % 2 === 0; if (blink) x.globalAlpha = .45;
-    const HH = LOOK["hero_" + S.hero].h, m = heroMotion(p, S.H, now);
+    const HH = LOOK["hero_" + S.hero].h * CH, m = heroMotion(p, S.H, now);
     if (m.walkRun != null) { const w = walkState("p", px, pz, HH, m.walkRun, PS.legs.spread); walkMotion(m, w, m.walkRun, HH); if (w.plant) stepDust(sx(px) + p.face * HH * PS.legs.spread * .8, gy(pz), p.face, HH, envKind === "mine"); }
+    smoothMotion("p", m);
     drawPoseChar(x, PS, "p", sx(px), gy(pz) - py * KY, HH, p.face, m, p.st === "hurt" && p.stT < .06); x.globalAlpha = 1; return; }
   const rig = buildRig("hero_" + S.hero); prepWhite(rig);
   const pose = heroPose(p, S.H, p.combo, now);
   const blink = p.inv > 0 && p.st !== "roll" && p.st !== "down" && p.st !== "getup" && p.st !== "dead" && p.st !== "block" && p.inv < 1.2 && (frameNo >> 2) % 2 === 0;
   if (blink) x.globalAlpha = .45;
-  drawRig(x, rig, sx(px), gy(pz) - py * KY, rig.scale, p.face, pose, { white: p.st === "hurt" && p.stT < .06 });
+  drawRig(x, rig, sx(px), gy(pz) - py * KY, rig.scale * CH, p.face, pose, { white: p.st === "hurt" && p.stT < .06 });
   x.globalAlpha = 1;
-  if (p.st === "block") glow(x, sx(px) + p.face * 30, gy(pz) - 90, "rgba(255,230,160,.5)", 50, .6);
+  if (p.st === "block") glow(x, sx(px) + p.face * 22, gy(pz) - 64, "rgba(255,230,160,.5)", 36, .6);
 }
 const E_CHAR = { goblin: "enemy_goblin", shroom: "enemy_shroom", armor: "enemy_armor", witch: "boss_witch", wfake: "boss_witch" };
 function drawEnemy(x, S, e, alpha) {
-  const ex = IX(e, "x", alpha), ez = IX(e, "z", alpha), ey = IX(e, "y", alpha), X = sx(ex), Y = gy(ez) - ey * KY, white = e.flash > 0 && !e.dead;
-  const fade = e.dead ? 1 - Math.min(1, (simT - e.deadT) / (e.boss ? 2.2 : .9)) : 1; x.globalAlpha = fade;
+  const ex = IX(e, "x", alpha), ez = IX(e, "z", alpha), ey = IX(e, "y", alpha), X = sx(ex), Y = gy(ez) - ey * KY, white = !e.dead && (e.flash > 0 || now - (HITF.get(e.id) || -9) < .07);   // 2.2: 맞으면 최소 0.07초 하얗게
+  const fade = (e.dead ? 1 - Math.min(1, (simT - e.deadT) / (e.boss ? 2.2 : .9)) : 1) * (e.st === "enter" && !e.boss ? Math.min(1, .15 + (e.stT || 0) / .35) : 1); x.globalAlpha = fade;   // 2.2: 화면 끝에서 들어올 때 서서히 나타남
   const sq = white && !NJ ? 1 : 0;
   x.save(); x.translate(X, Y); x.scale(1 + .05 * sq, 1 - .07 * sq); x.translate(-X, -Y);
   const ec = e.type === "kiln" ? "boss_kiln" : E_CHAR[e.type] || "enemy_" + e.type, EPS = poseSet(ec);
-  if (EPS) { const H0 = e.type === "kiln" ? 430 : (LOOK[ec] || { h: e.type === "hound" ? 70 : e.type === "bat" ? 60 : e.type === "mole" ? 80 : 130 }).h; if (e.type === "witch" || e.type === "wfake") glow(x, X, Y - H0 * .55, "rgba(127,227,255,.35)", H0 * .6, .8); if (e.type === "mole" && (e.st === "under" || e.st === "rumble")) { x.restore(); x.globalAlpha = 1; return; } const m = enemyMotion(e, now); if (m.walkRun != null && !e.dead) { const w = walkState(e.id, ex, ez, H0, m.walkRun, EPS.legs.spread); walkMotion(m, w, m.walkRun, H0); if (w.plant && H0 < 300) stepDust(X + e.face * H0 * EPS.legs.spread * .8, Y, e.face, H0 * .8, envKind === "mine"); }
+  if (EPS) { const H0 = e.type === "kiln" ? 430 * BK : (LOOK[ec] || { h: e.type === "hound" ? 70 : e.type === "bat" ? 60 : e.type === "mole" ? 80 : 130 }).h * (e.boss || e.type === "wfake" ? BK : CH); if (e.type === "witch" || e.type === "wfake") glow(x, X, Y - H0 * .55, "rgba(127,227,255,.35)", H0 * .6, .8); if (e.type === "mole" && (e.st === "under" || e.st === "rumble")) { x.restore(); x.globalAlpha = 1; return; } const m = enemyMotion(e, now); if (m.walkRun != null && !e.dead) { const w = walkState(e.id, ex, ez, H0, m.walkRun, EPS.legs.spread); walkMotion(m, w, m.walkRun, H0); if (w.plant && H0 < 300) stepDust(X + e.face * H0 * EPS.legs.spread * .8, Y, e.face, H0 * .8, envKind === "mine"); }
     const rk = recoil(e.id); if (rk) { x.translate(rk[0], rk[1]); }
+    smoothMotion(e.id, m);
     drawPoseChar(x, EPS, e.id, X, Y, H0, e.face, m, white); }
   else if (e.type === "kiln") drawKiln(x, e, X, Y, e.face, white, now);
   else if (E_CHAR[e.type]) {
     const rig = buildRig(E_CHAR[e.type]); prepWhite(rig);
     const pose = enemyPose(e, now, e.type === "goblin" ? (e.tut ? .6 : .4) : .5);
-    if (e.type === "witch" || e.type === "wfake") { const ph2 = S.boss && S.boss.ph === 2; glow(x, X, Y - 150, ph2 ? "rgba(180,140,255,.5)" : "rgba(127,227,255,.45)", 110, .8); for (let i = 0; i < 3; i++) { const a = now * (ph2 ? 3 : 1.6) + i * 2.09; const qx = X + Math.cos(a) * 70, qy = Y - 150 + Math.sin(a) * 26; ellipseG(x, qx, qy, 6, 14, ph2 ? "#d8b8ff" : "#cff6ff", "#2a4a6a", 2); } if (e.st === "vanish") x.globalAlpha = fade * Math.max(.05, 1 - e.stT / .45); }
-    drawRig(x, rig, X, Y + (e.type === "witch" || e.type === "wfake" ? Math.sin(now * 2 + e.id) * 6 : 0), rig.scale, e.face, pose, { white });
-  } else { drawBeast(x, e, X, Y, .5, e.face, white, now + e.id); }
-  if (e.root > 0) for (let i = 0; i < 3; i++) { const a = i * 2.1; x.strokeStyle = "#5b3a8c"; x.lineWidth = 6; x.beginPath(); x.moveTo(X + Math.cos(a) * 20, Y); x.bezierCurveTo(X + Math.cos(a + 1) * 40, Y - 40, X + Math.cos(a + 2) * 30, Y - 80, X + Math.cos(a + 3) * 10, Y - 110 * Math.min(1, (3 - e.root) / .3)); x.stroke(); draws++; }
-  if (e.stun > 0 && !e.dead) for (let i = 0; i < 3; i++) { const a = now * 6 + i * 2.1; ellipseG(x, X + Math.cos(a) * 22, Y - 140 + Math.sin(a) * 6, 4, 4, "#c8b8ff"); }
+    const rkr = recoil(e.id); if (rkr) x.translate(rkr[0], rkr[1]);
+    if (e.type === "witch" || e.type === "wfake") { const ph2 = S.boss && S.boss.ph === 2; glow(x, X, Y - 150 * BK, ph2 ? "rgba(180,140,255,.5)" : "rgba(127,227,255,.45)", 110 * BK, .8); for (let i = 0; i < 3; i++) { const a = now * (ph2 ? 3 : 1.6) + i * 2.09; const qx = X + Math.cos(a) * 70 * BK, qy = Y - 150 * BK + Math.sin(a) * 26; ellipseG(x, qx, qy, 6, 14, ph2 ? "#d8b8ff" : "#cff6ff", "#2a4a6a", 2); } if (e.st === "vanish") x.globalAlpha = fade * Math.max(.05, 1 - e.stT / .45); }
+    drawRig(x, rig, X, Y + (e.type === "witch" || e.type === "wfake" ? Math.sin(now * 2 + e.id) * 6 : 0), rig.scale * (e.type === "witch" || e.type === "wfake" ? BK : CH), e.face, pose, { white });
+  } else { const rkb = recoil(e.id); if (rkb) x.translate(rkb[0], rkb[1]); drawBeast(x, e, X, Y, .5 * CH * 1.1, e.face, white, now + e.id); }
+  if (e.root > 0) drawVines(x, X, Y, e, (e.boss ? BK : CH));
+  if (e.stun > 0 && !e.dead) { for (let i = 0; i < 3; i++) { const a = now * 6 + i * 2.1; ellipseG(x, X + Math.cos(a) * 18, Y - 100 + Math.sin(a) * 5, 3.5, 3.5, "#e8dcff"); } if ((frameNo & 3) === 0 && !NJ) { x.globalCompositeOperation = "lighter"; lightning(x, zig([X - 18, Y - 70 - Math.random() * 30], [X + 18, Y - 30 - Math.random() * 30], 4, 14), 1.6, "#c8b0ff"); x.globalCompositeOperation = "source-over"; } }   // 감전: 머리 위 별 + 몸에 잔전기
   x.restore(); x.globalAlpha = 1;
 }
 let PROPS = {};
@@ -752,13 +780,15 @@ function propImg(k) {
 function drawProp(x, r) {
   if (r.kind === "mirror") { const X = sx(r.x), Y = gy(r.z), im = propImg("mirror"); const hitT = r.hitT || -9, sh = simT - hitT < .25 ? Math.sin(now * 60) * 3 : 0;
     if (r.hp <= 0) { x.globalAlpha = .9; x.drawImage(im, 0, 120, 120, 90, X - 60, Y - 45, 120, 45); x.globalAlpha = 1; return; }
-    x.drawImage(im, X - 60 + sh, Y - 205, 120, 210); draws++;
+    x.save(); x.translate(X, Y); x.scale(PK, PK); x.translate(-X, -Y); x.drawImage(im, X - 60 + sh, Y - 205, 120, 210); draws++;
     x.globalCompositeOperation = "lighter"; const sw = (now * .4 + r.i * .3) % 1; x.globalAlpha = .5; x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(X - 40 + sw * 80, Y - 185); x.lineTo(X - 28 + sw * 80, Y - 185); x.lineTo(X - 52 + sw * 80, Y - 25); x.lineTo(X - 64 + sw * 80, Y - 25); x.fill(); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     if (r.hp < 3) { x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 2; const cx0 = X - 6, cy0 = Y - 110, n = r.hp === 2 ? 4 : 9; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + r.i; x.beginPath(); x.moveTo(cx0, cy0); x.lineTo(cx0 + Math.cos(a) * 24, cy0 + Math.sin(a) * 30); x.lineTo(cx0 + Math.cos(a + .3) * 44, cy0 + Math.sin(a + .3) * 70); x.stroke(); } if (r.hp === 1) { ellipseG(x, cx0, cy0, 22, 30, null, "rgba(255,255,255,.8)", 2); } }
     if (simT - hitT < .3) glow(x, X, Y - 110, "rgba(191,244,255,.8)", 80, 1 - (simT - hitT) / .3);
-    return; }
-  const im = propImg(r.kind), X = sx(r.x), Y = gy(r.z), w = im.width / (im.lk || 1), h = im.height / (im.lk || 1); x.drawImage(im, X - w / 2, Y - h + 6, w, h); draws++;
+    x.restore(); return; }
+  if (r.kind === "trap" || r.kind === "rail" || r.kind === "kiln") return;
+  const im = propImg(r.kind), X = sx(r.x), Y = gy(r.z), w = im.width / (im.lk || 1) * PK, h = im.height / (im.lk || 1) * PK; x.drawImage(im, X - w / 2, Y - h + 6, w, h); draws++;
 }
+const PK = .8;   // 2.2: 항아리·상자도 캐릭터에 맞춰 작게
 function drawCart(x, r) { const im = propImg("cart"), X = sx(r.x), Y = gy(r.cart.z), w = im.width / (im.lk || 1), h = im.height / (im.lk || 1); x.drawImage(im, X - w / 2, Y - h + 6, w, h); draws++; if ((frameNo & 1) === 0) spawn(X + (Math.random() - .5) * 60, Y - 4, (Math.random() - .5) * 80, -60, .3, "#ffd860", 4, 300); }
 const PK_COL = { coin: ["#ffd23a", "#c88a1a"], silver: ["#e8eef4", "#8a9aa8"], gem: ["#ff5ab4", "#a81e6a"], red: ["#ff3b4a", "#a81e2e"], blue: ["#3b8cff", "#1e4aa8"], meat: ["#c8603a", "#7a3018"], dagger: ["#e8f4f8", "#6a7a88"], hatchet: ["#c8d0d8", "#6a4a2a"], oil: ["#6a4426", "#ff8a2a"], fire: ["#ffb43a", "#f0e0c0"], shadow: ["#8a5cc8", "#d8d0e8"], key: ["#ffd23a", "#8a5a10"] };
 function drawPickup(x, q) { const X = sx(q.x), Y = gy(q.z) - (q.y > 0 ? q.y : 8 + Math.sin(now * 4 + q.id) * 4) * KY, C = PK_COL[q.kind] || ["#fff", "#888"];
@@ -780,7 +810,7 @@ function drawTele(x, S) {
     if (tl.minor && tl.shape === "rect") continue; if (tl.done && tl.icicle) continue;
     const k = sat((simT - tl.t0) / Math.max(.01, tl.hitAt - tl.t0)), act = simT >= tl.hitAt, col = TELE_C[tl.col] || TELE_C.def, pulse = .7 + .3 * Math.sin(now * 18);
     x.fillStyle = `rgba(${col},${act ? .25 : .16 + .22 * k})`; x.strokeStyle = `rgba(${col},${pulse})`; x.lineWidth = 3;
-    if (tl.shape === "circle") { ellipseG(x, sx(tl.x), gy(tl.z), tl.r * KX, tl.r * KZ, `rgba(${col},.14)`, `rgba(${col},${pulse})`, 3); ellipseG(x, sx(tl.x), gy(tl.z), tl.r * KX * k, tl.r * KZ * k, `rgba(${col},.3)`); }
+    if (tl.shape === "circle") { ellipseG(x, sx(tl.x), gy(tl.z), tl.r * KX, tl.r * KZ, `rgba(${col},.14)`, `rgba(${col},${tl.own === "p" ? pulse * .55 : pulse})`, tl.own === "p" ? 2 : 3); ellipseG(x, sx(tl.x), gy(tl.z), tl.r * KX * k, tl.r * KZ * k, `rgba(${col},.3)`); }
     else if (tl.shape === "rect") { x.beginPath(); x.moveTo(sx(tl.x0), gy(tl.z0)); x.lineTo(sx(tl.x1), gy(tl.z0)); x.lineTo(sx(tl.x1), gy(tl.z1)); x.lineTo(sx(tl.x0), gy(tl.z1)); x.closePath(); x.fill(); x.stroke(); }
     else if (tl.shape === "fan") { x.beginPath(); x.moveTo(sx(tl.x), gy(tl.z)); for (let i = 0; i <= 12; i++) { const a = -tl.a + i / 12 * tl.a * 2; x.lineTo(sx(tl.x + Math.cos(a) * tl.r * tl.f), gy(tl.z + Math.sin(a) * tl.r)); } x.closePath(); x.fill(); x.stroke(); }
     else if (tl.shape === "line") { x.lineCap = "round"; for (const [lw, a] of [[tl.w * 2 * KZ + 8, .25], [6, pulse]]) { x.strokeStyle = `rgba(${col},${a})`; x.lineWidth = lw; x.beginPath(); tl.pts.forEach((pt, i) => i ? x.lineTo(sx(pt[0]), gy(pt[1])) : x.moveTo(sx(pt[0]), gy(pt[1]))); x.stroke(); } }
@@ -810,60 +840,327 @@ const RINGS = []; function ring(X, Y, r0, r1, life, col) { RINGS.push({ X, Y, r0
 function drawRings(x) { for (let i = RINGS.length - 1; i >= 0; i--) { const R = RINGS[i], k = (now - R.t0) / R.life; if (k >= 1) { RINGS.splice(i, 1); continue; } const r = lerp(R.r0, R.r1, 1 - (1 - k) * (1 - k)); x.globalCompositeOperation = "lighter"; ellipseG(x, R.X, R.Y, r, r * .34, null, `rgba(${R.col},${1 - k})`, 6 * (1 - k) + 2); x.globalCompositeOperation = "source-over"; draws++; } }
 // 마법 8종 그리기 (화면을 채우게 크게)
 const SP_ELEM = { quake: "earth", rampart: "light", feather: "wind", hawk: "wind", meteor: "fire", chain: "bolt", nova: "fire", roots: "shadow" };
-// 코드로 그린 마법진: 바깥 고리 2 · 별 두 겹(서로 반대로 돎) · 글자 눈금 12
-function magicCircle(x, X, Y, R, rgb, k) {
+// ───────── 2.2 구운 조각 그림 (처음 한 번 굽고 매 프레임은 drawImage 만) ─────────
+const SPR = {};
+function spr(key, w, h, paint) { let c = SPR[key]; if (!c) { let x; [c, x] = mk(w, h); paint(x, w, h); SPR[key] = c; } return c; }
+const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+// 불꽃 혀: 아래 흰 심 → 색 → 끝 투명 (더하기로 그림). 아래(밑동)가 기준
+function flameSpr(rgb) { return spr("fl" + rgb, 48, 112, (x, w, h) => {
+  const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, "rgba(255,255,240,1)"); g.addColorStop(.25, `rgba(${rgb},.95)`); g.addColorStop(.7, `rgba(${rgb},.45)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = g; x.beginPath(); x.moveTo(w / 2, 0); x.bezierCurveTo(w * .95, h * .45, w, h * .8, w / 2, h); x.bezierCurveTo(0, h * .8, w * .05, h * .45, w / 2, 0); x.fill();
+  const g2 = x.createRadialGradient(w / 2, h * .84, 2, w / 2, h * .84, w * .42); g2.addColorStop(0, "rgba(255,255,255,.9)"); g2.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g2; x.fillRect(0, 0, w, h); }); }
+// 부드러운 띠(가운데 흰 심, 위아래 투명) — 빔·갈라진 땅 빛을 늘여 그림
+function bandSpr(rgb) { return spr("bd" + rgb, 8, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.33, `rgba(${rgb},.55)`); g.addColorStop(.5, "rgba(255,255,255,1)"); g.addColorStop(.67, `rgba(${rgb},.55)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, w, h); }); }
+function featherSpr() { return spr("feather", 16, 40, x => { x.fillStyle = "#f4fff8"; x.strokeStyle = "#4a9a6a"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(8, 1); x.quadraticCurveTo(16, 18, 8, 39); x.quadraticCurveTo(0, 18, 8, 1); x.fill(); x.stroke(); x.beginPath(); x.moveTo(8, 4); x.lineTo(8, 38); x.stroke(); }); }
+function shardSpr(c1, c2) { return spr("sh" + c1 + c2, 20, 32, x => { x.fillStyle = c1; x.beginPath(); x.moveTo(10, 0); x.lineTo(19, 14); x.lineTo(10, 31); x.lineTo(1, 14); x.closePath(); x.fill(); x.fillStyle = c2; x.beginPath(); x.moveTo(10, 0); x.lineTo(19, 14); x.lineTo(10, 31); x.closePath(); x.fill(); x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(10, 3); x.lineTo(4, 14); x.stroke(); }); }
+// 육각 격자 돔(반원) — 성채 방벽
+function hexDomeSpr() { return spr("hexdome", 256, 140, (x, w, h) => { x.save(); x.beginPath(); x.ellipse(128, 136, 124, 132, 0, Math.PI, 0); x.closePath(); x.clip();
+  const g = x.createRadialGradient(128, 136, 40, 128, 136, 132); g.addColorStop(0, "rgba(255,230,150,.04)"); g.addColorStop(.8, "rgba(255,220,120,.22)"); g.addColorStop(1, "rgba(255,240,190,.75)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = "rgba(255,244,200,.55)"; x.lineWidth = 1.6; const R = 13; for (let row = 0; row < 9; row++) for (let col = 0; col < 12; col++) { const c0 = col * R * 1.73 + (row % 2) * R * .87, r0 = row * R * 1.5; x.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; i ? x.lineTo(c0 + Math.cos(a) * R, r0 + Math.sin(a) * R) : x.moveTo(c0 + Math.cos(a) * R, r0 + Math.sin(a) * R); } x.closePath(); x.stroke(); }
+  x.restore(); x.strokeStyle = "rgba(255,255,230,.95)"; x.lineWidth = 3; x.beginPath(); x.ellipse(128, 136, 124, 132, 0, Math.PI, 0); x.stroke(); }); }
+// 바위(지형) · 뒤 가장자리 소품
+function rockSpr(seed, ice) { return spr("rk" + seed + (ice ? "i" : ""), 120, 100, (x, w, h) => { const r = rnd(seed * 97 + 5), pts = []; for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI, rr = .75 + r() * .25; pts.push([60 + Math.cos(a) * 56 * rr, 96 + Math.sin(a) * 90 * rr]); }
+  x.fillStyle = grad(x, 0, 0, w, h, ice ? ["#b8d0e0", "#5a7488", "#24384a"] : ["#9a8a76", "#54483c", "#241c16"]); x.beginPath(); x.moveTo(4, 98); for (const q of pts) x.lineTo(q[0], q[1]); x.lineTo(116, 98); x.closePath(); x.fill(); x.strokeStyle = "#140e0a"; x.lineWidth = 3; x.stroke();
+  x.fillStyle = "rgba(0,0,0,.3)"; x.beginPath(); x.moveTo(60, 98); for (const q of pts.slice(3)) x.lineTo(q[0], q[1]); x.lineTo(116, 98); x.closePath(); x.fill();
+  x.strokeStyle = ice ? "rgba(230,250,255,.75)" : "rgba(255,240,210,.35)"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(pts[1][0], pts[1][1]); x.lineTo(pts[2][0], pts[2][1]); x.lineTo(pts[3][0], pts[3][1]); x.stroke();
+  x.fillStyle = ice ? "rgba(255,255,255,.8)" : "rgba(90,130,60,.85)"; x.beginPath(); x.ellipse(pts[3][0] - 4, pts[3][1] + 5, 16, 5, -.2, 0, 7); x.fill(); }); }
+function propSpr(kind, ice) { return spr("sc" + kind + (ice ? "i" : ""), 100, 130, (x, w, h) => { const O = "#140c0a";
+  if (kind === "stump") { shape(x, p => { p.moveTo(22, 128); p.lineTo(28, 70); p.quadraticCurveTo(50, 60, 72, 70); p.lineTo(78, 128); }, grad(x, 20, 0, 80, 0, ["#3a2416", "#6a4428", "#2a180e"]), O, 3); shape(x, p => p.ellipse(50, 70, 22, 7, 0, 0, 7), "#a87a4a", O, 2); hl(x, 40, 70, 58, 70, "#7a5232", 2); shape(x, p => p.ellipse(50, 126, 34, 6, 0, 0, 7), "rgba(60,90,40,.8)", null); }
+  else if (kind === "lantern") { hl(x, 40, 128, 40, 30, "#3a2a1e", 6); hl(x, 40, 30, 66, 30, "#3a2a1e", 4); x.globalCompositeOperation = "lighter"; glowAt(x, 66, 46, 30, ice ? "rgba(140,220,255,.75)" : "rgba(255,170,60,.75)"); x.globalCompositeOperation = "source-over"; shape(x, p => p.rect(58, 34, 16, 22), ice ? "#bfefff" : "#ffd27a", O, 2); }
+  else if (kind === "sign") { hl(x, 50, 128, 50, 50, "#4a3220", 7); shape(x, p => { p.moveTo(20, 48); p.lineTo(78, 48); p.lineTo(90, 60); p.lineTo(78, 72); p.lineTo(20, 72); }, grad(x, 0, 48, 0, 72, ["#a07448", "#6a4628"]), O, 3); hl(x, 30, 60, 70, 60, "#3a2416", 2); }
+  else if (kind === "shroom") { x.globalCompositeOperation = "lighter"; glowAt(x, 48, 96, 44, "rgba(255,150,60,.35)"); x.globalCompositeOperation = "source-over"; for (const [a, b, r, c] of [[34, 100, 16, "#ff9a5a"], [62, 108, 11, "#ffcf7a"], [48, 84, 20, "#ff7a3a"]]) { hl(x, a, 128, a, b, "#efe2c8", 5); shape(x, p => p.ellipse(a, b, r, r * .55, 0, Math.PI, 0), c, O, 2); } }
+  else if (kind === "crystal") { x.globalCompositeOperation = "lighter"; glowAt(x, 40, 84, 48, "rgba(127,227,255,.3)"); x.globalCompositeOperation = "source-over"; for (const [a, hh, ww, c] of [[38, 90, 14, "#7fe3ff"], [58, 64, 12, "#b8a0ff"], [26, 50, 9, "#bff4ff"]]) shape(x, p => { p.moveTo(a - ww, 128); p.lineTo(a - ww * .6, 128 - hh * .8); p.lineTo(a, 128 - hh); p.lineTo(a + ww * .6, 128 - hh * .8); p.lineTo(a + ww, 128); }, grad(x, a - ww, 128 - hh, a + ww, 128, ["#ffffff", c, shade(c, -.5)]), "#0c1a26", 2); }
+  else if (kind === "beam") { shape(x, p => p.rect(14, 6, 14, 122), grad(x, 14, 0, 28, 0, ["#8a5a32", "#5a3a20"]), O, 2); shape(x, p => p.rect(72, 6, 14, 122), grad(x, 72, 0, 86, 0, ["#8a5a32", "#5a3a20"]), O, 2); shape(x, p => p.rect(6, 2, 88, 14), "#6a4428", O, 2); }
+  else if (kind === "ore") { for (const [a, b, r] of [[30, 118, 18], [58, 114, 22], [76, 120, 14], [46, 100, 16]]) shape(x, p => p.ellipse(a, b, r, r * .8, 0, 0, 7), grad(x, a - r, b - r, a + r, b + r, ["#8a9aa8", "#3a4652"]), O, 2); for (const [a, b] of [[40, 104], [64, 108], [52, 96]]) shape(x, p => p.rect(a, b, 5, 5), "#b8a0ff", null); }
+  else x.drawImage(rockSpr(kind.length * 7, ice), 0, 30, 100, 98); }); }
+function stoneSpr() { return spr("stone", 100, 125, (x) => { shape(x, p => { p.moveTo(22, 124); p.lineTo(28, 30); p.quadraticCurveTo(50, 2, 72, 28); p.lineTo(80, 124); }, grad(x, 20, 0, 80, 0, ["#8a7c6c", "#5a4e44", "#2a221c"]), "#140e0a", 3);
+  hl(x, 34, 40, 34, 110, "rgba(255,240,210,.25)", 3); x.strokeStyle = "#ffb04a"; x.lineWidth = 3; x.beginPath(); x.moveTo(52, 40); x.lineTo(44, 54); x.lineTo(56, 60); x.lineTo(48, 76); x.moveTo(42, 66); x.lineTo(58, 66); x.stroke();
+  shape(x, p => p.ellipse(50, 122, 40, 7, 0, 0, 7), "rgba(60,90,40,.85)", null); }); }
+function tuftSpr(ice) { return spr("tuft" + (ice ? "i" : ""), 40, 24, x => { if (ice) { for (const [a, hh, c] of [[12, 16, "#bff4ff"], [22, 22, "#7fe3ff"], [30, 12, "#b8a0ff"]]) shape(x, p => { p.moveTo(a - 4, 24); p.lineTo(a, 24 - hh); p.lineTo(a + 4, 24); }, c, "#0c1a26", 1.5); return; }
+  for (let i = 0; i < 7; i++) shape(x, p => { p.moveTo(6 + i * 4, 24); p.lineTo(8 + i * 4 + (i % 2 ? 3 : -3), 6 + (i % 3) * 4); p.lineTo(10 + i * 4, 24); }, "#4a7a3a", null); for (const [a, b, c] of [[12, 8, "#ffd27a"], [24, 5, "#ff9ab0"], [32, 10, "#fff4e0"]]) shape(x, p => p.ellipse(a, b, 3, 3, 0, 0, 7), c, "#3a2a1a", 1); }); }
+function raySpr(rgb) { return spr("ray" + rgb, 64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.5, `rgba(${rgb},.55)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(w * .35, 0); x.lineTo(w * .65, 0); x.lineTo(w, h); x.lineTo(0, h); x.closePath(); x.fill(); x.globalCompositeOperation = "destination-in"; const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(0,0,0,1)"); v.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = v; x.fillRect(0, 0, w, h); }); }
+
+// ───────── 2.2 맵: 시차 겹(떠다니는 불티·눈, 안개 띠) · 뒤 가장자리 소품 · 앞 실루엣 · 지형 구간(다리·좁은 길·공터) · 함정 ─────────
+const ZLO = 8, ZHI = 112, RMP = typeof RAMP === "number" ? RAMP : 70;
+function bandAt(t, x) { if (x < t.x0 - RMP || x > t.x1 + RMP) return [ZLO, ZHI, 0]; const k = x < t.x0 ? 1 - (t.x0 - x) / RMP : x > t.x1 ? 1 - (x - t.x1) / RMP : 1, e = k * k * (3 - 2 * k); return [ZLO + (t.z0 - ZLO) * e, ZHI + (t.z1 - ZHI) * e, e]; }
+function drawMotes(x) {
+  const ice = envKind === "mine";
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = 1; x.drawImage(glowSpr(ice ? "rgba(150,210,255,.16)" : "rgba(255,150,90,.16)", 64), -LW * .2, gy(ZHI) - 90, LW * 1.4, 150); draws++;   // 안개 띠(바닥 뒤 가장자리)
+  if (lite) { x.globalCompositeOperation = "source-over"; return; }
+  const Wv = LW + 120;
+  for (let i = 0; i < 26; i++) { const h = hash(i * 3.7 + 1), par = .4 + hash(i * 1.3) * .4, X = ((h * 4000 - camX * KX * par) % Wv + Wv) % Wv - 60 + Math.sin(now * .6 + i) * 14;
+    const Y = ice ? -20 + ((now * (14 + h * 16) + h * 380) % 400) : 380 - ((now * (10 + h * 14) + h * 330) % 340), r = (2 + hash(i * 5.3) * 3) * (.6 + par);
+    x.globalAlpha = .5 + .5 * Math.sin(now * 3 + i * 1.7); x.drawImage(glowSpr(ice ? "rgba(220,240,255,.9)" : "rgba(255,170,80,.9)", 8), X - r * 2, Y - r * 2, r * 4, r * 4); draws++; }
+  x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+}
+const SCN = { forest: ["stump", "lantern", "sign", "shroom", "rock", "stump", "shroom"], mine: ["crystal", "beam", "lantern", "ore", "rock", "crystal", "beam"] };
+function inBridge(S, wx) { for (const t of S.terr || []) if (t.k === "bridge" && wx > t.x0 - RMP - 20 && wx < t.x1 + RMP + 20) return true; return false; }
+function drawScenery(x, S, front) {
+  if (S.phase !== "area") return; const ice = envKind === "mine", L = SCN[ice ? "mine" : "forest"], seed = S.stage * 7 + S.area * 3 + 1;
+  if (!front) {   // 뒤 가장자리 소품(바닥 띠 맨 뒤 — 캐릭터보다 뒤)
+    const step = 210, i0 = Math.floor((camX - LW / 2 / KX - 100) / step), i1 = Math.ceil((camX + LW / 2 / KX + 100) / step);
+    for (let i = i0; i <= i1; i++) { const h = hash(i * 13 + seed), wx = i * step + h * 120; if (h < .22 || wx < 40 || inBridge(S, wx)) continue;
+      const kind = L[Math.floor(hash(i * 7 + seed * 3) * L.length)], im = propSpr(kind, ice), sc = .5 + hash(i * 5 + seed) * .3, X = sx(wx), Y = gy(ZHI + 5 + hash(i * 3) * 6);
+      x.drawImage(im, X - 50 * sc, Y - 128 * sc, 100 * sc, 130 * sc); draws++; }
+    return; }
+  // 앞 실루엣(카메라 가까이, 시차 1.35) — 위에서 늘어진 가지·뿌리(광산: 고드름 바위), 아래 덤불(광산: 돌 끝). 싸우는 띠는 가리지 않음
+  const par = 1.35, step = 520, c0 = camX * par, half = LW / 2 / KX, i0 = Math.floor((c0 - half - 300) / step), i1 = Math.ceil((c0 + half + 300) / step);
+  x.fillStyle = ice ? "#050a10" : "#07040a";
+  for (let i = i0; i <= i1; i++) { const h = hash(i * 31 + seed * 5); if (h < .3) continue; const X = (i * step + h * 260 - c0) * KX + LW / 2, w = 40 + h * 50, top = h > .6;
+    x.beginPath();
+    if (ice) { if (top) { x.moveTo(X - w, -10); x.lineTo(X + w, -10); x.lineTo(X + w * .25, LH * .2); x.lineTo(X - w * .1, LH * .26); x.lineTo(X - w * .45, LH * .12); } else { x.moveTo(X - w * 1.2, LH + 10); x.lineTo(X - w * .3, LH - 34); x.lineTo(X + w * .1, LH - 52); x.lineTo(X + w * .6, LH - 30); x.lineTo(X + w * 1.2, LH + 10); } }
+    else if (top) {   // 늘어진 덩굴: 가는 줄기 + 잎 (흔들림)
+      x.globalAlpha = .88; for (let k = 0; k < 4; k++) { const vx = X - w + k * w * .66, L = LH * (.12 + hash(i * 3 + k) * .16), sw = Math.sin(now * .9 + i + k) * 6;
+        x.strokeStyle = "#0a0806"; x.lineWidth = 3; x.beginPath(); x.moveTo(vx, -4); x.quadraticCurveTo(vx + 10 + sw * .5, L * .5, vx + sw, L); x.stroke();
+        for (let j = 1; j <= 6; j++) { const u = j / 6, lx = lerp(vx, vx + sw, u) + Math.sin(u * 3) * 8, ly = L * u; x.beginPath(); x.ellipse(lx + (j % 2 ? 6 : -6), ly, 7, 3.5, j % 2 ? .6 : -.6, 0, TAU); x.fill(); } }
+      x.lineWidth = 9; x.beginPath(); x.moveTo(X - w * 1.5, -6); x.quadraticCurveTo(X, 16, X + w * 1.5, -6); x.stroke(); x.globalAlpha = 1; draws += 6; continue; }
+    else continue;   // 숲 아래는 풀숲 겹이 맡음
+    x.fill(); draws++; }
+}
+function drawTerrain(x, S, front) {
+  const ice = envKind === "mine", vl = camX - LW / 2 / KX - 140, vr = camX + LW / 2 / KX + 140;
+  if (!front) for (const r of S.props) if (r.kind === "trap" && r.x > vl && r.x < vr) drawTrap(x, S, r, ice);
+  for (const t of S.terr || []) { if (t.x1 + RMP < vl || t.x0 - RMP > vr) continue;
+    if (t.k === "bridge") (front ? bridgeFront : bridgeBack)(x, t, ice);
+    else if (t.k === "narrow") narrowRocks(x, t, ice, front);
+    else if (t.k === "clearing" && !front) clearing(x, t, ice); }
+}
+// 좁은 다리: 양쪽이 낭떠러지(숲 = 잿불 강이 아래서 빛남, 광산 = 푸른 심연) + 널빤지 + 밧줄 난간(앞 난간은 캐릭터 앞)
+function bridgeBack(x, t, ice) {
+  const xa = t.x0 - RMP, xb = t.x1 + RMP, N = 44, topY = gy(ZHI + 14), botY = LH + 12;
+  // 절벽 가장자리(울퉁불퉁 — 세계 x 로 정해져 카메라가 움직여도 같은 모양)
+  const edge = (up, i) => { const wx = lerp(xa, xb, i / N), b = bandAt(t, wx), j = (hash(Math.round(wx) * .37 + (up ? 3 : 7)) - .5) * 7 * b[2], y0 = (up ? gy(b[1] + 1) : gy(b[0] - 1)) + (up ? -Math.abs(j) : Math.abs(j)); return [sx(wx), y0, lerp(y0, up ? topY : botY, b[2]) + (up ? j * 1.4 : 0)]; };
+  const pit = up => { x.beginPath(); for (let i = 0; i <= N; i++) { const q = edge(up, i); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } for (let i = N; i >= 0; i--) { const q = edge(up, i); x.lineTo(q[0], q[2]); } x.closePath(); };
+  for (const up of [true, false]) { pit(up); x.fillStyle = grad(x, 0, up ? topY : gy(t.z0), 0, up ? gy(t.z1) : botY, ice ? (up ? ["#22384a", "#081420", "#020810"] : ["#020810", "#081420", "#0a1a28"]) : (up ? ["#3a2414", "#140805", "#060202"] : ["#060202", "#1a0805", "#2a0e06"])); x.fill(); draws++; }
+  // 아래로 흐르는 불(광산: 푸른 빛) — 깊은 곳에서 일렁임
+  x.globalCompositeOperation = "lighter"; const G1 = glowSpr(ice ? "rgba(70,170,255,.9)" : "rgba(255,80,20,.95)", 64), G2 = glowSpr(ice ? "rgba(200,240,255,.9)" : "rgba(255,210,110,.9)", 64), n = Math.max(3, Math.round((t.x1 - t.x0) / 60));
+  for (const [yy, hh] of [[lerp(topY, gy(t.z1), .62), 22], [lerp(gy(t.z0), botY, .55), 34]]) for (let i = 0; i < n; i++) { const wx = lerp(t.x0 + 20, t.x1 - 20, (i + .5) / n), X = sx(wx) + Math.sin(now * 1.3 + i * 2) * 8, fl = .6 + .4 * Math.sin(now * (2.2 + hash(i) * 2) + i * 1.9), wob = Math.sin(now * 2.4 + i) * 2;
+    x.globalAlpha = fl; x.drawImage(G1, X - 70, yy - hh + wob, 140, hh * 2); x.globalAlpha = fl * .8; x.drawImage(G2, X - 32, yy - hh * .3 + wob, 64, hh * .6); draws += 2; }
+  x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  if (!NJ && (frameNo & 3) === 0) { const wx = lerp(t.x0, t.x1, Math.random()); spawn(sx(wx), lerp(gy(t.z0), botY, .55), (Math.random() - .5) * 20, -70 - Math.random() * 50, 1.1, ice ? "#bff4ff" : Math.random() < .5 ? "#ff8a3a" : "#ffd27a", 4, -10); }
+  // 절벽 끝선: 밝은 턱 + 아래 그늘
+  for (const up of [true, false]) { x.beginPath(); for (let i = 0; i <= N; i++) { const q = edge(up, i); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.strokeStyle = ice ? "rgba(220,245,255,.75)" : "rgba(210,160,110,.7)"; x.lineWidth = 3; x.stroke(); x.strokeStyle = "rgba(0,0,0,.45)"; x.lineWidth = 2; x.translate(0, up ? -3 : 3); x.stroke(); x.translate(0, up ? 3 : -3); draws += 2; }
+  // 널빤지
+  const yT = gy(t.z1 + 3), yB = gy(t.z0 - 3), pw = 13 * KX;
+  x.fillStyle = "#1a0e08"; x.fillRect(sx(t.x0), yB, sx(t.x1) - sx(t.x0), 9); draws++;
+  for (let wx = t.x0; wx < t.x1; wx += 15) { const X = sx(wx), v = hash(wx * .13); x.fillStyle = ice ? (v < .5 ? "#7a7a84" : "#6a6a74") : (v < .5 ? "#8a5e3a" : "#74482a"); x.fillRect(X, yT + v * 2, pw, yB - yT - v * 3); x.fillStyle = ice ? "rgba(230,245,255,.35)" : "rgba(255,220,170,.3)"; x.fillRect(X, yT + v * 2, pw, 2); draws += 2; }
+  rail(x, t, yT, ice);
+}
+function rail(x, t, y, ice) { const step = 64, hgt = 24; x.strokeStyle = ice ? "#3a3a44" : "#3a2414"; x.lineWidth = 4; for (let wx = t.x0; wx <= t.x1 + 1; wx += step) { x.beginPath(); x.moveTo(sx(wx), y + 2); x.lineTo(sx(wx), y - hgt); x.stroke(); }
+  x.strokeStyle = ice ? "#9aa4b0" : "#b08a5a"; x.lineWidth = 2; x.beginPath(); for (let wx = t.x0; wx < t.x1; wx += step) { const a = sx(wx), b = sx(Math.min(t.x1, wx + step)); x.moveTo(a, y - hgt + 2); x.quadraticCurveTo((a + b) / 2, y - hgt + 9, b, y - hgt + 2); } x.stroke(); draws += 2; }
+function bridgeFront(x, t, ice) { rail(x, t, gy(t.z0 - 3), ice); }
+// 좁은 길: 양옆 큰 바위(뒤 바위는 캐릭터 뒤, 앞 바위는 캐릭터 앞)
+function narrowRocks(x, t, ice, front) {
+  for (let wx = t.x0 - RMP + 10, i = 0; wx <= t.x1 + RMP - 10; wx += 40, i++) { const b = bandAt(t, wx); if (b[2] < .2) continue; const h = hash(wx * .07 + (front ? 9 : 0)), X = sx(wx + (h - .5) * 16);
+    if (!front) { const hh = (ZHI - b[1]) * KZ + 34 * b[2] + 20, ww = hh * (1.1 + h * .4), Y = gy(b[1]) + 8; x.drawImage(rockSpr(1 + (i % 5), ice), X - ww / 2, Y - hh, ww, hh); }
+    else { const hh = (b[0] - ZLO) * KZ + 34, ww = hh * (1.2 + h * .5), Y = gy(ZLO) + 30; x.drawImage(rockSpr(6 + (i % 5), ice), X - ww / 2, Y - hh, ww, hh); }
+    draws++; }
+}
+// 넓은 공터: 바닥 빛·꽃(광산: 작은 결정)·위에서 내려오는 빛줄기·반딧불·뒤쪽 큰 돌(광산: 큰 결정)
+function clearing(x, t, ice) {
+  const mid = (t.x0 + t.x1) / 2, W = (t.x1 - t.x0) * KX, rgb = ice ? "150,220,255" : "255,214,140";
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = .55; x.drawImage(glowSpr(`rgba(${rgb},.35)`, 64), sx(mid) - W * .6, gy(60) - 70, W * 1.2, 140); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws++;
+  const T = tuftSpr(ice); for (let wx = t.x0 + 10, i = 0; wx < t.x1; wx += 34, i++) { const z = 14 + hash(i * 2.3 + t.x0) * 92; x.drawImage(T, sx(wx + hash(i) * 20) - 14, gy(z) - 16, 28, 17); draws++; }
+  const sh = ice ? propSpr("crystal", ice) : stoneSpr(), SX = sx(mid), SY = gy(ZHI + 6); x.drawImage(sh, SX - 60, SY - 150, 120, 150); draws++;
+  if (!ice) glow(x, SX + 2, SY - 92, "rgba(255,170,70,.8)", 34, .6 + .3 * Math.sin(now * 2.5));
+  x.globalCompositeOperation = "lighter"; const R = raySpr(rgb);
+  for (let i = 0; i < 3; i++) { const X = sx(lerp(t.x0, t.x1, (i + .5) / 3)) + Math.sin(now * .4 + i) * 10; x.globalAlpha = .35 + .15 * Math.sin(now * .9 + i * 2); x.drawImage(R, X - 30, -20, 150, gy(20) + 20); draws++; }
+  for (let i = 0; i < 10; i++) { const X = sx(lerp(t.x0, t.x1, hash(i * 7.7 + 3))) + Math.sin(now * (.6 + hash(i) * .5) + i) * 30, Y = gy(30 + hash(i * 3.1) * 80) - 30 - Math.sin(now * .8 + i * 2) * 24; x.globalAlpha = .5 + .5 * Math.sin(now * 4 + i); x.drawImage(glowSpr(ice ? "rgba(200,240,255,.9)" : "rgba(230,255,140,.9)", 8), X - 6, Y - 6, 12, 12); draws++; }
+  x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+}
+// 함정: 바닥 분화구(숲)·서리 고리(광산) — 예고 동안 점점 밝아지고 떨림
+function drawTrap(x, S, r, ice) {
+  const X = sx(r.x), Y = gy(r.z), rx = r.r * KX * .8, ry = r.r * KZ * .55, warn = r.ph === "warn" ? sat(1 - (r.at - simT) / .9) : 0, burst = r.ph === "burst";
+  ellipseG(x, X, Y, rx, ry, ice ? "rgba(20,40,60,.55)" : "rgba(26,10,6,.75)", ice ? "rgba(190,240,255,.6)" : "#3a2416", 3); draws++;
+  x.strokeStyle = ice ? `rgba(200,245,255,${.4 + warn * .6})` : `rgba(255,${120 + warn * 100},40,${.35 + warn * .65})`; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r.id; x.moveTo(X + Math.cos(a) * rx * .2, Y + Math.sin(a) * ry * .2); x.lineTo(X + Math.cos(a) * rx * .9, Y + Math.sin(a) * ry * .9); } x.stroke(); draws++;
+  if (warn > 0 || burst) { const sh = warn > .5 && !NJ ? Math.sin(now * 60) * 2 * warn : 0; glow(x, X + sh, Y - 4, ice ? "rgba(150,220,255,.8)" : "rgba(255,110,30,.8)", rx * (1 + warn), burst ? 1 : warn); }
+}
+// 덩굴(그림자 두루마리): 굵은 어두운 줄 + 밝은 속줄 + 발밑 빛
+function drawVines(x, X, Y, e, sc) {
+  const grow = Math.min(1, (3 - e.root) / .3), top = 110 * sc * grow; x.lineCap = "round";
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + e.id, path = () => { x.beginPath(); x.moveTo(X + Math.cos(a) * 18 * sc, Y + 2); x.bezierCurveTo(X + Math.cos(a + 1) * 40 * sc, Y - top * .35, X + Math.cos(a + 2) * 30 * sc, Y - top * .7, X + Math.cos(a + 3) * 10 * sc, Y - top); };
+    path(); x.strokeStyle = "#241238"; x.lineWidth = 8 * sc + 2; x.stroke(); path(); x.strokeStyle = "#8a52d0"; x.lineWidth = 3 * sc + 1; x.stroke(); draws += 2; }
+  glow(x, X, Y - 4, "rgba(176,96,255,.6)", 40 * sc + 10, .5 + .2 * Math.sin(now * 6));
+}
+
+// ───────── 2.2 마법: 예고(모이는 빛·바닥 원·어두워짐) → 몸체(꼬리·빛번짐) → 터짐(흰 섬광·충격파 고리·흔들림·히트스톱) → 사라짐(연기·잔불·깃털) ─────────
+// 마법마다 색·모양이 다르다: 땅 = 주황 갈라짐과 솟는 바위 / 빛 = 금빛 육각 돔 / 바람 = 민트 회오리 빔·깃털 / 새매 = 바람 꼬리 / 불(유성) = 꼬리 불덩이 → 치솟는 불기둥 / 번개 = 흰 지그재그 + 번쩍 / 불고리 = 불꽃 벽 고리 / 그림자 = 보라 덩굴·안개
+const SPC = { quake: "232,150,70", rampart: "255,214,110", feather: "120,255,190", hawk: "140,255,200", meteor: "255,110,30", chain: "190,150,255", nova: "255,90,20", roots: "176,96,255" };
+const SPK = { quake: "quake", dome: "rampart", feather: "feather", hawk: "hawk", meteor: "meteor", chain: "chain", nova: "nova", roots: "roots" };
+const SHK = { quake: .26, rampart: .1, feather: .08, hawk: .06, meteor: .12, chain: .16, nova: .3, roots: .1 };
+const SEEN = {}; function seen(sp, ph) { if (sp) (SEEN[sp] || (SEEN[sp] = {}))[ph] = 1; }
+const VSt = new WeakMap(); const vsOf = o => { let v = VSt.get(o); if (!v) { v = {}; VSt.set(o, v); } return v; };
+let CAST = null;
+// 바닥 마법진 — 바깥 고리 2개는 같고, 안 무늬가 속성마다 다르다
+function magicCircle(x, X, Y, R, rgb, k, style) {
   x.save(); x.translate(X, Y); x.scale(1, .34); x.globalCompositeOperation = "lighter"; x.strokeStyle = `rgba(${rgb},${.9 * k})`; x.lineWidth = 4;
   x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(0, 0, R * .82, 0, TAU); x.stroke();
-  const star = (pts, rr) => pts.forEach((j, i) => { const ang = j * TAU; i ? x.lineTo(Math.cos(ang) * R * rr, Math.sin(ang) * R * rr) : x.moveTo(Math.cos(ang) * R * rr, Math.sin(ang) * R * rr); });
-  x.save(); x.rotate(now); x.beginPath(); star([0, 2 / 6, 4 / 6, 0], .8); star([1 / 6, 3 / 6, 5 / 6, 1 / 6], .8); x.stroke(); x.restore();   // 육각별
-  x.save(); x.rotate(-now * 1.4); x.beginPath(); star([0, 2 / 5, 4 / 5, 1 / 5, 3 / 5, 0], .55); x.stroke(); x.restore();                    // 오각별
+  const poly = (n, skip, rr, rot) => { x.beginPath(); for (let i = 0; i <= n; i++) { const ang = (i * skip / n) * TAU + rot; i ? x.lineTo(Math.cos(ang) * R * rr, Math.sin(ang) * R * rr) : x.moveTo(Math.cos(ang) * R * rr, Math.sin(ang) * R * rr); } x.stroke(); };
+  if (style === "earth") { poly(6, 1, .78, now * .5); poly(6, 1, .5, -now * .5); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + now * .5; x.strokeRect(Math.cos(a) * R * .64 - 6, Math.sin(a) * R * .64 - 6, 12, 12); } }
+  else if (style === "light") { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + now * .3; x.beginPath(); x.moveTo(Math.cos(a) * R * .15, Math.sin(a) * R * .15); x.lineTo(Math.cos(a) * R * .8, Math.sin(a) * R * .8); x.stroke(); } poly(8, 3, .8, now * .3); }
+  else if (style === "wind") { for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + now * 3; x.beginPath(); x.arc(Math.cos(a) * R * .35, Math.sin(a) * R * .35, R * .42, a, a + 2.4); x.stroke(); } }
+  else if (style === "fire") { poly(5, 2, .8, now); poly(5, 2, .45, -now * 1.4); }
+  else if (style === "bolt") { poly(3, 1, .8, now * 1.2); poly(3, 1, .8, -now * 1.2 + Math.PI); x.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU, rr = R * (i % 2 ? .62 : .7); i ? x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.stroke(); }
+  else { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - now * .6; x.beginPath(); x.arc(Math.cos(a) * R * .55, Math.sin(a) * R * .55, R * .16, a + .6, a + 4.6); x.stroke(); } }
   x.rotate(-now * .6); x.fillStyle = `rgba(255,255,255,${.85 * k})`; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; x.fillRect(Math.cos(a) * R * .91 - 3, Math.sin(a) * R * .91 - 3, 6, 6); }
   x.restore(); x.globalCompositeOperation = "source-over"; glow(x, X, Y, `rgba(${rgb},.5)`, R * .9, k * .8); draws += 6;
 }
+const STYLE = { quake: "earth", rampart: "light", feather: "wind", hawk: "wind", meteor: "fire", chain: "bolt", nova: "fire", roots: "shadow" };
+// 예고: 시전 정지(0.42초) + 시전 동작 동안
+function drawCharge(x, S, p, PX, PY) {
+  const sp = p.castSpell || (CAST && CAST.sp); if (!sp) return; seen(sp, "tele");
+  const rgb = SPC[sp] || ELEM_RGB.light, G = gy(p.z), f = p.face, cast = typeof SPELLS !== "undefined" && SPELLS[sp] ? SPELLS[sp].cast : .3, T = CAST && CAST.sp === sp ? now - CAST.t0 : .3;
+  const k = sat(T / ((S.nofreeze ? 0 : .42) + cast + .001)), ek = ease(k), HH = (LOOK["hero_" + S.hero] || { h: 180 }).h * CH, HX = PX + f * HH * .16, HY = PY - HH * .78;
+  // 1) 화면 가장자리부터 어둡게 (시전자 둘레는 밝게)
+  const g = x.createRadialGradient(PX, PY - HH * .5, 70, PX, PY - HH * .5, 560); g.addColorStop(0, "rgba(8,3,20,0)"); g.addColorStop(1, `rgba(8,3,20,${.64 * Math.min(1, k * 3)})`); x.fillStyle = g; x.fillRect(-40, -40, LW + 80, LH + 80); draws++;
+  // 2) 바닥 마법진(속성 무늬) + 빛기둥
+  const R = 92 * (.55 + .45 * ek);
+  if (!drawFx(x, "magic_circle", PX, G, { t: now, w: R * 2.2, sy: .34, rot: now * .9, a: k })) magicCircle(x, PX, G, R, rgb, Math.min(1, k * 2), STYLE[sp]);
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = .45 * k; x.drawImage(pillarSpr(rgb), PX - 34, G - 230, 68, 236); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws++;
+  // 3) 마법별 바닥·하늘 예고
+  x.globalCompositeOperation = "lighter";
+  if (sp === "quake") { const L = 280 * KX * ek, pu = .45 + .35 * Math.sin(now * 18); x.globalAlpha = pu; x.drawImage(bandSpr(rgb), f > 0 ? PX + 16 : PX - 16 - L, G - 7, L, 14); x.globalAlpha = 1; draws++; }
+  else if (sp === "nova") { const r = 160 * KX * ek; ellipseG(x, PX, G, r, r * .34, null, `rgba(${rgb},${.4 + .4 * Math.sin(now * 16)})`, 3); }
+  else if (sp === "rampart") { const r = 90 * KX; x.globalAlpha = .28 * ek; x.drawImage(hexDomeSpr(), PX - r, G - r * 1.1, r * 2, r * 1.1); x.globalAlpha = 1; draws++; }
+  else if (sp === "meteor") { const SX = PX + f * 210 * KX; glow(x, SX, -30, "rgba(255,90,30,.8)", 260, ek * .7); glow(x, SX, -10, "rgba(255,220,150,.8)", 90, ek * .6); }
+  else if (sp === "hawk") { magicCircle(x, PX - f * 30, PY - HH * 1.6, 46 * ek + 10, rgb, k, "wind"); }
+  else if (sp === "feather") { for (let i = 0; i < 3; i++) { const u = (now * 2.2 + i / 3) % 1, X0 = HX + f * (1 - u) * 300, w = 60; x.globalAlpha = .5 * Math.sin(u * Math.PI) * k; x.drawImage(bandSpr(rgb), f > 0 ? X0 : X0 - w, HY - 3 + (i - 1) * 16, w, 6); draws++; } x.globalAlpha = 1; }
+  else if (sp === "chain") { const es = S.en.filter(e => !e.dead && e.st !== "under").sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)).slice(0, 4); for (const e of es) { const X = sx(e.x), Y = gy(e.z) - 40; x.strokeStyle = `rgba(${rgb},${.5 + .5 * Math.sin(now * 20)})`; x.lineWidth = 2; x.beginPath(); x.arc(X, Y, 16 + 6 * (1 - ek), 0, TAU); x.stroke(); draws++; } }
+  else if (sp === "roots") { for (const e of S.en) { if (e.dead || e.st === "under") continue; const X = sx(e.x), Y = gy(e.z); if (X < -40 || X > LW + 40) continue; ellipseG(x, X, Y, 30 * ek + 4, (30 * ek + 4) * .32, null, `rgba(${rgb},.85)`, 2); } }
+  x.globalCompositeOperation = "source-over";
+  // 4) 모이는 빛: 바깥에서 손끝으로 빨려 듦
+  if (!NJ && (frameNo & 1) === 0 && k < .95) for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, r0 = 70 + 70 * (1 - k); spawn(HX + Math.cos(a) * r0, HY + Math.sin(a) * r0 * .7, -Math.cos(a) * r0 / .28, -Math.sin(a) * r0 * .7 / .28, .26, i ? "#ffffff" : `rgb(${rgb})`, 5, 0, 1, 1); }
+  // 5) 손끝 충전 구슬 + 마법별 장식
+  glow(x, HX, HY, `rgba(${rgb},.9)`, 16 + 44 * ek, 1); glow(x, HX, HY, "rgba(255,255,255,1)", 5 + 12 * ek, 1);
+  if (sp === "chain" && (frameNo & 1) === 0) { x.globalCompositeOperation = "lighter"; for (let i = 0; i < 2; i++) { const a = Math.random() * TAU; lightning(x, zig([HX, HY], [HX + Math.cos(a) * 34, HY + Math.sin(a) * 34], 4, 10), 1.6, "#d8c4ff"); } x.globalCompositeOperation = "source-over"; }
+  else if (sp === "meteor" || sp === "nova") { x.globalCompositeOperation = "lighter"; x.drawImage(flameSpr(rgb), HX - 14 * ek - 6, HY - 50 * ek - 12, 28 * ek + 12, 56 * ek + 14); x.globalCompositeOperation = "source-over"; draws++; }
+  else if (sp === "quake") { for (let i = 0; i < 3; i++) { const a = now * 5 + i * 2.1; ellipseG(x, HX + Math.cos(a) * 22, HY + Math.sin(a) * 10, 4, 3.5, "#a8784a", "#3a2414", 1.5); } }
+  else if (sp === "roots") { ellipseG(x, HX, HY, 7 + 6 * ek, 7 + 6 * ek, "#1a0a28", `rgba(${rgb},1)`, 2); }
+  else if (sp === "feather" || sp === "hawk") { x.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(${rgb},.8)`; x.lineWidth = 2; x.beginPath(); x.ellipse(HX, HY, 12 + i * 7, 7 + i * 4, 0, now * 9 + i * 2, now * 9 + i * 2 + 3.4); x.stroke(); } x.globalCompositeOperation = "source-over"; draws += 3; }
+}
 function drawSpells(x, S, px, py, pz) {
   const p = S.p, PX = sx(px), PY = gy(pz) - py * KY;
-  // 시전 정지: 화면 가장자리부터 어둡게(시전자 둘레는 밝게 남김) + 바닥 마법진 + 시전자 빛기둥 + 떠오르는 빛 알갱이
-  if (S.freeze > 0 || p.st === "cast") { const k = p.st === "cast" ? 1 : sat(S.freeze / .2), el = SP_ELEM[p.castSpell] || "light", rgb = ELEM_RGB[el], G = gy(pz);
-    const g = x.createRadialGradient(PX, PY - 90, 90, PX, PY - 90, 600); g.addColorStop(0, "rgba(8,3,20,0)"); g.addColorStop(1, `rgba(8,3,20,${.66 * k})`); x.fillStyle = g; x.fillRect(-40, -40, LW + 80, LH + 80); draws++;
-    const R = 120 * (.55 + .45 * ease(k));
-    if (!drawFx(x, "magic_circle", PX, G, { t: now, w: R * 2.2, sy: .34, rot: now * .9, a: k })) magicCircle(x, PX, G, R, rgb, k);
-    x.globalCompositeOperation = "lighter"; x.globalAlpha = .55 * k; x.drawImage(pillarSpr(rgb), PX - 46, G - 300, 92, 306); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws++;
-    glow(x, PX + p.face * 40, PY - 200, `rgba(${rgb},.9)`, 74, k);
-    if (!NJ && (frameNo & 1) === 0) { const a = Math.random() * TAU; spawn(PX + Math.cos(a) * R, G + Math.sin(a) * R * .34, 0, -120 - Math.random() * 120, .6, `rgb(${rgb})`, 6, -40); } }
-  for (const s of S.sp) {
-    if (s.k === "quake") { const reach = Math.min(280, s.t * 700), front = s.x0 + s.f * reach;
-      if (!NJ && s.t < .42 && (frameNo & 1) === 0) { const X = sx(front), Y = gy(s.z); for (let i = 0; i < 2; i++) spawn(X + (Math.random() - .5) * 30, Y - 6, s.f * (60 + Math.random() * 120), -260 - Math.random() * 200, .7, i ? "#7a5232" : "#a8784a", 7 + Math.random() * 7, 1100, 0, 0, Y + 10 + Math.random() * 20); spawn(X, Y - 10, s.f * 40, -60, .6, "#9a8070", 22, -20, 0, 3); }
-      if (fxSet("quake")) { for (let d = 0; d <= reach; d += 64) { const age = s.t - d / 700; if (age < 0 || age > .6) continue; drawFx(x, "quake", sx(s.x0 + s.f * d), gy(s.z) + 8, { t: age, w: 170, ay: .85, flip: s.f, a: 1 - age / .6, seed: d }); } }
-      else if (!drawSheet(x, "quake", sx(lerp(s.x0, front, .5)), gy(s.z), s.t, 2)) for (let d = 0; d < Math.min(280, s.t * 700); d += 36) { const X = sx(s.x0 + s.f * d), age = s.t - d / 700, h = Math.max(0, Math.sin(Math.min(1, age * 2.2) * Math.PI)) * 60; if (h <= 0) continue; for (const dz of [-24, 0, 24]) { const Y = gy(s.z + dz), v = ((d / 36 + dz / 24) % 3 + 3) % 3, w = 22 + v * 5, hh = h * (1 + v * .18), tx = X - w * .3 + dz * .2;   // 바위 판: 밝은 면 + 그늘 면 + 밑동 빛
-          glow(x, X, Y - 4, "rgba(255,150,60,.55)", w * 1.6, Math.min(1, h / 40));
-          x.lineJoin = "round"; x.fillStyle = "#9a7048"; x.beginPath(); x.moveTo(X - w, Y); x.lineTo(tx, Y - hh); x.lineTo(X + w * .12, Y - hh * .9); x.lineTo(X + w * .05, Y); x.closePath(); x.fill();
-          x.fillStyle = "#4e3220"; x.beginPath(); x.moveTo(X + w * .05, Y); x.lineTo(X + w * .12, Y - hh * .9); x.lineTo(X + w * .75, Y - hh * .5); x.lineTo(X + w, Y); x.closePath(); x.fill();
-          x.strokeStyle = "#24120a"; x.lineWidth = 3; x.beginPath(); x.moveTo(X - w, Y); x.lineTo(tx, Y - hh); x.lineTo(X + w * .12, Y - hh * .9); x.lineTo(X + w * .75, Y - hh * .5); x.lineTo(X + w, Y); x.stroke();
-          hl(x, tx + 2, Y - hh + 4, X - w * .55, Y - hh * .35, "rgba(255,236,200,.75)", 2.5); } draws += 12; } }
-    if (s.k === "dome") { const k = Math.min(1, s.t / .15) * Math.min(1, (s.life - s.t) / .3); if (!drawSheet(x, "rampart", PX, gy(pz), s.t, 1.4, 0, true)) { const R = 150 * (.6 + .4 * Math.min(1, s.t / .15)); x.globalCompositeOperation = "lighter"; x.globalAlpha = k; const g = x.createRadialGradient(PX, gy(pz), R * .6, PX, gy(pz), R); g.addColorStop(0, "rgba(255,240,160,0)"); g.addColorStop(1, "rgba(255,220,120,.45)"); x.fillStyle = g; x.beginPath(); x.ellipse(PX, gy(pz), R, R * 1.05, 0, Math.PI, 0); x.fill();
-      x.strokeStyle = "rgba(255,240,170,.55)"; x.lineWidth = 2; for (let i = -4; i <= 4; i++) { x.beginPath(); x.ellipse(PX, gy(pz), R * Math.abs(Math.cos(i / 9 * Math.PI)), R * 1.05, 0, Math.PI, 0); x.stroke(); } for (let j = 1; j < 4; j++) { x.beginPath(); x.ellipse(PX, gy(pz) - R * 1.05 * j / 4 * 0, R * Math.cos(j / 4 * Math.PI / 2), R * .3 * Math.cos(j / 4 * Math.PI / 2), 0, 0, Math.PI * 2); x.stroke(); }
-      for (const h of s.hits.slice(-4)) { const a = 1 - (simT - h.t) * 2; if (a > 0) glow(x, sx(h.x), gy(h.z) - h.y * KY, "rgba(255,250,200,.9)", 40, a); } x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws += 12; } }
-    if (s.k === "feather") { const k = Math.min(1, s.t / .08) * Math.min(1, (s.life - s.t) / .15), X0 = sx(s.x0), X1 = sx(s.x0 + s.f * Math.min(1, s.t / .2) * 400), Y = gy(s.z) - 60;
-      if (!drawSheet(x, "feather", X0, Y, s.t, 1.2 * s.f, 0, true)) { x.globalCompositeOperation = "lighter"; for (let i = 0; i < 4; i++) { const g = x.createLinearGradient(0, Y - 40, 0, Y + 40); g.addColorStop(0, "rgba(156,242,192,0)"); g.addColorStop(.5, `rgba(${i % 2 ? "232,255,243" : "156,242,192"},${.5 * k})`); g.addColorStop(1, "rgba(156,242,192,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(X0, Y + Math.sin(now * 20 + i) * 10); for (let u = 0; u <= 1; u += .1) x.lineTo(lerp(X0, X1, u), Y - 30 + Math.sin(u * 12 + now * 25 + i * 2) * (20 + i * 6)); for (let u = 1; u >= 0; u -= .1) x.lineTo(lerp(X0, X1, u), Y + 30 + Math.sin(u * 12 + now * 25 + i * 2 + 1) * (20 + i * 6)); x.fill(); }
-        x.globalCompositeOperation = "source-over"; for (let i = 0; i < 18; i++) { const u = ((i / 18 + s.t * 1.8) % 1), fx = lerp(X0, X1, u), fy = Y + Math.sin(u * 20 + i) * 36; x.save(); x.translate(fx, fy); x.rotate(u * 12 + i); x.fillStyle = "#f4fff8"; x.strokeStyle = "#5aa878"; x.lineWidth = 1.5; x.beginPath(); x.ellipse(0, 0, 4, 11, 0, 0, 7); x.fill(); x.stroke(); x.restore(); } draws += 22; } }
-    if (s.k === "hawk") { const X = sx(s.x), Y = gy(s.z) - s.y * KY, fl = Math.sin(now * 18); if (!drawSheet(x, "hawk", X, Y, s.t, 1, 0, true)) { glow(x, X, Y, "rgba(156,242,192,.5)", 46); x.save(); x.translate(X, Y); x.scale(s.dive > 0 && s.tgt && s.tgt.x < s.x ? -1 : 1, 1); x.fillStyle = "#9a6a42"; x.strokeStyle = "#2a1a0a"; x.lineWidth = 3; for (const sgn of [-1, 1]) { x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-20, sgn * 0 - 30 * fl * sgn, -50, -10 - 30 * fl); x.quadraticCurveTo(-24, 6, 0, 6); x.fill(); x.stroke(); } x.fillStyle = "#e8e0d0"; x.beginPath(); x.ellipse(10, 0, 16, 9, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = "#ffd23a"; x.beginPath(); x.moveTo(26, -2); x.lineTo(36, 2); x.lineTo(24, 4); x.fill(); x.restore(); draws += 4; } }
-    if (s.k === "meteor") for (const d of s.drops) { const k = 1 - (d.at - simT) / .5; if (k < 0 || d.done) continue; const TX = sx(d.x), TY = gy(d.z), fx = TX - 260 * (1 - k), fy = TY - 520 * (1 - k);
-      const mn = fxSet("meteor") ? "meteor" : fxSet("fireball") ? "fireball" : null;
-      if (!NJ && (frameNo & 1) === 0) spawn(fx - 6, fy - 12, -120 - Math.random() * 80, -240 - Math.random() * 120, .3, Math.random() < .5 ? "#ffd27a" : "#ff6a1a", 8, 0, 1, 1);
-      if (mn) { glow(x, fx, fy, "rgba(255,150,50,.8)", 80, .9); drawFx(x, mn, fx, fy, { t: simT, w: 170, rot: -.46 + ((ART.man.fx[mn].rot) || 0), ay: .78, seed: d.x }); }
-      else if (!drawSheet(x, "meteor", fx, fy, simT, 1.6, .46, true)) { x.globalCompositeOperation = "lighter"; const ux = -.447, uy = -.894, nx = -uy, ny = ux, Lt = 200, Wt = 30;   // 꼬리: 머리 → 뒤로 가늘어지는 불꽃 띠
-        const g = x.createLinearGradient(fx, fy, fx + ux * Lt, fy + uy * Lt); g.addColorStop(0, "rgba(255,250,220,.95)"); g.addColorStop(.25, "rgba(255,170,60,.8)"); g.addColorStop(1, "rgba(255,60,10,0)"); x.fillStyle = g;
-        x.beginPath(); x.moveTo(fx + nx * Wt, fy + ny * Wt); x.quadraticCurveTo(fx + ux * Lt * .5 + nx * Wt * .7, fy + uy * Lt * .5 + ny * Wt * .7, fx + ux * Lt, fy + uy * Lt); x.quadraticCurveTo(fx + ux * Lt * .5 - nx * Wt * .7, fy + uy * Lt * .5 - ny * Wt * .7, fx - nx * Wt, fy - ny * Wt); x.closePath(); x.fill();
-        glow(x, fx, fy, "rgba(255,170,60,.95)", 70); glow(x, fx, fy, "rgba(255,255,230,1)", 26); x.globalCompositeOperation = "source-over"; ellipseG(x, fx, fy, 18, 18, "#fff4c0", "#ff6a1a", 4); draws += 6; } }
-    if (s.k === "chain" && s.pts.length > 1) { const k = 1 - s.t / s.life; const pts = s.pts.map(q => [sx(q[0]), gy(q[2]) - q[1] * KY]); for (let i = 0; i + 1 < pts.length; i++) { const A = pts[i], B = pts[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), an = Math.atan2(B[1] - A[1], B[0] - A[0]);
-        if (drawFx(x, "chain_lightning", A[0], A[1], { t: s.t, w: L, h: Math.max(90, L * .32), rot: an, ax: 0, ay: .5, a: Math.min(1, k * 1.4), seed: i })) continue;
-        x.globalCompositeOperation = "lighter"; const zz = zig(A, B, 9, 34); lightning(x, zz, 6 * k + 1.5, "#b48cff"); if (k > .3) { const q = zz[3 + (i % 3)]; lightning(x, zig(q, [q[0] + (Math.random() - .5) * 90, q[1] + 30 + Math.random() * 50], 4, 18), 2 * k + .6, "#d8c4ff"); } x.globalCompositeOperation = "source-over"; } for (const q of pts.slice(1)) glow(x, q[0], q[1], "rgba(200,170,255,.8)", 60, k); }
-    if (s.k === "nova") { const k = Math.min(1, s.t / .4), R = 160 * KX * (1 - Math.pow(1 - k, 3)), X = sx(s.x), Y = gy(s.z), a = 1 - Math.max(0, (s.t - .35) / .35);
-      if (!drawSheet(x, "nova", X, Y, s.t, 2.2)) { x.globalCompositeOperation = "lighter"; for (let i = 0; i < 36; i++) { const an = i / 36 * Math.PI * 2, fx = X + Math.cos(an) * R, fy = Y + Math.sin(an) * R * .34, h = (60 + 30 * Math.sin(now * 20 + i)) * a; const g = x.createLinearGradient(0, fy, 0, fy - h); g.addColorStop(0, `rgba(255,170,50,${.8 * a})`); g.addColorStop(1, "rgba(255,60,10,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(fx - 18, fy); x.quadraticCurveTo(fx, fy - h * 1.3, fx + 18, fy); x.fill(); } ellipseG(x, X, Y, R, R * .34, null, `rgba(255,220,120,${a})`, 6); x.globalCompositeOperation = "source-over"; draws += 38; }
-      if (fxSet("fireball") && a > 0) for (let i = 0; i < 8; i++) { const an = i / 8 * TAU + .2; drawFx(x, "fireball", X + Math.cos(an) * R, Y + Math.sin(an) * R * .34 - 30, { t: s.t, w: 96, rot: Math.atan2(Math.sin(an) * .34, Math.cos(an)) - Math.PI / 2 + ((ART.man.fx.fireball.rot) || 0), ay: .7, a, seed: i }); } }
-    if (s.k === "roots") { for (const e of S.en) if (!e.dead && e.root > 0 && !drawFx(x, "poison_cloud", sx(e.x), gy(e.z) + 6, { t: now, w: 170, ay: .8, a: Math.min(1, e.root) * .85, seed: e.id }) && !drawSheet(x, "roots", sx(e.x), gy(e.z), 3 - e.root, 1)) { const X = sx(e.x), Y = gy(e.z); ellipseG(x, X, Y, 44, 12, "rgba(40,10,60,.55)"); } }
+  if (S.freeze > 0 || p.st === "cast") drawCharge(x, S, p, PX, PY);
+  for (const s of S.sp) { seen(SPK[s.k], "body");
+    if (s.k === "quake") bodyQuake(x, s);
+    else if (s.k === "dome") bodyDome(x, s, PX, gy(pz));
+    else if (s.k === "feather") bodyFeather(x, s);
+    else if (s.k === "hawk") bodyHawk(x, s);
+    else if (s.k === "meteor") bodyMeteor(x, s);
+    else if (s.k === "chain") bodyChain(x, s);
+    else if (s.k === "nova") bodyNova(x, s);
+    else if (s.k === "roots") bodyRoots(x, S, s);
   }
-  if (S.boss && S.boss.type === "witch" && S.boss.st === "beamF" && S.boss.tl) { const pts = S.boss.tl.pts.map(q => [sx(q[0]), gy(q[1]) - 60]); x.globalCompositeOperation = "lighter"; for (let i = 0; i + 1 < pts.length; i++) lightning(x, [pts[i], pts[i + 1]], 10 + Math.sin(now * 60) * 3, "#7fe3ff"); x.globalCompositeOperation = "source-over"; }
+  if (S.boss && S.boss.type === "witch" && S.boss.st === "beamF" && S.boss.tl) { const pts = S.boss.tl.pts.map(q => [sx(q[0]), gy(q[1]) - 50]); x.globalCompositeOperation = "lighter"; for (let i = 0; i + 1 < pts.length; i++) lightning(x, [pts[i], pts[i + 1]], 10 + Math.sin(now * 60) * 3, "#7fe3ff"); x.globalCompositeOperation = "source-over"; }
+}
+// 대지 울림: 앞으로 달리는 갈라진 빛 + 솟았다 가라앉는 바위 판 + 70마다 흙 충격 고리 + 흙먼지·돌 튐
+function bodyQuake(x, s) {
+  const reach = Math.min(280, s.t * 700), front = s.x0 + s.f * reach, Y = gy(s.z), X0 = sx(s.x0), FX = sx(front), a = Math.max(0, 1 - s.t / s.life), V = vsOf(s);
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = a; x.drawImage(bandSpr("255,130,40"), Math.min(X0, FX), Y - 8, Math.abs(FX - X0) + 1, 16); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws++;
+  if (s.t < .45) glow(x, FX, Y - 10, "rgba(255,160,70,.9)", 70, 1);
+  const n = Math.floor(reach / 70); V.ring = V.ring || 0; while (V.ring < n) { V.ring++; once({ code: "shock", x: s.x0 + s.f * V.ring * 70, z: s.z, w: 80, rgb: "232,168,88", dur: .32 }); }
+  if (!NJ && s.t < .42 && (frameNo & 1) === 0) { for (let i = 0; i < 2; i++) spawn(FX + (Math.random() - .5) * 26, Y - 6, s.f * (60 + Math.random() * 120), -260 - Math.random() * 200, .7, i ? "#7a5232" : "#a8784a", 6 + Math.random() * 5, 1100, 0, 5, Y + 10 + Math.random() * 20); spawn(FX, Y - 8, s.f * 40, -50, .7, "#9a8070", 20, -20, 0, 3); }
+  if (fxSet("quake")) { for (let d = 0; d <= reach; d += 64) { const age = s.t - d / 700; if (age < 0 || age > .6) continue; drawFx(x, "quake", sx(s.x0 + s.f * d), Y + 8, { t: age, w: 150, ay: .85, flip: s.f, a: 1 - age / .6, seed: d }); } return; }
+  for (let d = 0; d < reach; d += 30) { const X = sx(s.x0 + s.f * d), age = s.t - d / 700, h = Math.max(0, Math.sin(Math.min(1, age * 2.2) * Math.PI)) * 46; if (h <= 0) continue;
+    for (const dz of [-22, 0, 22]) { const YY = gy(s.z + dz), v = ((d / 30 + dz / 22) % 3 + 3) % 3, w = 15 + v * 4, hh = h * (1 + v * .18), tx = X - w * .3 + dz * .2;
+      glow(x, X, YY - 4, "rgba(255,150,60,.55)", w * 1.6, Math.min(1, h / 30));
+      x.lineJoin = "round"; x.fillStyle = "#9a7048"; x.beginPath(); x.moveTo(X - w, YY); x.lineTo(tx, YY - hh); x.lineTo(X + w * .12, YY - hh * .9); x.lineTo(X + w * .05, YY); x.closePath(); x.fill();
+      x.fillStyle = "#4e3220"; x.beginPath(); x.moveTo(X + w * .05, YY); x.lineTo(X + w * .12, YY - hh * .9); x.lineTo(X + w * .75, YY - hh * .5); x.lineTo(X + w, YY); x.closePath(); x.fill();
+      x.strokeStyle = "#24120a"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(X - w, YY); x.lineTo(tx, YY - hh); x.lineTo(X + w * .12, YY - hh * .9); x.lineTo(X + w * .75, YY - hh * .5); x.lineTo(X + w, YY); x.stroke();
+      hl(x, tx + 2, YY - hh + 4, X - w * .55, YY - hh * .35, "rgba(255,236,200,.75)", 2); } draws += 12; }
+}
+// 성채 방벽: 금빛 육각 돔(가장자리 빛) + 도는 광택 + 바닥 고리 + 맞은 칸 번쩍
+function bodyDome(x, s, PX, G) {
+  const k = Math.min(1, s.t / .15) * Math.min(1, (s.life - s.t) / .3); if (drawSheet(x, "rampart", PX, G, s.t, 1.4, 0, true)) return;
+  const R = 92 * KX * (.6 + .4 * ease(Math.min(1, s.t / .2))), pu = 1 + Math.sin(now * 8) * .025;
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = k * .9; x.drawImage(hexDomeSpr(), PX - R * pu, G - R * 1.1 * pu, R * 2 * pu, R * 1.1 * pu);
+  const u = (now * .5) % 1; glow(x, PX - R * .8 + u * R * 1.6, G - R * .6, "rgba(255,250,220,.7)", R * .35, k * Math.sin(u * Math.PI));
+  ellipseG(x, PX, G, R, R * .3, null, `rgba(255,230,150,${.85 * k})`, 3);
+  for (const h of s.hits.slice(-4)) { const a = 1 - (simT - h.t) * 2; if (a > 0) { glow(x, sx(h.x), gy(h.z) - h.y * KY, "rgba(255,250,200,.95)", 40, a); ellipseG(x, sx(h.x), gy(h.z) - h.y * KY, 18 * (2 - a), 18 * (2 - a), null, `rgba(255,255,230,${a})`, 2); } }
+  x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws += 6;
+  if (!NJ && (frameNo & 3) === 0 && k > .5) { const a = Math.PI + Math.random() * Math.PI; spawn(PX + Math.cos(a) * R, G + Math.sin(a) * R * 1.05, 0, -30, .8, Math.random() < .5 ? "#fff3a8" : "#ffc94d", 5, -10); }
+}
+// 깃털 폭풍: 3겹 빔(바깥 민트 빛 · 몸통 · 흰 심) + 나선 리본 2줄 + 앞머리 소용돌이 + 도는 깃털
+function bodyFeather(x, s) {
+  const k = Math.min(1, s.t / .08) * Math.min(1, (s.life - s.t) / .15), L = Math.min(1, s.t / .2) * 400, X0 = sx(s.x0), X1 = sx(s.x0 + s.f * L), Y = gy(s.z) - 42, xa = Math.min(X0, X1), w = Math.abs(X1 - X0) + 1;
+  if (drawSheet(x, "feather", X0, Y, s.t, 1.2 * s.f, 0, true)) return;
+  x.globalCompositeOperation = "lighter";
+  x.globalAlpha = .55 * k; x.drawImage(bandSpr("120,255,190"), xa, Y - 56, w, 112); x.globalAlpha = .85 * k; x.drawImage(bandSpr("200,255,230"), xa, Y - 20, w, 40); x.globalAlpha = k; x.drawImage(bandSpr("255,255,255"), xa, Y - 5, w, 10); x.globalAlpha = 1;
+  for (let j = 0; j < 2; j++) { x.strokeStyle = j ? `rgba(255,255,255,${.85 * k})` : `rgba(140,255,200,${.9 * k})`; x.lineWidth = j ? 2 : 4; x.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 24, X = lerp(X0, X1, u), yy = Y + Math.sin(u * 14 - now * 30 * s.f + j * Math.PI) * 24 * (.4 + u * .6); i ? x.lineTo(X, yy) : x.moveTo(X, yy); } x.stroke(); }
+  for (let j = 0; j < 3; j++) { x.strokeStyle = `rgba(200,255,230,${.85 * k})`; x.lineWidth = 3; x.beginPath(); x.ellipse(X1, Y, 12 + j * 8, 26 + j * 12, 0, now * 12 + j * 2, now * 12 + j * 2 + 3.6); x.stroke(); }
+  glow(x, X1, Y, "rgba(140,255,200,.9)", 56, k); x.globalCompositeOperation = "source-over";
+  const F = featherSpr(); for (let i = 0; i < 16; i++) { const u = (i / 16 + s.t * 1.8) % 1, fx = lerp(X0, X1, u), fy = Y + Math.sin(u * 20 + i) * 28; x.save(); x.globalAlpha = k; x.translate(fx, fy); x.rotate(u * 12 + i); x.drawImage(F, -5, -12, 10, 24); x.restore(); }
+  draws += 26; if (!NJ && (frameNo & 1) === 0) spawn(lerp(X0, X1, Math.random()), Y + (Math.random() - .5) * 50, s.f * (500 + Math.random() * 300), 0, .25, "#e8fff3", 5, 0, 1, 1);
+}
+// 새매: 몸 + 바람 꼬리(지나온 길) — 내리꽂을 때 꼬리가 굵고 밝아짐
+function bodyHawk(x, s) {
+  const X = sx(s.x), Y = gy(s.z) - s.y * KY, V = vsOf(s), tr = V.tr || (V.tr = []); tr.push([X, Y]); if (tr.length > 14) tr.shift();
+  if (drawSheet(x, "hawk", X, Y, s.t, 1, 0, true)) return;
+  x.globalCompositeOperation = "lighter"; x.lineCap = "round"; for (let i = 1; i < tr.length; i++) { const u = i / tr.length; x.strokeStyle = `rgba(${s.dive > 0 ? "220,255,235" : "140,255,200"},${u * .8})`; x.lineWidth = (s.dive > 0 ? 12 : 6) * u; x.beginPath(); x.moveTo(tr[i - 1][0], tr[i - 1][1]); x.lineTo(tr[i][0], tr[i][1]); x.stroke(); } draws += tr.length;
+  glow(x, X, Y, "rgba(156,242,192,.6)", s.dive > 0 ? 50 : 36); x.globalCompositeOperation = "source-over";
+  const fl = Math.sin(now * 18), sc = .8; x.save(); x.translate(X, Y); x.scale((s.dive > 0 && s.tgt && s.tgt.x < s.x ? -1 : 1) * sc, sc); x.fillStyle = "#9a6a42"; x.strokeStyle = "#2a1a0a"; x.lineWidth = 3;
+  for (const sg of [-1, 1]) { x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-20, -30 * fl * sg, -50, -10 - 30 * fl); x.quadraticCurveTo(-24, 6, 0, 6); x.fill(); x.stroke(); }
+  x.fillStyle = "#e8e0d0"; x.beginPath(); x.ellipse(10, 0, 16, 9, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = "#ffd23a"; x.beginPath(); x.moveTo(26, -2); x.lineTo(36, 2); x.lineTo(24, 4); x.fill(); x.restore(); draws += 4;
+}
+// 별똥비: 하늘 빛 + 꼬리 불덩이(바깥 빨강 → 주황 → 노랑 → 흰 심) + 연기 꼬리·불티
+function bodyMeteor(x, s) {
+  const ux = .447, uy = .894, ang = Math.atan2(-uy, -ux) + Math.PI / 2, F1 = flameSpr("255,100,30"), F2 = flameSpr("255,220,120");
+  for (const d of s.drops) { const k = 1 - (d.at - simT) / .5; if (k < 0 || d.done) continue; const TX = sx(d.x), TY = gy(d.z), fx = TX - 260 * (1 - k), fy = TY - 520 * (1 - k);
+    glow(x, TX, -20, "rgba(255,110,40,.7)", 150, .5 * k);
+    const mn = fxSet("meteor") ? "meteor" : fxSet("fireball") ? "fireball" : null;
+    if (mn) { glow(x, fx, fy, "rgba(255,150,50,.8)", 80, .9); drawFx(x, mn, fx, fy, { t: simT, w: 170, rot: -.46 + ((ART.man.fx[mn].rot) || 0), ay: .78, seed: d.x }); continue; }
+    if (drawSheet(x, "meteor", fx, fy, simT, 1.6, .46, true)) continue;
+    x.globalCompositeOperation = "lighter"; x.save(); x.translate(fx, fy); x.rotate(ang); const fl = 1 + Math.sin(now * 40 + d.x) * .08;
+    x.drawImage(F1, -30 * fl, -190 * fl, 60 * fl, 190 * fl); x.drawImage(F2, -16, -110 * fl, 32, 110 * fl); x.restore();
+    glow(x, fx, fy, "rgba(255,90,30,.85)", 80); glow(x, fx, fy, "rgba(255,200,90,.95)", 44); glow(x, fx, fy, "rgba(255,255,240,1)", 22); x.globalCompositeOperation = "source-over"; ellipseG(x, fx, fy, 11, 11, "#fff8e0", "rgba(255,150,60,.9)", 3); x.globalCompositeOperation = "lighter";
+    x.globalCompositeOperation = "source-over"; draws += 5;
+    if (!NJ && (frameNo & 1) === 0) { spawn(fx - ux * 130, fy - uy * 130, -ux * 40 + (Math.random() - .5) * 40, -uy * 40 - 20, .6, "#5a4a46", 16, -30, 0, 3); spawn(fx, fy, -ux * 200 + (Math.random() - .5) * 120, -uy * 200, .3, Math.random() < .5 ? "#ffd27a" : "#ff6a1a", 6, 0, 1, 1); } }
+}
+// 사슬 번개: 굵은 지그재그(두 걸음마다 새로 꺾임) + 곁가지 + 맞은 적마다 흰 빛
+function bodyChain(x, s) {
+  if (s.pts.length < 2) return; const k = 1 - s.t / s.life, pts = s.pts.map(q => [sx(q[0]), gy(q[2]) - q[1] * KY]), V = vsOf(s);
+  if (!V.zz || frameNo - V.f >= 2) { V.f = frameNo; V.zz = []; for (let i = 0; i + 1 < pts.length; i++) V.zz.push(zig(pts[i], pts[i + 1], 10, 40)); }
+  x.globalCompositeOperation = "lighter";
+  for (let i = 0; i + 1 < pts.length; i++) { const A = pts[i], B = pts[i + 1], Lh = Math.hypot(B[0] - A[0], B[1] - A[1]), an = Math.atan2(B[1] - A[1], B[0] - A[0]);
+    if (drawFx(x, "chain_lightning", A[0], A[1], { t: s.t, w: Lh, h: Math.max(90, Lh * .32), rot: an, ax: 0, ay: .5, a: Math.min(1, k * 1.4), seed: i })) continue;
+    const zz = V.zz[i]; if (!zz) continue; lightning(x, zz, 7 * k + 2, "#b48cff");
+    if (k > .3) for (let b = 0; b < 2; b++) { const q = zz[2 + ((i * 3 + b * 4) % 7)]; lightning(x, zig(q, [q[0] + (Math.random() - .5) * 90, q[1] + 24 + Math.random() * 50], 4, 16), 2.2 * k + .6, "#d8c4ff"); } }
+  for (const q of pts.slice(1)) { glow(x, q[0], q[1], "rgba(200,170,255,.85)", 80, k); glow(x, q[0], q[1], "rgba(255,255,255,1)", 26, k); }
+  x.globalCompositeOperation = "source-over";
+}
+// 불꽃 고리: 퍼지는 불꽃 벽(불꽃 혀 28개) + 안쪽 열기 + 흰 고리 가장자리
+function bodyNova(x, s) {
+  const k = Math.min(1, s.t / .4), R = 160 * KX * (1 - Math.pow(1 - k, 3)), X = sx(s.x), Y = gy(s.z), a = 1 - Math.max(0, (s.t - .35) / .35);
+  if (drawSheet(x, "nova", X, Y, s.t, 2.2)) return; if (a <= 0) return;
+  x.globalCompositeOperation = "lighter"; glow(x, X, Y - 16, "rgba(255,120,40,.6)", R * .8 + 30, a * .55);
+  const F1 = flameSpr("255,110,30"), F2 = flameSpr("255,220,120"), n = 28;
+  for (let i = 0; i < n; i++) { const an = i / n * TAU, fx = X + Math.cos(an) * R, fy = Y + Math.sin(an) * R * .34, h = (62 + 26 * Math.sin(now * 22 + i * 1.7)) * a, w = 30 * a + 6; x.globalAlpha = a; x.drawImage(F1, fx - w / 2, fy - h, w, h); if (i % 2 === 0) x.drawImage(F2, fx - w * .3, fy - h * .6, w * .6, h * .6); }
+  x.globalAlpha = 1; ellipseG(x, X, Y, R, R * .34, null, `rgba(255,240,200,${a})`, 4); ellipseG(x, X, Y, R * 1.05, R * .37, null, `rgba(255,120,40,${a * .6})`, 9);
+  x.globalCompositeOperation = "source-over"; draws += 46;
+  if (fxSet("fireball")) for (let i = 0; i < 8; i++) { const an = i / 8 * TAU + .2; drawFx(x, "fireball", X + Math.cos(an) * R, Y + Math.sin(an) * R * .34 - 30, { t: s.t, w: 96, rot: Math.atan2(Math.sin(an) * .34, Math.cos(an)) - Math.PI / 2 + ((ART.man.fx.fireball.rot) || 0), ay: .7, a, seed: i }); }
+}
+// 그림자 덩굴: 묶인 적 발밑 보라 문양(돎) + 안개 (덩굴 자체는 적을 그릴 때)
+function bodyRoots(x, S, s) {
+  for (const e of S.en) { if (e.dead || !(e.root > 0)) continue; const X = sx(e.x), Y = gy(e.z), a = Math.min(1, e.root);
+    if (drawFx(x, "poison_cloud", X, Y + 6, { t: now, w: 170, ay: .8, a: a * .85, seed: e.id }) || drawSheet(x, "roots", X, Y, 3 - e.root, 1)) continue;
+    x.save(); x.translate(X, Y); x.scale(1, .32); x.rotate(now * 1.2 + e.id); x.globalCompositeOperation = "lighter"; x.strokeStyle = `rgba(176,96,255,${.8 * a})`; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 34, 0, TAU); x.stroke();
+    for (let i = 0; i < 5; i++) { const an = i / 5 * TAU; x.beginPath(); x.arc(Math.cos(an) * 24, Math.sin(an) * 24, 7, an, an + 4); x.stroke(); } x.restore(); x.globalCompositeOperation = "source-over";
+    x.globalAlpha = a * .5; x.drawImage(blobSpr("#3a1a5a"), X - 40, Y - 30, 80, 40); x.globalAlpha = 1; draws += 7; }
+}
+// 사라짐 겹: 연기·잔불·깃털·금빛 가루·보라 안개·잔전기 (세계 좌표 — 카메라가 움직여도 제자리)
+const FADES = [];
+function addFade(o) { if (NJ) return; o.t0 = now; FADES.push(o); if (FADES.length > 24) FADES.shift(); }
+function drawFades(x) {
+  for (let i = FADES.length - 1; i >= 0; i--) { const o = FADES[i], t = now - o.t0 - (o.delay || 0); if (t < 0) continue; const k = t / o.dur; if (k >= 1) { FADES.splice(i, 1); continue; } seen(o.sp, "fade");
+    const X = sx(o.x), Y = gy(o.z), a = (1 - k) * (1 - k * .3), s = o.s || 1;
+    if (o.k === "smoke") { for (let j = 0; j < 4; j++) { const u = (k * .9 + j * .2) % 1, r = (14 + u * 36) * s; x.globalAlpha = a * (1 - u) * .6; x.drawImage(blobSpr(o.col || "#3a2e2a"), X + Math.sin(j * 2 + now) * 10 * s - r, Y - 16 - u * 110 * s - r, r * 2, r * 2); } x.globalAlpha = 1; draws += 4; }
+    else if (o.k === "embers") { if (!lite && (frameNo & 1) === 0 && k < .8) spawn(X + (Math.random() - .5) * (o.w || 80), Y - Math.random() * 10, (Math.random() - .5) * 30, -40 - Math.random() * 60, .9, Math.random() < .5 ? (o.c1 || "#ff8a3a") : (o.c2 || "#ffd27a"), 4, -20); glow(x, X, Y - 6, `rgba(${o.rgb || "255,110,30"},.6)`, (o.w || 80) * .9, a * .7); }
+    else if (o.k === "arcs") { if ((frameNo & 1) === 0) { x.globalCompositeOperation = "lighter"; for (const q of o.pts) { const QX = sx(q[0]), QY = gy(q[2]) - q[1] * KY; lightning(x, zig([QX - 14, QY - 12 - Math.random() * 18], [QX + 14, QY + 12 + Math.random() * 12], 4, 12), 1.8 * a + .4, "#c8b0ff"); } x.globalCompositeOperation = "source-over"; } }
+    else if (o.k === "motes") { if (!lite && (frameNo & 1) === 0 && k < .85) spawn(X + (Math.random() - .5) * (o.w || 120), Y - 30 - Math.random() * 110, (Math.random() - .5) * 20, 30 + Math.random() * 30, 1.1, Math.random() < .5 ? (o.c1 || "#fff3a8") : (o.c2 || "#ffc94d"), 5, 10); }
+    else if (o.k === "feathers") { if (!lite && (frameNo & 3) === 0 && k < .7) spawn(X + (Math.random() - .5) * (o.w || 200), Y - 50 - Math.random() * 60, (Math.random() - .5) * 40, 10, 1.5, "#f4fff8", 10, 30, 0, 4); }
+    else if (o.k === "mist") { for (let j = 0; j < 3; j++) { const r = (26 + j * 12) * (1 + k * .6); x.globalAlpha = a * .45; x.drawImage(blobSpr(o.col || "#5b3a8c"), X + Math.cos(j * 2.1 + now * .7) * 22 - r, Y - 12 - r * .5, r * 2, r); } x.globalAlpha = 1; draws += 3; }
+    else if (o.k === "heat") glow(x, X, Y - 10, `rgba(${o.rgb},.7)`, o.w * (1 + k * .3), a * .8);
+  }
 }
 
 // ───────── 판 사건 → 효과 ─────────
@@ -872,7 +1169,8 @@ GV.fx = (S, list, nojuice) => {
   for (const e of list) {
     const t = e.t, at = (X, Y, Z) => [sx(X), gy(Z) - (Y || 0) * KY];
     if (t === "hit") { const [X, Y] = at(e.x, e.y, e.z), big = e.crit || e.boss, magic = e.kind === "magic", ec = e.elem && ELEM_RGB[e.elem] ? `rgb(${ELEM_RGB[e.elem]})` : "#ffd23a";
-      if (!nojuice) { if (!e.boss && e.kind !== "dot") REC.set(e.id, { t0: now, dur: big ? .24 : .18, amp: big ? 14 : 9, dir: Math.sign(e.x - S.p.x) || S.p.face });
+      if (e.kind !== "dot") HITF.set(e.id, now);
+      if (!nojuice) { if (!e.boss && e.kind !== "dot") REC.set(e.id, { t0: now, dur: big || magic ? .26 : .18, amp: big ? 14 : magic ? 16 : 9, dir: Math.sign(e.x - S.p.x) || S.p.face });
         if (fxSet("hit_spark")) once({ name: "hit_spark", x: e.x, y: e.y, z: e.z, w: (big ? 150 : 105) * (magic ? 1.15 : 1), rot: Math.random() * TAU, dur: .2, seed: Math.random() * 3 });
         else if (!drawSheetOnce("hit_spark", X, Y)) burst(X, Y, big ? 12 : 6, { c1: "#ffffff", c2: ec, sp: big ? 380 : 260, up: 40, life: .3, s: big ? 7 : 5, g: 0 });
         burst(X, Y, big ? 7 : 4, { c1: "#ffffff", c2: ec, sp: big ? 620 : 460, up: 30, life: .2, s: 6, g: 300, k: 1 });
@@ -885,22 +1183,31 @@ GV.fx = (S, list, nojuice) => {
       if (!drawSheetOnce("explosion", X, Y, 1.4)) { ring(X, Y, 10, e.r * KX * 1.6, .4, "255,200,100"); burst(X, Y - 10, big ? 16 : 12, { c1: "#ffd23a", c2: "#ff5a1a", sp: 340, up: 260, life: .6, s: 9, g: 500 }); burst(X, Y - 10, 6, { c1: "#3a2a22", sp: 80, up: 120, life: .9, s: 20, g: -40, add: 0, k: 3 }); }
       if (!nojuice) { once({ code: "flash", x: e.x, y: 20, z: e.z, w: big ? 170 : 110, rgb: ELEM_RGB.fire, dur: .28, rot: Math.random() * TAU, sy: .8 }); once({ code: "shock", x: e.x, z: e.z, w: e.r * KX * 2.2, rgb: "255,170,80", dur: .35 });
         burst(X, Y - 14, big ? 8 : 5, { c1: "#fff2c0", c2: "#ff8a2a", sp: 700, up: 200, life: .28, s: 7, g: 600, k: 1 }); for (let i = 0; i < (big ? 4 : 2); i++) spawn(X + (Math.random() - .5) * 40, Y - 6, (Math.random() - .5) * 300, -300 - Math.random() * 200, .8, "#4a3426", 6 + Math.random() * 6, 1200, 0, 0, Y + Math.random() * 16);
-        decal("scorch", e.x, e.z, e.r * 1.1); if (big) edgeFlash("fire", .3, .4); }
+        decal("scorch", e.x, e.z, e.r * 1.1); if (big) edgeFlash("fire", .3, .4);
+        if (big) { seen("meteor", "burst"); once({ code: "firecol", x: e.x, z: e.z, w: 64, dur: .55 }); once({ code: "white", x: e.x, y: 20, z: e.z, w: 90, dur: .06 }); addFade({ sp: "meteor", k: "smoke", x: e.x, z: e.z, dur: 1.4, delay: .25, s: .9 }); addFade({ sp: "meteor", k: "embers", x: e.x, z: e.z, w: 70, dur: 1.2, delay: .2 }); } }
       camShake = Math.max(camShake, nojuice ? 0 : big ? .16 : .12); }
-    else if (t === "spell") { const p = S.p, [X, Y] = at(p.x, 0, p.z), el = SP_ELEM[e.sp] || "light", rgb = ELEM_RGB[el], f = p.face;
-      // 공통: 테두리 빛 + 시전자 빛기둥 + 손끝 햇살
-      if (!nojuice) { edgeFlash(el, .45, .55); once({ code: "pillar", x: p.x, z: p.z, w: 110, rgb, dur: .45 }); once({ code: "flash", x: p.x + f * 30, y: 70, z: p.z, w: 120, rgb, dur: .3, rot: now }); }
-      if (e.sp === "quake") { burst(X + f * 100, Y, 24, { c1: "#c08a4a", c2: "#6b4a2b", sp: 300, up: 300, life: .8, s: 9, g: 900, add: 0, fl: Y + 12 }); once({ code: "shock", x: p.x, z: p.z, w: 150, rgb: ELEM_RGB.earth, dur: .4 }); for (let d = 40; d <= 280; d += 48) decal("crack", p.x + f * d, p.z + (Math.random() - .5) * 16, 34, { delay: d / 700 }); }
-      if (e.sp === "nova") { burst(X, Y - 30, 40, { c1: "#ff6a1a", c2: "#ffd23a", sp: 600, up: 60, life: .5, s: 9, g: 100 }); burst(X, Y - 30, 14, { c1: "#fff2c0", c2: "#ff8a2a", sp: 900, up: 0, life: .3, s: 7, g: 0, k: 1, flat: .34 }); once({ code: "flash", x: p.x, y: 10, z: p.z, w: 260, rgb, dur: .45, sy: .5 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; decal("scorch", p.x + Math.cos(a) * 120, clamp(p.z + Math.sin(a) * 60, 8, 112), 40, { delay: .25 }); } }
-      if (e.sp === "rampart") { burst(X, Y - 100, 22, { c1: "#fff3a8", c2: "#ffc94d", sp: 220, up: 40, life: 1, s: 6, g: 20 }); once(fxSet("holy_pillar") ? { name: "holy_pillar", x: p.x, z: p.z, w: 230, ay: .96, dur: .9, seed: 0 } : { code: "pillar", x: p.x, z: p.z, w: 230, rgb, dur: .8 }); once({ code: "shock", x: p.x, z: p.z, w: 190, rgb, dur: .5 }); }
-      if (e.sp === "hawk") { ring(X, Y - 120, 8, 80, .4, "156,242,192"); burst(X, Y - 120, 14, { c1: "#e8fff0", c2: "#8cffc4", sp: 420, up: 60, life: .35, s: 6, g: 0, k: 1 }); }
-      if (e.sp === "feather") { for (let i = 0; i < 18; i++) spawn(X + f * 20, Y - 60 + (Math.random() - .5) * 70, f * (520 + Math.random() * 520), (Math.random() - .5) * 90, .32 + Math.random() * .2, i % 3 ? "#9cffc8" : "#ffffff", 6, 0, 1, 1); }
-      if (e.sp === "meteor") { DARK = { t0: now, dur: 1.4, a: .45 }; }
+    else if (t === "spell") { const p = S.p, [X, Y] = at(p.x, 0, p.z), el = SP_ELEM[e.sp] || "light", rgb = SPC[e.sp] || ELEM_RGB[el], f = p.face, HH = (LOOK["hero_" + S.hero] || { h: 180 }).h * CH, hy = HH * .6 / KY;
+      seen(e.sp, "burst"); CAST = null;
+      // 터짐 공통: 흰 섬광(한 순간, 국소) · 속성색 햇살 · 충격파 고리 · 테두리 빛 · 흔들림 (히트스톱은 판 화면이 맡음)
+      if (!nojuice) { edgeFlash(el, .45, .6); once({ code: "white", x: p.x + f * 14, y: hy, z: p.z, w: 120, dur: .08 }); once({ code: "flash", x: p.x + f * 14, y: hy, z: p.z, w: 130, rgb, dur: .3, rot: now }); once({ code: "shock", x: p.x, z: p.z, w: 150, rgb, dur: .4 }); camShake = Math.max(camShake, SHK[e.sp] || .1); }
+      if (e.sp === "quake") { burst(X + f * 70, Y, 22, { c1: "#c08a4a", c2: "#6b4a2b", sp: 300, up: 300, life: .8, s: 7, g: 900, add: 0, k: 5, fl: Y + 12 }); for (let d = 40; d <= 280; d += 48) decal("crack", p.x + f * d, p.z + (Math.random() - .5) * 16, 30, { delay: d / 700 });
+        for (let d = 80; d <= 280; d += 100) { addFade({ sp: "quake", k: "smoke", x: p.x + f * d, z: p.z, dur: 1.3, delay: d / 700 + .1, col: "#7a6450", s: .9 }); } addFade({ sp: "quake", k: "embers", x: p.x + f * 160, z: p.z, w: 260 * KX, dur: 1.2, delay: .35, rgb: "255,130,40" }); }
+      if (e.sp === "nova") { burst(X, Y - 26, 34, { c1: "#ff6a1a", c2: "#ffd23a", sp: 600, up: 60, life: .5, s: 8, g: 100 }); burst(X, Y - 26, 14, { c1: "#fff2c0", c2: "#ff8a2a", sp: 900, up: 0, life: .3, s: 7, g: 0, k: 1, flat: .34 }); once({ code: "flash", x: p.x, y: 10, z: p.z, w: 240, rgb, dur: .45, sy: .5 }); once({ code: "shock", x: p.x, z: p.z, w: 160 * KX * 1.1, rgb: "255,200,120", dur: .5 });
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, zz = clamp(p.z + Math.sin(a) * 60, 8, 112); decal("scorch", p.x + Math.cos(a) * 120, zz, 36, { delay: .25 }); if (i % 2 === 0) addFade({ sp: "nova", k: "smoke", x: p.x + Math.cos(a) * 130, z: zz, dur: 1.4, delay: .3 }); } addFade({ sp: "nova", k: "heat", x: p.x, z: p.z, w: 150, rgb: "255,110,30", dur: 1, delay: .3 }); addFade({ sp: "nova", k: "embers", x: p.x, z: p.z, w: 300, dur: 1.2, delay: .35 }); }
+      if (e.sp === "rampart") { burst(X, Y - 80, 22, { c1: "#fff3a8", c2: "#ffc94d", sp: 220, up: 40, life: 1, s: 6, g: 20 }); once(fxSet("holy_pillar") ? { name: "holy_pillar", x: p.x, z: p.z, w: 200, ay: .96, dur: .9, seed: 0 } : { code: "pillar", x: p.x, z: p.z, w: 190, rgb, dur: .8 }); once({ code: "shock", x: p.x, z: p.z, w: 170, rgb, dur: .5 }); addFade({ sp: "rampart", k: "motes", x: p.x, z: p.z, w: 160, dur: 3.2, delay: .2 }); }
+      if (e.sp === "hawk") { const [GX, GY] = at(p.x - f * 30, 150, p.z); ring(GX, GY, 8, 90, .4, "156,242,192"); burst(GX, GY, 16, { c1: "#e8fff0", c2: "#8cffc4", sp: 420, up: 60, life: .35, s: 6, g: 0, k: 1 }); addFade({ sp: "hawk", k: "feathers", x: p.x - f * 30, z: p.z, w: 120, dur: 1.3, delay: .1 }); }
+      if (e.sp === "feather") { for (let i = 0; i < 18; i++) spawn(X + f * 20, Y - 50 + (Math.random() - .5) * 60, f * (520 + Math.random() * 520), (Math.random() - .5) * 90, .32 + Math.random() * .2, i % 3 ? "#9cffc8" : "#ffffff", 6, 0, 1, 1); addFade({ sp: "feather", k: "feathers", x: p.x + f * 200, z: p.z, w: 400 * KX, dur: 1.6, delay: .35 }); }
+      if (e.sp === "meteor") { DARK = { t0: now, dur: 1.6, a: .5 }; }
       if (e.sp === "chain") { const c = S.sp.filter(q => q.k === "chain").pop(); DARK = { t0: now, dur: .5, a: .55 };
-        if (c && c.pts.length > 1) { const q = c.pts[1]; if (fxSet("lightning")) { const [QX, QY] = at(q[0], q[1], q[2]); once({ name: "lightning", x: q[0], y: q[1], z: q[2], w: 150, h: QY + 30, ay: 1, dur: .32, seed: 1 }); } else once({ code: "bolt", x: q[0], y: q[1], z: q[2], rgb, dur: .26, dx: f * 60 });
-          for (const r of c.pts.slice(1)) { const [RX, RY] = at(r[0], r[1], r[2]); burst(RX, RY, 6, { c1: "#ffffff", c2: "#c8aaff", sp: 600, up: 40, life: .25, s: 6, g: 0, k: 1 }); } } }
-      if (e.sp === "roots") for (const s of S.en) if (!s.dead && s.root > 0) { burst(sx(s.x), gy(s.z), 8, { c1: "#5b3a8c", c2: "#1a1026", sp: 80, up: 60, life: .8, s: 14, g: 0, add: 0, k: 3 }); burst(sx(s.x), gy(s.z) - 20, 5, { c1: "#c08aff", c2: "#7a3aff", sp: 60, up: 120, life: .9, s: 6, g: -40 }); decal("rune", s.x, s.z, 34, { life: 3 }); } }
-    else if (t === "cast") { const p = S.p, [X, Y] = at(p.x, 0, p.z), rgb = ELEM_RGB[SP_ELEM[e.sp]] || ELEM_RGB.light; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; spawn(X + Math.cos(a) * 70, Y + Math.sin(a) * 22, -Math.cos(a) * 40, -170, .55, i % 2 ? "#ffffff" : `rgb(${rgb})`, 6, 0); } }
+        if (c && c.pts.length > 1) { const q = c.pts[1]; if (fxSet("lightning")) { const QY = at(q[0], q[1], q[2])[1]; once({ name: "lightning", x: q[0], y: q[1], z: q[2], w: 150, h: QY + 30, ay: 1, dur: .32, seed: 1 }); } else once({ code: "bolt", x: q[0], y: q[1], z: q[2], rgb, dur: .26, dx: f * 60 });
+          for (const r of c.pts.slice(1)) { const [RX, RY] = at(r[0], r[1], r[2]); burst(RX, RY, 7, { c1: "#ffffff", c2: "#c8aaff", sp: 600, up: 40, life: .25, s: 6, g: 0, k: 1 }); if (!nojuice) once({ code: "white", x: r[0], y: r[1], z: r[2], w: 70, dur: .07 }); ring(RX, RY + 10, 6, 60, .25, "200,170,255"); }
+          addFade({ sp: "chain", k: "arcs", x: q[0], z: q[2], pts: c.pts.slice(1), dur: .5, delay: .3 }); } }
+      if (e.sp === "roots") { for (const s2 of S.en) if (!s2.dead && s2.root > 0) { burst(sx(s2.x), gy(s2.z), 8, { c1: "#5b3a8c", c2: "#1a1026", sp: 80, up: 60, life: .8, s: 14, g: 0, add: 0, k: 3 }); burst(sx(s2.x), gy(s2.z) - 20, 5, { c1: "#c08aff", c2: "#7a3aff", sp: 60, up: 120, life: .9, s: 6, g: -40 }); decal("rune", s2.x, s2.z, 30, { life: 3 }); addFade({ sp: "roots", k: "mist", x: s2.x, z: s2.z, dur: 2.6, delay: .3 }); } addFade({ sp: "roots", k: "mist", x: p.x, z: p.z, dur: 1, col: "#3a1a5a" }); } }
+    else if (t === "cast") { CAST = { sp: e.sp, t0: now }; const p = S.p, [X, Y] = at(p.x, 0, p.z), rgb = SPC[e.sp] || ELEM_RGB.light; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; spawn(X + Math.cos(a) * 64, Y + Math.sin(a) * 20, -Math.cos(a) * 40, -170, .55, i % 2 ? "#ffffff" : `rgb(${rgb})`, 6, 0); } }
+    else if (t === "trap") { const [X, Y] = at(e.x, 0, e.z); if (e.ice) { for (let i = 0; i < 10; i++) spawn(X + (Math.random() - .5) * 30, Y - 10, (Math.random() - .5) * 260, -260 - Math.random() * 200, .8, i % 2 ? "#bff4ff" : "#e8fbff", 12, 900, 0, 5, Y + 6); once({ code: "spikes", x: e.x, z: e.z, w: e.r * KX, dur: .7, keep: 1 }); decal("frost", e.x, e.z, e.r); }
+      else { once({ code: "firecol", x: e.x, z: e.z, w: e.r * KX * 1.3, dur: .6, keep: 1 }); burst(X, Y - 10, 14, { c1: "#ffd23a", c2: "#ff5a1a", sp: 260, up: 320, life: .6, s: 7, g: 500 }); decal("scorch", e.x, e.z, e.r); }
+      ring(X, Y, 6, e.r * KX * 1.5, .3, e.ice ? "191,244,255" : "255,160,60"); if (!nojuice) camShake = Math.max(camShake, .08); }
+    else if (t === "hawkhit") { const [X, Y] = at(e.x, e.y, e.z); ring(X, Y + 20, 6, 70, .3, "156,242,192"); burst(X, Y, 10, { c1: "#e8fff0", c2: "#8cffc4", sp: 380, up: 40, life: .3, s: 6, g: 0, k: 1 }); spawn(X, Y, (Math.random() - .5) * 60, -40, 1.2, "#f4fff8", 10, 30, 0, 4); }
     else if (t === "hurt") { if (!nojuice) camShake = Math.max(camShake, .16); const [X, Y] = at(e.x, e.y, e.z); burst(X, Y, 8, { c1: "#ff4a4a", c2: "#ffffff", sp: 220, up: 40, life: .3, s: 5, g: 0 }); }
     else if (t === "ting" || t === "perfect" || t === "blocked" || t === "guardbreak") { const [X, Y] = at(e.x, e.y || 40, e.z); burst(X, Y, t === "ting" ? 8 : 18, { c1: "#ffffff", c2: "#ffe080", sp: 340, up: 30, life: .22, s: 5, g: 0 }); if (t !== "ting") ring(X, Y + 30, 4, 70, .25, "255,255,220"); }
     else if (t === "prop") { const [X, Y] = at(e.x, 20, e.z), G = gy(e.z); burst(X, Y, e.broke ? 16 : 6, { c1: e.kind === "chest" ? "#e0b040" : "#b8743a", c2: "#6a3a18", sp: 260, up: 260, life: .6, s: 8, g: 900, add: 0, fl: G + 6 });
@@ -978,6 +1285,6 @@ function artCheck(x) {
       x.fillStyle = "#ff3a3a"; x.fillRect(X - 1, base - 6, 2, 12); x.fillStyle = "#fff"; x.fillText(n, X - 14, base + 9); }); });
   x.restore();
 }
-GV.art = ART; GV.HUMAN = HUMAN; GV.POSE = POSE;
+GV.art = ART; GV.HUMAN = HUMAN; GV.POSE = POSE; GV.fxSeen = SEEN;
 window.GV = GV;
 })();
