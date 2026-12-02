@@ -383,7 +383,12 @@ const tmpl = {};      // "dd0" 등 → 만든 틀(glb 로 바꿀 수 있음)
 let isles = [], boundary, whirls = [];
 G3D.init = function (canvas, data) {
   D = data;
-  try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false }); } catch (e) { G3D.err = String(e && e.message || e); return false; }
+  // v0.9: WebGL 을 못 만드는 기기면 렌더러를 만들기 전에 바로 2D 대체 화면으로(three 가 콘솔에 오류를 남기지 않게).
+  //   만든 컨텍스트를 그대로 three 에 넘긴다(컨텍스트를 두 번 만들지 않음 — 소프트웨어 GPU 에선 하나에 1초 넘게 걸림)
+  let gl = null; const ca = { alpha: false, antialias: true, depth: true, stencil: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false };
+  try { gl = canvas.getContext("webgl2", ca) || canvas.getContext("webgl", ca); } catch (e) { gl = null; }
+  if (!gl) { G3D.err = "no webgl"; return false; }
+  try { R = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, powerPreference: "high-performance", alpha: false }); } catch (e) { G3D.err = String(e && e.message || e); return false; }
   if (!R.getContext()) { G3D.err = "no webgl"; return false; }
   // 색 (v0.4): ACES 대신 톤매핑 없음 + 밝은 하늘·청록 반구광·따뜻한 해 → 탁한 청회색 대신 맑은 원색
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
@@ -425,7 +430,7 @@ G3D.init = function (canvas, data) {
 G3D.resize = function (w, h, dpr) { if (!R) return; R.setPixelRatio(dpr); R.setSize(w, h, false); G3D.w = w; G3D.h = h; };
 G3D.setLite = function (v) { if (!R) return; lite = !!v; R.shadowMap.enabled = !lite; sun.castShadow = !lite; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); isles.forEach(g => { if (g.userData.trees) g.userData.trees.visible = !lite; }); };
 G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
-G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio() } : null;
+G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio(), progs: R.info.programs ? R.info.programs.length : 0 } : null;
 // Blender 로 만든 glb(models/make_models.py) 로 바꿔 끼우기. 하나라도 읽기에 실패하면 그 모델만 절차 모델 그대로 남는다
 //   배 dd·cr·bb·ss: 메시 이름 hull* = 팀 색, tur* = 포탑(조준 회전) · 섬 isleA·B·C: 반지름 50·높이 30 기준 → 섬마다 늘임 · fort: 포대 탑
 const glbScene = {};
@@ -453,21 +458,32 @@ G3D.useGlb = function (map) {
 const spare = {};     // 데우기에 쓴 배 모델 → 판에서 그대로 재사용
 let warmKey = "";
 const newShip = key => { const a = spare[key]; return a && a.length ? a.pop() : tmpl[key](); };
-function warmUp(C) {
-  const key = Object.keys(G3D.glb).length + ":" + lite; if (warmKey === key) return; warmKey = key;
-  const on = [], at = (o, y) => { o.position.set(C.x, y, C.y); o.visible = true; on.push(o); };
-  for (const P of [shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, glowP, tracerP, zoneP, colP, jetP]) at(P[0], 12);
-  for (const m of [G3D.meRing, G3D.meDisc, G3D.shield[0], G3D.powR[0], G3D.bubble[0]]) at(m, 1);
-  for (const k in tmpl) { if (!spare[k] || !spare[k].length) { spare[k] = [tmpl[k]()]; scene.add(spare[k][0].g); } const md = spare[k][0]; md.g.rotation.set(0, 0, 0); at(md.g, 0); }
-  for (const P of [ptsN, ptsA]) P.geometry.setDrawRange(0, 1);
-  R.render(scene, cam);
-  // 배는 반투명(부활 무적·잠항·가라앉기) 셰이더가 따로라 그것도 한 번 그려 둔다. 되돌릴 때는 이미 만든 셰이더를 다시 집기만 함
-  const sm = []; for (const k in tmpl) for (const m of spare[k][0].mats) if (!sm.includes(m)) sm.push(m);
-  const flip = t => sm.forEach(m => { m.transparent = t; m.opacity = t ? .5 : 1; m.needsUpdate = true; });
-  flip(true); R.render(scene, cam); flip(false); R.render(scene, cam);
-  for (const o of on) o.visible = false;
-  for (const P of [ptsN, ptsA]) P.geometry.setDrawRange(0, 0);
+// v0.9 기준 v2 성능(로딩 7~10초): 예전엔 첫 메뉴 프레임에서 모든 모델·탄·반투명 셰이더를 한 번에 그려 데웠다(소프트웨어 GPU 약 5초 빈 화면).
+//   → 할 일을 작은 조각으로 나눠 프레임마다 시간 예산(budget ms) 안에서만 컴파일(renderer.compile, 그리지 않음)한다. 메뉴·출전 준비 동안 뒤에서 데우고,
+//   판 소개(출항 연출·VS, 판 시간 멈춤)에서 마저 끝낸다. 판이 실제로 돌기 시작했는데 남아 있으면 그 자리에서 한 번에 끝낸다(판 중 멈칫 방지)
+let warmQ = [], warmN = 0, warmAll = 1;
+function warmJobs() {
+  const J = [], cmp = o => { if (o) R.compile(o, cam, scene); };
+  for (const P of [shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, glowP, tracerP, zoneP, colP, jetP]) J.push(() => cmp(P[0]));
+  J.push(() => { for (const m of [G3D.meRing, G3D.meDisc, G3D.shield[0], G3D.powR[0], G3D.bubble[0], ptsN, ptsA]) cmp(m); });
+  for (const ch of scene.children.slice()) if (!ch.isLight) J.push(() => cmp(ch));
+  for (const k in tmpl) J.push(() => {
+    if (!spare[k] || !spare[k].length) { spare[k] = [tmpl[k]()]; spare[k][0].g.visible = false; scene.add(spare[k][0].g); }
+    const md = spare[k][0]; cmp(md.g);
+    // 배는 반투명(부활 무적·잠항·가라앉기) 셰이더가 따로라 그것도 만들어 둔다. 되돌릴 때는 이미 만든 셰이더를 다시 집기만 함
+    md.mats.forEach(m => { m.transparent = true; m.opacity = .5; m.needsUpdate = true; }); cmp(md.g);
+    md.mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; }); });
+  return J;
 }
+function warmUp(C, budget) {
+  const key = Object.keys(G3D.glb).length + ":" + lite;
+  if (warmKey !== key) { warmKey = key; warmQ = warmJobs(); warmN = 0; warmAll = warmQ.length; }
+  if (!warmQ.length) return;
+  const t0 = performance.now();
+  do { const f = warmQ.shift(); warmN++; try { f(); } catch (e) {} } while (warmQ.length && performance.now() - t0 < (budget == null ? 1e9 : budget));
+}
+G3D.warm = () => warmQ.length ? Math.min(.99, warmN / (warmAll || 1)) : 1;   // 0~1 (메뉴 '준비 중' 표시)
+G3D.warmStep = budget => { if (G3D.ok && warmKey) warmUp(null, budget); };
 
 // 카메라: 게임 쪽 CAM(핀홀: 초점 f, 중심 cx·cy, 기울기, 거리)과 똑같이 맞춘다
 function setCam(C) {
@@ -490,7 +506,7 @@ const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
 const C_ARC = new THREE.Color("#4a5058"), C_TRACER = new THREE.Color("#ffb347"), C_FLAK = new THREE.Color("#ffe08a"), C_RAIL = new THREE.Color("#bfe6ff"), C_EMP = new THREE.Color("#8fd0ff"), C_DEPTH = new THREE.Color("#d8f1ff"), C_SH = new THREE.Color("#ffb36b"), C_GUN = new THREE.Color("#fff2c8"), C_CLAM = new THREE.Color("#c9a6ff"), RAINBOW = ["#ff6b6b", "#ffd166", "#7dff9a", "#6bc8ff", "#c38bff"];
 G3D.render = function (v, o) {
   if (!G3D.ok) return;
-  const C = o.C, T = o.T; waterT.value = T; setCam(C); warmUp(C);
+  const C = o.C, T = o.T; waterT.value = T; setCam(C); warmUp(C, o.warm);
   for (const w of whirls) w.rotation.y = -T * 1.3;
   // 섬 거품·포대
   for (let gi = 0; gi < isles.length; gi++) { const g = isles[gi], f = g.userData.foam; f.material.opacity = .28 + .12 * Math.sin(T * 1.6 + g.position.x); const ud = g.userData.fort; if (!ud) continue;
@@ -615,7 +631,7 @@ G3D.showcase = function (o) {   // o: { key, T, dt, y(배가 놓일 화면 높�
   for (const m of md.mats) { m.transparent = false; m.opacity = 1; } if (md.hullM.emissive) md.hullM.emissive.setRGB(0, 0, 0);
   if (md.sail) { const sl = o.sl | 0; if (sl >= 4) md.sail.material.color.setHSL((o.T * .3) % 1, .8, .62); else md.sail.material.color.copy(SAIL_C[sl]); }
   const W = o.vw, H = o.vh, narrow = W < H;
-  cam.fov = narrow ? 34 : 26; cam.aspect = W / H; cam.setViewOffset(W, H, 0, H * (.5 - (o.y || .32)), W, H);
+  cam.fov = narrow ? 34 : 26; cam.aspect = W / H; cam.setViewOffset(W, H, W * (.5 - (o.x == null ? .5 : o.x)), H * (.5 - (o.y || .32)), W, H);   // v0.9 x: 가로 출전 준비는 배를 왼쪽에
   const dist = r * (narrow ? 10.5 : 9);
   cam.position.set(SHOW_AT.x + dist * .25, dist * .42 + L.hh, SHOW_AT.y + dist); cam.up.set(0, 1, 0); cam.lookAt(SHOW_AT.x, L.hh * .6, SHOW_AT.y); cam.updateProjectionMatrix();
   scene.fog.near = 600; scene.fog.far = 3200;
@@ -623,8 +639,8 @@ G3D.showcase = function (o) {   // o: { key, T, dt, y(배가 놓일 화면 높�
   _sv.copy(sun.position).sub(sun.target.position).normalize().transformDirection(cam.matrixWorldInverse); sunV.value.copy(_sv);
   ptsN.material.uniforms.uScale.value = ptsA.material.uniforms.uScale.value = H * .5 / Math.tan(cam.fov * Math.PI / 360) * R.getPixelRatio();
   if (o.fx) fillPoints(o.fx.parts, o.fx.glows); else { ptsN.geometry.setDrawRange(0, 0); ptsA.geometry.setDrawRange(0, 0); endPool(glowP); }
-  warmUp({ x: SHOW_AT.x, y: SHOW_AT.y });
   R.render(scene, cam);
+  warmUp(null, o.warm == null ? 25 : o.warm);   // 쇼케이스를 먼저 그리고 남는 시간에 조금씩 데움
 };
 G3D.showAt = SHOW_AT;
 // 배 그림(초상): 실제 모델을 3/4 각도로 투명 배경 캔버스에 한 번 그려 둔다(출전 준비 타일·파티·결과·판 소개 카드)
