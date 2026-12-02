@@ -211,8 +211,8 @@ function heroPose(p, H, combo, t) {
 function enemyPose(e, t, wind) {
   const st = e.dead ? "down" : e.st;
   if (st === "move" || st === "enter" || st === "walk") return cycle(POSE.walk, t * 1.6 + e.id * .37);
-  if (st === "wind" || st === "slamW" || st === "throwW" || st === "beamW") return mixPose(P0, POSE.wind[0], ease(sat(e.stT / (wind || .4))));
-  if (st === "rec" || st === "slamR" || st === "throwF" || st === "beamF") return POSE.rec[0];
+  if (st === "wind" || st === "slamW" || st === "throwW" || st === "beamW" || st === "upW") return mixPose(P0, POSE.wind[0], ease(sat(e.stT / (wind || .4))));
+  if (st === "rec" || st === "slamR" || st === "throwF" || st === "beamF" || st === "upR") return POSE.rec[0];
   if (st === "hurt" || st === "stagger") return POSE.hit[0];
   if (st === "down" || st === "air" || st === "sit") return st === "air" ? Object.assign({}, POSE.down[0], { lean: -40 - sat(e.stT * 2) * 40, ry: 60 }) : POSE.down[0];
   if (st === "getup") return mixPose(POSE.down[0], P0, sat(e.stT / .4));
@@ -356,6 +356,7 @@ function heroMotion(p, H, t) {
   else if (st === "atk") { const c = p.combo, d = H.dur[c] || .3, u = sat(p.stT / d), last = c === H.hits.length - 1; m.pose = last ? "attack3" : c % 2 ? "attack2" : "attack"; const hit = .45;
     m.rx = u < hit ? -6 * ease(u / hit) : lerp(16, 4, (u - hit) / (1 - hit)) * (last ? 1.5 : 1); m.rot = u < hit ? -4 : 6; m.sx = u >= hit && u < hit + .2 ? 1.06 : 1; m.trail = u >= hit - .05 && u < hit + .3; if (last) m.ry = -Math.sin(u * Math.PI) * 10; }
   else if (st === "dash" || st === "slide") { m.pose = "attack"; m.rx = 10; m.rot = st === "slide" ? 18 : 10; m.trail = true; if (st === "slide") { m.sy = .82; m.ry = 8; } }
+  else if (st === "dland") { const u = sat(p.stT / .38); m.pose = "attack"; m.rot = lerp(26, 4, u); m.sy = lerp(.84, 1, ease(u)); m.sx = lerp(1.08, 1, u); m.ry = lerp(6, 0, u); }   // 2.4 내려찍기 착지 빈틈
   else if (st === "launch") { m.pose = "attack"; m.ry = -Math.sin(sat(p.stT / .38) * Math.PI) * 18; m.rot = -10; m.trail = p.stT > .08 && p.stT < .25; }
   else if (st === "jump" || p.y > 0) { m.pose = p.jhit ? "attack" : "jump"; m.rot = p.dstab ? 30 : p.vy > 0 ? -6 : 6; m.sy = p.vy > 200 ? 1.05 : 1; m.trail = !!p.dstab; }
   else if (st === "cast") { m.pose = "cast"; m.glow = "rgba(255,230,150,.55)"; m.ry = -6 - Math.sin(t * 10) * 2; m.scaleMul = 1.02; }
@@ -373,6 +374,8 @@ function heroMotion(p, H, t) {
 function enemyMotion(e, t) {
   const st = e.dead ? "down" : e.st, m = { pose: "idle" };
   if (st === "move" || st === "enter" || st === "walk" || st === "dash") { m.pose = "walk"; m.walkRun = st === "dash"; m.trail = st === "dash"; }
+  else if (st === "upW") { m.pose = "attack"; const k = sat(e.stT / .42); m.rx = 10 * k; m.rot = 10 * k; m.sx = 1 + .05 * k; m.sy = 1 - .06 * k; m.glow = "rgba(255,120,40," + (.3 + .3 * Math.sin(t * 34)) + ")"; }
+  else if (st === "upR") { m.pose = "attack"; const k = sat(e.stT / .12); m.rx = -14 * k; m.rot = -16 * k; m.sy = 1 + .05 * k; m.trail = e.stT < .18; }
   else if (st === "wind" || st === "slamW" || st === "throwW" || st === "beamW" || st === "rumble") { m.pose = "attack"; const k = sat(e.stT / .45); m.rx = -8 * k; m.rot = -8 * k; m.sx = 1 - .04 * k; m.sy = 1 + .04 * k; m.glow = "rgba(255,80,60," + (.25 + .25 * Math.sin(t * 30)) + ")"; }
   else if (st === "rec" || st === "slamR" || st === "throwF" || st === "beamF" || st === "dive" || st === "pop") { m.pose = "attack"; m.rx = 12; m.rot = 6; m.trail = e.stT < .15; }
   else if (st === "hurt" || st === "stagger") { m.pose = "hit"; m.rx = -8 * (1 - sat(e.stT / .3)); m.rot = -10; }
@@ -454,7 +457,9 @@ function drawKiln(x, b, X, Y, face, white, t) {
   const R = buildKiln(), st = b.dead ? "down" : b.st, ph2 = b.ph === 2, s = .37 * BK;
   x.save(); x.translate(X, Y); x.scale(face * s, s);
   let lean = 0, armA = .3, armB = .2, clubA = .2, jaw = .05, bob = Math.sin(t * 2) * 6;
-  if (st === "slamW") { const k = sat(b.stT / .85); armA = lerp(.3, 2.9, ease(k)); clubA = lerp(.2, .4, k); lean = -.12 * k; jaw = .2; }
+  if (st === "slamW") { const k = sat(b.stT / .8); armA = lerp(.3, 2.9, ease(k)); clubA = lerp(.2, .4, k); lean = -.12 * k; jaw = .2; }
+  else if (st === "upW") { const k = sat(b.stT / .42); armA = lerp(.3, -.9, ease(k)); clubA = lerp(.2, -.5, k); lean = .14 * k; jaw = .35; bob = 18 * k; }   // 2.4 올려치기: 방망이를 낮게 끌어 내렸다가
+  else if (st === "upR") { const k = sat(b.stT / .12); armA = lerp(-.9, 3.3, ease(k)); clubA = lerp(-.5, 1.1, k); lean = -.18; jaw = .5; }   // 위로 쳐 올림
   else if (st === "slamR") { armA = .9; clubA = 1.3; lean = .2; }
   else if (st === "throwW") { armA = lerp(.3, -1.5, sat(b.stT / .75)); }
   else if (st === "throwF") { armA = 1.6; }
@@ -617,6 +622,12 @@ function drawOnce(x) {
     else if (o.code === "white") { const r = o.w * (.6 + .7 * k); x.globalCompositeOperation = "lighter"; x.globalAlpha = 1 - k; const W = glowSpr("rgba(255,255,255,1)", 64); x.drawImage(W, X - r, Y - r, r * 2, r * 2); x.drawImage(W, X - r * .4, Y - r * .4, r * .8, r * .8); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; draws += 2; }
     else if (o.code === "firecol") { const F = flameSpr("255,110,30"), F2 = flameSpr("255,230,150"), up = ease(Math.min(1, k * 3)), a = 1 - Math.max(0, (k - .35) / .65), w = o.w; x.globalCompositeOperation = "lighter"; x.globalAlpha = a; for (let j = 0; j < 3; j++) { const hh = (140 + j * 40) * up * (1 - k * .3), ww = w * (1 - j * .22), jx = Math.sin(now * 30 + j * 2) * 4; x.drawImage(F, X - ww / 2 + jx, Y - hh, ww, hh); } x.drawImage(F2, X - w * .25, Y - 100 * up, w * .5, 100 * up); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; glow(x, X, Y - 20, "rgba(255,120,40,.8)", w * 1.2, a); draws += 5; }
     else if (o.code === "spikes") { const up = ease(Math.min(1, k * 5)), a = 1 - Math.max(0, (k - .5) / .5), S5 = shardSpr("#e8fbff", "#7fc8ea"); x.globalAlpha = a; for (let j = 0; j < 7; j++) { const an = j / 7 * TAU, hh = (34 + (j % 3) * 14) * up; x.save(); x.translate(X + Math.cos(an) * o.w * .6, Y + Math.sin(an) * o.w * .2); x.rotate(Math.cos(an) * .4); x.drawImage(S5, -7, -hh, 14, hh); x.restore(); } x.globalAlpha = 1; glow(x, X, Y - 20, "rgba(170,230,255,.7)", o.w * 1.3, a); draws += 8; }
+    else if (o.code === "streak") {   // 2.4 끝타·처치: 맞은 쪽으로 뻗는 빛줄기(빠르게 뻗고 천천히 사라짐)
+      x.globalCompositeOperation = "lighter"; x.lineCap = "round"; const g = 1 - (1 - Math.min(1, k * 2.5)) ** 3, a = 1 - k, n = o.n || 6;
+      for (let j = 0; j < n; j++) { const an = (o.dir < 0 ? Math.PI : 0) + (hash(j * 7.3 + o.seed) - .5) * (o.spread || 1.1), L0 = o.w * (.15 + .1 * hash(j + o.seed)), L1 = o.w * (.55 + .5 * hash(j * 3.1 + o.seed)) * g, c = Math.cos(an), sn = Math.sin(an) * .55;
+        x.strokeStyle = `rgba(${o.rgb},${a * .9})`; x.lineWidth = (o.lw || 5) * (1 - k * .6); x.beginPath(); x.moveTo(X + c * L0, Y + sn * L0); x.lineTo(X + c * L1, Y + sn * L1); x.stroke();
+        x.strokeStyle = `rgba(255,255,255,${a})`; x.lineWidth = (o.lw || 5) * .4 * (1 - k); x.beginPath(); x.moveTo(X + c * L0, Y + sn * L0); x.lineTo(X + c * L1 * .8, Y + sn * L1 * .8); x.stroke(); }
+      x.globalCompositeOperation = "source-over"; draws += n * 2; }
     else if (o.code === "shock") { x.globalCompositeOperation = "lighter"; const r = o.w * grow; ellipseG(x, X, Y, r, r * .32, null, `rgba(${o.rgb},${1 - k})`, 10 * (1 - k) + 2); ellipseG(x, X, Y, r * .7, r * .22, null, `rgba(255,255,255,${(1 - k) * .8})`, 3); x.globalCompositeOperation = "source-over"; draws += 2; }
   }
 }
@@ -661,6 +672,7 @@ GV.resize = () => { if (!cv) return; const w = Math.max(1, cv.clientWidth || inn
 GV.setLite = v => { lite = !!v; PCAP = lite ? 150 : 300; GV.resize(); };
 GV.info = () => ({ calls: draws, parts: pAlive, cap: PCAP, pr: PR, lw: Math.round(LW), heroH: Math.round(LOOK.hero_iron.h * CH), heroH21: LOOK.hero_iron.h, lh: LH, kx: KX, kz: KZ });
 GV.project = (x, y, z, out) => { out = out || {}; out.x = sx(x) * VS; out.y = (gy(z) - y * KY) * VS; out.v = true; return out; };
+GV.kill = (e, last) => { if (NJ || !e) return; const [X, Y] = [sx(e.x), gy(e.z) - ((e.y || 0) + 30) * KY]; once({ code: "flash", x: e.x, y: (e.y || 0) + 30, z: e.z, w: 200, rgb: "255,210,120", dur: .45, rot: Math.random() * TAU }); once({ code: "shock", x: e.x, z: e.z, w: 220, rgb: "255,200,120", dur: .45 }); ring(X, Y, 14, 220, .45, "255,220,150"); camShake = Math.max(camShake, .14); };   // 2.4 웨이브 마지막 적
 GV.shake = s => { camShake = Math.max(camShake, Math.min(.5, s)); };
 
 // ───────── 장면 ─────────
@@ -689,7 +701,12 @@ GV.frame = (S, alpha, realDt, opts) => {
   // 2.2 카메라: 스프링(임계 감쇠)으로 따라감 — 출발·멈춤에 덜컥임 없음. 걷는 쪽을 조금 앞서 봄(앞보기는 천천히 바뀜)
   const visW = LW / KX, lookT = S.lock ? 0 : p.face * (p.st === "walk" ? (p.runT > .1 ? 70 : 50) : 26);
   camLook += (lookT - camLook) * (1 - Math.exp(-dt * 2.2));
-  const lc = S.lock ? (S.lock.x0 + S.lock.x1) / 2 : 0, want = S.lock ? (S.phase === "boss" ? lc : lc + (px - lc) * .4) : Math.max(S.camX - 40, px + camLook);   // 싸움 잠금 중에도 영웅 쪽으로 40% 기울여 버튼 밑에 숨지 않게
+  const lc = S.lock ? (S.lock.x0 + S.lock.x1) / 2 : 0; let want = S.lock ? (S.phase === "boss" ? lc : lc + (px - lc) * .4) : Math.max(S.camX - 40, px + camLook);   // 싸움 잠금 중에도 영웅 쪽으로 40% 기울여
+  // 2.4 영웅 자리 띠: 영웅이 화면 30% ~ min(60%, 오른쪽 버튼 시작 − 12%) 밖으로 나가지 않게 카메라를 민다 → 667·760 가로에서 오른쪽 버튼(마법·점프·공격) 밑에 숨지 않음
+  { const hi = Math.min(.6, (GV.safeR || 1) - .12) * LW, lo = .3 * LW, s0 = (px - want) * KX + LW / 2; if (s0 > hi) want = px - (hi - LW / 2) / KX; else if (s0 < lo) want = px - (lo - LW / 2) / KX;
+    // 가까운 적(영웅 오른쪽 260 안)도 버튼 왼쪽에 보이게 — 영웅이 30% 밑으로 가지 않는 만큼만 더 민다
+    const edge = (GV.safeR || 1) * LW - 30; let ex = -1e9; for (const e of S.en) if (!e.dead && e.st !== "under" && e.type !== "wfake" && e.x > px && e.x - px < 260) ex = Math.max(ex, e.x);
+    if (ex > -1e9) { const se = (ex - want) * KX + LW / 2; if (se > edge) want = Math.min(want + (se - edge) / KX, px - (lo - LW / 2) / KX); } }
   if (Math.abs(camX - want) > 900 || (opts && opts.snap)) { camX = want; camV = 0; }
   else { const st = S.lock ? .32 : .2, w0 = 2 / st, k = w0 * dt, ex = 1 / (1 + k + .48 * k * k + .235 * k * k * k), ch = camX - want, tmp = (camV + w0 * ch) * dt; camV = (camV - w0 * tmp) * ex; camX = want + (ch + tmp) * ex; }
   const sk = NJ ? 0 : Math.min(.5, Math.max(S.shake || 0, camShake)); if (camShake > 0) camShake -= dt;
@@ -732,10 +749,24 @@ GV.frame = (S, alpha, realDt, opts) => {
   if (boss) { const F = bossFrame(boss), slide = intro && !NJ ? (1 - ease(sat((now - intro.t0) / .7))) * 300 : 0; x.drawImage(F.left, -40 - slide - Math.max(0, (camX - S.lock.x0 - visW / 2) * .2), 0, 260, LH); x.drawImage(F.right, LW - 220 + slide + Math.max(0, (S.lock.x1 - camX - visW / 2) * .2), 0, 260, LH); draws += 2; }
   else { const A = bgLayers(envKind); if (A.fore) { const iw = A.fore.img.width * A.fore.s; let o = -(((camX - visW / 2) * KX * 1.3) % iw); if (o > 0) o -= iw; for (let X = o; X < LW; X += iw) { x.drawImage(A.fore.img, X, LH - 60, iw, 60); draws++; } } drawScenery(x, S, true); }
   drawEdges(x);
+  drawOffMarks(x, S, alpha);
   x.restore();
   drawIntro(x, S);
   if (opts && opts.artcheck) artCheck(x);
 };
+// 2.4 버튼 밑·화면 밖 적 표시: 오른쪽 버튼 무리 밑이나 화면 밖에 있는 적은 버튼 왼쪽 끝(또는 화면 왼쪽 끝)에 붉은 화살표 — 누가 때리는지 보이게
+function drawOffMarks(x, S, alpha) {
+  const R = Math.min(LW, (GV.safeR || 1) * LW) - 16, Lm = 16;
+  for (const e of S.en) { if (e.dead || e.st === "under" || e.type === "wfake") continue;
+    const X = sx(IX(e, "x", alpha)), Y = gy(IX(e, "z", alpha)) - Math.max(26, IX(e, "y", alpha) * KY + 24); let ax = 0, d = 1;
+    if (X > R + 8) { ax = R; d = 1; } else if (X < 0) { ax = Lm; d = -1; } else continue;
+    const pul = .75 + .25 * Math.sin(now * 9 + e.id), s2 = e.boss ? 1.35 : 1;
+    x.save(); x.translate(ax, Y); x.scale(d * s2, s2); x.globalAlpha = .9;
+    x.beginPath(); x.moveTo(10, 0); x.lineTo(-8, -11); x.lineTo(-4, 0); x.lineTo(-8, 11); x.closePath();
+    x.fillStyle = `rgba(255,${e.st === "wind" || e.st === "slamW" || e.st === "upW" ? 60 : 110},70,${pul})`; x.fill(); x.lineWidth = 2.5; x.strokeStyle = "rgba(30,8,8,.85)"; x.stroke();
+    x.restore(); draws++; }
+  x.globalAlpha = 1;
+}
 function drawHero(x, S, px, py, pz) {
   const p = S.p, PS = poseSet("hero_" + S.hero);
   if (PS) { const blink = p.inv > 0 && p.st !== "roll" && p.st !== "down" && p.st !== "getup" && p.st !== "dead" && p.inv < 1.2 && (frameNo >> 2) % 2 === 0; if (blink) x.globalAlpha = .45;
@@ -1203,14 +1234,17 @@ GV.fx = (S, list, nojuice) => {
     const t = e.t, at = (X, Y, Z) => [sx(X), gy(Z) - (Y || 0) * KY];
     if (t === "hit") { const [X, Y] = at(e.x, e.y, e.z), big = e.crit || e.boss, magic = e.kind === "magic", ec = e.elem && ELEM_RGB[e.elem] ? `rgb(${ELEM_RGB[e.elem]})` : "#ffd23a";
       if (e.kind !== "dot") HITF.set(e.id, now);
-      if (!nojuice) { if (!e.boss && e.kind !== "dot") REC.set(e.id, { t0: now, dur: big || magic ? .26 : .18, amp: big ? 14 : magic ? 16 : 9, dir: Math.sign(e.x - S.p.x) || S.p.face });
+      if (!nojuice) { if (!e.boss && e.kind !== "dot") REC.set(e.id, { t0: now, dur: big || magic ? .28 : .18, amp: big ? 20 : magic ? 16 : 10, dir: Math.sign(e.x - S.p.x) || S.p.face });
         if (fxSet("hit_spark")) once({ name: "hit_spark", x: e.x, y: e.y, z: e.z, w: (big ? 150 : 105) * (magic ? 1.15 : 1), rot: Math.random() * TAU, dur: .2, seed: Math.random() * 3 });
         else if (!drawSheetOnce("hit_spark", X, Y)) burst(X, Y, big ? 12 : 6, { c1: "#ffffff", c2: ec, sp: big ? 380 : 260, up: 40, life: .3, s: big ? 7 : 5, g: 0 });
         burst(X, Y, big ? 7 : 4, { c1: "#ffffff", c2: ec, sp: big ? 620 : 460, up: 30, life: .2, s: 6, g: 300, k: 1 });
-        if (big) { ring(X, Y + 20, 10, 90, .25, "255,220,120"); once({ code: "flash", x: e.x, y: e.y, z: e.z, w: 70, rgb: ELEM_RGB[e.elem] || ELEM_RGB.def, dur: .16, rot: Math.random() * TAU }); } } }
+        if (big) { ring(X, Y + 20, 10, 90, .25, "255,220,120"); once({ code: "flash", x: e.x, y: e.y, z: e.z, w: 70, rgb: ELEM_RGB[e.elem] || ELEM_RGB.def, dur: .16, rot: Math.random() * TAU });
+          if (!magic) { once({ code: "white", x: e.x, y: e.y, z: e.z, w: 46, dur: .07 }); once({ code: "streak", x: e.x, y: e.y, z: e.z, w: e.boss ? 150 : 120, dir: Math.sign(e.x - S.p.x) || S.p.face, rgb: "255,200,110", n: 6, seed: Math.random() * 9, dur: .26 }); camShake = Math.max(camShake, e.boss ? .07 : .05); } } } }
     else if (t === "swing") { if (nojuice) continue; const p = S.p, [X, Y] = at(p.x, p.y + 60, p.z); slashes.push({ X: X + p.face * 40, Y, f: p.face, c: e.c | 0, last: !!e.last, dash: !!(e.dash || e.slide || e.launch || e.rise || e.back), t0: now, col: S.hero === "iron" ? "255,190,110" : S.hero === "gale" ? "170,255,210" : "210,190,255" }); }
     else if (t === "die") { const [X, Y] = at(e.x, (e.y || 0) + 30, e.z); burst(X, Y, e.boss ? 60 : 16, { c1: "#3a2a2a", c2: "#ff8a3d", sp: e.boss ? 420 : 220, up: 160, life: .7, s: e.boss ? 10 : 7, g: 300, add: 0 }); burst(X, Y - 10, e.boss ? 20 : 6, { c1: "#ffd27a", c2: "#ff8a3d", sp: 260, up: 120, life: .5, s: 7, g: 200 });
-      if (e.boss) { ring(X, Y, 20, 400, .8, "255,210,90"); once({ code: "flash", x: e.x, y: 60, z: e.z, w: 320, rgb: ELEM_RGB.fire, dur: .7 }); edgeFlash("fire", .8, .7); } }
+      if (!nojuice) { once({ code: "white", x: e.x, y: (e.y || 0) + 30, z: e.z, w: e.boss ? 120 : 60, dur: e.boss ? .14 : .08 }); ring(X, Y + 16, 8, e.boss ? 160 : 70, .3, "255,230,170"); if (!e.boss) once({ code: "streak", x: e.x, y: (e.y || 0) + 30, z: e.z, w: 110, dir: Math.sign(e.x - S.p.x) || 1, rgb: "255,170,80", n: 8, spread: 1.6, seed: Math.random() * 9, dur: .32 }); }
+      if (e.boss) { ring(X, Y, 20, 400, .8, "255,210,90"); once({ code: "flash", x: e.x, y: 60, z: e.z, w: 320, rgb: ELEM_RGB.fire, dur: .7 }); edgeFlash("fire", .8, .7);
+        if (!nojuice) { once({ code: "streak", x: e.x, y: 70, z: e.z, w: 420, dir: 1, rgb: "255,190,90", n: 10, spread: 6.3, lw: 9, seed: 3, dur: .9 }); once({ code: "shock", x: e.x, z: e.z, w: 360, rgb: "255,170,80", dur: .7 }); camShake = Math.max(camShake, .4); } } }
     else if (t === "boom") { const [X, Y] = at(e.x, 0, e.z), big = !!e.meteor;
       if (fxSet("explosion")) once({ name: "explosion", x: e.x, y: 0, z: e.z, w: big ? 300 : 210, ay: .72, dur: .5, grow: 1, seed: Math.random() * 3 });
       if (!drawSheetOnce("explosion", X, Y, 1.4)) { ring(X, Y, 10, e.r * KX * 1.6, .4, "255,200,100"); burst(X, Y - 10, big ? 16 : 12, { c1: "#ffd23a", c2: "#ff5a1a", sp: 340, up: 260, life: .6, s: 9, g: 500 }); burst(X, Y - 10, 6, { c1: "#3a2a22", sp: 80, up: 120, life: .9, s: 20, g: -40, add: 0, k: 3 }); }
@@ -1248,6 +1282,7 @@ GV.fx = (S, list, nojuice) => {
         if (e.kind === "chest") { once({ code: "flash", x: e.x, y: 30, z: e.z, w: 120, rgb: "255,220,120", dur: .4 }); once({ code: "pillar", x: e.x, z: e.z, w: 70, rgb: "255,220,120", dur: .6 }); } } }
     else if (t === "mirror") { const [X, Y] = at(e.x, 60, e.z); burst(X, Y, e.broke ? 34 : 12, { c1: "#bff4ff", c2: "#ffffff", sp: 380, up: 200, life: .6, s: 7, g: 700 }); }
     else if (t === "treefall") { const X = sx(e.x); for (let z = 10; z < 120; z += 14) burst(X, gy(z), 3, { c1: "#ff8a3d", c2: "#3a2a22", sp: 120, up: 160, life: .7, s: 9, g: 300, add: 0 }); camShake = Math.max(camShake, nojuice ? 0 : .2); }
+    else if (t === "upper") { const [X, Y] = at(e.x, 0, e.z); once({ code: "firecol", x: e.x, z: e.z, w: 120, dur: .55, keep: 1 }); once({ code: "pillar", x: e.x, z: e.z, w: 110, rgb: "255,150,60", dur: .5 }); burst(X, Y - 20, 22, { c1: "#fff0b0", c2: "#ff6a1a", sp: 200, up: 620, life: .6, s: 8, g: 600 }); ring(X, Y, 10, 150, .35, "255,150,60"); decal("scorch", e.x, e.z, 46); if (!nojuice) camShake = Math.max(camShake, .16); }   // 2.4 올려치기 불기둥
     else if (t === "slam") { const [X, Y] = at(e.x, 0, e.z); ring(X, Y, 20, 230, .45, "255,140,60"); burst(X, Y, 26, { c1: "#c08a4a", c2: "#ff8a3d", sp: 420, up: 300, life: .6, s: 10, g: 900, add: 0 }); }
     else if (t === "icicle") { const [X, Y] = at(e.x, 0, e.z); if (fxSet("ice_storm")) once({ name: "ice_storm", x: e.x, z: e.z, w: 190, ay: .8, dur: .45, seed: Math.random() * 3 }); decal("frost", e.x, e.z, 40); burst(X, Y, 16, { c1: "#bff4ff", c2: "#ffffff", sp: 300, up: 220, life: .5, s: 6, g: 800 }); ring(X, Y, 6, 70, .3, "191,244,255"); }
     else if (t === "shatter" || t === "vanish" || t === "appear" || t === "split") { const b = S.boss; const X0 = e.x ?? (b && b.x), Z0 = e.z ?? (b && b.z); if (X0 != null) { const [X, Y] = at(X0, 80, Z0); burst(X, Y, 24, { c1: "#bff4ff", c2: "#8a5cff", sp: 260, up: 60, life: .6, s: 8, g: 0 }); } }

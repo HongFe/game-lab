@@ -1,6 +1,6 @@
 // ── logic:start (G040 잿불 원정대 — 판 규칙·전투·보스·봇·자체 검사. DOM·three 없음 → node 로 그대로 돌린다)
 // 좌표: x = 진행(오른쪽 +), z = 깊이(0 = 화면 앞, 120 = 안쪽), y = 높이. 단위는 brief 수치와 같다(사거리 140 = 140)
-const G040_VER = "2.3.0";
+const G040_VER = "2.4.0";
 const DT = 1 / 60;
 const Z0 = 8, Z1 = 112, HZ = 18, HALF_W = 320;
 function rngOf(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -9,9 +9,9 @@ const sgn = v => v < 0 ? -1 : 1;
 
 // ───────── 표 (brief 수치) ─────────
 const HEROES = {
-  iron: { hp: 130, mp: 80, spd: .85, hits: [8, 8, 16], reach: [80, 80, 92], dur: [.34, .34, .46], spells: ["quake", "rampart"], sp: "block", spCd: 0, jump: 12, elem: "earth" },
-  gale: { hp: 95, mp: 90, spd: 1.15, hits: [5, 5, 6, 10], reach: [58, 58, 58, 66], dur: [.2, .2, .22, .34], spells: ["feather", "hawk"], sp: "roll", spCd: 2.5, jump: 9, elem: "wind", arrow: { dmg: 6, charge: .6, spd: 720, range: 440 } },
-  star: { hp: 80, mp: 150, spd: 1, hits: [6, 9], reach: [64, 68], dur: [.3, .4], spells: ["meteor", "chain"], sp: "blink", spCd: 3, jump: 8, elem: "light", bolt: { dmg: 4, range: 140, spd: 560 } },
+  iron: { hp: 130, mp: 80, spd: .9, def: .9, hits: [8, 8, 16], reach: [80, 80, 92], dur: [.34, .34, .46], spells: ["quake", "rampart"], sp: "block", spCd: 0, jump: 12, elem: "earth" },
+  gale: { hp: 92, mp: 90, spd: 1.15, hits: [5, 5, 6, 10], reach: [58, 58, 58, 66], dur: [.2, .2, .22, .34], spells: ["feather", "hawk"], sp: "roll", spCd: 2.5, jump: 9, elem: "wind", arrow: { dmg: 6, charge: .6, spd: 720, range: 440 } },
+  star: { hp: 80, mp: 150, spd: 1, hits: [6, 9], reach: [64, 68], dur: [.3, .4], spells: ["meteor", "chain"], sp: "blink", spCd: 3, jump: 8, elem: "light", bolt: { dmg: 3.5, range: 140, spd: 560 } },
 };
 const HERO_IDS = ["iron", "gale", "star"];
 // v2 고전식 자원: 마법은 스테이지마다 정해진 횟수(모닥불 +1, 보스 뒤 가득). S.res = "mp" 면 v1 의 MP 방식
@@ -187,6 +187,7 @@ function startBoss(S) {
   const kind = stageDef(S).boss, E = ENEMY[kind];
   const b = mkEnemy(S, kind, A0 + ARENA_W - 170, 60, 0); b.boss = true; b.st = "intro"; b.stT = 0; b.face = -1; b.ph = 1; b.cd = 1.4; b.back = 0; b.throwHits = 0; b.summonCd = 6;
   b.maxHp = b.hp = E.hp; S.boss = b;
+  S.ckpt = { seg: 2, carry: carryOf(S), routes: Object.assign({}, S.routes) };   // 2.4 체크포인트: 보스 방 앞
   if (kind === "kiln") { for (let i = 0; i < 3; i++) S.props.push({ id: S.nid++, kind: "kiln", x: A0 + 150 + i * 230, z: 128, lane: i, hp: 1e9, fire: 0 }); }
   if (kind === "witch") {
     [[A0 + 24, 62], [A0 + ARENA_W - 24, 62], [A0 + 250, 110], [A0 + 510, 110]].forEach(([x, z], i) => S.props.push({ id: S.nid++, kind: "mirror", x, z, hp: 3, i }));
@@ -213,6 +214,7 @@ function stepRun(S, inp) {
   const P = S.prevIn, I = { mx: clamp(inp.mx || 0, -1, 1), mz: clamp(inp.mz || 0, -1, 1), run: !!inp.run, atk: !!inp.atk, atkP: !!inp.atk && !P.atk, jumpP: !!inp.jump && !P.jump, jumpH: !!inp.jump,
     magP: !!inp.mag && !P.mag, mag2P: !!inp.mag2 && !P.mag2, sp: !!inp.sp, spP: !!inp.sp && !P.sp, itemP: !!inp.item && !P.item, cycP: !!inp.cyc && !P.cyc, nocmd: !!inp.nocmd };
   S.prevIn = { atk: I.atk, jump: !!inp.jump, mag: !!inp.mag, mag2: !!inp.mag2, sp: I.sp, item: !!inp.item, cyc: !!inp.cyc };
+  if ((I.magP || I.mag2P) && !(S.freeze > 0) && S.p.st !== "cast") S.p.magBuf = { i: I.mag2P ? 1 : 0, t: .22 };   // 2.4 히트스톱·시전 정지 중에 누른 마법도 기억
   if (S.stop > 0) { S.stop -= DT; if (I.atkP) S.p.buf = true; return; }
   if (S.freeze > 0) { S.freeze -= DT; S.p.ox = S.p.x; return; }
   S.t += DT; S.steps++;
@@ -276,6 +278,15 @@ function campPick(S, i, route) {
   if (route) S.routes[1] = route;
   for (const k in S.p.ch) S.p.ch[k] = Math.min(S.p.chMax[k], S.p.ch[k] + 1);   // 모닥불: 마법 횟수 +1
   S.campChoices = null; startArea(S, 1);
+  S.ckpt = { seg: 1, carry: carryOf(S), routes: Object.assign({}, S.routes) };   // 2.4 체크포인트: 모닥불 뒤
+}
+// 2.4 체크포인트 부활: 쓰러지면 마지막 모닥불(구역 2 시작) 또는 보스 방 앞에서 다시 — 그때의 레벨·반지·아이템, 체력 가득, 판 안 금화는 절반. 이어 한 판은 등급 최대 B
+function resumeRun(S0) {
+  const c = S0.ckpt; if (!c) return null;
+  const carry = Object.assign({}, c.carry, { gold: Math.floor((c.carry.gold || 0) / 2) });
+  const S = newRun({ hero: S0.hero, stage: S0.stage, seed: S0.seed, seg: c.seg, carry, routes: c.routes, res: S0.res });
+  S.ckpt = { seg: c.seg, carry: Object.assign({}, carry), routes: c.routes }; S.cont = (S0.cont || 0) + 1; S.tutorial = false;
+  return S;
 }
 function routeChoices(S, area) { const D = stageDef(S), alt = D.alt && D.alt[area]; return alt ? [D.areas[area].route || "main", alt.route] : null; }
 function finish(S, won) {
@@ -283,6 +294,7 @@ function finish(S, won) {
   S.over = won ? "win" : "dead";
   const st = S.stats, T = S.t, def = S.stage === 0 ? { t: 180, d: 40 } : { t: 210, d: 50 };
   st.time = T; st.grade = !won ? "-" : T <= def.t && st.dmgTaken <= def.d ? "S" : T <= def.t * 1.35 && st.dmgTaken <= def.d * 2 ? "A" : st.dmgTaken <= def.d * 3.5 ? "B" : "C";
+  if (won && S.cont && "SA".includes(st.grade)) st.grade = "B";   // 2.4 체크포인트에서 이어 한 판은 등급 최대 B
   st.stars = { S: 3, A: 2, B: 1, C: 1, "-": 0 }[st.grade];
   st.goldOut = won ? S.p.gold : Math.floor(S.p.gold / 2);
   st.score = st.kills * 10 + S.p.gold * 2 + st.maxCombo * 5 + (won ? 500 : 0);
@@ -319,6 +331,8 @@ function updPlayer(S, I) {
   // 2.3 비상기: ⚔ 와 ⤒ 를 거의 동시에(0.084초 안) — 먼저 누른 쪽의 시작 동작을 끊고 나간다
   if (I.atkP) p.aT = S.t; if (I.jumpP) p.jT = S.t;
   if (!I.nocmd && (I.atkP || I.jumpP) && Math.abs(p.aT - p.jT) <= CRUSH.win && crushable(S, p)) { tryCrush(S); clampP(S, p); return; }
+  // 2.4 마법 입력 버퍼: 칼질·점프·경직 중 누른 마법을 0.22초 기억했다가 몸이 풀리는 첫 순간에 낸다(버려지지 않게)
+  if (p.magBuf && !(I.magP || I.mag2P) && (p.magBuf.t -= DT) <= 0) p.magBuf = null;
   // 아이템 바꾸기·쓰기
   const slots = itemSlots(p);
   if (I.cycP && slots.length > 1) { p.sel = (p.sel + 1) % slots.length; ev(S, "cyc", {}); }
@@ -334,11 +348,12 @@ function updPlayer(S, I) {
     if (p.jhit) { p.jhit.t += DT; if (p.jhit.t < .28) meleeHit(S, { dmg: H.jump + p.atk, reach: 64, back: 8, air: 1, once: p.jhit.hit, knock: 0, kind: "jump" }); }
     if (p.y <= 0) { p.y = 0; p.vy = 0; p.jhit = null; if (p.st === "jump") setSt(p, "idle"); ev(S, "land", {});
       // 내려찍기 착지: 쓰러진 적에게 ×1.5
-      if (p.dstab) { p.dstab = false; const hit = []; for (const e of S.en) { if (e.dead || e.st === "under" || hit.includes(e.id)) continue; if (Math.abs(e.x - (p.x + p.face * 20)) < 56 && inDepth(p, e) && e.y < 40) { hit.push(e.id); dmgEnemy(S, e, (14 + p.atk) * (e.st === "down" || e.st === "air" ? 1.5 : 1), { kind: "jump", x: p.x, knock: 1, gb: 1 }); } } S.shake = Math.max(S.shake, .15); ev(S, "dstab", { x: p.x + p.face * 20, z: p.z }); } }
+      if (p.dstab) { p.dstab = false; const hit = []; for (const e of S.en) { if (e.dead || e.st === "under" || hit.includes(e.id)) continue; if (Math.abs(e.x - (p.x + p.face * 20)) < 56 && inDepth(p, e) && e.y < 40) { hit.push(e.id); dmgEnemy(S, e, (14 + p.atk) * (e.st === "down" || e.st === "air" ? 1.5 : 1), { kind: "jump", x: p.x, knock: 1, gb: 1 }); } } S.shake = Math.max(S.shake, .15); ev(S, "dstab", { x: p.x + p.face * 20, z: p.z }); setSt(p, "dland"); p.vx = p.vz = 0; } }   // 2.4 착지 빈틈 0.38초 — 내려찍기 연타(초당 10번)로 보스를 녹이던 꼼수 막음
     clampP(S, p); return;
   }
   // 상태별
   if (p.st === "hurt" && p.stT > .3) setSt(p, "idle");
+  if (p.st === "dland" && p.stT > .38) setSt(p, "idle");
   if ((p.st === "down" || p.st === "getup") && I.atkP && p.lvl >= 2) p.gua = true;   // Lv2 일어나며 반격: 쓰러진 동안 ⚔
   if (p.st === "down" && p.stT > 1.0) { if (p.gua) { p.gua = false; p.dhit = []; setSt(p, "rise"); p.inv = Math.max(p.inv, .5); foundMove(S, "rise"); ev(S, "swing", { rise: 1 }); } else { setSt(p, "getup"); p.inv = Math.max(p.inv, 1.0); } }
   if (p.st === "getup" && p.stT > .4) { if (p.gua) { p.gua = false; p.dhit = []; setSt(p, "rise"); p.inv = Math.max(p.inv, .4); foundMove(S, "rise"); ev(S, "swing", { rise: 1 }); } else setSt(p, "idle"); }
@@ -362,7 +377,7 @@ function updPlayer(S, I) {
       ev(S, "swing", { c, last });
     }
     // 타격 뒤 빈틈은 이동·점프·특기로 끊을 수 있다(손에 붙는 조작)
-    if (p.hitDone && !p.buf && p.stT >= d * .6 && (Math.abs(I.mx) > .5 || Math.abs(I.mz) > .5 || I.jumpP || I.spP || (S.hero === "iron" && I.sp))) { p.chainT = .45; p.combo = c + 1 < H.hits.length ? c + 1 : 0; setSt(p, "idle"); }
+    if (p.hitDone && !p.buf && p.stT >= d * .6 && (p.magBuf || Math.abs(I.mx) > .5 || Math.abs(I.mz) > .5 || I.jumpP || I.spP || (S.hero === "iron" && I.sp))) { p.chainT = .45; p.combo = c + 1 < H.hits.length ? c + 1 : 0; setSt(p, "idle"); }
     else if (p.stT >= d) {
       if (p.buf && c + 1 < H.hits.length) { p.combo = c + 1; p.buf = false; p.hitDone = false; setSt(p, "atk"); }
       else { p.combo = c + 1 < H.hits.length ? c + 1 : 0; p.chainT = c + 1 < H.hits.length ? .45 : 0; p.buf = false; setSt(p, "idle"); if (c + 1 >= H.hits.length) p.combo = 0; }
@@ -384,7 +399,7 @@ function updPlayer(S, I) {
     setStQuiet(p, Math.abs(p.vx) + Math.abs(p.vz) > 8 ? "walk" : "idle");
     if (I.jumpP && p.revT > 0) { p.revT = 0; if (H.sp === "block") { p.face = p.revFace; trySpecial(S, I); p.blockJ = true; } else { p.face = sgn(I.mx); trySpecial(S, I); } foundMove(S, "sp"); }   // 뒤 + ⤒ = 특기(막기·구르기·별걸음)
     else if (I.jumpP) { p.vy = 340; p.y = .01; p.jhit = null; setSt(p, "jump"); p.jumpT = S.t; ev(S, "jump", {}); }
-    else if ((I.magP || I.mag2P)) trySpell(S, H.spells[I.mag2P ? 1 : 0]);
+    else if (p.magBuf) { const k = p.magBuf.i; p.magBuf = null; trySpell(S, H.spells[k]); }
     else if (I.spP || (S.hero === "iron" && I.sp)) { trySpecial(S, I); p.blockJ = false; }
     else if (I.atkP && p.revT > 0 && p.lvl >= 4) { p.revT = 0; p.face = sgn(I.mx); p.dhit = []; setSt(p, "back"); foundMove(S, "back"); ev(S, "swing", { back: 1, last: 1 }); }   // Lv4 뒤 + ⚔ = 뒤돌아치기
     else if (I.itemP) useItem(S);
@@ -433,7 +448,7 @@ function trySpell(S, sp) {
   const p = S.p, D = SPELLS[sp];
   if (!canCast(S, sp)) { ev(S, "nomp", {}); return false; }
   if (S.res === "charge") p.ch[sp]--; else p.mp -= D.mp;
-  p.castSpell = sp; S.stats.casts[sp] = (S.stats.casts[sp] || 0) + 1;
+  p.castSpell = sp; p.magBuf = null; S.stats.casts[sp] = (S.stats.casts[sp] || 0) + 1;
   if (!S.nofreeze) S.freeze = .42;   // 시전 정지: 세상이 멈추고 효과만
   if (hasRing(S, "spring")) p.springT = 3;
   ev(S, "cast", { sp, elem: D.elem });
@@ -529,7 +544,7 @@ function dmgEnemy(S, e, amt, src) {
   // 녹슨 갑옷: 정면 막기(근접·던지기·화살). 뒤·점프 공격·마법은 들어감. 넘어짐·경직·찌른 뒤 빈틈엔 못 막음
   if (e.type === "armor" && !fromBack && src.kind !== "magic" && src.kind !== "jump" && !(e.st === "rec" || e.st === "down" || e.st === "getup" || e.stun > 0 || e.root > 0 || e.st === "air")) {
     ev(S, "ting", { x: e.x - e.face * -14, y: 34, z: e.z }); if (src.kind === "melee") { p.x -= p.face * 6; } e.blockN = (e.blockN || 0) + 1;
-    if (e.blockN >= 10) { e.blockN = 0; e.stun = .9; setSt(e, "hurt"); e.hurtT = .9; e.tok = false; ev(S, "guardbreak", { x: e.x, y: 40, z: e.z }); }   // 정면을 10번 두들기면 방패가 튕겨 0.9초 빈틈
+    if (e.blockN >= 6 || (S.hero === "iron" && src.c3)) { e.blockN = 0; e.stun = .9; setSt(e, "hurt"); e.hurtT = .9; e.tok = false; ev(S, "guardbreak", { x: e.x, y: 40, z: e.z }); }   // 2.4: 정면을 6번 두들기면(무쇠는 끝타 한 방) 방패가 튕겨 0.9초 빈틈
     return 0;
   }
   // 2.3 숯도깨비 막기: 정면 일반 칼질(끝타 포함)은 막음. 띄우기·달리며 베기·슬라이딩·내려찍기·비상기·점프 공격·뒤·던지기·마법은 뚫음
@@ -540,6 +555,7 @@ function dmgEnemy(S, e, amt, src) {
   if (e.boss) {
     if (src.thrown) { e.throwHits++; if (e.throwHits > 1) d *= .5; }
     if (src.dash || src.kind === "crush") d *= .5;   // 2.3 꼼수: 보스는 돌진·슬라이딩·비상기로 뚫고 지나가며 등(풀무)을 노릴 수 없음
+    if (e.type === "kiln" && src.kind === "jump" && !fromBack) { d *= .6; e.airHit = S.t - (e.airHitT ?? -9) < 4 ? (e.airHit || 0) + 1 : 1; e.airHitT = S.t; }   // 2.4 꼼수: 정면 점프 공격은 0.6배 + 쌓이면 올려치기로 받아침
     if (e.type === "kiln" && fromBack && src.kind !== "magic" && !src.dash && src.kind !== "crush") { d *= 2; e.back++; ev(S, "weak", { x: e.x, y: 70, z: e.z }); if (e.back >= 6 && e.st !== "sit") { e.back = 0; bossSet(S, e, "sit"); ev(S, "bossstun", {}); S.stop = Math.max(S.stop, .1); } }
   }
   d = Math.round(d * 10) / 10;
@@ -600,6 +616,7 @@ function hurtPlayer(S, dmg, o) {
     d *= o.big ? .5 : .2; ev(S, "blocked", { x: p.x + p.face * 18, y: 40, z: p.z });
   }
   if (S.sp.some(s => s.k === "dome") && o.kind === "melee") d *= .5;
+  if (S.H.def) d *= S.H.def;   // 2.4 방패장이(무쇠): 받는 피해 0.9배 — 느린 대신 단단함
   d = Math.max(1, Math.round(d));
   p.hp -= d; S.stats.dmgTaken += d; p.hits = 0; p.comboT = 0;
   if (p.gear && --p.gear.dur <= 0) { ev(S, "gearbreak", { k: p.gear.kind }); p.gear = null; }   // 마법 장비는 몇 번 맞으면 부서짐
@@ -995,7 +1012,7 @@ function bossSet(S, b, st, t) { b.st = st; b.stT = 0; b.stDur = t || 0; if (st =
 function bossKiln(S, b) {
   const p = S.p, A = S.lock; if (b.dead) return;
   if (b.shock > 0) b.shock -= DT;
-  b.summonCd -= DT;
+  b.summonCd -= DT; if (b.upCd > 0) b.upCd -= DT;
   if (b.root > 0 && (b.st === "walk")) { return; }
   if (b.ph === 1 && b.hp <= b.maxHp * .5 && b.st !== "sit") { b.ph = 2; bossSet(S, b, "roar"); ev(S, "phase", { n: 2 }); S.shake = Math.max(S.shake, .3); return; }
   const near = Math.abs(p.x - b.x) < 150 && Math.abs(p.z - b.z) < 50;
@@ -1008,11 +1025,14 @@ function bossKiln(S, b) {
     case "walk": {
       b.cd -= DT;
       const side = sgn(p.x - b.x); if (side !== b.face) { b.turn = (b.turn || 0) + DT; if (b.turn > .7) { b.face = side; b.turn = 0; } } else b.turn = 0;   // 늦게 돌아섬 → 뒤로 돌 틈
+      // 2.4 올려치기(대공): 정면 점프 공격이 쌓이면(1단계 2번·2단계 1번, 4초 안) 방망이를 위로 쳐 올리며 불기둥 — 공중에 있어도 맞음
+      if ((b.upCd || 0) <= 0 && (b.airHit || 0) >= (b.ph === 1 ? 2 : 1) && S.t - (b.airHitT ?? -9) < 4 && b.face === side && Math.abs(p.x - b.x) < 170) {
+        b.airHit = 0; b.upCd = 2.5; bossSet(S, b, "upW"); b.tl = addTele(S, { shape: "fan", x: b.x, z: b.z, f: b.face, r: 140, a: .75, hitAt: S.t + .42, boss: b.id, col: "fire", big: 0 }); S.log.push({ atk: "upper", tele: S.t, hit: S.t + .42 }); return; }
       if (!near) moveTo(b, p.x - b.face * 80, p.z, ENEMY.kiln.spd);
       if (b.cd <= 0) {
         const minions = S.en.filter(e => e.minion && !e.dead).length;
         const r = S.rng();
-        if (near && b.face === side && r < (b.ph === 1 ? .42 : .55)) { bossSet(S, b, "slamW"); b.tl = addTele(S, { shape: "fan", x: b.x, z: b.z, f: b.face, r: 125, a: .6, hitAt: S.t + .85, boss: b.id, col: "fire", big: 0 }); S.log.push({ atk: "slam", tele: S.t, hit: S.t + .85 }); }
+        if (near && b.face === side && r < (b.ph === 1 ? .42 : .55)) { bossSet(S, b, "slamW"); b.tl = addTele(S, { shape: "fan", x: b.x, z: b.z, f: b.face, r: 125, a: .6, hitAt: S.t + .8, boss: b.id, col: "fire", big: 0 }); S.log.push({ atk: "slam", tele: S.t, hit: S.t + .8 }); }
         else if (b.summonCd <= 0 && minions < 2 && r < .75) { bossSet(S, b, "summon"); b.summonCd = 16; }
         else if (b.ph === 2 && r < .88) { bossSet(S, b, "throwW"); const len = 380, tz = p.z; b.tz = tz; b.tl = addTele(S, { shape: "rect", x0: b.face > 0 ? b.x : b.x - len, x1: b.face > 0 ? b.x + len : b.x, z0: tz - 16, z1: tz + 16, hitAt: S.t + .75, until: S.t + .75 + 1.6, boss: b.id, col: "fire", dotted: 1 }); S.log.push({ atk: "throw", tele: S.t, hit: S.t + .75 }); }
         else if (b.ph === 2) { bossSet(S, b, "seq"); b.seqN = 0; b.safe = laneOf(p.z); }
@@ -1020,7 +1040,9 @@ function bossKiln(S, b) {
       }
       return;
     }
-    case "slamW": if (b.stT >= .85) { if (b.tl && teleHit(b.tl, p.x, p.z) && p.y < 30) hurtPlayer(S, 14, { x: b.x, src: b, knock: 1, kind: "melee" }); ev(S, "slam", { x: b.x + b.face * 70, z: b.z }); S.shake = Math.max(S.shake, .2); bossSet(S, b, "slamR"); } return;
+    case "slamW": if (b.stT >= .8) { if (b.tl && teleHit(b.tl, p.x, p.z) && p.y < 30) hurtPlayer(S, 14, { x: b.x, src: b, knock: 1, kind: "melee" }); ev(S, "slam", { x: b.x + b.face * 70, z: b.z }); S.shake = Math.max(S.shake, .2); bossSet(S, b, "slamR"); } return;
+    case "upW": if (b.stT >= .42) { if (b.tl && teleHit(b.tl, p.x, p.z) && p.y < 170) hurtPlayer(S, 13, { x: b.x, src: b, knock: 1, kind: "melee", anti: 1 }); ev(S, "upper", { x: b.x + b.face * 70, z: b.z }); S.shake = Math.max(S.shake, .18); b.tl = null; bossSet(S, b, "upR"); } return;
+    case "upR": if (b.stT >= .55) { bossSet(S, b, "walk"); b.cd = Math.max(b.cd, .7); } return;
     case "slamR": if (b.stT >= .9) { bossSet(S, b, "walk"); b.cd = 1.6 + S.rng() * .8; } return;
     case "summon": if (b.stT >= .6) { for (const s of [-1, 1]) { const e = mkEnemy(S, "goblin", s > 0 ? A.x1 + 30 : A.x0 - 30, Z0 + 20 + S.rng() * 80, s, { minion: true }); e.cd = 1.5; } ev(S, "summon", {}); bossSet(S, b, "walk"); b.cd = 1.2; } return;
     case "pump": {   // 풀무질 → 가마 하나가 한 줄 전체에 불길
@@ -1146,6 +1168,9 @@ function botSpam(S, M, tech) {
   const dx = tgt.x - p.x, adx = Math.abs(dx), dz = tgt.z - p.z, t = M.tick;
   if (tech === "crush") { if (adx < CRUSH.r - 10 && Math.abs(dz) < CRUSH.rz - 6) { inp.mx = 0; inp.mz = 0; if (t % 8 === 0) { inp.atk = 1; inp.jump = 1; } } }
   else if (tech === "launch") { if (adx < 70 && Math.abs(dz) < 10) { inp.mx = 0; inp.mz = 1; inp.atk = t % 2; } }
+  else if (tech === "jump" || tech === "dive") {   // 2.4 점프 공격만 / 내려찍기만 — 다가가서 제자리 점프, 공중에서 ⚔ (내려찍기는 ↓ + ⚔)
+    inp.nocmd = 1; inp.mz = Math.abs(dz) > 6 ? sgn(dz) : 0; inp.mx = adx > 60 ? sgn(dx) : adx < 24 ? -sgn(dx) * .3 : 0;
+    if (Math.abs(dz) < 10 && adx < 75) { inp.mx = sgn(dx) !== p.face ? sgn(dx) * .2 : 0; if (p.y === 0) inp.jump = t % 2; else { inp.atk = tech === "dive" ? t % 2 : 1; if (tech === "dive") inp.mz = -1; } } }
   else if (tech === "dash" || tech === "slide") { if (Math.abs(dz) < 10 && adx > 30 && adx < 200) { inp.mx = sgn(dx); inp.mz = 0; inp.run = 1; if (adx < 90 && !(p.dashCd > 0) && p.runT > .15) { inp.atk = t % 2; if (tech === "slide") inp.mz = -1; } } else if (adx <= 30) { inp.mx = -sgn(dx); inp.run = 1; } }
   return inp;
 }
@@ -1319,6 +1344,7 @@ function selftestRun(only, seeds) {
   const out = []; let pass = 0, total = 0;
   const ok = (c, m) => { total++; if (c) pass++; out.push((c ? "ok   " : "FAIL ") + m); };
   const want = k => !only || only.includes(k);
+  const ironD = n => Math.max(1, Math.round(n * (HEROES.iron.def || 1)));   // 2.4 무쇠는 받는 피해 0.9배
   const fresh = (hero, stage) => { const S = newRun({ hero: hero || "iron", stage: stage || 0, seed: 5, seg: 0, res: "mp", nofreeze: 1 }); S.en.length = 0; S.pk.length = 0; S.terr = []; S.props = S.props.filter(r => r.kind !== "trap"); S.wi = 99; S.lock = { x0: 0, x1: 2000 }; S.p.x = 600; S.p.z = 60; S.camX = 600; return S; };
   const run = (S, sec, inp) => { for (let i = 0; i < sec / DT; i++) stepRun(S, inp || IN0); };
   if (want("A")) {
@@ -1404,7 +1430,7 @@ function selftestRun(only, seeds) {
       ok(a && tl.mirrors === 0 && Math.abs(L - 260) < 1, "거울 마녀: 2단계 빔은 거울 2번 꺾임, 거울이 다 깨지면 빔 길이 260"); }
     { const S = newRun({ hero: "iron", stage: 1, seed: 1, seg: 2 }); const b = S.boss; b.st = "float"; b.hp = 230; stepRun(S, IN0); for (let i = 0; i < 70; i++) stepRun(S, IN0);
       const fakes = S.en.filter(e => e.type === "wfake" && !e.dead); const f = fakes[0]; S.p.x = f.x - 30; S.p.z = f.z; S.p.inv = 0; const hp0 = S.p.hp; dmgEnemy(S, f, 5, { kind: "melee", x: S.p.x });
-      ok(fakes.length === 2 && b.real && !f.real && f.dead && hp0 - S.p.hp === 8, "거울 마녀 2단계: 분신 2(진짜만 그림자), 가짜를 치면 얼음 파편 반격 8"); }
+      ok(fakes.length === 2 && b.real && !f.real && f.dead && hp0 - S.p.hp === ironD(8), "거울 마녀 2단계: 분신 2(진짜만 그림자), 가짜를 치면 얼음 파편 반격 8"); }
   }
   if (want("M")) {
     out.push("[M] v2 고전식 추가");
@@ -1443,7 +1469,7 @@ function selftestRun(only, seeds) {
       ok(v1 > 0 && v1 < full * .9 * .5 && Math.abs(v2 - full * .9) < .01 && n <= 3 && slide < 6, `가감속: 첫 걸음 ${v1.toFixed(0)} → 0.17초 ${v2.toFixed(0)}, 손 떼면 ${n}걸음·${slide.toFixed(1)} 만에 멈춤(미끄러짐 없음)`); }
     { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); const tr = S.props.find(r => r.kind === "trap"); S.p.x = tr.x; S.p.z = tr.z; S.camX = tr.x; S.wi = 99; let tl = null, hp0 = S.p.hp;
       for (let i = 0; i < 3 / DT && !tl; i++) { stepRun(S, IN0); tl = S.tele.find(q => q.src === "trap"); } const lead = tl ? tl.hitAt - tl.t0 : 0; hp0 = S.p.hp; for (let i = 0; i < 1.2 / DT; i++) stepRun(S, IN0);
-      ok(tl && lead >= .6 && hp0 - S.p.hp === 6, `함정: ${lead.toFixed(2)}초 먼저 바닥 원 → 솟구침 피해 ${hp0 - S.p.hp}`); }
+      ok(tl && lead >= .6 && hp0 - S.p.hp === ironD(6), `함정: ${lead.toFixed(2)}초 먼저 바닥 원 → 솟구침 피해 ${hp0 - S.p.hp}`); }
     { const S = newRun({ hero: "gale", stage: 0, seed: 2, seg: 0 }); const n = S.pk.filter(q => q.kind === "coin").length; ok(n >= 7, `보물: 공터에 금화 ${n}개 줄지어 놓임`); }
   }
   if (want("V")) {
@@ -1509,8 +1535,35 @@ function selftestRun(only, seeds) {
     // 13 바운드: 띄운 적은 땅에 닿으면 한 번 튀어 오름
     { const S = fresh("iron"); S.tokens = 0; const e = dummy(S, 650); e.hold = 0; dmgEnemy(S, e, 1, { kind: "melee", x: 600, launch: .7 }); let b = 0; for (let i = 0; i < 120; i++) { stepRun(S, IN0); if (S.ev.some(q => q.t === "bounce")) b++; } ok(b === 1 && e.st !== "air", "바운드: 띄운 적이 떨어지면 한 번 튀었다 넘어짐"); }
     // 14 꼼수: 비상기 연타·한 기술 반복으로 ① 을 끝까지 깨지 못함 (영웅 3 × 시드 4)
-    for (const tech of ["crush", "launch", "dash", "slide"]) { let win = 0, n = 0, die = 0, cr = 0; for (const h of HERO_IDS) for (let sd = 1; sd <= 4; sd++) { const M = botMem("mash", sd * 17), S = simRunFn(h, 0, sd * 17, S0 => botSpam(S0, M, tech), 600); n++; if (S.over === "win") win++; if (S.over === "dead") die++; cr += S.stats.crush || 0; }
-      ok(win === 0, `꼼수 ${{ crush: "비상기 연타", launch: "띄우기만", dash: "달리며 베기만", slide: "슬라이딩만" }[tech]}: ① 끝까지 ${win}/${n}판 (쓰러짐 ${die}${tech === "crush" ? `, 비상기 ${cr}번` : ""})`); }
+    for (const tech of ["crush", "launch", "dash", "slide", "jump", "dive"]) { let win = 0, n = 0, die = 0, cr = 0; for (const h of HERO_IDS) for (let sd = 1; sd <= 4; sd++) { const M = botMem("mash", sd * 17), S = simRunFn(h, 0, sd * 17, S0 => botSpam(S0, M, tech), 600); n++; if (S.over === "win") win++; if (S.over === "dead") die++; cr += S.stats.crush || 0; }
+      ok(win === 0, `꼼수 ${{ crush: "비상기 연타", launch: "띄우기만", dash: "달리며 베기만", slide: "슬라이딩만", jump: "점프 공격만", dive: "내려찍기만" }[tech]}: ① 끝까지 ${win}/${n}판 (쓰러짐 ${die}${tech === "crush" ? `, 비상기 ${cr}번` : ""})`); }
+  }
+  if (want("V")) {
+    out.push("[X] 2.4 기준 v2 반영 (점프 공격 꼼수 · 입력 버퍼 · 방패 깨기 · 무쇠 단단함)");
+    // 1 점프 공격만으로 숯가마 도깨비: 보스 방만 영웅 3 × 100판 (qa 기준 30% 미만)
+    { const N = 100, per = {}; let w = 0; for (const h of HERO_IDS) { let hw = 0; for (let sd = 1; sd <= N; sd++) { const S = newRun({ hero: h, stage: 0, seed: sd * 31 + 5, seg: 2, lvl: 3 }), M = botMem("mash", sd * 31 + 5); let n = 0; while (!S.over && n < 300 / DT) { stepRun(S, botSpam(S, M, "jump")); n++; } if (S.over === "win") hw++; } per[h] = Math.round(hw / N * 100); w += hw; }
+      const pct = Math.round(w / (N * 3) * 100); ok(Math.max(per.iron, per.gale, per.star) < 30, `점프 공격만: 숯가마 도깨비 ${N * 3}판 중 ${w}판 (${pct}%, 무쇠/바람결/반짝 ${per.iron}/${per.gale}/${per.star}%) < 30%`); }
+    // 2 올려치기: 정면 점프 공격 2번 → 0.42초 예고 뒤 공중의 영웅도 맞음
+    { const S = newRun({ hero: "iron", stage: 0, seed: 4, seg: 2 }); const b = S.boss; bossSet(S, b, "walk"); b.cd = 9; b.face = -1; S.p.x = b.x - 70; S.p.z = b.z; S.p.face = 1; S.tokens = 0;
+      const h0 = b.hp; dmgEnemy(S, b, 10, { kind: "jump", x: S.p.x }); const one = h0 - b.hp; dmgEnemy(S, b, 10, { kind: "jump", x: S.p.x }); b.upCd = 0; for (let i = 0; i < 10 && b.st !== "upW"; i++) stepRun(S, IN0); const st1 = b.st, tl = S.tele.some(q => q.boss === b.id && q.shape === "fan");
+      S.p.y = 40; S.p.vy = 0; S.p.st = "jump"; const hp0 = S.p.hp; for (let i = 0; i < 40 && b.st === "upW"; i++) { S.p.y = 40; S.p.vy = 0; stepRun(S, IN0); }
+      ok(Math.abs(one - 6) < .01 && st1 === "upW" && tl && S.p.hp < hp0, `올려치기: 정면 점프 공격 0.6배(${one}) · 2번이면 예고(부채꼴) → 공중 영웅도 맞음 (-${hp0 - S.p.hp})`); }
+    // 3 마법 입력 버퍼: 칼질 직후(0.1초) 누른 마법이 버려지지 않고 나감
+    { const S = newRun({ hero: "iron", stage: 0, seed: 5, seg: 0, nofreeze: 1 }); S.en.length = 0; S.wi = 99; S.lock = { x0: 0, x1: 2000 }; S.p.x = 600; S.p.ch.quake = 2;
+      stepRun(S, { atk: 1 }); for (let i = 0; i < 6; i++) stepRun(S, IN0); const busy = S.p.st === "atk"; stepRun(S, { mag: 1 }); let cast = false; for (let i = 0; i < 40 && !cast; i++) { stepRun(S, IN0); if (S.stats.casts.quake) cast = true; }
+      ok(busy && cast && S.p.ch.quake === 1, `마법 입력 버퍼: 칼질 중 누른 마법 → 칼질이 끝나는 순간 나감(한 번만)`); }
+    { const S = newRun({ hero: "iron", stage: 0, seed: 5, seg: 0 }); S.en.length = 0; S.wi = 99; S.lock = { x0: 0, x1: 2000 }; S.p.x = 600; S.p.ch.quake = 2; stepRun(S, { mag: 1 }); stepRun(S, IN0); stepRun(S, { mag: 1 }); for (let i = 0; i < 90; i++) stepRun(S, IN0);
+      ok(S.p.ch.quake === 1, `마법 두 번 탭: 시전 정지 중 다시 누른 것은 버퍼에 안 쌓임 (남은 횟수 ${S.p.ch.quake})`); }
+    // 4 무쇠 끝타는 녹슨 갑옷 방패를 깸 · 다른 영웅은 6번
+    { const mk2 = h => { const S = newRun({ hero: h, stage: 1, seed: 3, seg: 0 }); S.en.length = 0; S.wi = 99; S.lock = { x0: 300, x1: 940 }; S.p.x = 600; S.p.face = 1; const e = mkEnemy(S, "armor", 650, S.p.z, 1); e.st = "move"; e.face = -1; e.cd = 99; e.hold = 1; return [S, e]; };
+      const [S1, e1] = mk2("iron"); dmgEnemy(S1, e1, 16, { kind: "melee", x: S1.p.x, c3: 1, knock: 1 }); const [S2, e2] = mk2("gale"); let n = 0; while (!(e2.stun > 0) && n < 20) { dmgEnemy(S2, e2, 5, { kind: "melee", x: S2.p.x }); n++; }
+      ok(e1.stun > 0 && n === 6, `녹슨 갑옷 방패: 무쇠 끝타 한 방에 깨짐 · 바람결은 ${n}번`); }
+    // 5 체크포인트: 보스 방에서 쓰러지면 보스 방 앞에서 다시(레벨·반지 유지, 금화 절반, 등급 최대 B)
+    { const S0 = newRun({ hero: "gale", stage: 0, seed: 9, lvl: 3, rings: ["vamp"], seg: 2 }); S0.p.gold = 40; S0.ckpt.carry.gold = 40; hurtPlayer(S0, 999, { x: S0.p.x + 9, kind: "melee" }); const S = resumeRun(S0);
+      ok(S0.over === "dead" && S && S.phase === "boss" && S.p.lvl === 3 && S.p.rings.includes("vamp") && S.p.gold === 20 && S.p.hp === S.p.maxHp && S.cont === 1, `체크포인트: 보스 방에서 쓰러짐 → 보스 방 앞 Lv${S && S.p.lvl}·반지 유지·체력 가득·금화 40 → ${S && S.p.gold}`);
+      bossSet(S, S.boss, "walk"); S.boss.hp = 1; dmgEnemy(S, S.boss, 9, { kind: "magic", x: S.p.x }); for (let i = 0; i < 200 && !S.over; i++) stepRun(S, IN0); ok(S.over === "win" && "BC".includes(S.stats.grade), `이어 한 판 등급 최대 B (${S.stats.grade})`); }
+    { const S0 = newRun({ hero: "iron", stage: 0, seed: 9 }); ok(!S0.ckpt, "첫 구역에서는 체크포인트 없음(처음부터)"); toCamp(S0); campPick(S0, 0); ok(S0.ckpt && S0.ckpt.seg === 1 && S0.area === 1, "모닥불 뒤 체크포인트 = 구역 2 시작"); }
+    { const S = fresh("iron"); const hp0 = S.p.hp; hurtPlayer(S, 10, { x: S.p.x + 30, kind: "melee" }); ok(hp0 - S.p.hp === 9, `무쇠 단단함: 받는 피해 0.9배 (10 → ${hp0 - S.p.hp})`); }
   }
   if (want("E")) {
     out.push("[E] 꼼수 8가지");
@@ -1532,8 +1585,8 @@ function selftestRun(only, seeds) {
     { const S = newRun({ hero: "star", stage: 0, seed: 4, seg: 2 }); const b = S.boss; bossSet(S, b, "sit"); S.p.mp = 0; dmgEnemy(S, b, 20, { kind: "melee", x: b.x - b.face * 30 }); ok(Math.abs(S.p.mp - 20 * .25 * .5) < .01 || Math.abs(S.p.mp - 40 * .25 * .5) < .01, `5 마법 난사: 보스 경직 중 MP 획득 ×0.5 (${S.p.mp})`); }
     // 6 방패 막기 무한 — 막기만 하는 봇은 보스에게 진다
     { const S = newRun({ hero: "iron", stage: 0, seed: 6, seg: 2 }); for (let i = 0; i < 240 / DT && !S.over; i++) stepRun(S, { sp: 1, mx: S.t < 1 ? -.5 : 0 }); ok(S.over === "dead", `6 방패 막기 무한: 막기만 하면 보스에게 짐 (${S.over || "버팀"}, ${S.t.toFixed(0)}초)`); }
-    { const S = fresh("iron"); const e = mkEnemy(S, "goblin", 640, 60, 1); S.p.face = -1; setSt(S.p, "block"); S.p.blockT = 1; const hp0 = S.p.hp; hurtPlayer(S, 10, { x: e.x, src: e, kind: "melee" }); ok(hp0 - S.p.hp === 10, "6 방패: 뒤에서 오는 공격은 못 막음"); }
-    { const S = fresh("iron"); setSt(S.p, "block"); S.p.blockT = 1; S.p.face = 1; const hp0 = S.p.hp; hurtPlayer(S, 14, { x: S.p.x + 20, big: 1, kind: "fire" }); ok(hp0 - S.p.hp === 7, "6 방패: 보스 큰 공격은 막아도 50%"); }
+    { const S = fresh("iron"); const e = mkEnemy(S, "goblin", 640, 60, 1); S.p.face = -1; setSt(S.p, "block"); S.p.blockT = 1; const hp0 = S.p.hp; hurtPlayer(S, 10, { x: e.x, src: e, kind: "melee" }); ok(hp0 - S.p.hp === ironD(10), "6 방패: 뒤에서 오는 공격은 못 막음"); }
+    { const S = fresh("iron"); setSt(S.p, "block"); S.p.blockT = 1; S.p.face = 1; const hp0 = S.p.hp; hurtPlayer(S, 14, { x: S.p.x + 20, big: 1, kind: "fire" }); ok(hp0 - S.p.hp === ironD(7), "6 방패: 보스 큰 공격은 막아도 50%"); }
     // 7 구르기·별걸음 연타
     for (const h of ["gale", "star"]) { const S = fresh(h); let rolls = 0, invT = 0; for (let i = 0; i < 10 / DT; i++) { const before = S.p.spCd; stepRun(S, { sp: i % 2, mx: 1 }); if (S.p.spCd > before + .1) rolls++; if (S.p.inv > 0) invT += DT; } ok(rolls <= Math.ceil(10 / HEROES[h].spCd) + 1 && invT <= rolls * .36 + .05, `7 ${h === "gale" ? "구르기" : "별걸음"} 연타: 10초에 ${rolls}번, 무적 ${invT.toFixed(2)}초`); }
     // 8 졸개 농사 — [A] 와 같은 규칙을 판에서
