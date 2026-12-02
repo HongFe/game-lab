@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const a = src.indexOf("// ==CORE START=="), b = src.indexOf("// ==CORE END==");
 if (a < 0 || b < 0) throw new Error("규칙 구역 표시를 찾지 못함");
-const E = new Function(src.slice(a, b) + "\nreturn { STAGES, ENDLESS, RANKS, NST, EN, CARD_ORDER, CARD_AT, ownedCards, newState, step, finish, hitDmg, migrateSave, totOf, playRun, selfChecks, DT, YEL, CUT_LOSS, CUT_K, BLUFF_GAIN, BLUFF_LOSS, ENV_WIN };")();
+const E = new Function(src.slice(a, b) + "\nreturn { STAGES, ENDLESS, RANKS, NST, EN, CARD_ORDER, CARD_AT, ownedCards, deal, useCard, freshRun, newState, step, finish, hitDmg, migrateSave, totOf, playRun, selfChecks, DT, YEL, CUT_LOSS, CUT_K, BLUFF_GAIN, BLUFF_LOSS, ENV_WIN, EXTEND_S, EXTEND_ROPE, LAST_ADD, LAST_ROPE };")();
 
 let pass = 0, fail = 0;
 const ck = (name, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? "PASS " : "FAIL ") + name + (info ? " — " + info : "")); };
@@ -67,6 +67,23 @@ ck("카드 해금 0→1장, 4→4장, 8→6장", E.ownedCards(0).length === 1 &&
 // 9. 판 하나에 결과 하나 (전 단계·봇 3종)
 { let bad = 0; for (const c of E.STAGES) for (let s = 1; s <= 6; s++) for (const kind of ["human", "idle", "press"]) { const { st } = E.playRun(s, c, { kind }); if (st.results !== 1 || !st.result) bad++; }
   ck("모든 판이 결과 하나로 끝남", bad === 0, "어긋난 판 " + bad); }
+
+// 11. 1단계는 배우는 판 (2026-12-02): 빨강 끝까지 당겨도 추가 소모 없음, 초록에서 누르면 조금 오름, 버럭 피해 ×0.65
+{ const c1 = E.STAGES[0], c2 = E.STAGES[1];
+  const red = c => { const st = E.newState(1, c, {}); st.nextR = 1e9; st.ten = 100; const r0 = st.rope; for (let i = 0; i < 60; i++) E.step(st, hold); return r0 - st.rope; };
+  ck("1단계 빨강 1초 줄 소모 6 (2단계는 18)", Math.abs(red(c1) - 6) < .3 && Math.abs(red(c2) - 18) < .5, red(c1).toFixed(1) + " / " + red(c2).toFixed(1));
+  const st = E.newState(1, c1, {}); st.nextR = 1e9; for (let i = 0; i < 60; i++) E.step(st, hold);
+  ck("1단계 초록에서 누르면 +0.25%/초", st.raise > .15 && st.raise < .3, st.raise.toFixed(2));
+  const f = E.freshRun(1, c1, "follow");
+  ck("처음 하는 사람 흉내(예고 보고 떼기) 1단계 30초 안 통과", f.result.type === "clear" && f.result.t < 30, f.result.type + " " + f.result.t.toFixed(1) + "초"); }
+
+// 12. 카드: 커피는 늘 제시, 연장 +20초·줄 +15, 마지노선 +7%·줄 −15
+{ let all = true; for (let s = 1; s <= 50; s++) for (const c of E.STAGES) for (const cl of [0, 3, 6, 10]) if (!E.deal(s, c, cl).offer.includes("coffee")) all = false;
+  ck("판 전 제시에 커피가 늘 있음", all);
+  ck("카드 전부 모으면 두 장 고르는 직급의 제시가 4장", E.deal(1, E.STAGES[6], 10).offer.length === 4 && E.deal(1, E.STAGES[6], 6).offer.length === 3);
+  const st = E.newState(1, E.STAGES[6], { hand: ["extend", "last"] }); st.rope = 50; const l0 = st.left; E.useCard(st, 0);
+  ck("회의 연장 +20초 · 줄 +15", st.left === l0 + 20 && st.rope === 65);
+  st.raise = 10; E.useCard(st, 1); ck("마지노선 +7% · 줄 −15", Math.abs(st.raise - 17) < 1e-9 && st.rope === 50); }
 
 // 10. 자체 검사 전체 (브라우저 ?selftest 와 같은 함수)
 { const t = Date.now(), r = E.selfChecks(); r.out.filter(l => l.startsWith("FAIL")).forEach(l => console.log("   " + l));
