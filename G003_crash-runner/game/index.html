@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G003 폭락 러너 v3.1.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
+<!-- G003 폭락 러너 v3.2.0 · 효과음·반주: Web Audio 합성(소리 파일 없음, 자체 제작) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
-<meta name="version" content="3.1.1">
+<meta name="version" content="3.2.0">
 <title>폭락 러너</title>
 <style>
 /* 게임 화면 색 (캔버스·팝업용) */
@@ -18,11 +18,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 
 /* ── HUD: 수익률(큰 숫자) · 레버리지 칩 / 깃발 막대 · 목표 칩 / 아이템 칩 ── 글자 30·14·12 */
-.hud{position:absolute;left:0;right:0;top:0;padding:0 var(--ui-s3);padding-top:env(safe-area-inset-top);pointer-events:none;display:flex;flex-direction:column;gap:var(--ui-s2)}
-.ticker{height:var(--ui-s5);overflow:hidden;white-space:nowrap;font-size:var(--ui-t1);color:var(--ui-muted);margin:0 calc(-1 * var(--ui-s3));background:color-mix(in srgb,var(--ui-bg) 80%,transparent);box-shadow:inset 0 -1px 0 var(--ui-line)}
-.ticker>span{display:inline-block;padding-left:100%;animation:tick 40s linear infinite;line-height:var(--ui-s5)}
-@keyframes tick{to{transform:translateX(-100%)}}
-.ticker b{color:var(--ui-text);font-weight:600}
+.hud{position:absolute;left:0;right:0;top:0;padding:0 var(--ui-s3);padding-top:max(var(--ui-s2),env(safe-area-inset-top));pointer-events:none;display:flex;flex-direction:column;gap:var(--ui-s2)}
 .hrow{display:flex;align-items:center;gap:var(--ui-s2)}
 .hrow .ui-meter{flex:1}
 #goal.reach .ui-meter>i{background:var(--ui-accent)}
@@ -34,7 +30,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #lev .ui-icon,#goaltx .ui-icon{color:var(--ui-text)}
 #goaltx .ui-stars .ui-icon{width:var(--ui-t2);height:var(--ui-t2);color:var(--ui-accent)}
 #goaltx .ui-stars .off{color:var(--ui-muted);opacity:.4}
-#buffs{display:flex;flex-wrap:wrap;gap:var(--ui-s1)}
+#buffs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--ui-s1);margin-left:auto}
+#secrow{flex-wrap:wrap}
 #buffs .ui-chip{position:relative;overflow:hidden;height:var(--ui-s6);padding:0 var(--ui-s2);gap:var(--ui-s1)}
 #buffs .ui-chip b{position:absolute;left:0;bottom:0;height:3px;background:currentColor;transition:width .1s linear}
 #buffs .ui-chip .ui-icon{color:currentColor}
@@ -66,6 +63,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #card .f{font-size:var(--ui-t2);line-height:1.5;color:var(--ui-muted);margin-top:2px}
 #card .ui-badge{background:var(--ui-surface2);color:var(--ui-text)}
 
+/* ── 3.2 첫 판 손짓 (화면 가운데 아래, 첫 탭 전까지) ── */
+.g-coach{position:absolute;left:50%;top:67%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:var(--ui-s2);pointer-events:none;z-index:5}
+.g-coach[hidden]{display:none}
+.g-coach b{font:700 var(--ui-t4)/1.25 var(--ui-font);color:#fff;background:rgba(10,12,18,.72);padding:var(--ui-s2) var(--ui-s4);border-radius:999px;box-shadow:var(--ui-shadow1);white-space:nowrap}
+.g-coach .ui-hand{position:relative;margin:0;left:auto;top:auto}
+.g-coach.now b{background:var(--ui-accent);color:var(--ui-on-accent)}
+.g-fc{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.g-fc .ui-icon{width:16px;height:16px}
+.g-fc .g-fca{width:12px;height:12px;color:var(--ui-muted)}
 /* ── 겹 화면 (시작·결과·상점·도감): 공용 키트 ui-screen 안의 한 기둥 ── */
 #ov:not(.on){display:none}
 #ov{padding-left:var(--ui-s4);padding-right:var(--ui-s4);justify-content:flex-start} /* 위쪽 잘림 없이 스크롤: 가운데 맞춤은 #box 의 auto 여백으로 */
@@ -145,7 +151,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #goal .ui-meter{position:relative}
 #goal .g-tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ui-bg)}
 #secrow{min-height:28px}
-#secchip{height:28px;padding:0 var(--ui-s2);gap:var(--ui-s1);font-size:var(--ui-t1);color:var(--g-th,var(--ui-text));transition:color .3s}
+#secchip{height:28px;padding:0 var(--ui-s2);gap:var(--ui-s1);font-size:var(--ui-t1);color:var(--g-th,var(--ui-text));transition:color .3s;max-width:100%;white-space:nowrap}
+#secchip span{color:var(--ui-text);overflow:hidden;text-overflow:ellipsis}
+#secchip .ui-icon{width:16px;height:16px;flex:none}
 #bossm{flex:1;height:8px;background:rgba(255,255,255,.12)}
 #bossm>i{background:var(--g-th,#ff4d5e);transition:width 120ms linear}
 #bossm.hit{animation:bhit .18s}
@@ -160,10 +168,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .g-rn.on{box-shadow:inset 0 0 0 2px var(--ui-text)}
 .g-rn.lock img{filter:grayscale(1) brightness(.45)}
 .g-rn.lock{color:var(--ui-muted)}
+.g-rn small{font-size:var(--ui-t1);font-weight:700;line-height:1.25}
 .g-rn .ui-icon{position:absolute;top:var(--ui-s1);right:var(--ui-s1);width:14px;height:14px;color:var(--ui-muted)}
 .g-rn .ui-badge{position:absolute;top:-6px;right:-4px}
 .g-days{display:flex;align-items:center;gap:2px;flex-wrap:wrap;width:100%}
 .g-day{display:inline-flex;align-items:center;gap:1px;height:32px;padding:0 6px;border-radius:999px;background:var(--ui-surface2);font:700 var(--ui-t2)/1 var(--ui-font);letter-spacing:-.04em}
+.g-day .ui-icon{width:16px;height:16px}
 .g-day.flag{background:transparent;box-shadow:inset 0 0 0 1px var(--ui-line)}
 .g-days>.ui-icon{width:12px;height:12px;color:var(--ui-muted);flex:none}
 .g-mis{display:flex;align-items:center;gap:var(--ui-s2);width:100%;font-size:var(--ui-t2);line-height:1.25;text-align:left}
@@ -183,6 +193,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .g-hero-img{width:64px;height:64px;display:block}
 #toPrep{appearance:none;border:0;margin:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;background:var(--ui-surface2);box-shadow:inset 0 0 0 2px var(--ui-accent)}
 #box .ui-btn.g-mute{position:absolute;left:0;top:0}
+/* 3.2 가로 화면(키 480 이하): 시작 화면을 한 화면에 — 주 버튼이 스크롤 없이 보이게 */
+@media (max-height:480px){
+  #box .ui-levels{grid-template-columns:repeat(7,minmax(0,1fr))}
+  #box .ui-level{aspect-ratio:auto;height:52px}
+  #box .ui-hero{display:none}
+  #box .ui-title{font-size:var(--ui-t4)}
+  #box .ui-col{gap:var(--ui-s2)}
+  #ov{padding-top:var(--ui-s3);padding-bottom:var(--ui-s3)}
+  .g-tag{display:none}
+}
 .g-top{position:relative;min-height:36px}
 </style>
 <!-- nhc-shared:start -->
@@ -732,12 +752,11 @@ UI.stars=function(n,max,c){max=max||3;var s='<span class="ui-stars'+(c?' '+c:'')
 UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=document.createElement('div');t.id='ui-toast';t.className='ui-toast';t.setAttribute('role','status');document.body.appendChild(t);}t.textContent=m;t.classList.toggle('top',pos==='top');t.classList.add('on');clearTimeout(UI._tt);UI._tt=setTimeout(function(){t.classList.remove('on');},ms||2000);};</script>
 <!-- nhc-ui-kit:end -->
 
-<!-- G003 전용 아이콘 3개 (Lucide award · chevrons-up, ISC + 골드 동전 자체 제작) — 키트에 없어 여기 둔다 -->
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-award" viewBox="0 0 24 24"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></symbol><symbol id="i-chevrons-up" viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></symbol><symbol id="i-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 9.2a4 4 0 1 0 .5 4.3H12.5"/></symbol></svg>
+<!-- G003 전용 아이콘 (Lucide award · chevrons-up · droplet · gem · magnet · umbrella, ISC + 골드 동전 자체 제작) — 키트에 없어 여기 둔다 -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-award" viewBox="0 0 24 24"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></symbol><symbol id="i-chevrons-up" viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></symbol><symbol id="i-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 9.2a4 4 0 1 0 .5 4.3H12.5"/></symbol><symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol><symbol id="i-magnet" viewBox="0 0 24 24"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></symbol><symbol id="i-umbrella" viewBox="0 0 24 24"><path d="M22 12a10.06 10.06 1 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/></symbol></svg>
 <div id="game">
   <canvas id="cv"></canvas>
   <div class="hud">
-    <div class="ticker"><span id="news"></span></div>
     <div class="hrow">
       <div><div class="ret" id="ret">+0.0%</div><div class="ret-l">수익률</div></div>
       <span class="ui-spacer"></span>
@@ -746,11 +765,11 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
       <span class="ui-chip" id="lev" aria-label="레버리지"><svg class="ui-icon" aria-hidden="true"><use href="#i-zap"/></svg><span id="levn">x1</span></span>
     </div>
     <div class="hrow" id="goal"><div class="ui-meter" id="goalm"><i id="goalbar"></i></div><span class="ui-chip" id="goaltx"></span></div>
-    <div class="hrow" id="secrow"><span class="ui-chip" id="secchip"></span><div class="ui-meter" id="bossm" hidden><i id="bossbar"></i></div></div>
-    <div id="buffs"></div>
+    <div class="hrow" id="secrow"><span class="ui-chip" id="secchip"></span><div class="ui-meter" id="bossm" hidden><i id="bossbar"></i></div><div id="buffs"></div></div>
   </div>
   <div class="tip" id="tip">탭 점프 · <i class="sw u"></i>+ <i class="sw d"></i>−</div>
   <div id="card" class="ui-tip"></div>
+  <div class="g-coach" id="coach" hidden><b>탭 = 점프</b><span class="ui-hand tap" aria-hidden="true">👆</span></div>
   <button id="cash"><svg class="ui-icon lg" aria-hidden="true"><use href="#i-coins"/></svg><span id="cashT">익절</span><small>수익 확정</small></button>
   <div class="stamp" id="stamp">강제 청산</div>
   <div class="ui-screen dim on" id="ov"><div class="ui-col" id="box"></div></div>
@@ -762,7 +781,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 const CW = 28, G = 1500, JV1 = 560, JV2 = 500, STEP = 12, HALF = 9, DT = 1 / 120;
 const UP = "#ff4d5e", DN = "#3d8bff";
 const LEV_EVERY = 8, MAX_LEV = 10, START_GRACE = 3;
-const VER = "3.1.1 (2026-12-02)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
+const VER = "3.2.0 (2026-12-02)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
 // 강화 아이템(시간 제한): 지속 시간(초). mag·hedge·x2·boost 는 2026-11-30 개편 — 단계를 처음 깰 때 하나씩 해금되어 모든 단계에 나온다
 const DUR = { up: 4, stop: 8, water: 5, cb: 3, hold: 6, mag: 7, hedge: 8, x2: 6, boost: 2.2 };
 const PCOL = { up: "#ff4d5e", stop: "#5fe0a0", water: "#4fc3ff", cb: "#ffa24d", hold: "#c39bff", mag: "#ffe066", hedge: "#d6e2ff", x2: "#ff4fd8", boost: "#9dff5c" };
@@ -918,8 +937,6 @@ const TERMS = {
   swan: { e: "🦢", n: "블랙스완", s: "대폭락 · 바닥 줍줍", g: "이벤트", m: "아무도 예상 못 한 큰 사건", f: "계단식 대폭락(건너뛰면 덜 잃음). 바닥에서 금색 '줍줍' +3%×레버리지 5개" },
 };
 const TERM_KEYS = Object.keys(TERMS);
-const NEWS = ["[속보] 개미들, 오늘도 출근 전 차트 확인", "전문가 \"지금이 바닥… 아마도\"", "세력 등장설에 커뮤니티 술렁", "\"익절은 늘 옳다\" 오래된 격언 재조명",
-  "곰과 황소, 오늘도 차트 위에서 신경전", "상장폐지 공포에 점프 연습 급증", "고래 출현? 거래량 급증", "\"떨어지는 칼날은 잡지 마라\"", "※ 이 게임의 차트·뉴스는 전부 가상입니다"];
 const RUMORS = ["[받은글] 내일 무조건 오른다던데…", "[찌라시] 개미 마을에 금광 발견?!", "[카더라] 출처: 친구의 친구", "[단독?] 확인 안 된 소문 확산 중"];
 const fmtWon = n => Math.round(n).toLocaleString("ko-KR") + "P"; // 가상 포인트 (실제 돈 단위를 쓰지 않는다)
 const price = y => (Math.round(10000 * Math.exp(y / 500) / 10) * 10).toLocaleString();
@@ -1061,7 +1078,7 @@ function makeWorld(seed, cfg, unl) {
   }
   // 보스 구간 골드 길: 2칸마다 바닥 골드 (보스 HP를 깎는 탄알, 다른 물건이 없는 땅에만 — 수익률과 무관)
   function bossGold(a, b) { for (let j = Math.max(a, 1); j < b; j++) { const sec = secAt(j); if (j < sec.b0 || j > sec.i1 || (j - sec.b0) % 2 || C[j] === null || C[j - 1] === null || P[j] !== undefined || cat[j] !== undefined || (bk[j] || []).length || (bk[j - 1] || []).some(o => o.t !== "gold")) continue; gold(j * CW + CW / 2, C[j] + 16); } }
-  push(0, 14); // 출발 평지
+  push(0, cfg.lead || 14); // 출발 평지 (3.2: 1단계를 아직 못 깬 사람은 lead 25 → 첫 벽까지 3초 이상)
   return { cfg, C, items, mobs, cat, bk, zm, wk, zones, intro, P, vi, rs, rc, secs, secLen, ensure(x) { while (C.length * CW < x + 900) { const a = C.length; gen(); bossGold(a, C.length); } } };
 }
 function ground(st, x) {
@@ -1078,13 +1095,14 @@ function forceX(o, st) { const t0 = st.trig[o.id]; if (t0 === undefined) return 
 // ───────── 물리 (순수 함수: 봇 시뮬레이션과 실제 플레이가 같다) ─────────
 function starMult(c) { return [0, 1, c.s2 || 2, c.s3 || 3]; } // ★2·★3 = 목표 × 단계별 배수
 function starsOfC(c, r) { const m = starMult(c); return r >= c.need * m[3] ? 3 : r >= c.need * m[2] ? 2 : r >= c.need ? 1 : 0; }
-const UPG = { // 성장 상점: 🏅 성과 배지로 영구 강화 (배지 = 새로 딴 ★ + 첫 통과 1. 6단계까지 정상 플레이로 9레벨 중 6~8개)
+const UPG = { // 성장 상점: 🏅 성과 배지로 영구 강화 (배지 = 새로 딴 ★ + 첫 통과 1, 단계당 최대 4 × 6 = 24. 3.2: 9레벨 합 25 → 24 — 별을 다 따면 전부 살 수 있다)
   grip: { e: "💪", n: "버팀 근육", max: 2, cost: [2, 4], f: l => `세력 버팀 +${l}` },
-  dur: { e: "⏳", n: "아이템 지속", max: 3, cost: [1, 2, 4], f: l => `아이템 시간 +${l * 15}%` },
+  dur: { e: "⏳", n: "아이템 지속", max: 3, cost: [1, 2, 3], f: l => `아이템 시간 +${l * 15}%` },
   stop: { e: "🛡️", n: "손절매 계좌", max: 2, cost: [2, 4], f: l => l >= 2 ? "손절 비용 50→35%" : "판마다 손절매 1회" },
   jump: { e: "🦘", n: "2단 점프력", max: 2, cost: [2, 4], f: l => `2단 점프 +${l * 3}%` },
 };
 const UPMAX = { grip: 2, dur: 3, stop: 2, jump: 2 };
+const BADGE_MAX = 24; // 배지 최대: 단계 6개 × (첫 통과 1 + 별 3)
 // 골드(판 중 줍는 화폐)로 사는 영구 강화 — 아이템은 해금된 뒤에만 강화할 수 있다 (st: 해금 단계)
 const GUPG = {
   // 3.0: 보스 구간 골드·미션·레벨업으로 한 판 골드가 2.0의 약 5배(사람 근사 봇 중앙 110~280) → 값 ×3 (첫 강화 1~2판, 전부 약 40판)
@@ -1416,7 +1434,7 @@ function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으
   const out = []; let pass = 0, total = 0; const on = k => !only || only.includes(k);
   const SS = stg ? STAGES.filter(c => stg.includes(c.n)) : STAGES, tag = stg ? ` · ${stg.map(n => n === 7 ? "무한" : n + "단계").join(",")}` : "";
   const chk = (name, ok, info) => { total++; if (ok) pass++; out.push(`  ${ok ? "OK" : "FAIL"}\t${name}\t${info}`); };
-  const worldsA = [], base3 = {}, base40 = {}, HO = { R: .4, W: 375, H: 760, up: { rn: "basic" } }; // 사람 근사 봇은 기본 러너(출근러)로 달린다
+  const worldsA = [], base3 = {}, base40 = {}, base80 = {}, HO = { R: .4, W: 375, H: 760, up: { rn: "basic" } }; // 사람 근사 봇은 기본 러너(출근러)로 달린다
   if (on("A")) {
   // A. 무한 장: 새 요소 전부 포함, 시드 20개 × 60초 생존
   let okA = 0; const statA = { mobs: 0, kills: 0, pw: 0, zones: 0 };
@@ -1476,7 +1494,7 @@ function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으
   for (const c of SS) {
     let p1 = 0, p2 = 0, p3 = 0, dead = 0; const tg = [];
     const b20 = [], A = [0, 0]; for (const seed of [...Array(40).keys()].map(k => 301 + k).concat([...Array(40).keys()].map(k => 401 + k))) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160 }); if (seed <= 320) b20.push(r.T[3] !== null); if (r.T[1] !== null) p1++; if (r.T[2] !== null) p2++; if (r.T[3] !== null) { p3++; if (seed <= 340) A[1]++; } if (seed <= 340 && r.T[1] !== null) A[0]++; if (r.dead && r.goalT === null) dead++; if (r.T[3] !== null) tg.push(r.T[3] - r.goalT); }
-    tg.sort((a, b) => a - b); base3[c.n] = b20.filter(Boolean).length; base40[c.n] = A; const ok = p1 >= 56 && p3 >= 12 && p3 <= 36; total++; if (ok) pass++;
+    tg.sort((a, b) => a - b); base3[c.n] = b20.filter(Boolean).length; base40[c.n] = A; base80[c.n] = p3; const ok = p1 >= 56 && p3 >= 12 && p3 <= 36; total++; if (ok) pass++;
     out.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t통과 ${p1}/80\t깃발 전 청산 ${dead}\t★2 ${p2}/80\t★3 ${p3}/80 (${Math.round(p3 * 1.25)}% · 301~340 ${A[1]} · 401~440 ${p3 - A[1]}, 깃발 뒤 ${tg.length ? tg[tg.length >> 1].toFixed(0) + "초" : "-"})\t★ 배수 ×${starMult(c)[2]}·×${starMult(c)[3]} — 기준: 통과 70%+, ★3 15~45%`);
     // 3.1.1: 느린 사람(반응 0.55초) 통과 + 질주 출구 벽이 보이는 시간 (2단계 깃발 직전 질주가 0.7초만 보여 0.55초 통과가 30%로 떨어졌던 곳)
     let s55 = 0; for (let seed = 301; seed <= 340; seed++) if (humanRun(seed, c, { ...HO, R: .55, after: 40, tmax: 160 }).T[1] !== null) s55++;
@@ -1485,12 +1503,17 @@ function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으
   }
   }
   if (on("F")) {
-  // F. 상점 최대 강화(버팀 +2, 아이템 +45%, 손절매 기본·비용 35%, 2단 점프 +6%)가 난이도를 무너뜨리지 않는가
-  out.push("", `[F] 상점 최대 강화(배지 4종 + 골드 5종 + 새 아이템 전부 해금) vs 강화 없음 (같은 사람 근사 봇·시드 301~320${tag}) — 기준: 단계마다 ★3 증가 5판(25%p) 이하, ★3 60% 이하`);
+  // F. 상점 최대 강화(버팀 +2, 아이템 +45%, 손절매 기본·비용 35%, 2단 점프 +6%, 골드 강화 전부, 새 아이템 전부)가 난이도를 무너뜨리지 않는가
+  // 3.2: 표본 20 → 80판([E]와 같은 시드 301~340 + 401~440, 20판은 2단계 기본 ★3가 4/20으로 낮게 뽑혀 +30%p로 보였다 — 80판 기본 25/80). 기준값(+25%p · 60%)은 그대로
+  //      배지 강화 9레벨 합이 배지 최대(24) 이하인지도 본다 → 여기서 재는 최대 강화가 실제로 닿을 수 있는 상태
+  const SEEDS80 = [...Array(40).keys()].map(k => 301 + k).concat([...Array(40).keys()].map(k => 401 + k));
+  const costSum = Object.values(UPG).reduce((a, u) => a + u.cost.reduce((x, y) => x + y, 0), 0);
+  out.push("", `[F] 상점 최대 강화(배지 4종 + 골드 5종 + 새 아이템 전부 해금) vs 강화 없음 (같은 사람 근사 봇·시드 301~340 + 401~440, 80판${tag}) — 기준: 단계마다 ★3 증가 25%p(20판) 이하, ★3 60% 이하`);
+  if (!stg || stg.includes(1)) chk("배지로 닿는 최대 강화", costSum <= BADGE_MAX, `배지 강화 9레벨 합 ${costSum} · 배지 최대 ${BADGE_MAX} (6단계 × 첫 통과 1 + 별 3)`);
   const MAXUP = { grip: 2, dur: 3, stop: 2, jump: 2, g: GUPMAX, rn: "basic" };
-  SS.forEach(c => { if (base3[c.n] === undefined) { let b = 0; for (let seed = 301; seed <= 320; seed++) if (humanRun(seed, c, { ...HO, after: 40, tmax: 160 }).T[3] !== null) b++; base3[c.n] = b; }
-    let p1 = 0, p3 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: MAXUP, unl: unlFor(6) }); if (r.T[1] !== null) p1++; if (r.T[3] !== null) p3++; }
-    const b = base3[c.n]; chk(`${c.n}단계`, p3 - b <= 5 && p3 <= 12, `통과 ${p1}/20\t★3 ${b} → ${p3}/20 (${p3 - b >= 0 ? "+" : ""}${(p3 - b) * 5}%p)`); });
+  SS.forEach(c => { if (base80[c.n] === undefined) { let b = 0; for (const seed of SEEDS80) if (humanRun(seed, c, { ...HO, after: 40, tmax: 160 }).T[3] !== null) b++; base80[c.n] = b; }
+    let p1 = 0, p3 = 0; for (const seed of SEEDS80) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160, up: MAXUP, unl: unlFor(6) }); if (r.T[1] !== null) p1++; if (r.T[3] !== null) p3++; }
+    const b = base80[c.n], d = (p3 - b) * 1.25; chk(`${c.n}단계`, p3 - b <= 20 && p3 <= 48, `통과 ${p1}/80\t★3 ${b} → ${p3}/80 (${d >= 0 ? "+" : ""}${d.toFixed(1)}%p · ${Math.round(p3 * 1.25)}%)`); });
   }
   if (on("H")) {
   // H. 코인 소비 '느린 하락 1회'(파란 캔들 손실 ×SLOW_MUL)가 작은 도움에 그치는가 — 같은 사람 근사 봇·시드 301~340
@@ -1668,15 +1691,28 @@ let dex = new Set(save.dex || []);
 const tierNow = () => Math.min(4, save.cleared >= 5 ? 4 : save.cleared >= 3 ? 3 : save.cleared);
 const persist = () => { if (auto) return; save.dex = [...dex]; store.set(save); }; // 자동 플레이(녹화·QA)는 저장하지 않는다
 
-// ───────── 소리 ─────────
-let ac = null;
+// ───────── 소리 (Web Audio 합성 · 소리 파일 없음) ─────────
+// 3.2: 효과음은 모두 한 버스로 모인다 — 부드러운 저역 통과(3.4kHz) + 압축기로 귀를 찌르는 고음·겹침을 누른다.
+//      사각파는 삼각파로 바꿔 둥글게(같은 음 높이, 음량 보정), 동시 발음은 14개까지. 소리 끄기(save.mute)는 효과음·반주 둘 다 끈다
+//      자동 플레이(녹화·QA)와 사람 입력 전에는 소리를 만들지 않는다(AudioContext 경고 방지)
+let ac = null, sfxBus = null, voices = [];
+const heardInput = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+function audioOn() {
+  if (save.mute || auto || !heardInput()) return false;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+    if (!sfxBus) { const lp = ac.createBiquadFilter(), cp = ac.createDynamicsCompressor(); lp.type = "lowpass"; lp.frequency.value = 3400; lp.Q.value = .5; cp.threshold.value = -18; cp.ratio.value = 4; cp.attack.value = .004; cp.release.value = .12;
+      sfxBus = ac.createGain(); sfxBus.gain.value = .9; sfxBus.connect(lp); lp.connect(cp); cp.connect(ac.destination); }
+    return true; } catch (e) { return false; }
+}
 function beep(f, d = .06, type = "square", v = .045, w = 0, f2) {
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime + w, o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {}
+  if (!audioOn()) return; const now = ac.currentTime; voices = voices.filter(e => e > now); if (voices.length >= 14) return;
+  try { const soft = type === "square", t = ac.currentTime + w, o = ac.createOscillator(), g = ac.createGain();
+    o.type = soft ? "triangle" : type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    const vv = soft ? v * 1.5 : type === "sawtooth" ? v * .8 : v; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vv, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d + .02);
+    o.connect(g); g.connect(sfxBus); voices.push(t + d + .03); o.start(t); o.stop(t + d + .03); } catch (e) {}
 }
 const vary = () => 1 + (Math.random() - .5) * .14;
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const buzz = ms => { if (auto || save.mute || !navigator.userActivation || !navigator.userActivation.hasBeenActive) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }; // 진동: 사람 입력 뒤에만, 소리 끄면 함께 끔
 const SFX = {
   jump(n) { beep((n ? 620 : 440) * vary(), .09, "square", .04, 0, n ? 980 : 760); },
   land(h) { beep(110 + Math.random() * 20, .06 + Math.min(h, 200) / 2000, "triangle", .06 + Math.min(h, 200) / 2500); },
@@ -1720,8 +1756,7 @@ const SFX = {
 // ───────── 반주 (Web Audio 합성 · 장세마다 템포·조성이 바뀐다, 보스 구간엔 선율이 더해짐) ─────────
 const BGM = { t: null, next: 0, step: 0, th: "bull", boss: false, g: null, nz: null };
 function bgmStart() {
-  if (save.mute || auto) return;
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { return; }
+  if (!audioOn()) return;
   if (!BGM.g) { BGM.g = ac.createGain(); BGM.g.connect(ac.destination); const n = ac.createBuffer(1, ac.sampleRate * .05, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; BGM.nz = n; }
   BGM.g.gain.cancelScheduledValues(ac.currentTime); BGM.g.gain.setTargetAtTime(.55, ac.currentTime, .05); BGM.next = ac.currentTime + .06; BGM.step = 0;
   if (!BGM.t) BGM.t = setInterval(bgmTick, 40);
@@ -1735,13 +1770,13 @@ function bgmTick() {
     bnote(f / 2, t, spb * .9, "triangle", .1);
     if (s % 4 === 0) bnote(150, t, .12, "sine", .16, 42);
     if (s % 2 === 1) { const src = ac.createBufferSource(), g = ac.createGain(), hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 6000; src.buffer = BGM.nz; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); src.connect(hp); hp.connect(g); g.connect(BGM.g); src.start(t); src.stop(t + .05); }
-    if (BGM.boss) bnote(f * 2 * [1, 1.5, 1.26, 2][s % 4] * (th.minor && s % 4 === 2 ? .945 : 1), t, spb * .45, "square", .022);
+    if (BGM.boss) bnote(f * 2 * [1, 1.5, 1.26, 2][s % 4] * (th.minor && s % 4 === 2 ? .945 : 1), t, spb * .45, "triangle", .034);
     else if (s === 6 || s === 7) bnote(f * 2, t, spb * .5, "triangle", .03);
     BGM.next += spb; BGM.step++; } } catch (e) {}
 }
 
 // ───────── 화면 ─────────
-let VW = 400, VH = 700, SC = 1, DPR = 1;
+let VW = 400, VH = 700, SC = 1, DPR = 1, HUDB = 0, hudBAt = 0; // HUDB: HUD 아래 끝(화면 좌표) — 보스·콤보는 그 아래에
 function resize() {
   const r = $("game").getBoundingClientRect(); DPR = window.devicePixelRatio || 1; VW = r.width; VH = r.height;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); SC = st ? camScale(st, VW, VH) : scaleFor(200, VW, VH);
@@ -1760,7 +1795,7 @@ function puff(x, y, n, o = {}) { if (!JUICE) return; for (let i = 0; i < n && fx
 function ring(x, y, col, max = 60) { if (JUICE) fx.rings.push({ x, y, col, t: 0, max }); }
 let popEl = null, popPri = 0, popAt = 0;
 function popText(txt, col, xFrac = .5, yFrac = .32, cls = "", pri = 1) { if (!JUICE) return; const now = performance.now(); // 팝업은 한 번에 하나: 새것이 덮고, 캔들 합계(0순위)는 다른 팝업이 없을 때만
-  if (popEl && now - popAt < 700 && pri < popPri) return; if (popEl) popEl.remove(); const d = document.createElement("div"); popEl = d; popPri = pri; popAt = now; d.className = "pop " + cls; d.textContent = txt; d.style.color = col; d.style.left = xFrac * 100 + "%"; d.style.top = yFrac * 100 + "%"; $("game").appendChild(d); setTimeout(() => d.remove(), 1250); }
+  if (popEl && now - popAt < 700 && pri < popPri) return; if (popEl) popEl.remove(); const d = document.createElement("div"); popEl = d; popPri = pri; popAt = now; d.className = "pop " + cls; d.textContent = txt; d.style.color = col; d.style.left = xFrac * 100 + "%"; d.style.top = Math.max(yFrac * VH, HUDB + 64) + "px"; $("game").appendChild(d); setTimeout(() => d.remove(), 1250); } // 3.2: 팝업은 HUD 아래에만
 // 손맛 공용 모듈(GameFeel) 연결: 흔들림은 캔버스만 0.15~0.2초·최대 6px(쿨다운), HUD 수익률은 이득 때 번쩍+톡
 const GF = window.GameFeel && JUICE ? window.GameFeel : null;
 if (GF) GF.setRoot(cv);
@@ -1809,7 +1844,7 @@ function goldBump() { const now = performance.now(); if (now - fx.goldAt < 120) 
 function cmbTick() { if (!st) return; const n = st.cmb; if (n > cmbShown) { fx.cmbPop = 1; if (n >= 10 && n % 10 === 0) { if (GF) GF.scorePop($("goldc"), `콤보 ${n}`, { color: "#ffcc4d" }); SFX.combo(n); zoomPunch(.07); edgeGlow("#ffcc4d", .45, .6); ring(st.x, st.y + 16, "#ffcc4d", 90); } } cmbShown = n; }
 function onEvent(kind, a) {
   const L = lev(st);
-  if (kind === "jump") { SFX.jump(a - 1); fx.squash = -.25; puff(st.x, st.y, a >= 2 ? 8 : 4, { angle: Math.PI / 2 + Math.PI, spread: 1.2, speed: 70, life: .35, r: 3, cols: a === 3 ? ["#c39bff", "#fff"] : null }); if (a === 3) { ring(st.x, st.y, "#c39bff", 50); popText("💎", "#c39bff", .3, .4); } }
+  if (kind === "jump") { if (run.coach && !run.coach.jumped) { run.coach.jumped = true; run.coach.jumpAt = nowS(); } SFX.jump(a - 1); fx.squash = -.25; puff(st.x, st.y, a >= 2 ? 8 : 4, { angle: Math.PI / 2 + Math.PI, spread: 1.2, speed: 70, life: .35, r: 3, cols: a === 3 ? ["#c39bff", "#fff"] : null }); if (a === 3) { ring(st.x, st.y, "#c39bff", 50); popText("💎", "#c39bff", .3, .4); } }
   if (kind === "land") { SFX.land(a); fx.squash = Math.min(.45, .12 + a / 400); puff(st.x, st.y, 4 + Math.min(14, a / 12), { angle: -Math.PI / 2, spread: 2.6, speed: 60 + a / 2, life: .5, r: 4, g: -60 }); if (a > 120) { kick(Math.min(14, a / 14)); buzz(15); } }
   if (kind === "gold") { SFX.gold(st.cmb); if (JUICE) puff(a.o.x, a.o.y, 3, { speed: 90, life: .35, r: 2.5, cols: ["#ffe066", "#fff"], star: true }); goldBump(); cmbTick(); return; }
   if (kind === "near") { SFX.near(); slowMo(.3, .16); edgeGlow("#ffffff", .3, .45); zoomPunch(.05); ring(st.x, st.y + 14, "#fff", 46); popText(`아슬! ${a === "dodge" ? "🖐️" : a === "knife" ? "🔪" : a === "wall" ? "🧱" : "🕳"} +1`, "#ffd23f", .3, .4, "", 1); goldBump(); cmbTick(); return; }
@@ -1863,18 +1898,36 @@ function onSection(si) {
   const after = cfg.goal && sec.i0 >= cfg.goal; // 깃발 뒤 장은 '★ 장'
   fx.banner = { text: `${th.e} ${th.n}${after ? " · ★" : ""}`, col: "#fff", bg: hexA(th.sky[0], .92), t: 0, dur: 1.8 }; hud(true);
 }
+// ───────── 3.2 첫 판 안내 (1단계를 아직 못 깬 사람만) ─────────
+// 첫 탭 전까지 화면 가운데 아래 손짓 + '탭 = 점프'. 처음 15초 동안 위험 4번까지: 지금 뛰지 않으면 0.5초 안에 청산(벽·구멍·몹)이면
+// 손짓이 노랗게 바뀌고 시간이 느려진다(첫 탭 전엔 거의 멈춤, 그 뒤엔 0.45배). 2단 점프가 필요하면 공중에서도 한 번 더 알려 준다.
+// 시간만 늦출 뿐 규칙·지형·판정은 그대로다. 시작 카드는 첫 점프 뒤에 뜬다
+function coachShow(on) { const c = $("coach"); if (c) c.hidden = !on; }
+function coachTick() { // → 이번 프레임 시간 배율
+  const c = run.coach; if (!c || !c.on || mode !== "run") { coachShow(false); return 1; }
+  if (c.jumped && c.card && nowS() - c.jumpAt > .9) { cardQ.push(Object.assign(c.card, { at: nowS() })); c.card = null; }
+  let k = 1, near = false;
+  if (c.n < 4 && st.t < 15 && st.jumps < 2) { const life = lifeTicks(st, [], 60); near = life < 60; if (near) k = c.jumped ? .45 : .06; }
+  if (c.near && !near) c.n++; c.near = near;
+  if ((c.n >= 4 || st.t >= 15) && !c.card && !near) c.on = false;
+  coachShow(!c.jumped || near); $("coach").classList.toggle("now", near);
+  return k;
+}
 function startRun(stageN, seed) {
   cfg = stageN === 7 ? ENDLESS : STAGES[(stageN || 1) - 1];
   run = { cont: 0, slow: 0, failSent: false, snap: null };
   if (MONEY && slowArmed) { slowArmed = false; if (CoinSystem.spendCoins(SLOW_COST)) run.slow = 1; } // 켜 둔 '느린 하락'은 이 판 시작에 코인을 쓰고 이 판에만
   ensureSave3(save); RRN = save.runner; RCOL = runnerOf(RRN).col;
-  st = newState(seed ?? (Date.now() % 100000), cfg, Object.assign({}, save.up, run.slow ? { slow: 1 } : {}, { g: save.gup || {}, rn: save.runner, pet: save.pet }), unlFor(save.cleared)); mode = "run"; acc = 0; mem = { tick: 0 }; camY = 0; lastLev = 1; fx.parts = []; fx.gone = []; fx.rings = []; fx.slow = 1; fx.edge = 0; fx.banner = null; fx.swan = null; fx.knifeStuck = new Set(); fx.catT = {};
+  const newbie = cfg.n === 1 && !save.cleared && !auto; // 3.2 첫 판 안내: 1단계를 아직 못 깬 사람
+  run.coach = newbie ? { on: true, jumped: false, n: 0, near: false } : null;
+  st = newState(seed ?? (Date.now() % 100000), newbie ? Object.assign({}, cfg, { lead: 25 }) : cfg, Object.assign({}, save.up, run.slow ? { slow: 1 } : {}, { g: save.gup || {}, rn: save.runner, pet: save.pet }), unlFor(save.cleared)); mode = "run"; acc = 0; mem = { tick: 0 }; camY = 0; lastLev = 1; fx.parts = []; fx.gone = []; fx.rings = []; fx.slow = 1; fx.edge = 0; fx.banner = null; fx.swan = null; fx.knifeStuck = new Set(); fx.catT = {};
   fx.zoom = 0; fx.ts = 1; fx.tsT = 0; fx.lines = []; fx.trail = []; fx.cmbPop = 0; fx.glow = null; goldShown = -1; cmbShown = 0; run.gold = 0;
   fx.boss = null; fx.shots = []; fx.pet = null; misSeen = new Set(); misQ = []; run.pre = null; run.sum = null; BGM.boss = false; onSection(0); fx.thPrev = fx.th; fx.thK = 1;
   $("goalm").querySelectorAll(".g-tick").forEach(e => e.remove()); if (cfg.goal) for (let k = 1; k < SEC_K[cfg.n - 1]; k++) $("goalm").insertAdjacentHTML("beforeend", `<b class="g-tick" style="left:${k / SEC_K[cfg.n - 1] * 100}%"></b>`);
   introPtr = 0; zonePtr = 0; goalHit = false; runMet = new Set(); newTerms = []; cardQ = []; candleAcc = 0;
   $("ov").classList.remove("on"); $("stamp").classList.remove("on"); $("cash").style.display = "flex"; $("tip").style.display = "flex"; $("goal").style.display = cfg.goal ? "" : "none"; $("secrow").style.display = ""; goalKey = ""; secKey = "";
-  SC = scaleFor(200, VW, VH); cardQ.push({ at: nowS(), custom: { e: TIERS[cfg.tier].e, n: cfg.n <= 6 ? `${cfg.n}단계 · ${UI.icon("target", "sm")}${pct(cfg.need)}` : "무한 장", s: cfg.goal && save.runs < 2 ? `🚩 넘고 ${pct(cfg.need)}↑ 익절` : forecast(st.W, cfg) } });
+  SC = scaleFor(200, VW, VH); const startCard = { at: nowS(), custom: { e: TIERS[cfg.tier].e, n: cfg.n <= 6 ? `${cfg.n}단계 · ${UI.icon("target", "sm")}${pct(cfg.need)}` : "무한 장", s: cfg.goal && save.runs < 2 ? `${UI.icon("flag", "sm")}넘고 ${pct(cfg.need)}↑ 익절` : forecast(st.W, cfg) } };
+  if (run.coach) { run.coach.card = startCard; coachShow(true); } else { coachShow(false); cardQ.push(startCard); } // 첫 판은 시작 카드를 첫 점프 뒤로 미룬다 (탭 안내를 가리지 않게)
   bgmStart();
   save.runs++; persist(); emit("level_start", Object.assign({ level: cfg.n, run: save.runs, ver: VER }, runFlags())); hud(true); refreshCoins();
   if (run.slow) UI.toast("느린 하락 켜짐", 1400, "top");
@@ -1920,7 +1973,10 @@ function finishRun(o) {
 }
 // 오늘의 장 예보: 깃발까지의 장 + 깃발 + 다음 장 하나 (무한 장은 앞 장 3개)
 function forecastList(W, c) { const k = c.goal ? SEC_K[c.n - 1] : 3, out = W.secs.slice(0, k).map(x => x.t); return c.goal ? out.concat(["flag", W.secs[k].t]) : out; }
-const forecast = (W, c) => forecastList(W, c).map(t => t === "flag" ? "🚩" : THEMES[t].e).join(" → ");
+// 장세 아이콘 (UI 키트 선 아이콘 — 판 중 칩·시작 카드·출발 준비가 같은 모양)
+const TH_IC = { bull: "trending-up", side: "trending-up-down", crash: "trending-down", delist: "triangle-alert" };
+const TH_TIP = { bull: "오르막 많음", side: "평지 많음", crash: "내리막 많음", delist: "구멍 많음" }; // 장세 칩 한 줄 뜻 (모든 단계에서 맞는 지형 맛)
+const forecast = (W, c) => `<span class="g-fc">${forecastList(W, c).map(t => t === "flag" ? I("flag", "sm") : `<span style="color:${THEMES[t].acc}">${I(TH_IC[t], "sm")}</span>`).join(I("chevron-right", "sm g-fca"))}</span>`;
 let misSeen = new Set(), misQ = [], toastAt = 0, secKey = "";
 function misCheck() {
   const s = runStats(st, { reached: !!reached() });
@@ -1985,7 +2041,7 @@ function doContinue() { // 실패 직전으로 되돌려 같은 판을 이어 �
 const flagsHtml = () => run.cont || run.slow ? `<p class="g-line g-flags">${run.cont ? `<span class="ui-badge muted" aria-label="이어하기 사용">${I("undo-2")}이어하기</span>` : ""}${run.slow ? `<span class="ui-badge muted" aria-label="느린 하락 사용">${I("trending-down")}느린 하락</span>` : ""}</p>` : "";
 function openOv(html) { const ov = $("ov"); $("box").innerHTML = html; ov.classList.add("on"); ov.scrollTop = 0; }
 const iconBtn = (id, icon, label, badge) => `<button class="ui-btn icon" id="${id}" aria-label="${label}">${I(icon)}${badge ? `<span class="ui-badge g-dot">${badge}</span>` : ""}</button>`;
-function newTermHtml() { return newTerms.length ? `<p class="g-line ui-enter-3">${I("book-open")}도감 +${newTerms.length} <span>${newTerms.map(k => TERMS[k].e).join(" ")}</span></p>` : ""; }
+function newTermHtml() { return newTerms.length ? `<p class="g-line ui-enter-3">${I("book-open")}도감 <b>+${newTerms.length}</b></p>` : ""; } // 3.2: 뒤에 붙던 이모지 줄은 뺌
 let lastResult = null, starAnimFor = null, lvAnimFor = null;
 function result(ok, extra, before) {
   mode = "over"; $("tip").style.display = "none"; lastResult = () => result(ok, extra, before);
@@ -2071,7 +2127,7 @@ function menu() {
       : `<button class="ui-level lock" data-s="${s.n}" disabled aria-label="${s.n}단계 잠김">${I("lock")}</button>`; }).join("")
     + (save.cleared >= 6 ? `<button class="ui-level" data-s="7" aria-label="무한 장">∞</button>` : `<button class="ui-level lock" data-s="7" disabled aria-label="무한 장 잠김">${I("lock")}</button>`);
   const shopOpen = save.cleared >= 1;
-  const slowHtml = MONEY ? `<button class="ui-item g-slow" id="slowBtn" aria-pressed="false">${I("trending-down")}<span class="ui-grow"><b>느린 하락 1회</b><small class="g-slow-s"></small></span><span class="ui-val">${I("coins")}${SLOW_COST}</span></button>` : "";
+  const slowHtml = MONEY && (coinsNow() >= SLOW_COST || slowArmed) ? `<button class="ui-item g-slow" id="slowBtn" aria-pressed="false">${I("trending-down")}<span class="ui-grow"><b>느린 하락 1회</b><small class="g-slow-s"></small></span><span class="ui-val">${I("coins")}${SLOW_COST}</span></button>` : "";
   const nu = Object.keys(UNLOCK).map(Number).find(n => n > save.cleared), nT = nu && TERMS[UNLOCK[nu]];
   const unlHtml = nT ? `<div class="ui-card flat g-next ui-enter-2"><span class="ui-cap">${nu}단계 통과</span>${I("lock-open")}<span class="ui-em">${nT.e}</span><span><b>${nT.n}</b> 해금</span></div>` : "";
   const fresh = !save.runs, img = portrait(save.runner, tierNow());
@@ -2079,7 +2135,7 @@ function menu() {
     <div class="ui-levels ui-enter-2">${cells}</div>${unlHtml}
     <div class="ui-col ui-enter-3" style="gap:var(--ui-s2)">${slowHtml}<button class="ui-btn primary" id="go">${I("play", "lg")}${cur}단계 시작</button>
     <div class="ui-row"><button class="ui-btn ${shopOpen ? "" : "off"}" id="shopBtn" ${shopOpen ? "" : "disabled"}>${I(shopOpen ? "store" : "lock")}상점${shopReady() ? `<span class="ui-badge">!</span>` : ""}</button><button class="ui-btn" id="dexBtn">${I("book-open")}도감</button></div></div>`);
-  const go = n => fresh ? startRun(n) : prep(n); // 첫 판은 준비 화면 없이 바로
+  const go = n => !save.cleared && levelOf(save.xp).L < 2 ? startRun(n) : prep(n); // 1단계를 깨기 전(고를 러너·펫이 없을 때)은 준비 화면 없이 바로 (3.2: 둘째 판부터 한 단계 늘던 것)
   $("go").onclick = () => go(cur); $("shopBtn").onclick = () => { if (save.cleared >= 1) showShop(menu); };
   $("box").querySelectorAll(".ui-level").forEach(b => b.onclick = () => { if (!b.disabled) go(Number(b.dataset.s)); });
   bindMute();
@@ -2089,8 +2145,9 @@ function menu() {
 // ───────── 3.0 레벨 막대 · 음악 버튼 · 출발 준비 화면 ─────────
 function lvLine(xp, extra) { const v = levelOf(xp), nx = RUNNERS.find(r => r.lv > v.L);
   return `<div class="g-lv ui-enter-2"><span class="ui-chip" aria-label="투자 레벨">Lv${v.L}</span><div class="ui-meter"><i style="width:${(v.cur / v.need * 100).toFixed(1)}%"></i></div><span>${nx ? `${nx.n} Lv${nx.lv}` : `${v.cur}/${v.need}`}</span>${extra || ""}</div>`; }
-const muteBtn = () => `<button class="ui-btn icon g-mute" id="muteBtn" aria-label="${save.mute ? "음악 켜기" : "음악 끄기"}">${I(save.mute ? "volume-x" : "music")}</button>`;
-function bindMute() { const b = $("muteBtn"); if (!b) return; b.onclick = () => { save.mute = !save.mute; persist(); b.innerHTML = I(save.mute ? "volume-x" : "music"); b.setAttribute("aria-label", save.mute ? "음악 켜기" : "음악 끄기"); if (save.mute) bgmStop(); }; }
+// 소리 버튼 하나 = 효과음 + 반주 + 진동 (3.2: 이전엔 반주만 꺼졌다)
+const muteBtn = () => `<button class="ui-btn icon g-mute" id="muteBtn" aria-label="${save.mute ? "소리 켜기" : "소리 끄기"}" aria-pressed="${!!save.mute}">${I(save.mute ? "volume-x" : "volume-2")}</button>`;
+function bindMute() { const b = $("muteBtn"); if (!b) return; b.onclick = () => { save.mute = !save.mute; persist(); b.innerHTML = I(save.mute ? "volume-x" : "volume-2"); b.setAttribute("aria-label", save.mute ? "소리 켜기" : "소리 끄기"); b.setAttribute("aria-pressed", String(!!save.mute)); if (save.mute) bgmStop(); else beep(880, .08, "triangle", .05); }; }
 const misIc = m => MIS[m.k].e ? `<span class="g-ic">${MIS[m.k].e}</span>` : `<span class="g-ic">${I(MIS[m.k].ic)}</span>`;
 function misRow(m, p, done) { return `<div class="g-mis ${done ? "done" : ""}">${done ? `<span class="g-ic">${I("circle-check")}</span>` : misIc(m)}<div class="g-mt"><span>${MIS[m.k].t(m.x)}</span><div class="ui-meter"><i style="width:${Math.min(100, p / m.x * 100).toFixed(1)}%"></i></div></div><span class="g-mv">${done ? `+${MIS[m.k].xp}` : `${Math.min(p, m.x)}/${m.x}`}</span></div>`; }
 let prepSeed = 0;
@@ -2100,7 +2157,7 @@ function prep(n, keepSeed) {
   const rn = RUNNERS.map(r => { const lock = L < r.lv, nw = !lock && r.id !== "basic" && !seen.includes(r.id);
     return `<button class="g-rn ${r.id === sel.id ? "on" : ""} ${lock ? "lock" : ""}" data-r="${r.id}" aria-label="${r.n}${lock ? `, 레벨 ${r.lv}에 열림` : ""}" aria-pressed="${r.id === sel.id}"><img src="${portrait(r.id, c.tier)}" alt="">${r.n}${lock ? `<small>Lv${r.lv}</small>${I("lock")}` : ""}${nw ? '<span class="ui-badge">NEW</span>' : ""}</button>`; }).join("");
   const sp = petOf(save.pet), pets = PETS.map(q => { const lock = L < q.lv; return `<button class="g-rn g-pet ${sp && q.id === sp.id ? "on" : ""} ${lock ? "lock" : ""}" data-p="${q.id}" aria-label="펫 ${q.n}${lock ? `, 레벨 ${q.lv}에 열림` : ""}" aria-pressed="${!!sp && q.id === sp.id}"><img src="${petPortrait(q.id)}" alt="">${q.n}${lock ? `<small>Lv${q.lv}</small>${I("lock")}` : ""}</button>`; }).join("");
-  const days = forecastList(W, c).map(t => t === "flag" ? `<span class="g-day flag" aria-label="깃발">🚩</span>` : `<span class="g-day" aria-label="${THEMES[t].n}, 보스 ${THEMES[t].bn}">${THEMES[t].e}${THEMES[t].be}</span>`).join(I("chevron-right"));
+  const days = forecastList(W, c).map(t => t === "flag" ? `<span class="g-day flag" aria-label="깃발">${I("flag")}</span>` : `<span class="g-day" aria-label="${THEMES[t].n}, 보스 ${THEMES[t].bn}" style="color:${THEMES[t].acc}">${I(TH_IC[t])}${THEMES[t].be}</span>`).join(I("chevron-right"));
   const tgt = c.goal ? `<span class="ui-chip" aria-label="목표">${I("target")}${pct(c.need)}</span>` : "";
   openOv(`<div class="g-head ui-enter">${iconBtn("prepBack", "chevron-left", "단계 선택")}<h2 class="ui-h">${c.goal ? `${c.n}단계 · ${c.name}` : "무한 장"}</h2><span class="ui-spacer"></span>${tgt}</div>
     <div class="ui-col ui-enter-2" style="gap:var(--ui-s3)">${c.goal ? `<p class="g-line">${I("flag")}깃발 넘고 <b>${pct(c.need)}</b> 이상에서 익절 = 통과</p>` : ""}<div class="g-runners">${rn}</div><p class="g-line"><span class="ui-em">${sel.e}</span><b>${sel.n}</b><span>${sel.s}</span></p>
@@ -2110,9 +2167,9 @@ function prep(n, keepSeed) {
     <div class="g-stick ui-enter-3"><button class="ui-btn primary" id="prepGo">${I("play", "lg")}출발</button></div>`);
   $("prepBack").onclick = () => menu();
   $("prepGo").onclick = () => startRun(n, prepSeed);
-  $("box").querySelectorAll(".g-pet").forEach(b => b.onclick = () => { const q = petOf(b.dataset.p); if (L < q.lv) { UI.toast(`Lv${q.lv}에 열림`, 1400); return; } save.pet = q.id; persist(); beep(1046, .06, "triangle", .04); beep(1568, .08, "triangle", .03, .06); prep(n, true); });
+  $("box").querySelectorAll(".g-pet").forEach(b => b.onclick = () => { const q = petOf(b.dataset.p); if (L < q.lv) { UI.toast(`Lv${q.lv}에 열림`, 1400, "top"); return; } save.pet = q.id; persist(); beep(1046, .06, "triangle", .04); beep(1568, .08, "triangle", .03, .06); prep(n, true); });
   $("box").querySelectorAll(".g-rn:not(.g-pet)").forEach(b => b.onclick = () => { const r = runnerOf(b.dataset.r);
-    if (L < r.lv) { UI.toast(`Lv${r.lv}에 열림`, 1400); return; }
+    if (L < r.lv) { UI.toast(`Lv${r.lv}에 열림`, 1400, "top"); return; }
     save.runner = r.id; save.seenR = [...new Set([...seen, r.id])]; persist(); SFX.power(r.id === "yolo" ? "x2" : r.id === "hodl" ? "hold" : r.id === "scalp" ? "boost" : "mag"); prep(n, true); });
 }
 // 결과 화면의 '이번 판으로 나아진 것': 미션 · 레벨 막대(채워짐) · 새 러너 · 보스
@@ -2144,29 +2201,31 @@ function showDex(back) {
   $("dexBack").onclick = () => back();
 }
 let chipKey = "", goalKey = "";
+// 판 중 아이템 칩 = UI 키트 선 아이콘 (그림 속 아이템 상자는 게임 그림 그대로)
+const BUFF_IC = { up: "rocket", water: "droplet", cb: "pause", stop: "shield", hold: "gem", mag: "magnet", hedge: "umbrella", x2: "flame", boost: "chevrons-up" };
 function hud(force) {
   const r = st ? st.ret : 0, L = st ? lev(st) : 1;
   const el = $("ret"); el.textContent = pct(r); el.style.color = r >= 0 ? "var(--up)" : "var(--dn)";
   $("levn").textContent = "x" + L + (st && st.buffs.x2 > 0 ? "×2" : "");
   const gv = st ? st.gold : 0; if (gv !== goldShown) { goldShown = gv; $("goldn").textContent = gv; }
-  $("hudCoin").hidden = !MONEY || !st || !(mode === "run" || mode === "dying" || mode === "cashed");
+  $("hudCoin").hidden = true; // 3.2: 판 중엔 코인 칩을 숨긴다 (코인은 결과·메뉴에서만 쓰임)
   const c = $("cash"); c.disabled = !st || mode !== "run";
   if (st && mode === "run") {
     const stg = cfg.n <= 6, ok = stg && reached() && r >= cfg.need;
     c.classList.toggle("go", ok); c.classList.toggle("pre", stg && !ok);
     const g = cashGate(cfg, st); c.classList.toggle("lock", g === "pre" || g === "wait");
-    $("cashT").textContent = ok ? "통과" : g === "low" ? "길게" : "익절"; c.querySelector("small").textContent = g === "wait" ? "" : stg && !reached() ? "🚩 깃발 전" : stg && !ok ? `${pct(cfg.need)}↑` : fmtWon(save.total * r);
+    $("cashT").textContent = ok ? "통과" : g === "low" ? "길게" : "익절"; c.querySelector("small").textContent = g === "wait" ? "" : stg && !reached() ? "깃발 전" : stg && !ok ? `${pct(cfg.need)}↑` : fmtWon(save.total * r);
     if (stg) { const p = Math.min(1, st.x / (cfg.goal * CW)); $("goalbar").style.width = p * 100 + "%"; $("goal").classList.toggle("reach", reached());
       const s = starsOf(r), gk = reached() && r >= cfg.need ? "s" + s : "t";
       if (gk !== goalKey || force) { if (GF && !force && gk[0] === "s" && goalKey) { GF.flash($("goaltx")); GF.bump($("goaltx")); } goalKey = gk; $("goaltx").innerHTML = gk === "t" ? `${I("target")}${pct(cfg.need)}` : s < 3 ? `${UI.stars(s)}<span>★${s + 1} ${pct(cfg.need * starMult(cfg)[s + 1])}</span>` : UI.stars(3); } }
     // 아이템 남은 시간 게이지 (아이템 그림은 게임 속 그림 그대로) · 손절매(방패)·버팀(하트) 남은 횟수
     const sec = st.W.secs[st.secI], th = THEMES[sec.t], sk = sec.k + "|" + st.bossOn;
-    if (sk !== secKey || force) { secKey = sk; $("secrow").style.setProperty("--g-th", th.acc); $("secchip").innerHTML = st.bossOn ? `${th.be}<span>${th.bn}</span>` : `${th.e}<span>${th.n}</span>`; $("bossm").hidden = !st.bossOn; }
+    if (sk !== secKey || force) { secKey = sk; $("secrow").style.setProperty("--g-th", th.acc); $("secchip").innerHTML = st.bossOn ? `${I("crown")}<span>${th.bn}</span>` : `${I(TH_IC[sec.t])}<span>${th.n} · ${TH_TIP[sec.t]}</span>`; $("secchip").setAttribute("aria-label", st.bossOn ? `보스 ${th.bn}, 골드로 공격` : `오늘의 장 ${th.n}`); $("bossm").hidden = !st.bossOn; }
     if (st.bossOn) $("bossbar").style.width = Math.max(0, 1 - st.bdmg / sec.hp) * 100 + "%";
     const B = st.buffs, act = Object.keys(B).filter(k => B[k] > 0), extra = st.grip > 0 && st.grip < 90 ? ["grip"] : [];
     const key = act.concat(extra).join(",") + "|" + st.grip + "|" + st.stopN;
     if (key !== chipKey || force) { chipKey = key;
-      $("buffs").innerHTML = act.map(k => `<div class="ui-chip" style="color:${PCOL[k]}">${TERMS[k].e}<b data-k="${k}"></b></div>`).join("") + (st.stopN > 0 ? `<div class="ui-chip" style="color:#5fe0a0" aria-label="손절매">${I("shield")}<span>${st.stopN}</span></div>` : "") + (extra.length ? `<div class="ui-chip" style="color:#c08bff" aria-label="세력 버팀">${I("heart")}<span>${st.grip}</span></div>` : "") + (run.slow ? `<div class="ui-chip" style="color:var(--dn)" aria-label="느린 하락">${I("trending-down")}</div>` : ""); }
+      $("buffs").innerHTML = act.map(k => `<div class="ui-chip" style="color:${PCOL[k]}" aria-label="${TERMS[k].n}">${I(BUFF_IC[k] || "sparkles")}<b data-k="${k}"></b></div>`).join("") + (st.stopN > 0 ? `<div class="ui-chip" style="color:#5fe0a0" aria-label="손절매 남은 횟수">${I("shield")}<span>손절 ${st.stopN}</span></div>` : "") + (extra.length ? `<div class="ui-chip" style="color:#c08bff" aria-label="세력 털기 버팀 남은 횟수">${I("hand")}<span>버팀 ${st.grip}</span></div>` : "") + (run.slow ? `<div class="ui-chip" style="color:var(--dn)" aria-label="느린 하락">${I("trending-down")}</div>` : ""); }
     $("buffs").querySelectorAll("b[data-k]").forEach(b => { const k = b.dataset.k; b.style.width = (Math.max(0, Math.min(1, B[k] / durOf(st, k))) * 100) + "%"; });
   } else { c.classList.remove("go", "pre"); }
 }
@@ -2198,7 +2257,7 @@ function draw(dt) {
   if (st) { const T0 = performance.now() / 1000; if (tk < 1) drawThemeBg(fx.thPrev, 1 - tk, W, H, T0); drawThemeBg(fx.th, tk, W, H, T0); drawBoss(W, H, T0, dt); }
   // 이벤트 구간 하늘색
   const zone = st && st.W.zones.find(z => st.x >= z.i0 * CW && st.x <= (z.i1 + 2) * CW);
-  if (zone && zone.t !== "bullrun") { ctx.fillStyle = zone.t === "swan" ? "rgba(120,0,20,.18)" : zone.t === "rush" ? "rgba(255,60,80,.10)" : zone.t === "vi" ? "rgba(150,170,210,.10)" : zone.t === "shk" ? "rgba(140,90,255,.08)" : zone.t === "fork" ? "rgba(255,224,102,.05)" : zone.dove ? "rgba(255,77,94,.07)" : "rgba(61,139,255,.08)"; ctx.fillRect(0, 0, W, H); }
+  if (zone && zone.t !== "bullrun") { ctx.fillStyle = zone.t === "swan" ? "rgba(120,0,20,.18)" : zone.t === "rush" ? "rgba(255,60,80,.05)" : zone.t === "vi" ? "rgba(150,170,210,.10)" : zone.t === "shk" ? "rgba(140,90,255,.08)" : zone.t === "fork" ? "rgba(255,224,102,.05)" : zone.dove ? "rgba(255,77,94,.07)" : "rgba(61,139,255,.08)"; ctx.fillRect(0, 0, W, H); }
   ctx.save();
   const px = st ? st.x : 0, py = st ? st.y : 0;
   if (st) SC += (camScale(st, W, H) - SC) * Math.min(1, dt * 2.5);
@@ -2206,11 +2265,10 @@ function draw(dt) {
   const camX = px - (W * PX) / SC; camXg = camX;
   camY += (py - camY) * Math.min(1, dt * 5);
   const sx = x => (x - camX) * SC, sy = y => H * .62 - (y - camY) * SC;
-  // 차트 격자: 가는 보조선 + 굵은 주선, 오른쪽 가격 축 눈금, 아래 시간 축 (판과 함께 흐른다)
-  ctx.lineWidth = 1; ctx.font = "600 10px ui-monospace,Menlo,monospace"; ctx.textAlign = "right";
+  // 차트 격자: 가는 보조선 + 굵은 주선 (판과 함께 흐른다). 3.2: 축 숫자·호가 막대·VOL/MA 글자는 뺐다(작은 글자·붐빔)
+  ctx.lineWidth = 1;
   const gy0 = Math.floor((camY - 600) / 25) * 25;
-  for (let y = gy0; y < camY + 700; y += 25) { const Y = Math.round(sy(y)) + .5; if (Y < 0 || Y > H) continue; const major = y % 50 === 0; ctx.strokeStyle = major ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.025)"; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W - (major ? 52 : 0), Y); ctx.stroke();
-    if (major) { ctx.fillStyle = "rgba(150,160,185,.75)"; ctx.fillText(price(y), W - 4, Y + 3.5); ctx.fillStyle = "rgba(150,160,185,.35)"; ctx.fillRect(W - 50, Y, 4, 1); } }
+  for (let y = gy0; y < camY + 700; y += 25) { const Y = Math.round(sy(y)) + .5; if (Y < 0 || Y > H) continue; const major = y % 50 === 0; ctx.strokeStyle = major ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.025)"; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W, Y); ctx.stroke(); }
   const gx0 = Math.floor(camX / (CW * 5)) * CW * 5;
   for (let x = gx0; x < camX + W / SC + 50; x += CW * 5) { const X = Math.round(sx(x)) + .5, major = Math.round(x / CW) % 10 === 0; ctx.strokeStyle = major ? "rgba(255,255,255,.055)" : "rgba(255,255,255,.022)"; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke(); }
   if (!st) { ctx.restore(); SC = SCb; return; }
@@ -2236,7 +2294,7 @@ function draw(dt) {
       if (!broke || bt < 1.2) { ctx.globalAlpha = broke ? Math.max(0, 1 - bt) : 1; const Y = sy(top) + dy; ctx.save(); ctx.translate(X + CW * SC / 2, Y); ctx.rotate(broke ? (i % 2 ? .6 : -.5) * bt : 0);
         ctx.fillStyle = "#3a3320"; ctx.fillRect(-CW * SC / 2, 0, CW * SC, 12 * SC); for (let s = 0; s < 4; s++) { ctx.fillStyle = s % 2 ? "#1b1b1b" : "#ffcc4d"; ctx.fillRect(-CW * SC / 2 + s * CW * SC / 4, 0, CW * SC / 4, 5 * SC); }
         ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-CW * SC / 2, -1, CW * SC, 2); ctx.restore(); ctx.globalAlpha = 1; }
-      if (Wd.cat[i - 1] === undefined && !broke) { label("데드캣", X + CW * SC, sy(top) - 26 * SC, "#ffcc4d"); ctx.fillStyle = "#ffcc4d"; ctx.font = `900 ${Math.round(14 * SC)}px -apple-system,sans-serif`; ctx.fillText("↗?", X + CW * SC, sy(top) - 8 * SC); }
+      if (Wd.cat[i - 1] === undefined && !broke) { label("데드캣", X + CW * SC, sy(top) - 26 * SC, "#ffcc4d"); ctx.fillStyle = "#ffcc4d"; ctx.font = `900 ${Math.max(12, Math.round(14 * SC))}px -apple-system,sans-serif`; ctx.fillText("↗?", X + CW * SC, sy(top) - 8 * SC); }
       ctx.fillStyle = "rgba(255,59,47,.07)"; ctx.fillRect(X, sy(st.lastG + 40), CW * SC, H);
       continue;
     }
@@ -2323,9 +2381,8 @@ function draw(dt) {
   fx.rings = fx.rings.filter(r => (r.t += dt) < .45); fx.rings.forEach(r => { const k = r.t / .45; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(sx(r.x), sy(r.y), r.max * k * SC, 0, 7); ctx.stroke(); }); ctx.globalAlpha = 1;
   // 현재가: 화면을 가로지르는 빛나는 점선 + 오른쪽 가격표 + 호가 막대
   { const gy = Math.round(sy(st.lastG)) + .5, pc = st.ret >= 0 ? UP : DN;
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = hexA(pc, .55); ctx.lineWidth = 1; if (!LITE) { ctx.shadowColor = pc; ctx.shadowBlur = 6; } ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W - 58, gy); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
-    if (!LITE) drawBook(W, gy, T);
-    ctx.fillStyle = pc; rr(W - 58, gy - 9, 58, 18, 3); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 10px ui-monospace,Menlo,monospace"; ctx.textAlign = "right"; ctx.fillText(price(st.lastG), W - 5, gy + 3.5); }
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = hexA(pc, .55); ctx.lineWidth = 1; if (!LITE) { ctx.shadowColor = pc; ctx.shadowBlur = 6; } ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W - 64, gy); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
+    ctx.fillStyle = pc; rr(W - 64, gy - 10, 64, 20, 4); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 12px ui-monospace,Menlo,monospace"; ctx.textAlign = "right"; ctx.fillText(price(st.lastG), W - 6, gy + 4); }
   // 플레이어 + 아이템 오라
   const AX = sx(st.x), AY = sy(st.y), B = st.buffs; AXs = AX; AYs = AY - 16 * SC;
   if (JUICE) {
@@ -2349,15 +2406,15 @@ function draw(dt) {
     PXs = sx(fx.pet.x); PYs = sy(fx.pet.y); drawPet(st.pet, PXs, PYs, SC, T, st); }
   ctx.restore();
   // 서킷브레이커 화면
-  if (B.cb > 0) { ctx.fillStyle = "rgba(255,162,77,.08)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "rgba(255,162,77,.9)"; ctx.font = `900 ${Math.round(13 * SC)}px -apple-system,sans-serif`; ctx.textAlign = "center"; ctx.fillText("🧯 느리게", W / 2, H * .7); }
+  if (B.cb > 0) { ctx.fillStyle = "rgba(255,162,77,.08)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "rgba(255,162,77,.9)"; ctx.font = `900 ${Math.max(13, Math.round(14 * SC))}px -apple-system,sans-serif`; ctx.textAlign = "center"; ctx.fillText("서킷브레이커 · 느리게", W / 2, H * .7); }
   // 찌라시 가림
   if (st.fog > 0) { const a = Math.min(1, st.fog * 2), bx = W * .36, by = H * .3, bw = W * .62, bh = H * .34; ctx.globalAlpha = a; ctx.fillStyle = "#f4f1e8"; rr(bx, by, bw, bh, 18); ctx.fill(); ctx.beginPath(); ctx.moveTo(bx + 30, by + bh); ctx.lineTo(bx + 4, by + bh + 26); ctx.lineTo(bx + 60, by + bh); ctx.fill();
-    ctx.fillStyle = "#c62828"; ctx.font = `900 ${Math.round(20 * SC)}px -apple-system,sans-serif`; ctx.textAlign = "center"; ctx.fillText("📰 카더라?", bx + bw / 2, by + bh * .55);
+    ctx.fillStyle = "#c62828"; ctx.font = `900 ${Math.max(16, Math.round(20 * SC))}px -apple-system,sans-serif`; ctx.textAlign = "center"; ctx.fillText("📰 카더라?", bx + bw / 2, by + bh * .55);
     ctx.globalAlpha = 1; }
   // 이벤트 배너
   if (fx.banner) { const b = fx.banner, k = b.t / b.dur, a = k < .15 ? k / .15 : k > .8 ? (1 - k) / .2 : 1; ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = b.bg; ctx.fillRect(0, H * .76, W, 40 * SC); ctx.fillStyle = b.col; let fs = Math.max(13, Math.round(17 * SC)); ctx.font = `900 ${fs}px -apple-system,sans-serif`; const tw = ctx.measureText(b.text).width; if (tw > W - 20) { fs = Math.max(12, Math.floor(fs * (W - 20) / tw)); ctx.font = `900 ${fs}px -apple-system,sans-serif`; } ctx.textAlign = "center"; ctx.fillText(b.text, W / 2, H * .76 + 26 * SC); ctx.globalAlpha = 1; }
   // 콤보 숫자: 이어질수록 커진다 (오른쪽 위, 남은 시간 막대)
-  if (JUICE && st.cmb >= 3 && st.t - st.cmbT < CMB_WIN) { const n = st.cmb, k = 1 - (st.t - st.cmbT) / CMB_WIN, fs = Math.round((18 + Math.min(22, n * .7)) * (1 + fx.cmbPop * .45)), X = fx.boss ? W * .46 : W * .8, Y = H * .3;
+  if (JUICE && st.cmb >= 3 && st.t - st.cmbT < CMB_WIN) { const n = st.cmb, k = 1 - (st.t - st.cmbT) / CMB_WIN, fs = Math.round((18 + Math.min(22, n * .7)) * (1 + fx.cmbPop * .45)), X = fx.boss ? W * .5 : W * .8, Y = Math.max(H * .3, HUDB + 8 + fs * .8); // 3.2: HUD 아래
     const col = n >= 30 ? "#ff4fd8" : n >= 20 ? "#ff7a59" : n >= 10 ? "#ffcc4d" : "#fff";
     ctx.textAlign = "center"; ctx.font = `900 ${fs}px -apple-system,sans-serif`; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(10,12,18,.8)"; ctx.strokeText(n + "", X, Y); ctx.fillStyle = col; ctx.fillText(n + "", X, Y);
     ctx.font = "800 12px -apple-system,sans-serif"; ctx.strokeText("콤보", X, Y + 16); ctx.fillStyle = "#cfd5e3"; ctx.fillText("콤보", X, Y + 16);
@@ -2400,7 +2457,7 @@ function drawPet(id, X, Y, s, T, S) {
 }
 const petPortrait = id => { const k = "pet:" + id; if (PORT[k]) return PORT[k]; const c = document.createElement("canvas"); c.width = c.height = 96; const o = ctx;
   try { ctx = c.getContext("2d"); drawPet(id, 48, 50, 3, 0, { petShield: 1 }); PORT[k] = c.toDataURL(); } catch (e) { PORT[k] = ""; } finally { ctx = o; } return PORT[k]; };
-// 차트 덧그림: 종가선(빛나는 선) · 이동평균 2개 · 아래 거래량 막대 · 시간 축 (LITE 면 종가선만)
+// 차트 덧그림: 종가선(빛나는 선) · 이동평균 2개 · 아래 거래량 막대 (LITE 면 종가선만)
 function drawChartOverlay(C, i0, i1, sx, sy, W, H, T) {
   const cx = i => sx(i * CW) + CW * SC / 2;
   const path = (f, col, lw, glow) => { ctx.strokeStyle = col; ctx.lineWidth = lw; if (glow && !LITE) { ctx.shadowColor = col; ctx.shadowBlur = glow; } ctx.beginPath(); let on = false;
@@ -2410,16 +2467,10 @@ function drawChartOverlay(C, i0, i1, sx, sy, W, H, T) {
   path(i => C[i] ?? null, "rgba(255,255,255,.75)", 1.6, 8); // 종가선 (개미가 타는 가격선)
   if (LITE) return;
   // 거래량: 캔들 변화량 + 고정 난수, 위아래 색
-  const vb = H - 16, vh = Math.min(54, H * .08); ctx.fillStyle = "rgba(10,13,20,.35)"; ctx.fillRect(0, vb - vh - 4, W, vh + 20);
+  const vb = H - 4, vh = Math.min(44, H * .065);
   for (let i = i0; i <= i1; i++) { const c = C[i], p = C[i - 1]; if (c === null || c === undefined) continue; const d = p === null || p === undefined ? 0 : c - p, r = ((i * 2246822519) >>> 0) / 4294967296;
     const v = Math.min(1, .18 + r * .35 + Math.abs(d) / 90); ctx.fillStyle = d > 2 ? "rgba(255,77,94,.45)" : d < -2 ? "rgba(61,139,255,.45)" : "rgba(140,150,170,.32)"; ctx.fillRect(sx(i * CW) + 4 * SC, vb - v * vh, (CW - 8) * SC, v * vh); }
-  ctx.font = "600 9px ui-monospace,Menlo,monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(150,160,185,.6)";
-  for (let i = Math.ceil(i0 / 10) * 10; i <= i1; i += 10) { const m = 9 * 60 + i; ctx.fillText(`${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, cx(i), H - 4); }
-  ctx.textAlign = "left"; ctx.fillStyle = "rgba(150,160,185,.55)"; ctx.fillText("VOL", 6, vb - vh - 6); ctx.fillStyle = "rgba(255,214,102,.75)"; ctx.fillText("MA7", 30, vb - vh - 6); ctx.fillStyle = "rgba(196,140,255,.7)"; ctx.fillText("MA20", 56, vb - vh - 6);
 }
-// 호가 막대: 현재가 위 5칸(매도, 파랑)·아래 5칸(매수, 빨강), 길이가 조금씩 출렁인다 (그림일 뿐 규칙과 무관)
-function drawBook(W, gy, T) { for (let k = 1; k <= 5; k++) for (const sgn of [-1, 1]) { const w = 8 + 34 * (.5 + .5 * Math.sin(T * (1.3 + k * .37) + k * 2.1 + (sgn > 0 ? 1.7 : 0))) * (1 - k * .12);
-  ctx.fillStyle = sgn < 0 ? "rgba(61,139,255,.22)" : "rgba(255,77,94,.22)"; ctx.fillRect(W - 60 - w, gy + sgn * (k * 11) - 4.5, w, 9); } }
 const mixHex = (a, b, k) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = (s_) => Math.round(((p >> s_) & 255) * (1 - k) + ((q >> s_) & 255) * k); return `rgb(${m(16)},${m(8)},${m(0)})`; };
 // 장세 배경 무늬 (화면 좌표, 은은하게): 불장 = 오르는 화살, 횡보장 = 안개 띠, 폭락장 = 떨어지는 줄, 상폐 위기 = 경고 줄무늬
 function drawThemeBg(t, a, W, H, T) {
@@ -2434,7 +2485,8 @@ function drawThemeBg(t, a, W, H, T) {
 // 장 보스: 하늘에 떠 있고, 보스 구간에 맞으면 흔들린다. 격파 = 떨어지며 사라짐, 도망 = 오른쪽 위로
 function drawBoss(W, H, T, dt) {
   const b = fx.boss; if (!b) return; b.t += dt; b.hit = Math.max(0, b.hit - dt);
-  const th = THEMES[b.th]; let X = W * .74, Y = H * .4 + Math.sin(T * 2) * 6, a = 1, rot = 0, s = Math.max(1.5, Math.min(2.2, W / 190));
+  // 3.2: HUD(목표 막대·장세 칩) 아래에만 그린다 — 가로 화면(키 375)에서는 작게, HUD 바로 아래로
+  const th = THEMES[b.th], s = Math.max(.9, Math.min(2.2, W / 190, (H - HUDB) / 230)); let X = W * .76, Y = Math.max(H * .4, HUDB + 10 + 76 * s) + Math.sin(T * 2) * 4 * s, a = 1, rot = 0;
   if (b.state === "in") { const k = Math.min(1, b.t / .5); X += (1 - k) * (1 - k) * W * .5; if (k >= 1) b.state = "on"; }
   else if (b.state === "down") { const k = b.t / 1; Y += k * k * H * .5; rot = k * 2.4; a = 1 - k; if (k >= 1) { fx.boss = null; return; } }
   else if (b.state === "esc") { const k = b.t / .8; X += k * k * W * .6; Y -= k * H * .25; a = 1 - k; if (k >= 1) { fx.boss = null; return; } }
@@ -2652,7 +2704,7 @@ function loop(t) {
   const dtReal = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
   if (mode === "run" && !LITE && dtReal > 0) { frameEma += (dtReal - frameEma) * .05; slowFrames = frameEma > .03 ? slowFrames + 1 : 0; if (slowFrames > 120) LITE = true; }
   if (fx.tsT > 0) { fx.tsT -= dtReal; if (fx.tsT <= 0) fx.ts = 1; }
-  const dt = dtReal * (mode === "dying" ? fx.slow : 1) * (mode === "run" ? fx.ts : 1);
+  const dt = dtReal * (mode === "dying" ? fx.slow : 1) * (mode === "run" ? fx.ts * coachTick() : (coachShow(false), 1));
   if (mode === "evolve") { evoT += dtReal; if (evoT > 3.4) { fx.evoBoom = 0; document.querySelector(".hud").style.visibility = ""; const d = fx.evoDone; fx.evoDone = null; mode = "over"; d && d(); } }
   if (mode === "run") {
     if (fx.stop > 0) fx.stop -= dtReal;
@@ -2708,6 +2760,7 @@ function loop(t) {
   if (fx.banner) { fx.banner.t += dtReal; if (fx.banner.t > fx.banner.dur) fx.banner = null; }
   if (fx.swan) { fx.swan.t += dtReal; if (fx.swan.t > 3.2) fx.swan = null; }
   fx.thK = Math.min(1, fx.thK + dtReal / .8);
+  if (t - hudBAt > 250) { hudBAt = t; const h = document.querySelector(".hud"); HUDB = h.offsetTop + h.offsetHeight; }
   draw(dtReal);
   requestAnimationFrame(loop);
 }
@@ -2729,9 +2782,6 @@ function selftest() {
 }
 
 // ───────── 시작 ─────────
-// 위 띠: 가상 종목 시세(지어낸 이름 · 투자와 무관) + 뉴스 한 줄씩 번갈아
-{ const Q = ["개미쭉쭉", "고래먹방", "황소돌진", "곰돌잠수", "떡상로켓", "존버다이아", "칼날조심", "데드캣점프"], R0 = rng(Date.now() % 9999);
-  $("news").innerHTML = Q.map((n, k) => { const v = (R0() - .45) * 12, up = v >= 0; return `<b>${n}</b> <span style="color:${up ? "var(--up)" : "var(--dn)"}">${up ? "▲" : "▼"}${Math.abs(v).toFixed(2)}%</span>${k % 2 ? `   ·   ${NEWS[(k >> 1) % NEWS.length]}` : ""}`; }).join("   ·   ") + `   ·   ${NEWS[NEWS.length - 1]}`; }
 resize();
 const q = new URLSearchParams(location.search);
 if (q.has("selftest")) selftest();
