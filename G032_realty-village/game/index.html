@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#cdeef3">
 <title>복덕방 마을</title>
 <style>
-/* G032 복덕방 마을 2.5.0 (복덕방 매매·전세·월세 칸 · 매물 종류·크기·층·연식·주변 · 2.4.1 정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
+/* G032 복덕방 마을 2.6.0 (기준 v2: 추천만 ★3 막기·금리 급등기·이어하기·끼어듦 1개·44px·내 6년 카드 · 2.5 복덕방 매매·전세·월세 칸 · 매물 종류·크기·층·연식·주변 · 2.4.1 정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
 html:root{--ui-accent:#f08d5e;--ui-on-accent:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -24,13 +24,14 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 .g-top{position:absolute;left:0;right:0;top:0;z-index:20;padding:var(--ui-s2) var(--ui-s3) 0;padding-top:max(var(--ui-s2),env(safe-area-inset-top));display:flex;flex-direction:column;gap:var(--ui-s2);pointer-events:none}
 .g-row{display:flex;gap:var(--ui-s2);align-items:center;min-width:0}
 .g-top .ui-chip,.g-top .ui-btn{pointer-events:auto}
-.g-top .ui-chip{height:34px;padding:0 10px}
-.g-top .ui-btn.icon{width:40px;min-height:40px;height:40px;border-radius:50%;background:var(--ui-surface);box-shadow:var(--ui-shadow1)}
+.g-top .ui-chip{height:40px;padding:0 10px}
+#nwChip{height:44px}
+.g-top .ui-btn.icon{width:44px;min-height:44px;height:44px;border-radius:50%;background:var(--ui-surface);box-shadow:var(--ui-shadow1)}
 #nwChip,#cCash{flex:none}
 #nwChip{border:0;font:inherit;color:inherit;gap:6px}
 #nwChip .g-rk{margin-left:2px}
 @media (max-width:400px){.g-top .ui-chip{padding:0 8px}#cDate small{display:none}#cDate{flex:0 1 auto;min-width:0}}
-.g-top .ui-btn.g-wal{height:40px;min-height:40px;padding:0 14px 0 10px;border-radius:999px;background:var(--ui-surface);box-shadow:var(--ui-shadow1);font-size:14px;gap:6px;position:relative}
+.g-top .ui-btn.g-wal{height:44px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--ui-surface);box-shadow:var(--ui-shadow1);font-size:14px;gap:6px;position:relative}
 .g-wal .ui-icon{color:#c7774d}
 .g-wal .g-wdot{width:8px;height:8px;border-radius:50%;background:var(--ui-bad);position:absolute;top:6px;right:6px}
 #cDate small{font-weight:400;color:var(--ui-muted);font-size:12px;margin-left:2px}
@@ -54,7 +55,7 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 .g-legend i.b{width:12px;height:10px;border-radius:3px}
 .g-zchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .g-zchips::-webkit-scrollbar{display:none}
-.g-zc{flex:none;border:0;border-radius:999px;background:var(--ui-surface2);padding:0 12px;min-height:40px;font:700 13px/1 var(--ui-font);color:var(--ui-muted);cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
+.g-zc{flex:none;border:0;border-radius:999px;background:var(--ui-surface2);padding:0 12px;min-height:44px;font:700 13px/1 var(--ui-font);color:var(--ui-muted);cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
 .g-zc.on{color:var(--ui-text);box-shadow:inset 0 0 0 2px var(--zc)}
 .g-legend{display:flex;gap:12px;font-size:12px;color:var(--ui-muted)}
 .g-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
@@ -165,7 +166,7 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 .g-offer svg.face{width:30px;height:30px}
 .g-offer:disabled{opacity:.4}
 .g-seg{display:flex;background:var(--ui-surface2);border-radius:var(--ui-r2);padding:3px;gap:var(--ui-s1)}
-.g-seg button{flex:1;min-height:42px;border:0;border-radius:12px;background:transparent;font:700 14px/1 var(--ui-font);color:var(--ui-muted);cursor:pointer}
+.g-seg button{flex:1;min-height:44px;border:0;border-radius:12px;background:transparent;font:700 14px/1 var(--ui-font);color:var(--ui-muted);cursor:pointer}
 .g-seg button.on{background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--ui-shadow1)}
 .g-seg button:disabled{opacity:.35}
 input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;touch-action:pan-x}
@@ -195,7 +196,7 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .g-otop{position:absolute;left:var(--ui-s3);right:var(--ui-s3);top:max(var(--ui-s2),env(safe-area-inset-top));display:flex;gap:var(--ui-s2);align-items:center}
 .g-otop .ui-btn.icon{width:44px;min-height:44px;height:44px;border-radius:50%;background:var(--ui-surface);box-shadow:var(--ui-shadow1)}
 .g-otab{display:flex;gap:var(--ui-s1);background:rgba(255,255,255,.75);padding:3px;border-radius:999px;flex:1;box-shadow:var(--ui-shadow1)}
-.g-otab button{flex:1;min-height:40px;border:0;border-radius:999px;background:transparent;font:700 14px/1 var(--ui-font);color:var(--ui-muted);display:flex;align-items:center;justify-content:center;gap:var(--ui-s1);cursor:pointer;padding:0 6px;white-space:nowrap}
+.g-otab button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;font:700 14px/1 var(--ui-font);color:var(--ui-muted);display:flex;align-items:center;justify-content:center;gap:var(--ui-s1);cursor:pointer;padding:0 6px;white-space:nowrap}
 .g-otab button.on{background:#fff;color:var(--ui-text);box-shadow:var(--ui-shadow1)}
 .g-otab button .ui-icon{width:14px;height:14px}
 .g-obubble{position:absolute;left:50%;top:76px;right:12px}
@@ -233,6 +234,7 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 /* 컷신 · 정산 */
 #cut{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;background:rgba(40,30,25,.5);padding:var(--ui-s5);opacity:0;pointer-events:none;transition:opacity .2s}
 #cut.on{opacity:1;pointer-events:auto}
+#cut .g-cskip{position:fixed;margin:0;font-size:18px;gap:6px;z-index:1}
 .g-ccard{width:100%;max-width:340px;background:#fffaf2;border-radius:20px;padding:var(--ui-s3);box-shadow:var(--ui-shadow2);display:flex;flex-direction:column;gap:var(--ui-s3);align-items:center;transform:scale(.85) translateY(20px);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
 #cut.on .g-ccard{transform:none}
 .g-ccard canvas{width:100%;height:190px;border-radius:12px;display:block}
@@ -277,11 +279,14 @@ input[type=range].g-range{-webkit-appearance:none;appearance:none;width:100%;hei
 .g-opt .ui-icon{width:22px;height:22px;color:#c7774d}
 .g-opt.on{box-shadow:inset 0 0 0 2px var(--ui-accent),var(--ui-shadow1)}
 .g-opt:disabled{opacity:.45}
-.g-opt .g-repup{position:absolute;bottom:-8px;font-size:11px}
-.g-rtag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--ui-accent);color:#fff;font:700 11px/1 var(--ui-font);padding:3px 7px;border-radius:999px;white-space:nowrap}
+.g-opt .g-repup{position:absolute;bottom:-8px;font-size:12px}
+.g-rmiss{margin:0;display:flex;align-items:center;gap:6px;font-size:13px;color:#8a5a2c;background:#fdf0e2;border-radius:var(--ui-r2);padding:8px 10px;line-height:1.35}
+.g-rtag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--ui-accent);color:#fff;font:700 12px/1 var(--ui-font);padding:3px 7px;border-radius:999px;white-space:nowrap}
 .g-why{display:inline-flex;align-items:center;gap:3px;border:0;border-radius:999px;background:#fff3c4;color:#8a6a1c;font:700 12px/1 var(--ui-font);padding:5px 9px;cursor:pointer;flex:none}
 .g-why .ui-icon{width:14px;height:14px;color:#c79a1c}
-button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:72px}
+button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:72px;min-height:44px;position:relative;z-index:0;background:transparent;padding:0 9px}
+button.g-why::before{content:"";position:absolute;left:0;right:0;top:50%;height:26px;margin-top:-13px;border-radius:999px;background:#fff3c4;z-index:-1}
+button.g-why.blink{animation:none}button.g-why.blink::before{animation:gwhy .7s ease-in-out 3}
 .g-tag{white-space:nowrap}
 .g-why.blink{animation:gwhy .7s ease-in-out 3}
 @keyframes gwhy{50%{box-shadow:0 0 0 4px rgba(231,184,77,.45);transform:scale(1.06)}}
@@ -297,12 +302,12 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 .g-gma{display:flex;align-items:center;gap:var(--ui-s2);background:var(--ui-surface);border-radius:999px;box-shadow:var(--ui-shadow1);padding:4px 4px 4px 6px;max-width:calc(100% - 24px);pointer-events:auto}
 .g-gma canvas{width:28px;height:32px;flex:none}
 .g-gma span{font:700 14px/1.2 var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.g-gma .ui-btn{min-height:40px;height:40px;padding:0 12px;font-size:14px;flex:none}
-.g-gma .ui-btn.icon{width:40px;padding:0;background:transparent;box-shadow:none}
+.g-gma .ui-btn{min-height:44px;height:44px;padding:0 12px;font-size:14px;flex:none}
+.g-gma .ui-btn.icon{width:44px;padding:0;background:transparent;box-shadow:none}
 .g-gma.warn{box-shadow:inset 0 0 0 2px #f0736f,var(--ui-shadow1)}
 .g-head1{display:flex;flex-direction:column;align-items:center;gap:6px}
 .g-head1 .ui-num{font:700 30px/1 var(--ui-font)}
-.g-rsn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--ui-surface2);padding:8px 14px;font:700 14px/1 var(--ui-font);color:var(--ui-text);cursor:pointer;min-height:40px}
+.g-rsn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--ui-surface2);padding:8px 14px;font:700 14px/1 var(--ui-font);color:var(--ui-text);cursor:pointer;min-height:44px}
 .g-rsn .ui-icon{width:18px;height:18px;color:#c7774d}
 .g-rsn small{color:var(--ui-muted);font-weight:400}
 /* 2.2 새로 열림 카드 + 새 버튼 빛 */
@@ -332,7 +337,7 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 .g-spec{display:inline-block;font-size:12px;font-weight:700;color:#c7774d;margin-right:6px}
 .g-propc{animation:ui-pop .35s var(--ui-in) both}
 /* 단계 NPC · 평판 · 옆 가게 (1.3) */
-.g-repc{border:0;font:inherit;cursor:pointer;min-height:40px}
+.g-repc{border:0;font:inherit;cursor:pointer;min-height:44px}
 .g-repc .ui-icon{color:#d77b9e}.g-repc.bad{background:#fde5e4}.g-repc.bad .ui-icon{color:var(--ui-bad)}
 .g-chB canvas.g-npcm{width:40px;height:45px;align-self:flex-end}
 .g-shop{display:flex;align-items:center;gap:var(--ui-s2);margin:0 auto var(--ui-s3);max-width:560px;background:rgba(255,250,242,.9);border-radius:16px;padding:6px 8px;box-shadow:var(--ui-shadow1)}
@@ -353,6 +358,13 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 /* 시작 · 결과 · 도감 */
 #title .ui-col{gap:var(--ui-s3)}
 #heroCv{width:100%;max-width:340px;height:230px;display:block;margin:0 auto;border-radius:var(--ui-r3)}
+.g-tside{display:flex;flex-direction:column;align-items:center;gap:var(--ui-s3);width:100%}
+.g-tbig{min-height:64px}
+.g-tbig>span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.g-tbig small{font-size:13px;font-weight:600;opacity:.9}
+.ui-btn.g-danger{background:#f6dcd6;color:#a2412f}
+/* 2.6 가로(낮은 화면) 시작: 그림 왼쪽 · 버튼 오른쪽 — 버튼이 첫 화면 안에 */
+@media (orientation:landscape) and (max-height:520px){#title{justify-content:center}#title .g-tcol{flex-direction:row;align-items:center;gap:var(--ui-s5);max-width:720px}#title #heroCv{flex:1 1 50%;height:min(260px,calc(100vh - 48px));max-width:360px}#title .g-tside{flex:1 1 50%;gap:var(--ui-s2)}#title .ui-title{font-size:26px;margin:0}#title .ui-sub{margin:0}}
 .g-route{display:flex;align-items:center;gap:var(--ui-s1);flex-wrap:wrap;justify-content:center}
 .g-route canvas{width:44px;height:44px}
 .g-route .ui-icon{width:14px;height:14px;color:var(--ui-muted)}
@@ -395,7 +407,7 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 .g-why{display:flex;align-items:center;gap:var(--ui-s1);flex-wrap:wrap;width:100%;font-size:12px;color:var(--ui-muted)}
 .g-why .g-tag{height:28px;font-size:12px;padding:0 8px}
 .g-why .g-tag.up .ui-icon{color:#2f8a57}.g-why .g-tag.dn .ui-icon{color:#c4504c}
-.g-more{align-self:center;min-height:40px}
+.g-more{align-self:center;min-height:44px}
 .g-fold[hidden]{display:none}
 .g-delta{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .g-rankline{display:flex;align-items:center;justify-content:center;gap:var(--ui-s2);font-size:14px}
@@ -412,6 +424,15 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 .g-rrow b{font-variant-numeric:tabular-nums}
 .g-rrow .g-sw2{width:10px;height:10px;border-radius:50%;flex:none}
 .g-rrow .g-mv2{font-size:12px;font-weight:700;min-width:28px;text-align:right}
+.g-bustv{color:var(--ui-muted)}
+.g-six{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left;padding:var(--ui-s3) var(--ui-s4)}
+.g-sixh{font-size:14px;color:var(--ui-muted)}
+.g-sixr{display:flex;align-items:center;gap:var(--ui-s3)}
+.g-sixr .ui-em{width:36px;height:36px;border-radius:50%;background:#fde7d8;display:flex;align-items:center;justify-content:center;flex:none}
+.g-sixr .ui-em .ui-icon{color:#c7774d;width:20px;height:20px}
+.g-sixr .ui-grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.g-sixr b{font-size:15px;line-height:1.3}
+.g-sixr small{font-size:13px;color:var(--ui-muted);line-height:1.3}
 .g-bust{font-size:12px;font-weight:700;color:#fff;background:#c4504c;border-radius:999px;padding:3px 8px}
 .g-bs{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--ui-surface2)}
 .g-bs i{display:block;height:100%}
@@ -419,8 +440,8 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 .g-camp .ui-head b{color:var(--ui-text)}
 .g-pl{display:flex;align-items:center;gap:var(--ui-s2);font-size:14px}
 .g-pl .ui-icon{width:18px;height:18px;color:var(--cc);flex:none}
-.g-pl span{flex:1;min-width:0}
-.g-pl small{font-size:12px;color:var(--ui-muted);white-space:nowrap}
+.g-pl span{flex:none;white-space:nowrap}
+.g-pl small{flex:1;min-width:0;font-size:12px;color:var(--ui-muted);text-align:right;line-height:1.3}
 .g-gb{display:flex;gap:var(--ui-s2);font-size:12px;color:var(--ui-muted);flex-wrap:wrap}
 .g-gb .ui-icon{width:14px;height:14px}
 .ui-btn.g-vbtn{background:var(--cc);color:#fff;min-height:48px}
@@ -460,10 +481,10 @@ button.g-why{flex:0 0 auto!important;width:auto!important;min-width:0;max-width:
 .g-msg .g-mb{background:var(--ui-surface2);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:14px;line-height:1.35;max-width:72%;word-break:break-all}
 .g-msg .g-mb small{display:block;font-size:12px;color:var(--ui-muted);font-weight:700;margin-bottom:2px}
 .g-msg.me{flex-direction:row-reverse}.g-msg.me .g-mb{background:#ffe3d3;border-radius:14px 14px 4px 14px}
-.g-msg .g-mx{min-height:40px;width:40px;padding:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--ui-muted)}
+.g-msg .g-mx{min-height:44px;width:44px;padding:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--ui-muted)}
 .g-quick{display:flex;gap:var(--ui-s2);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .g-quick::-webkit-scrollbar{display:none}
-.g-quick button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--ui-surface2);font:700 14px/1 var(--ui-font);color:var(--ui-text);cursor:pointer}
+.g-quick button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--ui-surface2);font:700 14px/1 var(--ui-font);color:var(--ui-text);cursor:pointer}
 .g-inrow{display:flex;gap:var(--ui-s2)}
 .g-in{flex:1;min-width:0;height:48px;border-radius:var(--ui-r2);border:0;background:var(--ui-surface2);padding:0 14px;font:400 16px/1 var(--ui-font);color:var(--ui-text);outline:none;user-select:text;-webkit-user-select:text}
 .g-in:focus{box-shadow:inset 0 0 0 2px var(--ui-accent)}
@@ -1010,15 +1031,15 @@ LOT.ps = PSITE;
    값 = 지금까지 식 × (크기·층·연식·주변 배수) × 구역 지수^(beta−1). 배수는 비싸게 사면 비싸게 팔리는 값이라 같은 몫이고,
    종류마다 다른 건 '움직임(beta)·월세 수익·취득세' 하나씩 — 어느 하나가 늘 낫지 않게(오피스텔·상가주택 = 월세↑ 값 덜 움직임, 재건축·재개발 기대 = 더 출렁임·월세↓).
    G.lx 없는 예전 저장은 그 판 끝까지 특징 없이(이웃 기록 그대로) */
-const LXV = 1;
+const LXV = 2;   // 1 = 2.5 · 2 = 2.6(신축 39㎡ · 상가주택 66·82㎡ 작은 평형)
 const KINDS = {
   oneroom: { n: "원룸", sz: [[20, .88], [26, 1], [33, 1.1]], H: 5, age: 15 },
   officetel: { n: "오피스텔", sz: [[24, .9], [30, 1], [42, 1.15]], H: 15, age: 8, yld: .002, beta: .65, acq: .046, fx: "월세 ↑ · 값 덜 움직임 · 취득세 4.6%" },
   villa: { n: "빌라", sz: [[40, .88], [50, 1], [62, 1.12]], H: 4, age: 20 },
   oldapt: { n: "구축 아파트", sz: [[59, .88], [74, .97], [84, 1.08]], H: 15, age: 25 },
-  newapt: { n: "신축 아파트", sz: [[59, .88], [84, 1.02], [114, 1.2]], H: 25, age: 3 },
+  newapt: { n: "신축 아파트", sz: [[59, .88], [84, 1.02], [114, 1.2]], sz2: [[39, .6], [59, .88], [84, 1.02], [114, 1.2]], H: 25, age: 3 },
   house: { n: "단독주택", sz: [[99, .9], [132, 1], [165, 1.12]], H: 0, age: 25 },
-  shophouse: { n: "상가주택", sz: [[99, .9], [132, 1], [165, 1.12]], H: 0, age: 25, yld: .003, beta: .85, fx: "1층 가게 월세 ↑ · 값 덜 움직임" },
+  shophouse: { n: "상가주택", sz: [[99, .9], [132, 1], [165, 1.12]], sz2: [[66, .42], [82, .52], [99, .9], [132, 1]], H: 0, age: 25, yld: .003, beta: .85, fx: "1층 가게 월세 ↑ · 값 덜 움직임" },
 };
 const XTAGS = {
   stn: { n: "역 5분", ic: "train-front", mul: 1.03, fx: "값 +3% · 같은 몫으로 오르내림" },
@@ -1042,7 +1063,7 @@ const kindOf = lot => BLDG[lot.id] ? BLDG[lot.id][1] : lot.type;
 function listingX(G, lot, u) {
   if (!G.lx || !BLDG[lot.id]) return null;
   const B = BLDG[lot.id], K = KINDS[B[1]], T = B[3] ? XTAGS[B[3]] : null, r = R(hash(G.seed, lot.id, u, "x"));
-  const [sz, szm] = K.sz[Math.floor(r() * K.sz.length)];
+  const SZ = G.lx >= 2 && K.sz2 ? K.sz2 : K.sz, [sz, szm] = SZ[Math.floor(r() * SZ.length)];   // 2.6(lx 2): 신축·상가주택에 작은 평형 — 6년 안에 닿는 사다리
   let fl = 0, flm = 1;
   if (K.H) { fl = 1 + Math.floor(r() * K.H); flm = fl <= (K.H <= 5 ? 1 : 2) ? .97 : fl === K.H ? (K.H <= 5 ? .98 : 1) : fl >= Math.ceil(K.H * .6) ? 1.02 : 1; }
   const agem = clamp(1 - .003 * (B[2] - K.age), .94, 1.06);
@@ -1063,9 +1084,10 @@ const TRAIT_P_URG = { sun: .06, park: .02, leak: .19, noise: .18, pipe: .18, non
 const FACES = { "남향": .02, "동향": 0, "서향": -.01, "북향": -.03 };
 const PH = { rec: { n: "회복", ret: .012 }, up: { n: "상승", ret: .105 }, adj: { n: "조정", ret: -.008 }, down: { n: "하락", ret: -.065 } };   // 1 = 2.3까지 시장(예전 저장)
 // 2.4 시장(경제 검토 반영 · 게임용 단순화): 상승기 +10.5% → +7.5%(실제보다 약 1.5배 빠름) · 국면별 전세가율 방향 · 금리 → 집값(시차)·전세가율 · 규제 효과 · 입주는 전세 먼저
-const MKV = 2, PH2 = { rec: { ret: .012 }, up: { ret: .075 }, adj: { ret: -.008 }, down: { ret: -.05 } }, JPH2 = { rec: .02, up: -.03, adj: 0, down: -.05 }, JPH1 = { rec: 0, up: .02, adj: -.06, down: -.14 };
+const MKV = 3, PH2 = { rec: { ret: .012 }, up: { ret: .075 }, adj: { ret: -.008 }, down: { ret: -.05 } }, JPH2 = { rec: .02, up: -.03, adj: 0, down: -.05 }, JPH1 = { rec: 0, up: .02, adj: -.06, down: -.14 };
 const RATE_LAG = { per: .004, left: 4, wait: 1 }, REG_FX = { tightIn: -.006, tightOut: .003, ease: .004, left: 4 }, RATE_JR = .02, BOMB2 = { per: -.02, left: 2, jr: -.10, jrLeft: 3, warn: 4 };
 const RATE_T = [3, 7, 11, 15, 19, 23], REG_T = [5, 13, 21];
+const SHOCK_P = .3, SHOCK_TS = [11, 15, 19], SHOCK_UP = 1, SHOCK_LEN = 3, SHOCK_VAC = .2, SHOCK_JR = .1;   // 2.6 금리 급등기(시장 v3)
 const RATE_P = { up: [.45, .10], adj: [.30, .25], down: [.10, .50], rec: [.15, .35] };   // [인상, 인하], 나머지 동결
 const REG_P = { up: [.60, .10], adj: [.35, .20], down: [.10, .55], rec: [.20, .35] };   // [강화, 완화]
 const STAGES = ["구역지정", "조합설립", "사업시행", "관리처분", "이주·착공", "준공 입주"];
@@ -1098,15 +1120,15 @@ const POL0 = { camp: null, tax: 1, ltv: 0, dsr: 1, vol: 1, drift: 0, redev: 0, s
 const CAMPS = {
   cons: { n: "보수", c: "#e2a13c", pl: [
     { ic: "g-receipt", t: "보유세 완화", fx: "보유세 −40%", k: { tax: .6 } },
-    { ic: "landmark", t: "대출 규제 완화", fx: "한도 +10%p · 출렁임↑", k: { ltv: .1, dsr: 1.1, vol: 1.1 } },
-    { ic: "hammer", t: "재건축 규제 완화", fx: "재개발 +1%/분기", k: { redev: .01 } },
-    { ic: "g-building", t: "민간 공급 확대", fx: "매물 +1 · 2년차부터 신도시 −0.5%/분기·전세가율 −3%p", k: { supply: -.005, list: 1, supJr: -.03 } },   // 2.4 P14: 공급은 시차
+    { ic: "landmark", t: "대출 규제 완화", fx: "한도 +10%p · 출렁임↑", s: "대출 한도 +10%p", k: { ltv: .1, dsr: 1.1, vol: 1.1 } },
+    { ic: "hammer", t: "재건축 규제 완화", fx: "재개발 +1%/분기", s: "재개발 +1%/분기", k: { redev: .01 } },
+    { ic: "g-building", t: "민간 공급 확대", fx: "매물 +1 · 2년차부터 신도시 −0.5%/분기·전세가율 −3%p", s: "매물 +1 · 신도시 ↓", k: { supply: -.005, list: 1, supJr: -.03 } },   // 2.4 P14: 공급은 시차
   ], good: "집주인·대출 쓰는 사람", bad: "무주택·세입자" },
   prog: { n: "진보", c: "#4fae9b", pl: [
     { ic: "g-receipt", t: "보유세 강화", fx: "보유세 +60%", k: { tax: 1.6 } },
-    { ic: "shield", t: "임대차 보호", fx: "재계약 +15%p · 첫 1년 새 계약 +4%", k: { rentK: 1.04, renew: .15 } },   // 2.4 P15: 단기엔 새 계약 값이 오름(이중가격)
-    { ic: "house", t: "공공임대 확대", fx: "무주택 +100만/분기 · 집값 조금↓", k: { homeless: 100, drift: -.001 } },   // 2.4 P16
-    { ic: "landmark", t: "대출 규제 강화", fx: "한도 −10%p · 출렁임↓", k: { ltv: -.1, dsr: .9, vol: .9 } },
+    { ic: "shield", t: "임대차 보호", fx: "재계약 +15%p · 첫 1년 새 계약 +4%", s: "재계약 +15%p", k: { rentK: 1.04, renew: .15 } },   // 2.4 P15: 단기엔 새 계약 값이 오름(이중가격)
+    { ic: "house", t: "공공임대 확대", fx: "무주택 +100만/분기 · 집값 조금↓", s: "무주택 +100만/분기", k: { homeless: 100, drift: -.001 } },   // 2.4 P16
+    { ic: "landmark", t: "대출 규제 강화", fx: "한도 −10%p · 출렁임↓", s: "대출 한도 −10%p", k: { ltv: -.1, dsr: .9, vol: .9 } },
   ], good: "무주택·세입자", bad: "집 여러 채·대출 많은 사람" },
 };
 const CAMP_IDS = ["cons", "prog"];
@@ -1182,7 +1204,9 @@ function propPlan(seed) {
 /* ---------- 시장: 시드 하나로 24턴 전체를 미리 만든다(플레이어 행동과 무관 → 같은 시드 = 같은 동네) ---------- */
 function buildMarket(seed, ver) {
   ver = ver || MKV; const v2 = ver >= 2;
-  const r = R(hash(seed, "mk")), r2 = R(hash(seed, "mk2"));   // r2 = 2.1 동쪽 구역 전용(기존 5구역 시장·사건 순서는 그대로)
+  const r = R(hash(seed, "mk")), r2 = R(hash(seed, "mk2"));
+  // 2.6 (v3) 금리 급등기: 판의 SHOCK_P 쯤, 3~5년차 금리 발표 하나가 +1%p 급등(한 분기 전 예고 100%) → 4턴 동안 공실 연쇄·역전세. 주사위는 따로(나머지 시장은 v2와 같음)
+  const rS = R(hash(seed, "shock")), shockT = ver >= 3 && rS() < SHOCK_P ? SHOCK_TS[Math.floor(rS() * SHOCK_TS.length)] : 0;   // r2 = 2.1 동쪽 구역 전용(기존 5구역 시장·사건 순서는 그대로)
   let ph = "rec", left = 2 + Math.floor(r() * 2), downs = 0;
   const ix = {}; ZK.forEach(z => ix[z] = 1);
   let base = 3.0, reg = 0, regLeft = 0, subway = 0, subT = 0, bombs = 0, academy = 0, phBase = 3.0;
@@ -1197,9 +1221,10 @@ function buildMarket(seed, ver) {
     if (t <= 24 && t >= 2) {
       if (ph !== prevPh) { m.cyc = ph; if (prevPh === "down") m.boss = true; }
       if (fcNext && fcNext.k === "rate") {
-        const x = r(), [pu, pd] = fcNext.p; const res = x < pu ? "rateUp" : x < pu + pd ? "rateDown" : "rateHold";
-        if (res === "rateUp") base = Math.min(5.5, base + .5); if (res === "rateDown") base = Math.max(1.5, base - .5);
-        m.ev.push(res); if (res !== "rateHold") eff.push(v2 ? { z: "*", per: res === "rateUp" ? -RATE_LAG.per : RATE_LAG.per, left: RATE_LAG.left, wait: RATE_LAG.wait, beta: 1, rate: 1 } : { z: "*", per: res === "rateUp" ? -.01 : .01, left: 1 });   // 2.4 P1: 1턴 뒤부터 4턴 · 구역 beta
+        const x = r(), [pu, pd] = fcNext.p; const shock = t === shockT, res = shock ? "rateUp" : x < pu ? "rateUp" : x < pu + pd ? "rateDown" : "rateHold", step = shock ? SHOCK_UP : .5;
+        if (res === "rateUp") base = Math.min(shock ? 6.5 : 5.5, base + step); if (res === "rateDown") base = Math.max(1.5, base - .5);
+        if (shock) m.shock = 1;
+        m.ev.push(res); if (res !== "rateHold") eff.push(v2 ? { z: "*", per: (res === "rateUp" ? -RATE_LAG.per : RATE_LAG.per) * step / .5, left: RATE_LAG.left, wait: RATE_LAG.wait, beta: 1, rate: 1 } : { z: "*", per: res === "rateUp" ? -.01 : .01, left: 1 });   // 2.4 P1: 1턴 뒤부터 4턴 · 구역 beta
         m.fcRes = { k: "rate", res, p: fcNext.p };
       } else if (fcNext && fcNext.k === "reg") {
         const x = r(), [pt, pe] = fcNext.p; const res = x < pt ? "tight" : x < pt + pe ? "ease" : "regHold";
@@ -1221,13 +1246,14 @@ function buildMarket(seed, ver) {
     }
     m.reg = reg; m.base = base; m.stage = stage;
     const jph = (v2 ? JPH2 : JPH1)[ph], jrr = v2 ? -RATE_JR * (base - 3.0) : 0;   // 2.4 P7 국면별 · P8 금리 1%p↑ → −2%p
-    ZK.forEach(z => m.jr[z] = clamp((v2 || ZONES[z].jr1 == null ? ZONES[z].jr : ZONES[z].jr1) + jrAdj[z] + jph + jrr, .4, .8));
+    const crunch = shockT && t >= shockT && t < shockT + SHOCK_LEN; if (crunch) m.crunch = 1;   // 급등 뒤 4턴: 전세가율 −SHOCK_JR(역전세) · 공실 연쇄 · 재계약 안 되면 보증금 전액 반환 요구
+    ZK.forEach(z => m.jr[z] = clamp((v2 || ZONES[z].jr1 == null ? ZONES[z].jr : ZONES[z].jr1) + jrAdj[z] + jph + jrr - (crunch ? SHOCK_JR : 0), .4, .8));
     m.ix = Object.assign({}, ix);
     if (SUB_T.includes(t)) m.sub = { cutoff: cutoff[SUB_T.indexOf(t)] };
     if (t >= 12 && t % 3 === 0 && t <= 24) m.auc = { k: aucOrder[t] };
     // 다음 턴 예고
     fcNext = null;
-    if (RATE_T.includes(t + 1)) fcNext = { k: "rate", p: RATE_P[ph] };
+    if (RATE_T.includes(t + 1)) fcNext = t + 1 === shockT ? { k: "rate", p: [1, 0], shock: 1 } : { k: "rate", p: RATE_P[ph] };
     else if (REG_T.includes(t + 1)) fcNext = { k: "reg", p: REG_P[ph] };
     m.fc = fcNext;
     mk.push(m);
@@ -1314,6 +1340,7 @@ function newGame(seed, opts) {
   if (opts.shadow != null) { G.lseed = hash(seed, "rv", opts.shadow); G.rs.s = hash(seed, "rvp", opts.shadow); G.shadow = 1; }
   if (opts.gate) { G.gate = 1; G.unl = {}; }
   G.lx = opts.lx != null ? opts.lx : LXV;   // 2.5 매물 특징 판 버전(0 = 예전 저장)
+  G.r26 = opts.r26 != null ? opts.r26 : 1;   // 2.6 규칙(재개발 분담금·금리 급등기·공실 연쇄) 판 버전(0 = 예전 저장 · 그 판 끝까지 예전 규칙)
   G.mv = opts.mv || MKV; G.mk = opts.mk || buildMarket(G.seed, G.mv);
   startTurn(G);
   if (opts.rivals) mkRivals(G);
@@ -1448,6 +1475,7 @@ function startTurn(G) {
   if (m.boss) G.boss = ["cash", "floor", "rate"];
   if (G.polNext) { setPolicy(G, G.polNext, G.t - 1); G.polNext = null; }
   if (!G.shadow && ELEC_T.includes(G.t)) G.elec = { t: G.t, k: ELEC_T.indexOf(G.t), done: false };
+  if (m.shock && G.r26) meet(G, "shock");
   if (m.ev.includes("rateUp") && G.real) { G.real.hike++; const val = G.homes.reduce((s, h) => s + hv(G, h), 0); if (val && debt(G) / val > .6) G.real.hikeHi++; }
   if (G.pre && G.pre.due === G.t) finishPresale(G);
   genListings(G);
@@ -1757,7 +1785,7 @@ function storyAt(G) {
 // 선택형 사연 고르기(한 번만). 고르지 않고 턴을 넘기면 '그대로'
 function pickStory(G, id) {
   const S = G.story; if (!S || !S.opts || S.pick || !S.opts.some(o => o.id === id)) return false;
-  S.pick = id;
+  S.pick = id; if (!G.shadow) { G.picks = G.picks || []; const o = S.opts.find(x => x.id === id); G.picks.push({ t: G.t, k: S.k, id, n: o.t }); }   // 2.6 '내 6년' 카드용(필드 추가)
   if (S.npc) return pickNpc(G, S, id);
   if (id === "yes") { G.landlord = G.t; meet(G, "landlord"); }
   if (id === "lock") { const fee = rd(debt(G) * LOCK_FEE); G.lock = MK(G).base; S.a = -fee; S.label = "고정금리 수수료"; meet(G, "lock"); }
@@ -1925,6 +1953,7 @@ function endTurn(G) {
   add("aid", "공공임대 주거비 절약", homelessAid(G), "house");
   if (G.night) { add("night", "야근 수당", G.night, "coins"); G.night = 0; }
   if (G.story && G.story.a) add(G.story.a > 0 ? "storyUp" : "story", G.story.label, G.story.a, G.story.ic);
+  if (G.r26 && m.crunch) for (const h of G.homes) { const Ls = h.lease; if (Ls && Ls.k === "w" && !vacNow(G, Ls) && Ls.end !== G.t && rp(G) < SHOCK_VAC) { Ls.vac0 = G.t; Ls.vac = G.t + 1; G.real.chain = (G.real.chain || 0) + 1; ev.push({ k: "chain", h: h.id }); } }   // 2.6 공실 연쇄: 급등기 4턴 동안 월세 세입자가 SHOCK_VAC 확률로 나가 2분기 비어요
   let rent = 0; for (const h of G.homes) if (h.lease && h.lease.k === "w" && !(LOT[h.lot].zone === "redev" && m.stage === 4)) { if (vacNow(G, h.lease)) { lines.push({ k: "vac", label: "공실 · 월세 0", a: 0, ic: "house" }); G.real.vac++; meet(G, "vacancy"); } else if (h.lease.skip === G.t) lines.push({ k: "vac", label: "월세 봐줌 · 0", a: 0, ic: "heart" }); else rent += h.lease.rent; } add("rent", "월세 수입", rent, "house");
   for (const h of G.homes) if (h.leakT === G.t) { add("tenant", "미룬 누수 큰 수리", -2 * leakFix(G, h), "g-drop"); h.dmg = 0; h.leakT = 0; }   // 미룬 누수: 2분기 뒤 수리비 2배, 시세는 돌아옴
   const ints = interestQ(G); add("interest", "대출 이자", -ints, "landmark");
@@ -1939,7 +1968,7 @@ function endTurn(G) {
     if (Ls.k === "j") {
       const mkt = rd(v * jrOf(G, LOT[h.lot].zone));
       // 하락기에 재계약이 안 되면 세입자가 보증금 전액 반환을 요구하고 나간다(새 세입자는 직접 구해야 함)
-      if (!ok && (m.ph === "down" || (m.ph === "adj" && rp(G) < .2))) { add("jeonse", "보증금 반환 요구", -Ls.dep, "key"); meet(G, "reverse"); G.real.rev++; h.lease = null; ev.push({ k: "moveout", h: h.id }); continue; }
+      if (!ok && (m.ph === "down" || (G.r26 && m.crunch) || (m.ph === "adj" && rp(G) < .2))) { add("jeonse", "보증금 반환 요구", -Ls.dep, "key"); meet(G, "reverse"); G.real.rev++; h.lease = null; ev.push({ k: "moveout", h: h.id }); continue; }
       const nd = ok ? Math.min(rd(Ls.dep * (G.landlord ? 1 : 1.05)), mkt) : mkt; const d = nd - Ls.dep;
       if (d) { add("jeonse", d < 0 ? "전세 차액 반환" : "전세금 인상분", d, "key"); if (d < 0) { meet(G, "reverse"); G.real.rev++; } }
       if (!ok) add("fee", "새 세입자 중개보수", -nd * .003, "handshake");
@@ -1957,7 +1986,7 @@ function endTurn(G) {
   if (G.cash < 0) {
     if (G.gate && G.t <= 4) { const a = -G.cash + 300; G.mt += a; add("mt", "마이너스 통장 · 첫해 도움", a, "piggy-bank"); ev.push({ k: "mt" }); meet(G, "mt"); }   // 2.2 첫해(4턴까지)는 바닥나도 경고 없이 한 번 메워 줌(사람 판만)
     else if (!G.mtUsed) { const a = Math.min(mtLimit(G), -G.cash + 300); G.mtUsed = true; G.mt += a; add("mt", "마이너스 통장", a, "piggy-bank"); G.strikes = 1; ev.push({ k: "mt" }); meet(G, "mt"); }
-    if (G.cash < 0 && G.strikes >= 1 && G.homes.length && !G.forcedUsed) {
+    if (G.cash < 0 && G.strikes >= 1 && G.homes.length && !G.forcedUsed && !(G.r26 && m.crunch)) {   // 2.6 거래 절벽: 급등기엔 급매도 안 팔려 바로 파산
       G.forcedUsed = true; G.strikes = 2;
       while (G.cash < 0 && G.homes.length) {
         const h = G.homes.slice().sort((a, b) => quoteSell(G, b, true).net - quoteSell(G, a, true).net)[0];
@@ -2063,7 +2092,7 @@ function castVote(G, me) {
 }
 
 /* ---------- 이웃(라이벌) ---------- */
-function mkRivals(G) { G.rv = RIVALS.map((r, i) => ({ sid: r.sid, i, G: newGame(G.seed, { noTut: true, shadow: i, mk: G.mk, lx: G.lx || 0 }) })); }
+function mkRivals(G) { G.rv = RIVALS.map((r, i) => ({ sid: r.sid, i, G: newGame(G.seed, { noTut: true, shadow: i, mk: G.mk, lx: G.lx || 0, r26: G.r26 || 0 }) })); }
 function stepRivals(G) { for (const R of G.rv) { const g = R.G; if (g.done) continue; botTurn(g, R.sid); endTurn(g); } }
 // 저장에는 이웃을 넣지 않는다: 시드 + 선거 기록만으로 같은 이웃을 다시 만든다(결정적)
 function rebuildRivals(G) {
@@ -2104,11 +2133,38 @@ function realityOf(G) {
   return "down";
 }
 
+/* ---------- 2.6 '내 6년' 카드: 판마다 다른 이야기 3줄(산 집 · 위기 · 결정) — 엔진 기록(log·real·polHist·picks)만 읽음 ---------- */
+const tLabel = t => year(t) + "년차 " + SEASONS[season(t)];
+const lotName = id => { const l = LOT[String(id).split("-")[0]]; return l ? ZONES[l.zone].n + " " + (BLDG[l.id] ? KINDS[BLDG[l.id][1]].n : TYPES[l.type].n) : "집"; };
+function sixYears(G) {
+  const buys = G.log.filter(x => x.k === "buy"), sells = G.log.filter(x => x.k === "sell"), forced = G.log.filter(x => x.k === "forced"), out = [];
+  // ① 산 집
+  if (!buys.length) out.push({ k: "home", ic: "piggy-bank", t: "6년 내내 세 살며 모았어요", s: "현금 " + won(G.cash) });
+  else { const f = buys[0], more = buys.length - 1; out.push({ k: "home", ic: "house", t: tLabel(f.t) + " · 첫 집 " + lotName(f.id), s: won(f.P) + (more ? " · 그 뒤 " + more + "채 더" : " · 한 채로 6년") + (sells.length ? " · " + sells.length + "채 팖" : "") }); }
+  // ② 위기
+  const shockT = G.mk ? (G.mk.findIndex(m => m && m.shock)) : -1;
+  if (G.failed) out.push({ k: "crisis", ic: "gavel", t: tLabel(G.t) + " · 현금이 바닥나 파산", s: forced.length ? "급매 강제 뒤에도 모자랐어요" : "마이너스 통장으로도 모자랐어요" });
+  else if (forced.length) out.push({ k: "crisis", ic: "triangle-alert", t: tLabel(forced[0].t) + " · 급매 강제", s: lotName(forced[0].id) + " " + won(forced[0].P) + "에 넘겼어요" });
+  else if (shockT > 0 && shockT <= G.t && G.homes.length + buys.length) out.push({ k: "crisis", ic: "landmark", t: tLabel(shockT) + " · 금리 급등기", s: (G.real.chain || G.real.rev) ? "공실 " + (G.real.chain || 0) + " · 역전세 " + G.real.rev + "번을 버텼어요" : "빚이 작아 무사히 넘겼어요" });
+  else if (G.mtUsed) out.push({ k: "crisis", ic: "piggy-bank", t: "현금이 바닥나 마이너스 통장", s: "한 번 쓰고 갚았어요" });
+  else if (G.real.rev) out.push({ k: "crisis", ic: "g-key", t: "역전세 " + G.real.rev + "번", s: "전세금 차액을 돌려줬어요" });
+  else if (G.real.vac) out.push({ k: "crisis", ic: "house", t: "공실 " + G.real.vac + "분기", s: "세입자 없이 이자를 냈어요" });
+  else out.push({ k: "crisis", ic: "shield", t: "큰 위기 없이 6년", s: G.real.hike ? "금리 인상 " + G.real.hike + "번" : "금리도 잠잠했어요" });
+  // ③ 결정: 내 한 표가 가른 선거 > 마지막 선택 사연 > 투표 > 팔기
+  const dec = (G.polHist || []).find(e => e.me && (() => { const k = ELEC_T.indexOf(e.t); if (k < 0) return false; const a = tallyElection({ seed: G.seed, k, lean: e.lean, votes: e.votes, me: "cons" }), b = tallyElection({ seed: G.seed, k, lean: e.lean, votes: e.votes, me: "prog" }); return a.winner !== b.winner; })());
+  const pk = (G.picks || []).slice(-1)[0], votes = (G.polHist || []).filter(e => e.me);
+  if (dec) out.push({ k: "pick", ic: "g-vote", t: tLabel(dec.t) + " · 내 한 표로 " + CAMPS[dec.camp].n + " 당선", s: CAMPS[dec.camp].pl[0].t + " 외 3가지가 그 뒤 규칙" });
+  else if (pk) out.push({ k: "pick", ic: "g-brief", t: tLabel(pk.t) + " · " + pk.n, s: "고른 길로 갔어요" });
+  else if (votes.length) out.push({ k: "pick", ic: "g-vote", t: "투표 " + votes.length + "번 · " + votes.map(e => CAMPS[e.me].n).join("·"), s: "당선 " + votes.filter(e => e.me === e.camp).length + "번" });
+  else if (sells.length) out.push({ k: "pick", ic: "coins", t: tLabel(sells[0].t) + " · " + lotName(sells[0].id) + " 팖", s: won(sells[0].P) });
+  else out.push({ k: "pick", ic: "clock", t: "고르기보다 버티기", s: "선거·사연을 그대로 넘겼어요" });
+  return out;
+}
 /* ---------- 결과 · 오늘 배운 것 ---------- */
 function routeTag(G) {
-  if (G.stat.redevDone) return "redev"; if (G.stat.auc >= 2) return "auction"; if (G.stat.maxRenters >= 3) return "landlord"; return "home";
+  if (G.stat.redevDone) return "redev"; if (G.stat.auc >= 2) return "auction"; if (G.stat.maxRenters >= 3) return "landlord"; if (!G.everOwned) return "none"; return "home";   // 2.6: 집을 한 번도 안 샀으면 '무주택'
 }
-const ROUTES = { home: { n: "실거주 갈아타기", ic: "house" }, landlord: { n: "임대 부자", ic: "key" }, redev: { n: "재개발 버티기", ic: "hammer" }, auction: { n: "경매 사냥", ic: "gavel" } };
+const ROUTES = { home: { n: "실거주 갈아타기", ic: "house" }, landlord: { n: "임대 부자", ic: "key" }, redev: { n: "재개발 버티기", ic: "hammer" }, auction: { n: "경매 사냥", ic: "gavel" }, none: { n: "무주택으로 6년", ic: "piggy-bank" } };
 const TAG_TERM = { interest: "rate", cgt: "cgt", acq: "acq", fee: "fee", ptax: "ptax", ctax: "ctax", jeonse: "jeonse", forced: "forced", mt: "mt", remod: "remod", rent: "wolse", presale: "presale", repair: "imjang" };
 function lesson(G) {
   if (G.tenLesson) return G.tenLesson;   // 2.1: 집을 팔고 세 살았거나 전세 사고를 겪었으면 그 제도
@@ -2129,6 +2185,29 @@ function cfPreview(G, act) {
   return { ok, before, after, lost, c };
 }
 const cushionOf = G => 2 * rd(G.Y / 4 * SAVE_R);   // 현금 2분기치
+// 2.6 추천 쿠션(기준 v2): 추천(기본값)은 계약 뒤 현금이 '2분기치 + 받아 둔 전세금의 RESV_J(역전세 대비)'보다 많이 남고, 금리 +1%p에도 8턴 버틸 때만 붙는다.
+//     그보다 빠듯한 계약은 막지 않는다(사람이 고르면 된다) — 대신 '추천'이 아니므로, 추천만 누르는 판은 집을 무리하게 늘리지 않는다
+const RESV_J = .1, RESV_RATE = 1, RESV_ACQ = .075;
+const jDeps = G => G.homes.reduce((s, h) => s + (h.lease && h.lease.k === "j" ? h.lease.dep : 0), 0);
+function reserveOf(G) { return cushionOf(G) + rd(jDeps(G) * RESV_J); }
+function stressFlow(G) { return rd(quarterFlow(G) - debt(G) * RESV_RATE / 400); }
+// 매물 자체가 추천 밖인 이유(없으면 null): 재개발 구역·재건축/재개발 기대(이주·착공 동안 묶이고 더 출렁임) · 다주택 중과(취득세 8%↑)
+function recWhy(G, L, mode) {
+  if (LOT[L.lot].zone === "redev" || (L.x && (L.x.tag === "reb" || L.x.tag === "rdv"))) return "redev";
+  if (!L.auc) { const q = quoteBuy(G, L, mode, 0); if (q.acq >= q.P * RESV_ACQ) return "acq"; }
+  return null;
+}
+// pv = presetPreview 결과(복사본 c 포함). 첫 집(실거주)은 쿠션 절반만
+function recOk(G, pv, mode, L) { return !recMiss(G, pv, mode, L); }
+// 추천이 안 붙는 이유(붙으면 null): redev · acq · cushion(계약 뒤 현금 < 쿠션) · stress(금리 +1%p에 8턴 못 버팀) · no(살 수 없음)
+function recMiss(G, pv, mode, L) {
+  if (!pv || !pv.ok) return { k: "no" }; const c = pv.c, first = !G.homes.length && mode === "live";
+  const w = L ? recWhy(G, L, mode) : null; if (w) return { k: w };
+  const need = first ? cushionOf(G) * .5 : reserveOf(c); if (pv.after.cash < need) return { k: "cushion", need };
+  const f = stressFlow(c); return f >= 0 || Math.floor(pv.after.cash / -f) >= 8 ? null : { k: "stress", hold: Math.floor(pv.after.cash / -f) };
+}
+const REC_MISS = { redev: "재개발·재건축 기대 · 이주 동안 묶이고 더 출렁여요", acq: "다주택 취득세 중과(8%↑)", cushion: m => "계약 뒤 현금이 쿠션 " + won(m.need) + "보다 적어요", stress: m => "금리 +1%p면 " + m.hold + "턴만 버텨요", no: "지금은 살 수 없어요" };
+const recMissTxt = m => { const t = REC_MISS[m.k]; return typeof t === "function" ? t(m) : t; };
 function leaseVal(G, h, o) { if (o.k === "w") return o.rent; const pay = Math.min(o.dep, h.loan); return rd(pay * homeRate(G, h) / 400); }   // 세 놓기 같은 단위: 전세는 목돈으로 이 집 대출을 갚았다고 치면 줄어드는 분기 이자
 const up100 = v => Math.ceil(v / 100) * 100;
 // 대출 프리셋: L = 엔진 한도(LTV·DSR·정책·생애최초·에너지 드링크), m = 최소(현금으로 모자란 만큼), 안전 = min(L, m + 2분기치), 최대 = L, 보통 = 사이
@@ -2271,10 +2350,10 @@ function y23Checks(ck, nG) {
 }
 /* ---------- 2.4 시장 규칙 검사(경제 검토 반영) — node·selftest 공용 ---------- */
 function m24Checks(ck) {
-  // P7·P8: 구도심 전세가율(사건 없음) = 기본 72% + 국면(상승 −3 · 조정 0 · 하락 −5 · 회복 +2) − 2%p × (기준금리 − 3)
-  { let n = 0, bad = 0, up = [], rec = []; for (let s = 0; s < 200; s++) { const mk = buildMarket(30000 + s); for (let t = 1; t <= 24; t++) { const m = mk[t], want = clamp(ZONES.old.jr + JPH2[m.ph] - RATE_JR * (m.base - 3), .4, .8); n++; if (Math.abs(m.jr.old - want) > 1e-9) bad++; (m.ph === "up" ? up : m.ph === "rec" ? rec : []).push(m.jr.old); } }
+  // P7·P8: 구도심 전세가율(사건 없음) = 기본 72% + 국면(상승 −3 · 조정 0 · 하락 −5 · 회복 +2) − 2%p × (기준금리 − 3) · 2.6 급등기 4턴은 −10%p
+  { let n = 0, bad = 0, up = [], rec = []; for (let s = 0; s < 200; s++) { const mk = buildMarket(30000 + s); for (let t = 1; t <= 24; t++) { const m = mk[t], want = clamp(ZONES.old.jr + JPH2[m.ph] - RATE_JR * (m.base - 3) - (m.crunch ? SHOCK_JR : 0), .4, .8); n++; if (Math.abs(m.jr.old - want) > 1e-9) bad++; (m.ph === "up" ? up : m.ph === "rec" ? rec : []).push(m.jr.old); } }
     const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-    ck("Z1", "전세가율: 상승기 −3%p · 회복기 +2%p · 금리 1%p↑ → −2%p (P7·P8)", bad === 0 && avg(up) < avg(rec), n + "턴 어긋남 " + bad + " · 상승기 평균 " + Math.round(avg(up) * 100) + "% < 회복기 " + Math.round(avg(rec) * 100) + "%"); }
+    ck("Z1", "전세가율: 상승기 −3%p · 회복기 +2%p · 금리 1%p↑ → −2%p (P7·P8) · 급등기 −10%p", bad === 0 && avg(up) < avg(rec), n + "턴 어긋남 " + bad + " · 상승기 평균 " + Math.round(avg(up) * 100) + "% < 회복기 " + Math.round(avg(rec) * 100) + "%"); }
   // P9: 학군지 전세가율 52%(비싼 핵심지는 낮음) · 수요는 재계약 +5%p · 공실 짧음
   { const g = newGame(31, { noTut: true }); g.t = 6; const L = mkListing(g, { l: LOT.c3, u: 1 }, "g", R(3)), h = newHome(g, L), L2 = mkListing(g, { l: LOT.o3, u: 1 }, "g", R(3)), h2 = newHome(g, L2); h.lease = h2.lease = { k: "w", dep: 1000, rent: 100, start: 1, end: 9, ren: 0, sat: 3 };
     ck("Z2", "학군지 전세가율 52% · 재계약 +5%p (P9)", ZONES.school.jr === .52 && Math.abs(renewP(g, h) - renewP(g, h2) - .05) < 1e-9 && buildMarket(5)[2].jr.school < buildMarket(5)[2].jr.old, "학군지 " + Math.round(buildMarket(5)[2].jr.school * 100) + "% · 구도심 " + Math.round(buildMarket(5)[2].jr.old * 100) + "%"); }
@@ -2396,7 +2475,7 @@ function botTurn(G, sid, chaos) {
     for (const h2 of G.homes) if (canLease(G, h2) && G.steps >= 1) lease(G, h2, 0);
   } else if (sid === "def") {
     // 2.3 [Y4] 기본값 봇: 화면이 미리 골라 둔 것만 — 추천 방식 · 기본 프리셋(안전하게, 3장은 최대로) · 흥정 없이 호가 · 추천 세입자. 분기에 한 채까지, 쿠션이 남을 때만
-    for (const L2 of L.slice().sort((a, b) => a.ask - b.ask)) { if (L2.gone) continue; const mode = recMode(G, L2), P = loanPresets(G, L2, mode); if (P.short) continue; const it = P.list.find(x => x.k === P.def); L2.acc = L2.ask; const pv = presetPreview(G, L2, mode, it.loan); if (!pv.ok || pv.after.cash < cushionOf(G) * (mode === "gap" ? 1 : .5) || (pv.after.flow < 0 && pv.after.hold != null && pv.after.hold < 8)) { L2.acc = null; continue; } if (buy(G, L2, mode, it.loan)) break; L2.acc = null; }
+    for (const L2 of L.slice().sort((a, b) => a.ask - b.ask)) { if (L2.gone) continue; const mode = recMode(G, L2), P = loanPresets(G, L2, mode); if (P.short) continue; const it = P.list.find(x => x.k === P.def); L2.acc = L2.ask; const pv = presetPreview(G, L2, mode, it.loan); if (!recOk(G, pv, mode, L2)) { L2.acc = null; continue; } if (buy(G, L2, mode, it.loan)) break; L2.acc = null; }
     for (const h of G.homes) if (canLease(G, h) && G.steps >= 1 && unl(G, "invest")) { const o = tenantOffers(G, h), v = o.map(x => leaseVal(G, h, x)); lease(G, h, v[1] >= v[0] ? 1 : 0); }
   } else if (sid === "saver") {
     // 무주택으로 모으다가 하락기(또는 그 뒤 회복기)나 5년차에 실거주 한 채만 산다
@@ -3112,13 +3191,22 @@ function townChecks(ck) {
 }
 
 /* 이번 턴 사건 → 컷신 하나 + 알림(엔진: node 테스트 공용) */
+// 2.6 한 턴에 화면을 막고 끼어드는 것은 1개(우선순위): 선거 > 선택 사연 > 장 카드 > 컷신 > 하락기 보상. 나머지는 알림 한 줄(하락기 보상은 칩으로 남아 다음 빈 턴에)
+const INTR = ["elec", "story", "chap", "cut", "boss"];
+function interruptOf(G) {
+  if (G.elec && !G.elec.done) return "elec";
+  if (G.story && G.story.opts && !G.story.pick) return "story";
+  if (chapStart(G.t) && G.t > 1) return "chap";
+  return null;
+}
 function turnEventsOf(G) {
   const m = MK(G), out = { cut: null, notes: [] }, cands = [];
-  if (m.fcRes) { const r = m.fcRes.res; if (r === "rateUp" || r === "rateDown") cands.push({ k: r, scene: "bank", line: EVENTS[r].line, fx: EVENTS[r].fx, a: G.mk[G.t - 1].base, b: m.base, dir: r === "rateUp" ? 1 : -1, ic: "landmark" }); else if (r === "rateHold") out.notes.push({ ic: "landmark", txt: "금리 그대로 · " + m.base.toFixed(1) + "%" });  else if (r === "tight" || r === "ease") cands.push({ k: r, scene: "board", line: EVENTS[r].line, fx: EVENTS[r].fx + " · 4턴", dir: r === "tight" ? -1 : 1, tag: r === "tight" ? "규제 강화" : "규제 완화", ic: "newspaper", minor: r === "ease" }); else out.notes.push({ ic: "newspaper", txt: "대출 규제는 그대로" }); }
+  if (m.fcRes) { const r = m.fcRes.res; if (r === "rateUp" || r === "rateDown") cands.push({ k: r, scene: "bank", line: m.shock ? "금리가 급등했어요" : EVENTS[r].line, fx: m.shock ? "이자 +1%p · " + SHOCK_LEN + "턴 공실·역전세" : EVENTS[r].fx, a: G.mk[G.t - 1].base, b: m.base, dir: r === "rateUp" ? 1 : -1, ic: "landmark" }); else if (r === "rateHold") out.notes.push({ ic: "landmark", txt: "금리 그대로 · " + m.base.toFixed(1) + "%" });  else if (r === "tight" || r === "ease") cands.push({ k: r, scene: "board", line: EVENTS[r].line, fx: EVENTS[r].fx + " · 4턴", dir: r === "tight" ? -1 : 1, tag: r === "tight" ? "규제 강화" : "규제 완화", ic: "newspaper", minor: r === "ease" }); else out.notes.push({ ic: "newspaper", txt: "대출 규제는 그대로" }); }
   if (m.cyc) { const L = { up: ["집값이 올라요", 1], adj: ["숨 고르기", -1], down: ["집값이 꺾였어요", -1], rec: ["바닥을 다져요", 1] }[m.cyc]; cands.push({ k: "cyc", scene: "tv", line: L[0], fx: PH[m.cyc].n + "기", dir: L[1], ic: "trending-up", minor: m.cyc === "rec" || m.cyc === "adj" }); }
   for (const e of m.ev) { if (e === "subway" || e === "subDelay") cands.push({ k: e, scene: "dig", line: EVENTS[e].line, fx: EVENTS[e].fx, dir: e === "subway" ? 1 : -1, ic: "train-front", minor: e === "subDelay" }); if (e === "academy" || e === "bomb") { cands.push({ k: e, scene: "tv", line: EVENTS[e].line, fx: EVENTS[e].fx, dir: e === "academy" ? 1 : -1, ic: "newspaper", minor: e === "academy" || (G.met.supply != null && G.met.supply < G.t) }); if (e === "bomb") meet(G, "supply"); } if (e === "redevPass") { cands.push({ k: e, scene: "board", line: m.stage >= 5 ? "새 아파트 준공!" : EVENTS[e].line, fx: STAGES[m.stage] + (m.late ? " · 한 번 늦어짐" : ""), dir: 1, tag: STAGES[m.stage], ic: "hammer", minor: m.stage !== 3 && m.stage < 5 }); if (m.stage === 3) meet(G, "mgmt"); } if (e === "taxBill" && G.homes.length) { if (!G.taxSeen) { G.taxSeen = 1; cands.push({ k: e, scene: "mail", line: EVENTS[e].line, fx: "여름 정산 · 시세 0.15%", dir: -1, ic: "mail" }); } else out.notes.push({ ic: "mail", txt: "재산세 고지 · 여름 정산" }); } }
   // 2.4.1: 큰 사건(금리 변동·규제 강화·상승/하락 진입·노선 확정·첫 입주 폭탄·관리처분/준공·첫 재산세)만 컷신, 나머지는 알림 한 줄
-  const big = cands.find(c => !c.minor); if (big) out.cut = big;
+  // 2.6: 한 턴에 끼어드는 것 1개 — 선거·선택 사연·하락기 보상·장 카드가 있는 턴엔 컷신도 알림 한 줄로
+  const main = interruptOf(G), big = main ? null : cands.find(c => !c.minor); if (big) out.cut = big; out.main = main || (big ? "cut" : G.boss ? "boss" : null);
   out.notes = cands.filter(c => c !== big).map(c => ({ ic: c.ic, txt: c.line + " · " + c.fx })).concat(out.notes);
   return out;
 }
@@ -3149,7 +3237,7 @@ function x25Checks(ck, nG) {
     for (let t = 1; t <= 24; t++) { g.t = t; genListings(g); for (const L of g.list) { nL++; if (!L.x) { badV++; continue; } if (L.v !== rd(rawValue(g, LOT[L.lot], L.cond, L.face, L.trait, undefined, L.x))) badV++;
       mn = Math.min(mn, L.ask); mx = Math.max(mx, L.ask); K[L.x.k] = 1; T[L.x.tag || "-"] = 1; SZ.add(L.x.k + L.x.sz); if (L.x.fl) FL.add(L.x.fl); }
       const rl = rentList(g); nn++; jn += rl.filter(o => o.k === "j").length; wn += rl.filter(o => o.k === "w").length; } }
-  ck("X2", "주거 7종 · 주변 4종 모두 나옴 · 크기 3단 · 값 = 식 그대로 · 값 폭 1억 아래 ~ 15억 위", Object.keys(K).length === 7 && Object.keys(T).length === 5 && SZ.size === 21 && badV === 0 && mn < 10000 && mx > 150000,
+  ck("X2", "주거 7종 · 주변 4종 모두 나옴 · 크기 3단(2.6 신축·상가주택 4단) · 값 = 식 그대로 · 값 폭 1억 아래 ~ 15억 위", Object.keys(K).length === 7 && Object.keys(T).length === 5 && SZ.size === 23 && badV === 0 && mn < 10000 && mx > 150000,
     Object.keys(K).map(k => KINDS[k].n).join("·") + " · 크기 " + SZ.size + " · 층 " + FL.size + "가지 · " + won(mn) + " ~ " + won(mx) + " · 어긋남 " + badV + "/" + nL);
   ck("X3", "전세·월세 목록: 분기마다 전세 ≥4 · 월세 ≥4(평균)", jn / nn >= 4 && wn / nn >= 4, "전세 " + (jn / nn).toFixed(1) + " · 월세 " + (wn / nn).toFixed(1) + "곳");
   // 어느 종류·주변도 '정답'이 아님: 같은 구역의 보통 매물보다 평균(월세 포함·취득세 뺌)도 높고 바닥(하위 10%)도 높은 특별 매물이 없음
@@ -3176,6 +3264,39 @@ function x25Checks(ck, nG) {
       while (!g.done && g.t < T0.end) endTurn(g); const T = g.ten; if (!T || g.done) continue; const lot = LOT[T.lot], m = tenMarket(g, T.k, lot, T.mul), exp = T.k === "j" ? Math.min(rd(T.dep * 1.05), m.dep) : Math.min(rd(T.rent * 1.05), m.rent);
       endTurn(g); if (g.ten === T && T.ren === 1) { ren++; if ((T.k === "j" ? T.dep : T.rent) !== exp) renBad++; } }
     ck("X7", "전세·월세: 앞 5곳 = 방 구하기 그대로 · 더 나온 곳 = 시세 × 크기 배수 · 이사·갱신에도 같은 크기", bad === 0 && renBad === 0 && ren > 0, "앞 " + core + " · 더 " + ext + " · 갱신 " + ren + "건 · 어긋남 " + (bad + renBad)); }
+}
+/* 2.6 기준 v2 검사 — node·selftest 공용: 추천만 ★3 · 레버리지 밖 실패 길 · 끼어듦 1개 · 급등기 · 예전 저장 · '내 6년' · 신축·상가주택 사다리 */
+function v26Checks(ck, nG) {
+  nG = nG || 100; const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], pc = (a, n) => Math.round(a / n * 100);
+  // [V1] 추천(기본값)만 누르는 판: ★3 ≤ 5% · 파산 < 10% · 안전 봇 ≤ 중앙 — 투표를 늘 보수로 해도 ★3 ≤ 5%
+  { const R1 = [], R2 = [], S = []; for (let i = 0; i < nG; i++) { R1.push(runBot(20000 + i, "def")); R2.push(runBot(20000 + i, "def", { vote: "cons" })); S.push(runBot(20000 + i, "safe").nw); }
+    const s3 = R1.filter(r => r.stars >= 3).length, s3c = R2.filter(r => r.stars >= 3).length, s2 = R1.filter(r => r.stars >= 2).length, f = R1.filter(r => r.failed).length;
+    ck("V1", "추천만 ★3 ≤ 5%(늘 보수 투표도) · 파산 < 10% · 안전 봇 ≤ 중앙 (" + nG + "판)", s3 / nG <= .05 && s3c / nG <= .05 && f / nG < .1 && med(R1.map(r => r.nw)) >= med(S), "★3 " + pc(s3, nG) + "% · 보수만 ★3 " + pc(s3c, nG) + "% · ★2 " + pc(s2, nG) + "% · 파산 " + pc(f, nG) + "% · 중앙 " + (med(R1.map(r => r.nw)) / 1e4).toFixed(2) + "억 (안전 " + (med(S) / 1e4).toFixed(2) + ")"); }
+  // [V2] 레버리지 밖에도 질 수 있는 길: 임대·재개발 봇 중 파산이 0이 아님(급등기 거래 절벽) · 안전 ≤ 3%
+  { let fr = 0, fd = 0, fs = 0, sh = 0, cr = 0; for (let i = 0; i < nG; i++) { const a = runBot(20000 + i, "rent"), b = runBot(20000 + i, "redev"), c = runBot(20000 + i, "safe"); fr += a.failed; fd += b.failed; fs += c.failed; if (a.G.mk.some(m => m && m.shock)) sh++; if ((a.G.real.chain || 0) + a.G.real.rev) cr++; }
+    ck("V2", "레버리지 밖 실패 길: 임대·재개발 파산 > 0 · 균형 < 10% · 안전 ≤ 3% · 급등기 판 20~40%", fr + fd > 0 && (fr + fd) / (2 * nG) < .1 && fs / nG <= .03 && sh / nG >= .2 && sh / nG <= .4, "임대 " + pc(fr, nG) + "% · 재개발 " + pc(fd, nG) + "% · 안전 " + pc(fs, nG) + "% · 급등기 판 " + pc(sh, nG) + "% · 공실·역전세 겪은 임대 판 " + pc(cr, nG) + "%"); }
+  // [V3] 한 턴에 화면을 막는 것 1개(선거 > 선택 사연 > 하락기 보상 > 장 카드 > 컷신) · 컷신 턴 < 50% · 금리 변동 턴은 늘 컷신
+  { let T = 0, two = 0, modal = 0, cut = 0, any = 0, rateT = 0, rateCut = 0; const K = {};
+    for (const sid of ["def", "safe", "rent"]) for (let s = 0; s < Math.min(nG, 40); s++) { const g = newGame(5000 + s, { noTut: true, rivals: true }); let n = 0;
+      while (!g.done && n++ < 40) { if (g.elec && !g.elec.done) castVote(g, null); botTurn(g, sid); endTurn(g); if (g.done) break;
+        const e = turnEventsOf(g), mi = interruptOf(g), m = MK(g); T++; const k = (mi ? 1 : 0) + (e.cut ? 1 : 0) + (e.main === "boss" ? 1 : 0); if (k > 1) two++; if (k) { modal++; K[e.main] = (K[e.main] || 0) + 1; } if (e.cut) cut++; if (k || g.story) any++;
+        if (m.fcRes && (m.fcRes.res === "rateUp" || m.fcRes.res === "rateDown")) { rateT++; if (e.cut && /^rate/.test(e.cut.k)) rateCut++; } } }
+    ck("V3", "한 턴에 막는 것 1개(선거>사연>장 카드>컷신>하락기 보상) · 컷신 턴 < 50% · 금리 변동 턴은 컷신", two === 0 && cut / T < .5 && rateT > 0 && rateCut === rateT, "겹침 " + two + " · 막는 턴 " + pc(modal, T) + "% (" + INTR.map(k => k + " " + (K[k] || 0)).join(" ") + ") · 컷신 " + pc(cut, T) + "% · 알림 포함 " + pc(any, T) + "% · " + T + "턴"); }
+  // [V4] 급등기(시장 v3): 한 분기 전 100% 예고 · +1%p · 급등 뒤 3턴 전세가율 −10%p · 같은 시드 = 같은 시장 · 반대 사건 0 · v2 판은 급등기 없음
+  { let n = 0, bad = 0, seen = 0; for (let s = 0; s < 200; s++) { const mk = buildMarket(30000 + s), m2 = buildMarket(30000 + s, 2); if (JSON.stringify(mk) !== JSON.stringify(buildMarket(30000 + s))) bad++; if (m2.some(m => m && (m.shock || m.crunch))) bad++;
+      const t = mk.findIndex(m => m && m.shock); if (t < 0) continue; seen++; n++; if (!SHOCK_TS.includes(t) || !(mk[t - 1].fc && mk[t - 1].fc.shock && mk[t - 1].fc.p[0] === 1) || Math.abs(mk[t].base - mk[t - 1].base - SHOCK_UP) > 1e-9 && mk[t].base < 6.5) bad++;
+      for (let k = 0; k < SHOCK_LEN; k++) if (mk[t + k] && !mk[t + k].crunch) bad++; if (mk[t + SHOCK_LEN] && mk[t + SHOCK_LEN].crunch) bad++; }
+    ck("V4", "금리 급등기: 한 분기 전 예고 100% · +1%p · 3턴 공실·역전세 · 같은 시드 같은 시장 · 예전 시장(v2)엔 없음", bad === 0 && seen / 200 >= .2 && seen / 200 <= .4, "급등 판 " + seen + "/200 · 어긋남 " + bad); }
+  // [V5] 예전 저장(r26 없음 · 시장 v2 · 매물 특징 v1)은 그 판 끝까지 예전 규칙: 이웃도 같은 규칙 · 기록 필드는 더하기만
+  { const g = newGame(41, { noTut: true, rivals: true, r26: 0, mv: 2, lx: 1 }); let ok = !g.r26 && g.rv.every(R2 => !R2.G.r26) && !g.mk.some(m => m && m.shock); while (!g.done) { botTurn(g, "rent"); endTurn(g); } ok = ok && !g.real.chain && g.list.every(L => !L.x || L.x.sz !== 39 && L.x.sz !== 66);
+    const h = newGame(41, { noTut: true }); ck("V5", "예전 저장은 그 판 끝까지 예전 규칙(급등기·공실 연쇄·작은 평형 없음) · 새 판은 2.6 규칙", ok && h.r26 === 1 && h.mv === MKV && h.lx === LXV, "예전 " + ok + " · 새 판 r26 " + h.r26 + " · 시장 v" + h.mv + " · 특징 v" + h.lx); }
+  // [V6] '내 6년' 카드: 3줄(산 집 · 위기 · 결정) · 판마다 다른 이야기
+  { const txt = new Set(); let ok = true; for (let i = 0; i < 12; i++) { const r = runBot(9000 + i, STRAT_IDS.concat("def", "saver")[i % 6]); const L = sixYears(r.G); if (L.length !== 3 || L.map(x => x.k).join() !== "home,crisis,pick" || L.some(x => !x.t)) ok = false; txt.add(L.map(x => x.t).join("|")); }
+    const none = newGame(3, { noTut: true }); while (!none.done) endTurn(none);
+    ck("V6", "'내 6년' 카드 3줄(산 집·위기·결정) · 12판 중 다른 이야기 ≥ 10 · 집 0채면 '무주택' 길", ok && txt.size >= 10 && routeTag(none) === "none" && /세 살며/.test(sixYears(none)[0].t), "다른 이야기 " + txt.size + "/12 · 무주택 길 " + routeTag(none)); }
+  // [V7] 신축·상가주택 작은 평형(39㎡·66㎡) — 6년 안에 닿는 사다리: 그 종류만 사는 봇도 100판 중 산 판이 있음
+  { let nb = 0, sb = 0, sz = new Set(); for (let i = 0; i < nG; i++) { for (const k of ["newapt", "shophouse"]) { const g = newGame(20000 + i, { noTut: true }); while (!g.done) { for (const L of g.list.filter(x => !x.gone && x.x && x.x.k === k).sort((a, b) => a.ask - b.ask)) { sz.add(k + L.x.sz); L.acc = L.ask; const mode = liveHome(g) ? "gap" : "live", lim = quoteBuy(g, L, mode, 0).lim; if (quoteBuy(g, L, mode, lim).ok && buy(g, L, mode, lim)) break; L.acc = null; } endTurn(g); } if (g.log.some(x => x.k === "buy")) { if (k === "newapt") nb++; else sb++; } } }
+    ck("V7", "신축 39㎡·상가주택 66·82㎡ 작은 평형 · 그 종류만 사는 봇도 6년 안에 삼", sz.has("newapt39") && sz.has("shophouse66") && nb > 0 && sb > 0, "신축만 " + pc(nb, nG) + "% · 상가주택만 " + pc(sb, nG) + "% 판에서 삼"); }
 }
 /* ===================== 그림: 아이소메트릭 렌더러 하나 (동네·방·가구·콩주민 공용) =====================
    광원은 늘 왼쪽 위: 윗면 가장 밝게 · 왼쪽 앞면 기본색 · 오른쪽 앞면 어둡게. 외곽선은 짙은 갈색 한 굵기(LW) */
@@ -3917,7 +4038,7 @@ const pct = (v, s) => (s && v > 0 ? "+" : "") + (Math.round(v * 1000) / 10) + "%
 
 /* ---------- 저장 (막혀도 동작) ---------- */
 const KEY = "g032v1";              // 저장 키는 그대로(기록을 지우지 않음). 판 데이터 형식은 G.v로 구분
-const VER = "2.5.0", BUILD = VER + " · 2026-12-02";
+const VER = "2.6.0", BUILD = VER + " · 2026-12-02";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { if (BOT) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
 let save = Object.assign({ best: 0, bestStars: 0, terms: {}, cut: true, snd: true, runs: 0, cur: null, rooms: {} }, BOT ? {} : store.get());
 function persist() { if (BOT || !G) return; const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = G.done ? null : c; store.set(save); }
@@ -4019,7 +4140,8 @@ function drawMapLayer(c, now) {
   const P = mapP(); drawLive(c, P, g, now, { w: SW, h: SH, noFlags: !!visit, walkers: !townMode, particles: !lite });
   // 동네 이름표 (+ 광장)
   c.font = "700 12px " + FONT; c.textAlign = "center"; c.textBaseline = "middle";
-  for (const [z, x, y] of [["newtown", 3, 5.6], ["station", 11.6, 5.4], ["school", 3.2, 9.6], ["old", 11.8, 8.4], ["redev", 11.6, 11.4], ["outer", 17, 5.6], ["hill", 18.2, 8.4], ["redev", 17.4, 11.4], ["plaza", 6.5, 13.4]]) { if (townMode && z === "plaza") continue; const p = P(x, y, 0); const s = z === "plaza" ? "광장" : ZONES[z].n + (ZONES[z].reg ? " · 규제" : "") + (ZONES[z].ext && G && G.t < EAST_T ? " · 3년차" : ""); const w = c.measureText(s).width + 16; rr(c, p[0] - w / 2, p[1] - 11, w, 22, 11, "rgba(255,250,240,.92)", "rgba(90,69,53,.35)", 1); c.fillStyle = PAL.ink; c.fillText(s, p[0], p[1] + 1); }
+  for (const [z, x, y] of [["newtown", 3, 5.6], ["station", 11.6, 5.4], ["school", 3.2, 9.6], ["old", 11.8, 8.4], ["redev", 11.6, 11.4], ["outer", 17, 5.6], ["hill", 18.2, 8.4], ["redev", 17.4, 11.4], ["plaza", 6.5, 13.4]]) { if (townMode && z === "plaza") continue; const p = P(x, y, 0); const s = z === "plaza" ? "광장" : ZONES[z].n + (ZONES[z].reg ? " · 규제" : "") + (ZONES[z].ext && G && G.t < EAST_T ? " · 3년차" : ""); const w = c.measureText(s).width + 16; if (p[0] + w / 2 < 0 || p[0] - w / 2 > SW || p[1] < -11 || p[1] > SH + 11) continue; const lx = clamp(p[0], w / 2 + 6, SW - w / 2 - 6);   // 2.6: 화면 끝에 걸린 이름표는 안쪽으로 밀어 잘리지 않게
+    rr(c, lx - w / 2, p[1] - 11, w, 22, 11, "rgba(255,250,240,.92)", "rgba(90,69,53,.35)", 1); c.fillStyle = PAL.ink; c.fillText(s, lx, p[1] + 1); }
   if (pulse && now - pulse.t0 < 900) { const l = pulse.l, u = (now - pulse.t0) / 900; const pts = [P(l.x - .1, l.y - .1, 0), P(l.x + l.w + .1, l.y - .1, 0), P(l.x + l.w + .1, l.y + l.d + .1, 0), P(l.x - .1, l.y + l.d + .1, 0)]; c.globalAlpha = 1 - u; fillPoly(c, pts, null, 6, "#fffaf0", 3 + 4 * (1 - u)); c.globalAlpha = 1; }
   if (townMode) drawWorldLive(c, P, now);
 }
@@ -4095,11 +4217,13 @@ function fcChip() {
   const el = $("fc"), m = MK(G); let html = null, bad = false;
   const exp = G.homes.filter(h => h.lease && h.lease.k === "j" && h.lease.end - G.t <= 2 && h.lease.end >= G.t).sort((a, b) => a.lease.end - b.lease.end)[0];
   if (exp) { const mkt = rd(hv(G, exp) * jrOf(G, LOT[exp.lot].zone)), d = Math.min(rd(exp.lease.dep * 1.05), mkt) - exp.lease.dep; html = I("g-key") + (exp.lease.end - G.t === 0 ? "이번 턴" : (exp.lease.end - G.t) + "턴 뒤") + " 만기 · 차액 " + won(d, 1); bad = d < 0; }
+  if (m.fc && m.fc.shock && !html) { html = I("landmark") + "다음 분기 금리 급등 +1%p"; bad = true; }   // 2.6 급등기 예고(한 분기 전 100%)
+  if (G.r26 && m.crunch && !html) { const left = SHOCK_LEN - (G.t - G.mk.findIndex(x => x && x.shock)); html = I("triangle-alert") + "급등기 " + left + "턴 · 공실·역전세 · 급매 안 팔림"; bad = true; }
   if (m.fc && !html) { const p = m.fc.p; html = m.fc.k === "rate" ? I("landmark") + "금리 예고 ▲" + rd(p[0] * 100) + "% ▼" + rd(p[1] * 100) + "%" : ELEC_T.includes(G.t + 1) ? I("g-vote") + "다음 분기 선거 · " + I("newspaper") + "강화 " + rd(p[0] * 100) + "%" : I("newspaper") + "규제 예고 · 강화 " + rd(p[0] * 100) + "%"; }
   if (!html && ELEC_T.includes(G.t + 1)) html = I("g-vote") + "다음 분기 선거";
   if (!html && season(G.t) === 3 && ctaxOf(G) > 0) { html = I("mail") + "이번 겨울 종부세 −" + won(ctaxOf(G)); bad = true; }
   if (!html && season(G.t) === 1 && G.homes.length) html = I("mail") + "이번 여름 재산세";
-  if (!html && m.bombSoon) html = I("g-building") + "T" + m.bombSoon + " 신도시 입주 · 전세 먼저 흔들려요";   // 2.4 P10: 입주는 미리 보인다
+  if (!html && m.bombSoon && G.t >= 3 && m.bombSoon - G.t <= 2) html = I("g-building") + "T" + m.bombSoon + " 신도시 입주 · 전세 먼저 흔들려요";   // 2.4 P10: 입주는 미리 보인다
   if (!html && G.strikes) { html = I("triangle-alert") + (G.strikes === 1 ? "마이너스 통장 사용 중" : "다음 바닥은 파산"); bad = true; }
   el.hidden = !html; if (html) { el.innerHTML = html; el.classList.toggle("bad", bad); }
 }
@@ -4133,7 +4257,7 @@ function syncTerms() { if (!G) return; let n = 0; for (const k in G.met) if (!sa
 /* ---------- 시트 ---------- */
 let sheetOnClose = null;
 let sheetT = 0;
-function sheet(html, onClose) { const s = $("sheet"); sheetT = performance.now(); s.innerHTML = html; s.classList.add("on"); $("scrim").classList.add("on"); s.scrollTop = 0; sheetOnClose = onClose || null; s.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { SFX.tap(); closeSheet(); }); }
+function sheet(html, onClose) { tipOff(); const s = $("sheet"); sheetT = performance.now(); s.innerHTML = html; s.classList.add("on"); $("scrim").classList.add("on"); s.scrollTop = 0; sheetOnClose = onClose || null; s.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { SFX.tap(); closeSheet(); }); }
 function closeSheet() { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); const f = sheetOnClose; sheetOnClose = null; if (f) f(); hud(); }
 // 2.2 버그 수정: 손가락을 뗄 때(pointerup) 연 시트는 휴대폰이 곧이어 만드는 click 이 새로 깔린 막(scrim)에 떨어져 바로 닫혔다
 // → 서랍 가구 '사서 놓기' 확인·지도 탭 매물 시트가 휴대폰에서 번쩍 닫혀 '가구가 안 사져요'. 연 지 0.4초 안의 막 탭은 무시
@@ -4258,6 +4382,7 @@ function traitIcon(t, c) { return I({ sun: "g-sun", park: "g-tree", leak: "g-dro
 function condStars(n) { return UI.stars(n, 5); }
 
 /* ---------- 매물 시트 ---------- */
+let lsDet = false;
 function openListing(L) {
   meet(G, "silgeorae"); meet(G, "sise"); if (ZONES[LOT[L.lot].zone].reg) meet(G, "reg");
   const lot = LOT[L.lot], z = ZONES[lot.zone], P = L.acc || L.ask, avg = rd((L.trades[0] + L.trades[1] + L.trades[2]) / 3), diff = (P - avg) / avg;
@@ -4265,24 +4390,26 @@ function openListing(L) {
   const cond = L.b === "m" ? L.statedCond : L.cond;
   const showHurry = L.hurried && (L.seen || L.tip || G.hearts[L.b] >= 3);
   const traits = [0, 1, 2].map(i => { if (!L.seen) return '<span class="g-tag q">' + I("g-search") + "?</span>"; const t = i === L.slot ? L.trait : "none", T = TRAITS[t]; return '<span class="g-tag ' + (T.good ? "good" : T.bad ? "bad" : "") + '">' + traitIcon(t) + (t === "none" ? "—" : T.n) + "</span>"; }).join("");
-  sheet(`<div class="g-shead"><canvas id="lsCv"></canvas><div class="g-grow"><span class="ui-cap">${z.n}${z.reg ? " · 규제" : ""} · ${xName(lot, L.x)} ${L.unit}호</span><span class="g-price ui-num">${won(P)}</span><span class="ui-cap">${L.acc ? "흥정 성공가" : "호가"}${L.urgent ? " · 급매" : ""}</span></div>${closeBtn()}</div>
-  <div class="g-stack">
-   <div class="g-bars">${bar(P, "ask", L.acc ? "합의가" : "호가")}${L.trades.map((v, i) => bar(v, "", i ? "" : "실거래")).join("")}</div>
-   <div class="ui-cap">${diff >= 0 ? "실거래보다 " + pct(diff) + " 비싸요" : "실거래보다 " + pct(-diff) + " 싸요"}</div>
-   <div class="g-tags"><span class="g-tag">${condStars(cond)}</span><span class="g-tag">${I("g-sun")}${L.face}</span>${L.urgent ? '<span class="g-tag hot">급매</span>' : ""}</div>
+  // 2.6: 핵심 5줄(값·한 줄 특징·필요 현금·버튼) + '자세히'(실거래 막대·숨은 특성·종류 효과·전세가율)
+  const det = lsDet ? `<div class="g-paper g-det"><div class="g-bars">${bar(P, "ask", L.acc ? "합의가" : "호가")}${L.trades.map((v, i) => bar(v, "", i ? "" : "실거래")).join("")}</div>
    <div class="g-tags">${traits}</div>
-   ${L.x ? `<div class="g-tags"><span class="g-tag">${I("g-building")}${esc(BLDG[L.lot][0])}</span><span class="g-tag">${xLine(G, L.x)}</span>${L.x.tag ? `<span class="g-tag good">${I(XTAGS[L.x.tag].ic)}${XTAGS[L.x.tag].n}</span>` : ""}</div>` : ""}
+   ${L.x ? `<div class="g-tags"><span class="g-tag">${I("g-building")}${esc(BLDG[L.lot][0])}</span></div>` : ""}
    ${xFx(L.x) ? `<p class="ui-cap">${I("info", "sm")} ${xFx(L.x)}</p>` : ""}
+   ${L.urgent && !L.seen ? '<p class="ui-cap">급매는 나쁜 특성 55%</p>' : ""}
+   ${L.b === "g" && !L.auc ? `<p class="ui-cap">${I("g-key", "sm")}할머니 · 전세가율 ${rd(jrOf(G, lot.zone) * 100)}% · 전세 끼면 ${won(Math.max(0, quoteBuy(G, L, "gap", 0).need))}</p>` : ""}</div>` : "";
+  sheet(`<div class="g-shead"><canvas id="lsCv"></canvas><div class="g-grow"><span class="ui-cap">${z.n}${z.reg ? " · 규제" : ""} · ${xName(lot, L.x)} ${L.unit}호</span><span class="g-price ui-num">${won(P)}</span><span class="ui-cap">${L.acc ? "흥정 성공가" : "호가"}${L.urgent ? " · 급매" : ""} · ${diff >= 0 ? "실거래보다 " + pct(diff) + " 비싸요" : "실거래보다 " + pct(-diff) + " 싸요"}</span></div>${closeBtn()}</div>
+  <div class="g-stack">
+   <div class="g-tags"><span class="g-tag">${condStars(cond)}</span><span class="g-tag">${I("g-sun")}${L.face}</span>${L.x ? `<span class="g-tag">${xLine(G, L.x)}</span>` : ""}${L.x && L.x.tag ? `<span class="g-tag good">${I(XTAGS[L.x.tag].ic)}${XTAGS[L.x.tag].n}</span>` : ""}${L.seen && L.trait !== "none" ? `<span class="g-tag ${TRAITS[L.trait].good ? "good" : TRAITS[L.trait].bad ? "bad" : ""}">${traitIcon(L.trait)}${TRAITS[L.trait].n}</span>` : ""}</div>
    ${showHurry ? '<div class="g-bubble">이사가 급하대요</div>' : ""}
    ${L.k ? `<div class="g-bubble">${I("g-k", "sm")} K도 노려요 · 임장하면 ${rd(K_P * 100)}% K가 먼저</div>` : ""}
-   ${L.urgent && !L.seen ? '<p class="ui-cap">급매는 나쁜 특성 55%</p>' : ""}
-   ${L.b === "g" && !L.auc ? `<p class="ui-cap">${I("g-key", "sm")}할머니 · 전세가율 ${rd(jrOf(G, lot.zone) * 100)}% · 전세 끼면 ${won(Math.max(0, quoteBuy(G, L, "gap", 0).need))}</p>` : ""}
    <div class="g-need ${af.short > 0 ? "bad" : ""}"><span>${af.short > 0 ? "대출 최대로 해도 부족" : "필요 현금 · " + { live: "실거주", gap: "전세 끼고", keep: "빈집" }[af.m]}</span><b class="ui-num">${won(af.short > 0 ? af.short : Math.max(0, af.need))}</b></div>
    <div class="g-row2"><button class="ui-btn" id="lsIn" ${L.seen ? "" : G.steps < 1 && !G.freeInsp ? "disabled" : ""}>${I(L.seen ? "eye" : G.freeInsp ? "g-shirt" : "footprints")}${L.seen ? "집 보기" : G.freeInsp ? "임장 · 무료" : "임장 · 1"}</button><button class="ui-btn ${af.short > 0 ? "" : "primary"}" id="lsNego">${I(L.k ? "stamp" : "handshake")}${L.acc ? "계약하기" : L.k ? "바로 계약" : "흥정"}</button></div>
+   <button class="ui-btn ghost g-more" id="lsDet">${I(lsDet ? "x" : "chevron-right", "sm")}${lsDet ? "접기" : "자세히"}</button>${det}
   </div>`);
   thumbBuilding($("lsCv"), (lot.zone === "redev" && MK(G).stage >= 5) ? "newapt" : lot.type, lot.zone, { w: 72, h: 72, season: season(G.t) });
   $("lsIn").onclick = () => { SFX.pick(); closeSheet(); startInspect(L); };
   $("lsNego").onclick = () => { SFX.tap(); if (L.k && !L.acc) L.acc = L.ask; if (L.acc) openContract(L); else openNego(L); };
+  $("lsDet").onclick = () => { SFX.tap(); lsDet = !lsDet; openListing(L); };
   if (tut === 2) { handOff(); setTimeout(() => handAt($("lsNego")), 300); tut = 3; }
 }
 
@@ -4310,7 +4437,11 @@ function doOffer(L, k) {
 }
 function shakeSheet() { if (!JUICE) return; const s = $("sheet"); s.animate && s.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 280 }); }
 function stampFx(host) {
-  const s = $("sheet"); const d = document.createElement("div"); d.className = "g-stamp"; d.textContent = "계약"; (host || s).appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+  // 2.6: 도장은 시트 안 '도장 찍기' 버튼 위 가운데(닫기 ✕와 겹치지 않게)
+  const s = $("sheet"); const d = document.createElement("div"); d.className = "g-stamp"; d.textContent = "계약"; s.appendChild(d);
+  const tg = $("ctGo") || host; if (tg && tg.getBoundingClientRect) { const hr = tg.getBoundingClientRect(), sr = s.getBoundingClientRect(); d.style.right = "auto"; d.style.left = Math.round(hr.left - sr.left + hr.width / 2 - 46) + "px"; d.style.top = Math.round(hr.top - sr.top + s.scrollTop + hr.height / 2 - 46) + "px"; }
+  else { const sr = s.getBoundingClientRect(); d.style.right = "auto"; d.style.left = Math.round(sr.width / 2 - 46) + "px"; d.style.top = Math.round(s.scrollTop + sr.height / 2 - 46) + "px"; }
+  requestAnimationFrame(() => d.classList.add("on"));
   setTimeout(() => { SFX.stamp(); shake(); flash(d); const r = d.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18); }, 200);
 }
 
@@ -4346,20 +4477,21 @@ function renderContract() {
   const it = P.list.find(x => x.k === st.preset); if (st.loan == null || !st.detail) st.loan = it ? it.loan : 0;
   const q = quoteBuy(G, L, st.mode, st.loan, st.feeCut), pv = presetPreview(G, L, st.mode, st.loan, st.feeCut);
   const push = P.push && st.mode !== "gap", mn = MODE_N[st.mode], pn = PRESET_N[st.preset] || PRESET_N.none;
+  const rMode = recMode(G, L); meet(G, "recPad"); const rMiss = L.auc ? null : recMiss(G, presetPreview(G, L, rMode, (loanPresets(G, L, rMode).list.find(x => x.k === loanPresets(G, L, rMode).def) || { loan: 0 }).loan, st.feeCut), rMode, L), recTag = !rMiss;   // 2.6 추천 쿠션: 추천이 안 붙으면 이유 한 줄
   const fold = (k, ic, t, sub, open) => `<button class="g-fold1${open ? " on" : ""}" data-fold="${k}"><span class="ui-em">${I(ic)}</span><span class="g-grow"><small>${k === 1 ? "어떻게 살까요?" : "얼마 빌릴까요?"}</small><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span>${I(open ? "x" : "chevron-right", "sm")}</button>`;
   let s1 = "", s2 = "";
   if (modes.length > 1) {
-    s1 = fold(1, mn[1], mn[0], st.mode === recMode(G, L) ? "추천" : "", st.open === 1);
-    if (st.open === 1) s1 += `<div class="g-opts">${modes.map(k => { const P2 = loanPresets(G, L, k), it2 = P2.list.find(x => x.k === P2.def), pv2 = it2 ? presetPreview(G, L, k, it2.loan, st.feeCut) : null; return `<button class="g-opt${k === st.mode ? " on" : ""}" data-m="${k}" ${pv2 && pv2.ok ? "" : "disabled"}>${I(MODE_N[k][1])}<b>${MODE_N[k][0]}</b><small>${pv2 && pv2.ok ? "분기 " + won(pv2.after.flow, 1) : "현금 부족"}</small>${k === recMode(G, L) ? '<span class="g-rtag">추천</span>' : ""}</button>`; }).join("")}</div>`;
+    s1 = fold(1, mn[1], mn[0], st.mode === rMode && recTag ? "추천" : "", st.open === 1);
+    if (st.open === 1) s1 += `<div class="g-opts">${modes.map(k => { const P2 = loanPresets(G, L, k), it2 = P2.list.find(x => x.k === P2.def), pv2 = it2 ? presetPreview(G, L, k, it2.loan, st.feeCut) : null; return `<button class="g-opt${k === st.mode ? " on" : ""}" data-m="${k}" ${pv2 && pv2.ok ? "" : "disabled"}>${I(MODE_N[k][1])}<b>${MODE_N[k][0]}</b><small>${pv2 && pv2.ok ? "분기 " + won(pv2.after.flow, 1) : "현금 부족"}</small>${k === rMode && recTag ? '<span class="g-rtag">추천</span>' : ""}</button>`; }).join("")}</div>`;
   }
   if (P.short) s2 = `<div class="g-need bad"><span>대출을 다 써도 부족</span><b class="ui-num">${won(quoteBuy(G, L, st.mode, P.lim).short)}</b></div>`;
   else if (P.list.length > 1 || P.list[0].k !== "none") {
-    s2 = fold(2, pn[2], pn[0] + " · " + won(st.loan), push ? "만석 추천" : st.preset === P.def ? "추천" : "", st.open === 2);
-    if (st.open === 2) s2 += `<div class="g-opts">${P.list.map(x => { const n = PRESET_N[x.k], pv3 = presetPreview(G, L, st.mode, x.loan, st.feeCut), rep = push && x.k !== "max" && pushRep(x.q); return `<button class="g-opt${x.k === st.preset ? " on" : ""}" data-p="${x.k}" ${pv3.ok ? "" : "disabled"}>${I(n[2])}<b>${n[0]}</b><small class="ui-num">${won(x.loan)}</small><small>이자 −${won(x.q.qInt)} · ${pv3.after.hold == null ? "적자 없음" : "버틸 턴 " + pv3.after.hold}</small>${x.k === P.def ? `<span class="g-rtag">${push ? "만석" : "추천"}</span>` : ""}${rep ? '<span class="g-repup">평판 +1</span>' : ""}</button>`; }).join("")}</div>`;
+    s2 = fold(2, pn[2], pn[0] + " · " + won(st.loan), push ? "만석 추천" : st.preset === P.def && recTag ? "추천" : "", st.open === 2);
+    if (st.open === 2) s2 += `<div class="g-opts">${P.list.map(x => { const n = PRESET_N[x.k], pv3 = presetPreview(G, L, st.mode, x.loan, st.feeCut), rep = push && x.k !== "max" && pushRep(x.q); return `<button class="g-opt${x.k === st.preset ? " on" : ""}" data-p="${x.k}" ${pv3.ok ? "" : "disabled"}>${I(n[2])}<b>${n[0]}</b><small class="ui-num">${won(x.loan)}</small><small>이자 −${won(x.q.qInt)} · ${pv3.after.hold == null ? "적자 없음" : "버틸 턴 " + pv3.after.hold}</small>${x.k === P.def && (push || recTag) ? `<span class="g-rtag">${push ? "만석" : "추천"}</span>` : ""}${rep ? '<span class="g-repup">평판 +1</span>' : ""}</button>`; }).join("")}</div>`;
   }
   const det = st.detail ? `<div class="g-paper g-det"><div class="g-kv big"><span>${I("house")}매매가</span><b class="ui-num">${won(q.P)}</b></div>
    <div class="g-kv"><span>${I("landmark")}취득세${!G.everOwned ? " · 생애최초" : ""}</span><b class="ui-num">${won(q.acq)}</b></div>
-   ${L.auc ? "" : `<div class="g-kv"><span>${I("handshake")}중개보수 ${(q.feeR * 100).toFixed(1)}%</span><b class="ui-num">${won(q.fee)}</b>${L.b === "m" && !st.feeCut ? '<button class="ui-btn ghost" id="ctCut" style="min-height:40px;padding:0 8px">깎기</button>' : ""}</div>`}
+   ${L.auc ? "" : `<div class="g-kv"><span>${I("handshake")}중개보수 ${(q.feeR * 100).toFixed(1)}%</span><b class="ui-num">${won(q.fee)}</b>${L.b === "m" && !st.feeCut ? '<button class="ui-btn ghost" id="ctCut" style="min-height:44px;padding:0 8px">깎기</button>' : ""}</div>`}
    <div class="g-kv"><span>${I("g-drop")}수리비</span><b class="ui-num">${L.seen ? won(q.repair) : "?"}</b></div>
    ${st.mode === "gap" ? `<div class="g-kv"><span>${I("g-key")}전세금 받음 · ${rd(jrOf(G, lot.zone) * 100)}%</span><b class="ui-num ui-good">${won(q.jdep, 1)}</b></div>` : `<div class="g-kv" style="border:0"><span>${I("landmark")}대출 · LTV ${rd(q.ltv * 100)}% · DSR ${won(Math.max(0, q.dsr))}</span><b class="ui-num" id="ctLoan">${won(q.loan)}</b></div>
    <input type="range" class="g-range" id="ctRange" min="0" max="${q.lim}" step="100" value="${q.loan}" style="--p:${q.lim ? q.loan / q.lim * 100 : 0}%" ${q.lim ? "" : "disabled"}>
@@ -4367,7 +4499,7 @@ function renderContract() {
    <div class="g-kv"><span>${I("coins")}필요 현금</span><b class="ui-num">${won(Math.max(0, q.need))}</b></div></div>` : "";
   const nid = st.loan > 0 && !save.notes.n1 ? "n1" : st.mode === "gap" ? "n5" : P.list.length && st.loan >= P.lim * .95 && st.loan > 0 ? "n2" : st.loan > 0 ? "n1" : null;
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">매매 계약서</b><span class="ui-cap">${ZONES[lot.zone].n} ${TYPES[lot.type].n} ${L.unit}호 · ${won(q.P)}</span></div>${closeBtn()}</div>
-  <div class="g-stack">${push && q.lim ? `<div class="g-push"><canvas id="ctPush"></canvas><div class="g-bubble">${pushLine(q)}</div></div>` : ""}${s1}${s2}
+  <div class="g-stack">${push && q.lim ? `<div class="g-push"><canvas id="ctPush"></canvas><div class="g-bubble">${pushLine(q)}</div></div>` : ""}${rMiss && rMiss.k !== "no" ? `<p class="g-rmiss">${I("info", "sm")}추천 밖 · ${recMissTxt(rMiss)}</p>` : ""}${s1}${s2}
    ${cfHtml(pv, { note: nid, noteCtx: { L } })}
    <button class="ui-btn ghost g-more" id="ctDet">${I(st.detail ? "x" : "chevron-right", "sm")}${st.detail ? "접기" : "자세히"}</button>${det}
    ${q.ok ? "" : `<div class="g-need bad"><span>부족</span><b class="ui-num">${won(q.short)}</b></div>`}
@@ -4682,7 +4814,7 @@ function openBoss() {
 function setHudVisible(on) { $("hud").hidden = !on; $("dock").hidden = !on; if (!on) { $("alertRow").innerHTML = ""; $("visitBar").hidden = true; $("visitDock").hidden = true; $("doorBtn").hidden = true; } }
 function toMap() { setTimeout(pumpUnlocks, 700); view = "map"; $("office").classList.add("off"); $("scr2").classList.add("off"); $("roomTop").hidden = true; $("roomBot").hidden = true; setHudVisible(!visit); visitUi(); hud(); }
 const wait = ms => new Promise(r => setTimeout(r, skipAnim ? 0 : ms / SPEED));
-let skipAnim = false;
+let skipAnim = false, turnMain = null, turnMainT = 0;   // 2.6: 이번 턴에 이미 화면을 막고 끼어든 것(있으면 '새로 열림' 카드·경제 노트는 알림/다음 턴으로)
 
 /* ---------- 턴 끝 → 정산 롤업 → 계절 → 컷신 → 알림 ---------- */
 async function endTurnFlow() {
@@ -4692,9 +4824,10 @@ async function endTurnFlow() {
   if (rep.failed) { busy = false; return finish(); }
   if (G.done) { busy = false; return finish(); }
   const tn = townAfterTurn(); persist(); cache = null; hud(); netSync();
-  // 계절 바뀜 (장이 바뀌는 턴은 동네 카드)
-  if (chapStart(G.t)) await showChapter(); else { showSeason(); await wait(1100); }
-  const evs = turnEvents(); if (evs.cut && save.cut !== false) await cutscene(evs.cut);
+  // 계절 바뀜 (장이 바뀌는 턴은 동네 카드) · 2.6: 한 턴에 끼어드는 것 1개(선거 > 선택 사연 > 하락기 보상 > 장 카드 > 컷신), 나머지는 알림 한 줄
+  const evs = turnEvents(); turnMain = evs.main; turnMainT = G.t;
+  if (evs.main === "chap") await showChapter(); else { showSeason(); if (chapStart(G.t)) { const C = chapCard(G); if (C) notesQ.push({ ic: "map", txt: (C.i + 1) + "장 · " + C.n }); } await wait(1100); }
+  if (evs.cut && save.cut !== false) await cutscene(evs.cut);
   if (G.story && !G.story.opts) notesQ.push({ ic: G.story.ic, txt: G.story.line + " · " + G.story.fx });   // 사연(돈은 이번 분기 정산에)
   for (const n of evs.notes) notesQ.push(n);
   for (const n of tn) notesQ.push(n);
@@ -4705,8 +4838,8 @@ async function endTurnFlow() {
   busy = false; hud(); pumpNotes(); setTimeout(pumpUnlocks, 400 + notesQ.length * 2100);
   { const lev = rep.homes.find(x => { const h = homeOf(G, x.id); return h && h.loan > 0 && Math.abs(x.pct) >= .01; }), s2 = rep.sum;   // 2.3: 정산 뒤 노트 ③(레버리지) · ④(남는 돈 vs 순자산) 한 번씩
     const want = lev && !save.notes.n3 ? ["n3", { h: homeOf(G, lev.id), pct: lev.pct }] : (s2.cash < 0 || (s2.cash < 0) !== (s2.nwD < 0)) && !save.notes.n4 ? ["n4", { sum: s2 }] : null;
-    if (want) setTimeout(() => { if (!busy && view === "map" && !sheetOpen() && !unlBusy) autoNote(want[0], want[1]); }, 1200 + notesQ.length * 2100); }
-  if (G.boss) setTimeout(openBoss, 600 / SPEED); else nextFlow();
+    if (want && !evs.main) setTimeout(() => { if (!busy && view === "map" && !sheetOpen() && !unlBusy) autoNote(want[0], want[1]); }, 1200 + notesQ.length * 2100); }
+  if (evs.main === "boss") setTimeout(openBoss, 600 / SPEED); else nextFlow();
   if (tutT2 && G.t === 2) { tutT2 = false; tut = 9; setTimeout(() => { handAt($("bHome")); UI.toast("방 꾸미기·대출은 내 집에서", 2400, "top"); }, 2400); }
 }
 /* ---------- 장 카드: 동네 이름 + 만석의 한마디 (1.7초, 탭하면 넘어감) ---------- */
@@ -4840,7 +4973,7 @@ function sumCells(sum) {
   if (sum.etc) c.push(["etc", "triangle-alert", sum.forced ? "급매 손실" : "기타", sum.etc]);
   return c;
 }
-function sumHtml(sum, id, zero) { const c = sumCells(sum); return `<div class="g-sum${c.length > 4 ? " five" : ""}"${id ? ' id="' + id + '"' : ""}>` + c.map(([k, ic, n, a]) => `<div class="g-sc ${a > 0 ? "pos" : a < 0 ? "neg" : ""}" data-k="${k}">${I(ic === "home" ? "house" : ic)}<small>${n}</small><b class="ui-num">${zero ? "0" : won(a, 1)}</b></div>`).join("") + "</div>"; }
+function sumHtml(sum, id, zero) { const c = sumCells(sum); return `<div class="g-sum${c.length > 4 ? " five" : ""}"${id ? ' id="' + id + '"' : ""}>` + c.map(([k, ic, n, a]) => `<div class="g-sc ${a > 0 ? "pos" : a < 0 ? "neg" : ""}" data-k="${k}">${I(ic === "home" ? "house" : ic)}<small>${n}</small><b class="ui-num">${won(zero ? 0 : a, 1)}</b></div>`).join("") + "</div>"; }
 function whyHtml(why) { if (!why || !why.length) return ""; return '<div class="g-why"><span>왜?</span>' + why.map(w => `<span class="g-tag ${w.d > 0 ? "up" : w.d < 0 ? "dn" : ""}"${w.camp ? ' style="box-shadow:inset 0 0 0 1.5px ' + CAMPS[w.camp].c + '"' : ""}>${I(w.ic)}${esc(w.t)}</span>`).join("") + "</div>"; }
 let stReason = null;
 async function showSettle(rep) {
@@ -4894,6 +5027,9 @@ let cutState = null, cutId = 0;
 function cutscene(ev) {
   return new Promise(res => {
     const el = $("cut"); el.innerHTML = `<div class="g-ccard"><canvas id="cutCv"></canvas><h2>${esc(ev.line)}</h2><span class="ui-chip">${I(ev.ic || "info")}${esc(ev.fx)}</span><p class="ui-cap">탭하면 넘어가요</p></div>`;
+    // 2.6: 컷신 동안 '턴 끝' 자리에는 같은 크기 '넘기기' 버튼 — 그 자리를 누르면 글자 그대로 컷신만 넘어간다(턴 끝으로 착각하지 않게)
+    const be = $("bEnd"), br = be && !$("dock").hidden && be.offsetParent ? be.getBoundingClientRect() : null;
+    if (br && br.width) el.insertAdjacentHTML("beforeend", `<button class="ui-btn primary g-cskip" id="cutSkip" style="left:${br.left}px;top:${br.top}px;width:${br.width}px;height:${br.height}px">${I("chevron-right")}넘기기</button>`);
     el.classList.add("on"); SFX.whoosh(); if (ev.dir > 0) setTimeout(() => SFX.good(), 500); else if (ev.dir < 0) setTimeout(() => SFX.bad(), 500);
     cutState = { ev, t0: performance.now(), cv: $("cutCv") };
     const id = ++cutId; let done = false; const end = () => { if (done || id !== cutId) { if (!done) { done = true; res(); } return; } done = true; el.classList.remove("on"); el.onclick = null; setTimeout(() => { if (id === cutId) cutState = null; res(); }, 200); };
@@ -4971,7 +5107,7 @@ function drawGraph(cv, series) {
 }
 function ranksHtml() {
   return '<div class="g-ranks">' + standings(G).map(r => { const d = rowDelta(r), Rv = r.me ? null : RIVALS[r.i];
-    return `<div class="g-rrow${r.me ? " me" : ""}"><span class="g-rn">${r.rank}</span><canvas data-kong="${r.me ? "me" : "rv" + r.i}"></canvas><span class="g-grow"><b>${r.me ? "나" : esc(Rv.n)}</b><small>${r.me ? "내 판" : esc(Rv.tag)}</small></span>${r.failed ? '<span class="g-bust">파산</span>' : ""}<i class="g-sw2" style="background:${r.me ? "#f08d5e" : Rv.c}"></i><b class="ui-num">${won(r.nw)}</b><span class="g-mv2 ${d > 0 ? "g-up" : d < 0 ? "g-dn" : ""}">${d ? (d > 0 ? "▲" : "▼") + Math.abs(d) : "–"}</span></div>`; }).join("") + "</div>";
+    return `<div class="g-rrow${r.me ? " me" : ""}"><span class="g-rn">${r.rank}</span><canvas data-kong="${r.me ? "me" : "rv" + r.i}"></canvas><span class="g-grow"><b>${r.me ? "나" : esc(Rv.n)}</b><small>${r.me ? "내 판" : esc(Rv.tag)}</small></span>${r.failed ? '<span class="g-bust">파산</span>' : ""}<i class="g-sw2" style="background:${r.me ? "#f08d5e" : Rv.c}"></i><b class="ui-num${r.failed ? " g-bustv" : ""}">${r.failed ? "—" : won(r.nw)}</b><span class="g-mv2 ${d > 0 ? "g-up" : d < 0 ? "g-dn" : ""}">${d ? (d > 0 ? "▲" : "▼") + Math.abs(d) : "–"}</span></div>`; }).join("") + "</div>";
 }
 function paintKongs(root) { root.querySelectorAll("canvas[data-kong]").forEach(cv => kongPortrait(cv, cv.dataset.kong, "smile", 32)); }
 let moneyTab = "me";
@@ -5072,7 +5208,7 @@ function openRooms(keep) {
 function bindRes(again) { $("sheet").querySelectorAll("[data-ro]").forEach(b => b.onclick = () => { SFX.tick(4); resSel = +b.dataset.ro; again(); }); if ($("resIns")) $("resIns").onclick = () => { SFX.tick(6); resIns = !resIns; again(); }; }
 function openPolicy(camp) {
   const C = CAMPS[camp];
-  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${C.n} 정책</b><span class="ui-cap">${G.pol.from || "-"}~${G.pol.until}턴</span></div>${closeBtn()}</div><div class="g-stack"><div class="g-camp" style="--cc:${C.c}">${C.pl.map(x => `<div class="g-pl">${I(x.ic)}<span>${x.t}</span><small>${x.fx}</small></div>`).join("")}</div><button class="ui-btn" id="pBack">${I("chevron-left")}지갑</button></div>`);
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">${C.n} 정책</b><span class="ui-cap">${G.pol.from || "-"}~${G.pol.until}턴</span></div>${closeBtn()}</div><div class="g-stack"><div class="g-camp" style="--cc:${C.c}">${C.pl.map(x => `<div class="g-pl">${I(x.ic)}<span>${x.t}</span><small>${elecDet ? x.fx : x.s || x.fx}</small></div>`).join("")}</div><button class="ui-btn" id="pBack">${I("chevron-left")}지갑</button></div>`);
   $("pBack").onclick = () => { SFX.tap(); openMoney("me"); };
 }
 $("nwChip").onclick = () => { if (busy || !G) return; SFX.tap(); openMoney(); };
@@ -5086,15 +5222,17 @@ function openElection() {
   const k = G.elec.k, order = k % 2 ? ["prog", "cons"] : ["cons", "prog"];   // 공약 순서는 선거마다 바꾼다(앞자리 쏠림 방지)
   const nx = ELEC_T[k + 1] || 24;
   const card = id => { const C = CAMPS[id], g = campGain(G, id); return `<div class="g-camp" style="--cc:${C.c}"><div class="ui-head"><b class="ui-h">${C.n} 공약</b><span class="ui-cap">내 예상 <b class="ui-num ${g > 0 ? "g-up" : g < 0 ? "g-dn" : ""}">${won(g, 1)}</b></span></div>
-    ${C.pl.map(x => `<div class="g-pl">${I(x.ic)}<span>${x.t}</span><small>${x.fx}</small></div>`).join("")}
+    ${C.pl.map(x => `<div class="g-pl">${I(x.ic)}<span>${x.t}</span><small>${elecDet ? x.fx : x.s || x.fx}</small></div>`).join("")}
     ${cfHtml(campPreview(id), { one: 1 })}
     <div class="g-gb"><span>${I("trending-up")}유리 · ${C.good}</span><span>${I("trending-down")}불리 · ${C.bad}</span></div>
     <button class="ui-btn g-vbtn" data-v="${id}">${I("g-vote")}${C.n}에 투표</button></div>`; };
   sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">솔내동 선거</b><span class="ui-cap">다음 분기 ~ ${nx}턴 규칙이 바뀌어요</span></div>${noteChip("n7", { camp: order[0] })}${closeBtn()}</div>
-  <div class="g-stack">${order.map(card).join("")}<button class="ui-btn ghost" data-v="skip">기권</button><p class="ui-cap" style="text-align:center">게임용 단순화 · 어느 쪽도 정답 아님</p></div>`, () => { if (G.elec && !G.elec.done) hud(); });
+  <div class="g-stack">${order.map(card).join("")}<div class="ui-row"><button class="ui-btn ghost" id="elDet">${I(elecDet ? "x" : "chevron-right", "sm")}${elecDet ? "접기" : "공약 자세히"}</button><button class="ui-btn ghost" data-v="skip">기권</button></div><p class="ui-cap" style="text-align:center">게임용 단순화 · 어느 쪽도 정답 아님</p></div>`, () => { if (G.elec && !G.elec.done) hud(); });
   $("sheet").querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const v = b.dataset.v; SFX.stamp(); doVote(v === "skip" ? null : v); });
+  $("elDet").onclick = () => { SFX.tap(); elecDet = !elecDet; const sc = $("sheet").scrollTop; openElection(); $("sheet").scrollTop = sc; };
   bindNoteChips($("sheet")); sheetRe = openElection;
 }
+let elecDet = false;
 async function doVote(me) {
   if (online() && G.elec && !G.elec.done) { try { const r = await Net.vote(G.server, weekKey(Date.now()), G.elec.k, save.ids.anon, me); if (r) { G.realVotes = G.realVotes || {}; G.realVotes[G.elec.k] = { cons: r.cons | 0, prog: r.prog | 0 }; } } catch (e) { } }
   const res = castVote(G, me); if (!res) return closeSheet(); elecRes = res; persist(); syncTerms();
@@ -5130,17 +5268,25 @@ function handOff() { $("hand").hidden = true; handEl = null; }
 let heroCv = null;
 function showTitle() {
   view = "title"; setHudVisible(false); const t = $("title"); t.classList.remove("off");
-  const cur = save.cur && !save.cur.done;
-  t.innerHTML = `<div class="ui-col ui-center"><canvas id="heroCv"></canvas><h1 class="ui-title">복덕방 마을</h1><p class="ui-sub">사고, 꾸미고, 버텨요</p>
+  const cur = save.cur && !save.cur.done, cT = cur ? save.cur.t : 0, cNw = cur ? (save.cur.nwHist && save.cur.nwHist.length ? save.cur.nwHist[save.cur.nwHist.length - 1] : START.cash + START.dep) : 0;
+  // 2.6: 저장이 있으면 '이어하기'가 주 버튼(지금 판 턴·순자산), '새로 시작'은 확인 한 번(진행이 지워짐 · 기록은 남음)
+  t.innerHTML = `<div class="ui-col ui-center g-tcol"><canvas id="heroCv"></canvas><div class="g-tside"><h1 class="ui-title">복덕방 마을</h1><p class="ui-sub">사고, 꾸미고, 버텨요</p>
   ${NET_ON ? '<div class="g-seg" id="tSrv" role="radiogroup" aria-label="서버"></div><p class="ui-cap" id="tSrvCap"></p>' : ONLINE_MENU ? `<div class="g-seg" id="tMode" role="radiogroup" aria-label="함께 하기"><button class="on" role="radio" aria-checked="true">${I("house")}혼자</button><button id="tOnline" role="radio" aria-checked="false">${I("users")}온라인</button></div>` : ""}
-  <button class="ui-btn primary" id="tStart" style="width:100%">${I("play")}${cur ? "새로 시작" : "시작"}</button>
-  <div class="ui-row" style="width:100%">${cur ? `<button class="ui-btn" id="tCont">${I("rotate-ccw")}이어하기</button>` : ""}<button class="ui-btn" id="tDex">${I("book-open")}도감</button></div>
-  ${save.best ? `<p class="ui-cap">${I("trophy", "sm")} 최고 ${won(save.best)} ${UI.stars(save.bestStars, 3)}</p>` : ""}</div>`;
+  ${cur ? `<button class="ui-btn primary g-tbig" id="tCont" style="width:100%">${I("play")}<span>이어하기<small>${year(cT)}년차 ${SEASONS[season(cT)]} · ${won(cNw)}</small></span></button>` : `<button class="ui-btn primary" id="tStart" style="width:100%">${I("play")}시작</button>`}
+  <div class="ui-row" style="width:100%">${cur ? `<button class="ui-btn" id="tStart">${I("rotate-ccw")}새로 시작</button>` : ""}<button class="ui-btn" id="tDex">${I("book-open")}도감</button></div>
+  ${save.best ? `<p class="ui-cap">${I("trophy", "sm")} 최고 ${won(save.best)} ${UI.stars(save.bestStars, 3)}</p>` : ""}</div></div>`;
   heroCv = $("heroCv"); renderServers();
   if ($("tOnline")) $("tOnline").onclick = () => { SFX.tap(); save.net = 1; if (!save.server || save.server === "solo") save.server = "s1"; store.set(save); const u = new URL(location.href); u.searchParams.set("online", "1"); location.href = u.href; };
-  $("tStart").onclick = () => { SFX.good(); newRun(); };
+  $("tStart").onclick = () => { if (!cur) { SFX.good(); return newRun(); } SFX.tap(); confirmNew(cT); };
   if (cur) $("tCont").onclick = () => { SFX.good(); const g = loadCur(); if (g) { G = g; t.classList.add("off"); heroCv = null; startPlay(false); } else newRun(); };
   $("tDex").onclick = () => { SFX.tap(); openDex(showTitle); };
+}
+// 새로 시작 확인: 지금 판만 지워지고 최고 기록·도감·플레이 기록은 그대로
+function confirmNew(cT) {
+  sheet(`<div class="g-shead"><div class="g-grow"><b class="ui-h">새로 시작할까요?</b><span class="ui-cap">${year(cT)}년차 ${SEASONS[season(cT)]} 판이 지워져요</span></div>${closeBtn()}</div>
+  <div class="g-stack"><div class="ui-item"><span class="ui-em">${I("trophy")}</span><span class="ui-grow"><b>최고 기록·도감은 남아요</b></span></div>
+  <div class="ui-row"><button class="ui-btn" data-close>${I("x")}그만두기</button><button class="ui-btn g-danger" id="cfNew">${I("rotate-ccw")}새로 시작</button></div></div>`);
+  $("cfNew").onclick = () => { SFX.good(); closeSheet(); newRun(); };
 }
 function heroDraw(now) { if (!heroCv) return; const w = heroCv.clientWidth, h = heroCv.clientHeight; if (!w) return; if (heroCv.width !== Math.round(w * DPR)) { heroCv.width = Math.round(w * DPR); heroCv.height = Math.round(h * DPR); } const c = heroCv.getContext("2d"); c.setTransform(DPR, 0, 0, DPR, 0, 0); drawHero(c, w, h, now); }
 // 2.2 단계 열림(gate): 처음 세 판만 — 익숙해진 뒤엔 처음부터 다 열림
@@ -5252,9 +5398,10 @@ function finish() {
   view = "result"; setHudVisible(false); const el = $("scr2"); el.classList.remove("off");
   const route = G.route.slice(-7), lk = lesson(G), T = TERMS[lk], rt = ROUTES[routeTag(G)], rl = REAL[realityOf(G)], rank = G.rv ? myRank(G) : 0;
   el.innerHTML = `<div class="ui-col ui-center"><p class="ui-cap">${G.failed ? year(G.t) + "년차 · 빚을 못 갚아 파산" : "6년 끝 · 순자산"}</p><div class="ui-big ui-num" id="rsBig">${won(v)}</div><div id="rsSt">${UI.stars(st, 3, "big")}</div>
+  <div class="ui-card g-six" id="rsSix"><b class="g-sixh">내 6년</b>${sixYears(G).map(x => `<div class="g-sixr" data-k="${x.k}"><span class="ui-em">${I(x.ic)}</span><span class="ui-grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></div>`).join("")}</div>
+  <div class="ui-row" style="width:100%"><button class="ui-btn" id="rsDex">${I("book-open")}도감</button><button class="ui-btn primary" id="rsAgain" style="flex:2">${I("rotate-ccw")}다시</button></div>
   <div class="ui-item g-real"><span class="ui-em">${I(rl.ic, "lg")}</span><span class="ui-grow"><b>현실에서는 이런 일이</b><small>${esc(rl.t)}</small></span></div>
   ${G.rv ? `<div class="ui-card ui-col" style="width:100%;gap:10px"><div class="ui-head"><span class="ui-em">${I("trophy")}</span><b style="flex:1;text-align:left">이웃 중 ${rank}위</b><span class="ui-cap">${I(rt.ic === "key" ? "g-key" : rt.ic, "sm")}${rt.n}</span></div><canvas class="g-graph sm" id="rsGraph"></canvas>${ranksHtml()}</div>` : ""}
-  <div class="ui-row" style="width:100%"><button class="ui-btn" id="rsDex">${I("book-open")}도감</button><button class="ui-btn primary" id="rsAgain" style="flex:2">${I("rotate-ccw")}다시</button></div>
   <button class="ui-item g-learn" id="rsLearn"><span class="ui-em">${I("graduation-cap", "lg")}</span><span class="ui-grow"><b>오늘 배운 것 · ${T.t}</b><small>${esc(T.g)}</small></span>${I("chevron-right")}</button>
   <div class="g-route" id="rsRoute"></div>
   <p class="ui-cap">${I("lock-open", "sm")} ${st >= 3 ? "시작 카드 3장 · 곧 고를 수 있어요" : "★" + (st + 1) + " 달성 시 시작 카드 「" + ["신혼부부", "프리랜서", "상속받은 낡은 집"][st] + "」"}</p>
@@ -5318,6 +5465,11 @@ Object.assign(TERMS, {
   expro: { t: "토지 수용 보상", g: "조합장 사연: 협조는 시세+정착금 확정, 소송은 ±6% 판결", r: "수용 보상은 감정평가법인 평가액(보통 2~3곳 평균)을 기준으로 정하고, 불복하면 이의재결·행정소송을 할 수 있어요" },
   rep: { t: "평판", g: "0~5. 세입자 편을 들면 +1, 내보내면 −1~2. 높으면 재계약↑, 1 이하면 공실 1분기 더", r: "게임용 장치예요. 실제로는 평판보다 계약 조건과 법이 먼저예요" },
   pol_prog: { t: "진보 공약", g: "보유세 +60% · 임대차 보호(재계약 +15%p, 첫 1년은 새 계약 +4%) · 공공임대(집값 −0.1%/분기) · 대출 한도 −10%p. 출렁임↓ · 게임용 단순화", r: "재계약 인상을 묶으면 단기엔 새 계약 값이 오르는 이중가격이 생기기도 해요" },
+});
+// 2.6 금리 급등기 · 추천 쿠션
+Object.assign(TERMS, {
+  shock: { t: "금리 급등기", g: "판의 30%쯤, 3~5년차에 금리가 한 번에 +1%p(한 분기 전 예고). 그 뒤 3턴 동안 월세 세입자 20%가 나가고(공실 2분기), 전세가율 −10%p, 재계약이 안 되면 보증금 전액 반환, 급매도 안 팔려요 · 게임용 단순화", r: "금리가 빠르게 오르면 거래가 끊기고 역전세가 한꺼번에 오기도 해요" },
+  recPad: { t: "추천 쿠션", g: "추천은 계약 뒤 현금이 '2분기치 + 받은 전세금 10%'보다 남고, 금리 +1%p에도 8턴 버틸 때만 붙어요. 재개발·재건축 기대와 취득세 중과 매물엔 안 붙어요", r: "추천은 안전한 기본값일 뿐, 더 큰 수익은 내 판단에서 나와요" },
 });
 // 2.1 세입자로 살기 (게임용 단순화 · 숫자는 게임 안 값)
 Object.assign(TERMS, {
@@ -6305,7 +6457,7 @@ function selftestCore() {
     let exp = 0, got = 0; const gs = newGame(79, { noTut: true }); while (MK(gs).ph === "up") gs.t++; gs.snack = gs.t;
     for (let i = 0; i < 4000; i++) { const L = mkListing(gs, { l: LOTS[i % LOTS.length], u: 1 }, "g", R(hash(i, "sn"))); exp += offerP(L, 3); const r = offer(gs, L, 3); if (r && r.ok) got++; }
     const evR = won2 / paid; ok.push(evR < 1 && Math.abs(won2 / 4000 / LOTTO_WIN - LOTTO_P) <= .025 && lim === LOTTO_MAX && Math.abs(got - exp) / 4000 <= .025);
-    const bad = [], rows3 = []; for (const sh of SHOP_IDS.concat(["rand"])) { const r3 = STRAT_IDS.map(sid => { const a = []; for (let i = 0; i < N; i++) { const r = runBot(1000 + i, sid, { shop: sh }); a.push(r.nw); bad.push(...r.failF, ...r.failK); } return med(a) / nw24(sid) - 1; }); rows3.push([sh, Math.max(...r3)]); }
+    const bad = [], rows3 = [], NQ = Math.max(N, 100); for (const sh of SHOP_IDS.concat(["rand"])) { const r3 = STRAT_IDS.map(sid => { const a = [], b0 = []; for (let i = 0; i < NQ; i++) { const r = runBot(1000 + i, sid, { shop: sh }); a.push(r.nw); b0.push(i < N ? runs[sid][i].nw : runBot(1000 + i, sid).nw); bad.push(...r.failF, ...r.failK); } return med(a) / med(b0) - 1; }); rows3.push([sh, Math.max(...r3)]); }   // 2.6 표본 30→100판(같은 시드 기준과 비교)
     ck("Q", "옆 가게: 효과 · 분기 1개 · 장부 정합 · 복권 기대값<1 · 3장 · −14% 확률 = 실제", ok.every(Boolean) && bad.length === 0, ok.filter(Boolean).length + "/" + ok.length + " · 오차 " + bad.length + " · 복권 환급 " + (evR * 100).toFixed(1) + "% · −14% 칸 " + (got / 40).toFixed(1) + "% vs 화면 " + (exp / 40).toFixed(1) + "%");
     ck("Q", "옆 가게 꼼수 없음: 늘 같은 물건을 사도 중앙 +5% 안", rows3.every(x => x[1] < .05), rows3.map(([k, v]) => (SHOP[k] ? SHOP[k].n : "아무거나") + " " + pct(v, 1)).join(" · ")); }
   // ===== 2.0 동네 모드·온라인 (G037 통합): G037 검사 [TA]~[TL]·[TS] · 화면 [TM] · 통합 [U]
@@ -6448,7 +6600,7 @@ function selftestCore() {
     const u = document.querySelector(".g-unl"); if (u) u.remove(); unlCur = null; unlBusy = false; G.newUnl = []; notesQ.length = 0; heldToasts = []; if (tEl()) tEl().classList.remove("on");
   } catch (e) { ck("CUT3", "정산 중 알림 대기열", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
   // [X] 2.5 매물 특징 · 전세/월세 목록(엔진) + 복덕방 세 칸(화면)
-  x25Checks((id, n, ok, info) => ck(id, n, ok, info), 20);
+  x25Checks((id, n, ok, info) => ck(id, n, ok, info), 40);   // 2.6 표본 20→40(node와 같게)
   try { G = newGame(55, { noTut: true, rivals: true }); G.cash = 90000; G.t = 9; genListings(G); busy = false; tut = 0; view = "map";
     openOffice("g", "buy"); const cnt = () => $("office").querySelectorAll(".g-cards .g-card:not(.lockc)").length, lab = k => +($("office").querySelector('[data-c="' + k + '"] .g-cn') || { textContent: -1 }).textContent;
     const res = {}; for (const k of ["buy", "j", "w"]) { $("office").querySelector('[data-c="' + k + '"]').click(); res[k] = [cnt(), lab(k)]; }
@@ -6468,6 +6620,34 @@ function selftestCore() {
     ck("X9", "전세 카드 → 이사(종류·크기 그대로) · 집 있으면 '팔고 옮기기' → 그 방 골라 둔 팔기 화면 · 처음 판 4턴까지 칸 숨김", okBtn && moved && sellOk && gateOk, "이사 " + moved + " (" + after + ") · 팔기 화면 " + sellOk + " · 단계 열림 숨김 " + gateOk);
   } catch (e) { ck("X8", "복덕방 세 칸", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
   townMode = false; closeSheet(); $("office").classList.add("off"); view = "map";
+  // [V] 2.6 기준 v2 (엔진 묶음 + 화면)
+  v26Checks((id, n, ok, info) => ck(id, n, ok, info), 100);
+  try { townMode = false; visit = null; view = "map"; rc = null; tut = 0; busy = false;
+    // V8 시작 화면: 저장 있으면 '이어하기'가 주 버튼 · '새로 시작'은 확인 한 번 · 기록(최고·도감·판 수) 안 지워짐
+    const sv0 = JSON.stringify(save); G = newGame(31, { noTut: true, rivals: true }); G.t = 9; save.best = 41000; save.terms = Object.assign({}, save.terms, { sise: 1 }); { const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = c; } const runs0 = save.runs;
+    showTitle(); const pri = $("title").querySelectorAll(".ui-btn.primary"), contOk = pri.length === 1 && pri[0].id === "tCont" && /이어하기/.test(pri[0].textContent);
+    $("tStart").click(); const ask = sheetOpen() && !!$("cfNew") && /지워져요/.test($("sheet").textContent) && G.seed === 31; $("sheet").querySelector("[data-close]").click(); const kept = !sheetOpen() && save.cur && save.cur.t === 9;
+    const best0 = save.best, terms0 = Object.keys(save.terms).length; $("tStart").click(); $("cfNew").click(); const fresh = G.seed !== 31 && G.t === 1 && save.best === best0 && Object.keys(save.terms).length === terms0 && save.runs === runs0 + 1;
+    document.querySelectorAll("#coach").forEach(e => e.classList.add("off")); $("title").classList.add("off"); heroCv = null; Object.assign(save, JSON.parse(sv0)); store.set(save);
+    ck("V8", "시작 화면: 저장 있으면 주 버튼은 '이어하기' 하나 · '새로 시작'은 확인 한 번 · 그만두면 판 그대로 · 새로 시작해도 최고 기록·도감 남음", contOk && ask && kept && fresh, "이어하기 " + contOk + " · 확인 " + ask + " · 그만두기 " + kept + " · 기록 남음 " + fresh);
+    // V9 선거 화면: 공약 이름 한 줄(세로 글자 0) · 공약마다 한 줄 효과 · 걷기 말풍선 숨김
+    G = newGame(32, { noTut: true, rivals: true }); G.t = 8; G.elec = { t: 8, k: 1, done: false }; setHudVisible(true); hud(); const tip = $("tip"); tip.textContent = "걸어서 동네 구경"; tip.hidden = false; tipCur = { id: "walk", target: $("bEnd") }; openElection();
+    const pl = [...$("sheet").querySelectorAll(".g-pl")], tall = pl.filter(e => { const sp = e.querySelector("span"); if (!sp) return false; const lh = parseFloat(getComputedStyle(sp).lineHeight) || parseFloat(getComputedStyle(sp).fontSize) * 1.5; return sp.getBoundingClientRect().height > lh * 1.6 || sp.getBoundingClientRect().width < 30; }).length;
+    const fx = pl.every(e => { const sm = e.querySelector("small"); return sm && sm.textContent.length <= 18; }), tipOk = tip.hidden && !tipCur;
+    $("elDet").click(); const det = [...$("sheet").querySelectorAll(".g-pl small")].some(e => e.textContent.length > 18); closeSheet(); G.elec = null;
+    ck("V9", "선거 화면(" + innerWidth + "px): 공약 이름 세로로 안 쪼개짐 · 공약마다 한 줄 효과 · '자세히'로 긴 설명 · 걷기 말풍선 숨김", pl.length >= 8 && !tall && fx && det && tipOk, "공약 " + pl.length + " · 세로 " + tall + " · 한 줄 " + fx + " · 자세히 " + det + " · 말풍선 숨김 " + tipOk);
+    // V10 손가락 크기: 지도 화면·복덕방·지갑·선거의 버튼 44px 이상
+    const tiny = [], sweep = n => document.querySelectorAll("button, [role=button], .ui-chip[data-a], #nwChip").forEach(b => { if (!b.offsetParent || b.closest("#sel")) return; const r = b.getBoundingClientRect(); if (r.width && (r.height < 43.5 || r.width < 43.5)) tiny.push(n + ":" + (b.id || b.className.split(" ").slice(-1)[0] || b.tagName)); });
+    view = "map"; hud(); sweep("지도"); openOffice("g", "buy"); sweep("복덕방"); closeOffice(); openMoney(); sweep("지갑"); closeSheet(); G.elec = { t: 8, k: 1, done: false }; openElection(); sweep("선거"); closeSheet(); G.elec = null;
+    const L = G.list.find(x => !x.gone); openListing && openListing(L); sweep("매물"); closeSheet(); showTitle(); sweep("시작"); $("title").classList.add("off"); heroCv = null;
+    ck("V10", "버튼 44px 이상(지도·복덕방·지갑·선거·매물·시작)", !tiny.length, tiny.length ? tiny.slice(0, 6).join(", ") : "작은 버튼 0");
+    // V11 매물 시트: 처음엔 핵심만(자세히 접힘) · 컷신 '넘기기'가 '턴 끝' 자리 · 계약 도장이 닫기(✕)를 덮지 않음
+    lsDet = false; openListing(L); const core = $("sheet").querySelectorAll(".g-det").length === 0 && !!$("lsDet"); $("lsDet").click(); const more = $("sheet").querySelectorAll(".g-det").length > 0; lsDet = false; closeSheet();
+    view = "map"; setHudVisible(true); hud(); const pc0 = cutscene({ line: "검사", fx: "x", ic: "info", scene: "bank" }); const be = $("bEnd").getBoundingClientRect(), cs = $("cutSkip"), cr = cs ? cs.getBoundingClientRect() : null; const skipOk = !!cr && Math.abs(cr.left - be.left) < 1 && Math.abs(cr.top - be.top) < 1 && /넘기기/.test(cs.textContent); cs && cs.click(); $("cut").click(); $("cut").classList.remove("on"); cutState = null;
+    L.acc = L.ask; openContract(L); stampFx(); const st = $("sheet").querySelector(".g-stamp"), xb = $("sheet").querySelector("[data-close]"); let stampOk = !!st; if (st && xb) { const a = st.getBoundingClientRect(), b = xb.getBoundingClientRect(); stampOk = !(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top); } closeSheet();
+    ck("V11", "매물 시트 처음엔 핵심만·'자세히' · 컷신 '넘기기'가 '턴 끝' 자리 · 도장이 ✕를 안 덮음", core && more && skipOk && stampOk, "핵심 " + core + " · 자세히 " + more + " · 넘기기 " + skipOk + " · 도장 " + stampOk);
+  } catch (e) { ck("V8", "2.6 화면", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
+  townMode = false; closeSheet(); $("title").classList.add("off"); view = "map";
   // 화면 문구(정보): 15자 넘는 한 줄
   const long = []; for (const k in EVENTS) if (EVENTS[k].line.length > 15) long.push(EVENTS[k].line); for (const k in LINES) LINES[k].forEach(s => { if (s.length > 15) long.push(s); });
   CHAPTERS.forEach((C, i) => { for (const s of new Set([C.n, C.line, chapLine({ homes: [], strikes: 1 }, i)])) if (s.length > 15) long.push(s); });
