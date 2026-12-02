@@ -40,6 +40,14 @@ html,body{margin:0;height:100%;background:#cdeefd;overflow:hidden;overscroll-beh
 #nunChip.hot{animation:hot .5s ease-out}
 @keyframes hot{30%{transform:scale(1.18)}}
 #nunChip .ui-icon{color:var(--ui-bad)}
+#nunTip{position:absolute;left:var(--ui-s4);top:calc(env(safe-area-inset-top) + 104px);display:flex;align-items:center;gap:var(--ui-s2);padding:var(--ui-s2) var(--ui-s3);border-radius:var(--ui-r2);background:var(--ui-text);color:#fff;font:700 var(--ui-t2)/1.3 var(--ui-font);box-shadow:var(--ui-shadow2);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:40;white-space:nowrap}
+#nunTip.on{opacity:1;transform:none}
+#nunTip::before{content:"";position:absolute;left:22px;top:-6px;border:6px solid transparent;border-bottom-color:var(--ui-text);border-top:0}
+#nunTip .ui-pips>i{width:12px;height:9px;background:rgba(255,255,255,.3)}#nunTip .ui-pips>i.bad{background:var(--red)}
+#nunTip .ui-icon{color:#fff}
+#nunChip.first{animation:nunFirst .9s ease-out;box-shadow:0 0 0 3px var(--red)}
+@keyframes nunFirst{20%{transform:scale(1.35)}40%{transform:scale(.95)}60%{transform:scale(1.12)}}
+.g-sheet .g-risk{color:var(--ui-bad);display:inline-flex;align-items:center;gap:2px;font-weight:700}
 #favChip{color:#a35c00}
 #favChip .ui-icon{color:var(--gold)}
 #evChip .ui-icon{color:var(--ui-text)}
@@ -56,8 +64,11 @@ html,body{margin:0;height:100%;background:#cdeefd;overflow:hidden;overscroll-beh
 #bigm small{display:block;font-size:var(--ui-t2);font-weight:700;color:var(--ui-text);text-shadow:none;opacity:.7}
 
 /* 판정 도장 */
-.g-stamp{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) rotate(-10deg) scale(2);border:4px solid currentColor;border-radius:12px;padding:6px 16px;font:700 26px/1.2 var(--ui-font);white-space:nowrap;opacity:0;pointer-events:none;background:rgba(255,255,255,.92);box-shadow:var(--ui-shadow2)}
-.g-stamp.on{opacity:1;transform:translate(-50%,-50%) rotate(-10deg) scale(1);transition:transform .22s cubic-bezier(.3,1.6,.6,1),opacity .12s}
+.g-stamp{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 132px);transform:translate(-50%,-50%) rotate(-6deg) scale(2);border:4px solid currentColor;border-radius:12px;padding:6px 16px;font:700 26px/1.2 var(--ui-font);white-space:nowrap;opacity:0;pointer-events:none;background:rgba(255,255,255,.92);box-shadow:var(--ui-shadow2)}
+.g-stamp.on{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1);transition:transform .22s cubic-bezier(.3,1.6,.6,1),opacity .12s}
+.g-stamp .ui-icon{vertical-align:-4px}
+.g-stamp.slam{animation:slam .34s cubic-bezier(.2,1.5,.5,1)}
+@keyframes slam{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(2.3)}55%{transform:translate(-50%,-50%) rotate(-4deg) scale(.9)}100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1)}}
 .g-stamp.gold{font-size:30px;box-shadow:0 0 0 4px rgba(255,194,58,.55),0 0 26px 6px rgba(255,194,58,.65);background:#fffaf0}
 .g-stamp.s10{color:#d99a00}.g-stamp.s5{color:#e8711a}.g-stamp.s2{color:#4f9d1e}.g-stamp.s1{color:#6b7684}.g-stamp.sbad{color:#e5383f}
 /* 상사 말풍선 · 시선 */
@@ -83,6 +94,7 @@ html,body{margin:0;height:100%;background:#cdeefd;overflow:hidden;overscroll-beh
 .g-eye{position:absolute;left:30px;bottom:calc(env(safe-area-inset-bottom) + 102px);width:32px;height:32px;border-radius:50%;background:#fff;display:none;place-items:center;box-shadow:var(--ui-shadow1);pointer-events:none;color:var(--ui-muted)}
 .g-eye.show{display:grid}
 .g-eye.look{background:var(--ui-bad);color:#fff}
+.g-eye.warn{background:#ffe08a;color:#7a4a00}
 .g-eye.twitch{animation:twitch .12s linear infinite}
 .g-eye.big{animation:eyebig .6s ease-in-out 3}
 @keyframes twitch{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
@@ -131,10 +143,15 @@ html,body{margin:0;height:100%;background:#cdeefd;overflow:hidden;overscroll-beh
 .g-hero canvas{width:100%;height:100%;display:block}
 /* 화질 전환 보통 · 가볍게 (일시정지) */
 .g-view{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:var(--ui-shadow1)}
-.g-view .ui-btn.g-vb{min-height:40px;height:40px;min-width:48px;padding:0 var(--ui-s3);border-radius:999px;background:transparent;box-shadow:none;font-size:var(--ui-t2);color:var(--ui-muted)}
+.g-view .ui-btn.g-vb{min-height:44px;height:44px;min-width:64px;padding:0 var(--ui-s3);border-radius:999px;background:transparent;box-shadow:none;font-size:var(--ui-t2);color:var(--ui-muted)}
 .g-view .ui-btn.g-vb.on{background:var(--ui-text);color:#fff}
 .g-line{font-size:var(--ui-t3);line-height:1.5;color:var(--ui-muted);margin:0;display:flex;align-items:center;justify-content:center;gap:var(--ui-s2);flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .g-line b{color:var(--ui-text)}
+.g-res-btns{gap:var(--ui-s2)}
+.g-res-btns>.ui-row{width:100%}
+.g-pop.in{animation:popIn .32s cubic-bezier(.2,1.6,.5,1)}
+.g-pop.big{font-size:28px;color:#8a5a00}
+@keyframes popIn{0%{scale:.3}60%{scale:1.3}100%{scale:1}}
 .g-next{display:flex;align-items:center;gap:var(--ui-s3);text-align:left;width:100%}
 .g-next img{width:40px;height:40px;flex:none}
 .g-next .ui-grow{flex:1;display:flex;flex-direction:column;gap:2px}
@@ -152,6 +169,26 @@ html,body{margin:0;height:100%;background:#cdeefd;overflow:hidden;overscroll-beh
 .g-exic{color:var(--ui-bad)}
 .g-strike{text-decoration:line-through;text-decoration-thickness:4px;color:var(--ui-muted)}
 .g-big{font-size:48px}
+/* 가로·낮은 화면(높이 500px 미만): 시작 화면 대표 그림 숨김, 단계 칸 한 줄 더 넓게, 결과 카드 압축 */
+@media (max-height:500px){
+  #ov.ui-screen{padding-top:max(var(--ui-s3),env(safe-area-inset-top));padding-bottom:max(var(--ui-s3),env(safe-area-inset-bottom))}
+  #heroBox{display:none}
+  #ov .ui-title{font-size:26px;margin:0}
+  #ov .ui-col.ui-center{gap:var(--ui-s2)}
+  #ov .g-levels{grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--ui-s1)}
+  #ov .ui-level{min-height:44px}
+  #ov .g-next{padding:var(--ui-s2) var(--ui-s3)}
+  #ov .ui-card{padding:var(--ui-s3) var(--ui-s4);gap:var(--ui-s2)}
+  #ov .ui-card .g-next{display:none}
+  #ov .g-big{font-size:34px}
+  #ov .ui-card .ui-h{font-size:var(--ui-t3);margin:0}
+  #ov .ui-stars.big .ui-icon{width:26px;height:26px}
+  #ov .g-exic .ui-icon{width:32px;height:32px}
+  #ov .g-res-btns{flex-direction:row;max-width:none}
+  #ov .g-res-btns>.ui-btn.primary{flex:1}
+  #ov .g-res-btns>.ui-row{width:auto;flex:1}
+  #ov .g-res-btns .ui-btn{white-space:nowrap}
+}
 /* 승진 명함 */
 #promo{position:absolute;inset:0;z-index:60;display:none;place-items:center;background:rgba(16,40,28,.42);perspective:900px}
 #promo.on{display:grid}
@@ -555,6 +592,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
   </div>
   <div id="bigm" class="ui-big ui-num"></div>
   <div id="stamp" class="g-stamp"></div>
+  <div id="nunTip" aria-live="polite"></div>
   <div id="bubble" class="g-bubble"></div>
   <div id="meBubble" class="g-bubble me"></div>
   <div id="eye" class="g-eye"></div>
@@ -576,13 +614,13 @@ const NOM = [6, 10, 14];            // 그린 빠르기(1~3)별 굴림 거리 �
 const q = new URLSearchParams(location.search), SPAN = Number(q.get("span") || 74), BACK = Number(q.get("back") || 60), WK = .8, SC_MAX = 3.4, FW = Number(q.get("fw") || 3);
 // 조정용 URL 값(검수·튜닝)이 하나라도 있으면 저장하지 않는다
 const DEBUG = ["stage", "hb", "xev", "xpool", "span", "back", "fw", "gs", "hole", "event", "xd", "tl", "n6", "h6", "c6", "w5", "w6", "kind", "sck", "wd", "scw"].some(k => q.has(k)); // 힘 0~100% → 핀 −BACK ~ +(SPAN−BACK)m (+바람×0.8), 숲 폭 FW
-const BASE = [100, 150, 200, 250, 300], EXT_MAX = 6, VER = "2026-12-02 배수 칩 배치";
+const BASE = [100, 150, 200, 250, 300], EXT_MAX = 6, VER = "2026-12-02 기준 v2 반영";
 // 내 직급 (단계 n → RANK[n-1]). 13 = 무한 라운드
 const RANK = ["신입", "사원", "대리", "과장", "선임과장", "팀장", "선임팀장", "수석팀장", "부장", "선임부장", "수석부장", "상무", "전무"];
 // 상대: kind boss(상사) · client(접대 상대) · rival(경쟁사). 대사: [이김(접대)/짐(경쟁), ×10, 티 남/크게 이김, 보통, 걸림]
 // 그림 표시: hs 머리 모양(top·side·puff·visor·slick) · gl 안경 · sg 선글라스 · mu 수염 색 · brow 굵은 눈썹 색 · cap 모자 색
 const BOSSES = [
-  { t: "대리님", kind: "boss", rb: [6, 12], long: 0, polo: "#7fb6ff", hair: "#5a3b26", say: ["어? 잘 치네?", "오~ 아깝다!", "봐주는 거야?", "나이스 샷~", "방금 발로…?"] },
+  { t: "대리님", kind: "boss", rb: [4, 15], long: 0, polo: "#7fb6ff", hair: "#5a3b26", say: ["어? 잘 치네?", "오~ 아깝다!", "봐주는 거야?", "나이스 샷~", "방금 발로…?"] },
   { t: "과장님", kind: "boss", rb: [8, 18], long: 0, windWeak: 1, polo: "#ffb27a", hair: "#26221f", say: ["자네 좀 치는구먼", "허허, 아깝네!", "성의가 없어", "좋아 좋아", "발 치우게"] },
   { t: "차장님", kind: "boss", rb: [5, 15], long: 1, polo: "#c7a3ff", hair: "#3a2a22", gl: 1, say: ["흠… 잘 쳤네", "역시 날 따라오네", "대충 치나?", "괜찮네", "방금 뭐 했나?"] },
   { t: "부장님", kind: "boss", rb: [4, 12], long: 1, polo: "#ff8fa8", hair: "#4a4a4a", hs: "side", mu: "#4a4a4a", say: ["…자네 골프 잘 치네?", "자네 센스 있어", "날 놀리나?", "음, 좋아", "발이 왜 거기?"] },
@@ -613,7 +651,7 @@ const MODE = { boss: { ic: "flag", t: "상사 골프" }, client: { ic: "handshak
 const ITEMS = {
   odeng: { em: "🍢", t: "오뎅", s: "다음 홀 괄호 −30%", me: "어, 오뎅 맛있네...", w: .45 },
   treat: { em: "💳", t: "내가 산다", s: "눈치 −1", me: "오늘은 제가 쏩니다!", w: .35 },
-  ice: { em: "🍦", t: "아이스크림", s: "다음 홀 딴 데 봄 +40%", me: "더위에 아이스크림이 최고죠", w: .20 },
+  ice: { em: "🍦", t: "아이스크림", s: "다음 홀 상사가 안 봄", me: "더위에 아이스크림이 최고죠", w: .20 },
 };
 const ITEM_K = ["odeng", "treat", "ice"];
 function pickItem(r) { const x = r(); let a = 0; for (const k of ITEM_K) { a += ITEMS[k].w; if (x < a) return k; } return "ice"; }
@@ -623,12 +661,12 @@ const STAGES = [
   { n: 1, kinds: "NPD", cc: 0, mode: "boss", boss: 0, holes: 3, pin: [60, 90], wind: [0, 0], sc: .5, nun: 3, wedge: 0, winN: 2, gs: .8, catchN: 0, half: 0, luck: 0, read: 0, gaze: 0, irr: 0, slope: 0, bar: 0, pool: [], newEv: null, overlap: 0, target: 800, A: 3.5, B: 7.2, rule: { ic: "sparkles", t: "금색 띠에 멈춰라" }, nr: { ic: "sparkles", t: "져주기 띠" } },
   { n: 2, kinds: "NDP", cc: 0, mode: "boss", boss: 1, holes: 3, pin: [70, 100], wind: [0, 2], sc: .8, nun: 3, wedge: 1, winN: 2, gs: .9, catchN: 0, half: 0, luck: 0, read: 0, gaze: 0, irr: 0, slope: 0, bar: 0, pool: ["gust"], newEv: "gust", overlap: 0, target: 1000, A: 3.6, B: 6.3, rule: { ic: "footprints", t: "발 웨지 · 굴림 멈춤" }, nr: { ic: "footprints", t: "발 웨지" } },
   { n: 3, kinds: "NWDP", cc: 0, mode: "boss", boss: 2, holes: 4, pin: [80, 120], wind: [0, 3], sc: 1.0, nun: 4, wedge: 2, winN: 2, catchN: 2, gs: 1, half: 0, luck: 0, read: 0, gaze: 2.0, irr: 0, slope: 0, bar: 0, pool: ["gust", "ob"], newEv: "ob", overlap: 0, target: 1500, A: 2.8, B: 5.3, rule: { ic: "eye", t: "볼 땐 웨지 금지" }, nr: { ic: "eye", t: "시선" } },
-  { n: 4, kinds: "DNPN", cc: 1, mode: "boss", boss: 3, holes: 4, pin: [90, 130], wind: [1, 4], sc: 1.2, nun: 4, wedge: 2, winN: 2, catchN: 2, gs: 1.15, half: 0, luck: 1, read: 0, gaze: 1.6, irr: 0, slope: 0, bar: 1, pool: ["gust", "ob", "mull"], newEv: "mull", overlap: 0, target: 1500, A: 2.1, B: 4, rule: { ic: "repeat", t: "멀리건 · 다시 친다" }, perk: [["shield", "운 1회"], ["beer", "그늘집"]], nr: { ic: "repeat", t: "멀리건" } },
-  { n: 5, kinds: "NDNPN", cc: 1, mode: "boss", boss: 4, holes: 5, pin: [100, 140], wind: [1, 5], sc: 1.4, nun: 5, wedge: Number(q.get("w5") || 2), winN: 2, catchN: 2, gs: 1.3, half: 0, luck: 1, read: 1, gaze: 1.4, irr: 1, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet"], newEv: "bet", overlap: 0, target: 3200, A: 1.95, B: 2.72, rule: { ic: "trending-up-down", t: "경사 그린 · 굴림 휨" }, perk: [["coins", "내기"], ["map", "굴림 읽기"]], nr: { ic: "trending-up-down", t: "경사 그린" } },
-  { n: 6, kinds: "DNPWN", cc: 2, mode: "client", boss: 6, holes: 5, pin: [100, 150], wind: [2, 6], sc: 1.6, nun: Number(q.get("n6") || 5), wedge: Number(q.get("w6") || 2), winN: 2, catchN: Number(q.get("c6") || 2), gs: 1.4, half: Number(q.get("h6") ?? 1), luck: 1, read: 1, gaze: 1.2, irr: 0, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet", "gallery"], newEv: "gallery", overlap: 1, target: 3350, A: 1.7, B: 2.9, rule: { ic: "handshake", t: "접대 · 거래처에 져 줘라" }, perk: [["layers", "사건 겹침"], ["eye", "한 번은 걸려도 반"]], nr: { ic: "handshake", t: "접대 골프" } },
+  { n: 4, kinds: "DNPN", cc: 1, mode: "boss", boss: 3, holes: 4, pin: [90, 130], wind: [1, 4], sc: 1.2, nun: 4, wedge: 2, winN: 2, catchN: 2, gs: 1.15, half: 0, luck: 1, read: 0, gaze: 1.6, irr: 0, slope: 0, bar: 1, pool: ["gust", "ob", "mull"], newEv: "mull", overlap: 0, target: 1500, A: 2.1, B: 4.7, rule: { ic: "repeat", t: "멀리건 · 다시 친다" }, perk: [["shield", "운 1회"], ["beer", "그늘집"]], nr: { ic: "repeat", t: "멀리건" } },
+  { n: 5, kinds: "NDNPN", cc: 1, mode: "boss", boss: 4, holes: 5, pin: [100, 140], wind: [1, 5], sc: 1.4, nun: 4, wedge: Number(q.get("w5") || 2), winN: 2, catchN: 2, gs: 1.3, half: 0, luck: 1, read: 1, gaze: 1.4, irr: 1, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet"], newEv: "bet", overlap: 0, target: 3200, A: 1.95, B: 3, rule: { ic: "trending-up-down", t: "경사 그린 · 굴림 휨" }, perk: [["coins", "내기"], ["map", "굴림 읽기"]], nr: { ic: "trending-up-down", t: "경사 그린" } },
+  { n: 6, kinds: "DNPWN", cc: 2, mode: "client", boss: 6, holes: 5, pin: [100, 150], wind: [2, 6], sc: 1.6, nun: Number(q.get("n6") || 4), wedge: Number(q.get("w6") || 2), winN: 2, catchN: Number(q.get("c6") || 2), gs: 1.4, half: Number(q.get("h6") ?? 1), luck: 1, read: 1, gaze: 1.2, irr: 0, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet", "gallery"], newEv: "gallery", overlap: 1, target: 3350, A: 1.7, B: 3, rule: { ic: "handshake", t: "접대 · 거래처에 져 줘라" }, perk: [["layers", "사건 겹침"], ["eye", "한 번은 걸려도 반"]], nr: { ic: "handshake", t: "접대 골프" } },
   // 7~8 접대(팀장): 메커닉 같음, 상대가 거래처. 9~11 경쟁사(부장): 띠 반전. 12 임원: 접대·경쟁 홀 섞임
   { n: 7, kinds: "NWDPN", cc: 2, mode: "client", boss: 7, holes: 5, pin: [100, 150], wind: [2, 6], sc: 1.6, nun: 5, wedge: 2, winN: 2, catchN: 2, gs: 1.45, half: 1, luck: 1, read: 1, gaze: 1.1, irr: 1, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet", "gallery"], newEv: null, overlap: 1, target: 2600, A: 1.9, B: 3.3, rule: { ic: "handshake", t: "상무님은 더 붙인다" }, nr: { ic: "handshake", t: "거래처 상무" } },
-  { n: 8, kinds: "DPNWN", cc: 2, mode: "client", boss: 8, holes: 5, pin: [100, 150], wind: [2, 7], sc: 1.7, nun: 5, wedge: 2, winN: 2, catchN: 2, gs: 1.5, half: 1, luck: 1, read: 1, gaze: 1.0, irr: 1, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet", "gallery"], newEv: null, overlap: 1, target: 2850, A: 2.2, B: 3.0, rule: { ic: "handshake", t: "대표님은 핀에 딱" }, nr: { ic: "handshake", t: "거래처 대표" } },
+  { n: 8, kinds: "DPNWN", cc: 2, mode: "client", boss: 8, holes: 5, pin: [100, 150], wind: [2, 7], sc: 1.7, nun: 5, wedge: 2, winN: 2, catchN: 2, gs: 1.5, half: 1, luck: 1, read: 1, gaze: 1.0, irr: 1, slope: 1, bar: 1, pool: ["gust", "ob", "mull", "bet", "gallery"], newEv: null, overlap: 1, target: 2850, A: 2.2, B: 3.5, rule: { ic: "handshake", t: "대표님은 핀에 딱" }, nr: { ic: "handshake", t: "거래처 대표" } },
   { n: 9, kinds: "NDWPN", cc: 3, mode: "rival", boss: 9, holes: 5, pin: [100, 150], wind: [3, 7], sc: 1.6, nun: 5, wedge: 2, winN: 2, catchN: 2, gs: 1.5, half: 1, luck: 1, read: 1, gaze: 1.2, irr: 0, slope: 1, bar: 1, pool: ["gust", "mull", "bet", "gallery"], newEv: null, overlap: 1, target: 3750, A: 2.6, B: 4.3, rule: { ic: "trophy", t: "경쟁사보다 살짝 가까이" }, nr: { ic: "trophy", t: "경쟁사 대결" } },
   { n: 10, kinds: "DNPWN", cc: 3, mode: "rival", boss: 10, holes: 5, pin: [100, 150], wind: [3, 8], sc: 1.7, nun: 5, wedge: 2, winN: 2, catchN: 2, gs: 1.55, half: 1, luck: 1, read: 1, gaze: 1.1, irr: 1, slope: 1, bar: 1, pool: ["gust", "mull", "bet", "gallery"], newEv: null, overlap: 1, target: 3200, A: 3.3, B: 5.5, rule: { ic: "trophy", t: "상무는 더 붙인다" }, nr: { ic: "trophy", t: "경쟁사 상무" } },
   { n: 11, kinds: "NPDWN", cc: 3, mode: "rival", boss: 11, holes: 5, pin: [100, 150], wind: [4, 8], sc: 1.8, nun: 5, wedge: 2, winN: 2, catchN: 2, gs: 1.6, half: 1, luck: 1, read: 1, gaze: 1.0, irr: 1, slope: 1, bar: 1, pool: ["gust", "mull", "bet", "gallery"], newEv: null, overlap: 1, target: 3350, A: 3.2, B: 4.8, rule: { ic: "trophy", t: "대표끼리 승부" }, nr: { ic: "trophy", t: "경쟁사 대표" } },
@@ -685,14 +723,19 @@ function planBase(R, r) {
   }
   return evs;
 }
-function makeGaze(r, gp, irr) { // 상사 시선: [보기 시작, 끝] 목록. 보기 0.6초 전은 항상 '움찔'(예고)
+// 상사 시선 (2026-12-02 기준 v2): 움찔(예고) TW초 = 서툰 손 반응 0.7초 + 보고 판단 0.3초 → 눈을 보고 누르는 사람은 안 걸린다. 위험은 '보는 중'에 누를 때만(보는 시간은 길게 — 눈을 안 보고 누르면 셋 중 하나꼴로 걸림)
+const TW = 1.0, GAP = 1.7;
+function makeGaze(r, gp, irr) { // 상사 시선: [보기 시작, 끝] 목록. 보기 TW초 전은 항상 '움찔'(예고)
   const segs = []; let t = 1.0 + r() * .8;
-  while (t < 90) { const o = gp * .45 * (irr ? .7 + .6 * r() : 1); segs.push([t, t + o]); t += o + Math.max(.9, gp * .55 * (irr ? .6 + .9 * r() : 1)); }
+  while (t < 90) { const o = gp * .75 * (irr ? .7 + .6 * r() : 1); segs.push([t, t + o]); t += o + Math.max(GAP, gp * .95 * (irr ? .6 + .9 * r() : 1)); }
   return segs;
 }
+// 상사는 내 공이 자기 공 1띠(×10 폭) 안으로 굴러오면 그 공을 본다(2띠부터 움찔) → 그 안에선 발 웨지를 못 댄다. 금 띠 바로 앞까지 바짝 붙였다가 발로 구하는 수는 막히고, 멀리서 멈추는 웨지는 그대로 — 화면 눈 아이콘·웨지 버튼 색이 그대로 보여 준다
+function nearG(R) { const h = R.h, s = R.shot; if (!h || !h.gaze || h.ice || h.rival || h.ob || !s || R.ph !== "roll" || s.stopped) return 0; const m = dP(h, s.x) - R.rbRef; return m < 1 * h.bw ? 2 : m < 2 * h.bw ? 1 : 0; }
+const gazeNow = (R, dt = 0) => R.h ? Math.max(gazeAt(R.h, R.gt + dt), nearG(R)) : 0;
 function gazeAt(h, t) { // 0 = 휴대폰 봄, 1 = 움찔(곧 봄), 2 = 보는 중
   if (!h.gaze || t < 0) return 0; t = t % 90;
-  for (const [s, e] of h.gaze) { if (t < s - .6) return 0; if (t < s) return 1; if (t < e) return 2; }
+  for (const [s, e] of h.gaze) { if (t < s - TW) return 0; if (t < s) return 1; if (t < e) return 2; }
   return 0;
 }
 function genHole(R, i) {
@@ -732,7 +775,7 @@ function genHole(R, i) {
   const xe = base ? 0 : Math.min(8, i - c.holes + 1), XD = q.has("xd") ? Number(q.get("xd")) : 1;
   const g = xe * (1 + .3 * xe) * XD * 1.5; // 연장 압박: 1·2홀은 약하게, 4홀부터 급하게 (폭락 러너의 '갈수록 위험')
   const rbX = Math.max(.6 * K, Math.round(rb * Math.pow(.8, xe) * 10) / 10), spdX = spd + Math.round(g / 1.5), Df = D / (NOM[spd - 1] * GS);
-  const TL = Number(q.get("tl") || 1.6), h = { i, base, xe, ev, tl: Math.max(5, 15 - TL * g), bi, P, rb: rbX, side, w, spd: Math.min(3, spdX), gsx: 1 + .15 * Math.max(0, spdX - 3), sl, u, md, F0, F1, G0: P - 20 * K, G1: P + 20 * K, obX, gaze,
+  const TL = Number(q.get("tl") || 1.6), h = { i, base, xe, ev, tl: Math.max(xe >= 4 ? 3.5 : 5, 15 - TL * g) /* 연장 4홀째부터 '티 남' 경계가 더 좁아짐 */, bi, P, rb: rbX, side, w, spd: Math.min(3, spdX), gsx: 1 + .15 * Math.max(0, spdX - 3), sl, u, md, F0, F1, G0: P - 20 * K, G1: P + 20 * K, obX, gaze,
     sc0: c.sc * (has("gust") ? 1.5 : 1) * (1 + .2 * g) * K * (kd === "P" ? SCK : kd === "W" ? SCW : 1), // 퍼팅(잔디 결)·워터(물 위 바람)는 흩어짐 조금 더
     bw: (R.n === 1 && i <= 1 ? 2 : 1) * K, gs: GS, kind: kd, k: K, oz: kd === "P" ? P - BACK * K - 1 : 0, wz: kd === "W" ? [P - 32, P - 12] : null, fz: kd === "D" ? P + 6 * K : 0, Df, mode, rival: mode === "rival", ob: has("ob"), mull: has("mull"), bet: has("bet"), gallery: has("gallery"), gust: has("gust"), log: {} };
   h.ro = r() * 2 - 1; // 굴림 읽기 구간(±1m)의 가운데가 실제 끝점에서 벗어난 정도
@@ -802,13 +845,14 @@ function startHole(R, i) {
   h.barOn = R.barLeft > 0; if (h.barOn) R.barLeft--;
   if (R.nextItem && !h.itemDone) { h.itemDone = 1; // 그늘집 아이템은 바로 다음 1홀만
     if (R.nextItem === "odeng") h.odeng = 1;
-    if (R.nextItem === "ice" && h.gaze) { h.ice = 1; h.gaze = h.gaze.map(([a, b]) => [a, a + (b - a) * .25]); } // 보는 시간 −75% → 딴 데 보는 시간 약 +40%
+    if (R.nextItem === "ice" && h.gaze) { h.ice = 1; h.gaze = []; } // 아이스크림 먹느라 그 홀은 안 본다(가까이 와도) — 2026-12-02 기본 시선이 느슨해져 '+40%' 대신
     R.nextItem = null; }
   if (h.bet) h.stake = R.stake;
   h.log.card = R.T; go(R, "card"); push(R, "card");
 }
-function canWedgeHole(R, h) { return R.c.wedge > 0 && !h.gallery; }
-function canWedgeNow(R) { return R.ph === "roll" && canWedgeHole(R, R.h) && R.wedges > 0 && !R.shot.path.wood && !R.shot.stopped; }
+const teeDn = (R, h) => h.xe >= 3 && R.c.gaze ? 2 : 1; // 시선 있는 상사(3단계~)는 연장 3홀째부터 진심: 티 나면 눈치 2칸 (홀 카드·한 홀 더 버튼에 표시)
+function canWedgeHole(R, h) { return R.c.wedge > 0 && !h.gallery && h.base; } // 연장 홀은 상사가 공만 본다 → 발 웨지 없음(홀 카드에 표시)
+function canWedgeNow(R) { return R.ph === "roll" && canWedgeHole(R, R.h) && R.wedges > 0 && !R.shot.path.wood && !R.shot.stopped && nearG(R) < 2; } // 상사 공 바로 옆에선 상사가 공을 보고 있어 발을 못 댄다
 function fire(R, p) {
   const h = R.h, m = markerAt(h, p), sc = effSc(R, h), L = m + h.u * sc;
   R.shot = { p, m, sc, L, path: rollPath(h, L), x: 0, v: 0, stopped: false, band: null };
@@ -829,7 +873,7 @@ function judge(R) {
   } else if (band === "win" || band === "lose") {
     if (band === "win") R.wins++; else { R.loses++; pts = -h.pts; } R.streak = 0; // 경쟁사에 지면 계약을 놓쳐 홀 기본점만큼 깎인다
     if (h.bet) dn = 2; else if (R.luck > 0) { R.luck--; luck = true; } else dn = c.winN;
-  } else if (band === "tee") { R.streak = 0; dn = 1; }
+  } else if (band === "tee") { R.streak = 0; dn = teeDn(R, h); }
   else {
     if (band >= 5) R.streak++; else R.streak = 0;
     fav = [1, 1, 1.5, 2, 3][Math.min(R.streak, 4)];
@@ -841,9 +885,17 @@ function judge(R) {
   R.nun = clamp(R.nun + dn, 0, c.nun);
   const m = h.ob ? null : h.rival ? R.rbRef - dP(h, s.x) : dP(h, s.x) - R.rbRef; // 경쟁사 홀은 안쪽 여유
   R.res = { band, kind, pts, dn, luck, fav, evm, m };
-  R.log.push({ i: h.i, ext: !h.base, band, kind, pts, m, x: s.x, rbRef: R.rbRef, ev: h.ev.slice(), wedge: s.how === "wedge", caught: !!s.caught, sc: s.sc, card: h.log.card, banner: h.log.banner, swing: h.log.swing, mark: h.log.m, L: h.log.L, bar: !!h.barOn });
+  R.log.push({ i: h.i, ext: !h.base, band, kind, pts, dn, m, x: s.x, rbRef: R.rbRef, ev: h.ev.slice(), wedge: s.how === "wedge", caught: !!s.caught, sc: s.sc, card: h.log.card, banner: h.log.banner, swing: h.log.swing, mark: h.log.m, L: h.log.L, bar: !!h.barOn });
   go(R, "judge"); push(R, "judge", R.res);
 }
+function nunWhy(R) {
+  const n = {};
+  for (const l of R.log) { if (!(l.dn > 0)) continue; const h = R.holes[l.i];
+    const k = l.caught ? "걸림" : l.kind === "win" ? "이김" : l.kind === "lose" ? "짐" : h && h.wz && l.x > h.wz[0] && l.x < h.wz[1] ? "퐁당" : h && ((l.x >= h.F0 && l.x <= h.F1) || (h.fz && l.x >= h.fz)) ? "OB" : "티 남";
+    n[k] = (n[k] || 0) + 1; }
+  return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3);
+}
+const exileLine = R => ["지방 발령", ...nunWhy(R).map(([k, v]) => `${k} ${v}`)].join(" · ");
 function takeItem(R) { // 그늘집 아이템 받기 (판마다 1번)
   const it = R.item; if (!it || it.taken) return;
   it.taken = true;
@@ -955,7 +1007,7 @@ function botWedge(R, b) {
   if (toward) { if (mFin < (h.mull ? sT - 1.5 * k : .2 * k) && mL <= sT && mNow >= 0) want = true; }
   else if (mFin > (h.mull ? sT + 3 * k : h.wz ? sT + 2 * h.bw : 7 * h.bw) && mL >= (h.mull ? sT : 1.2 * h.bw)) want = true;
   if (!want) return null;
-  if (gazeAt(h, R.gt - .3) !== 0 && !(R.c.half && !R.halfUsed && toward && mFin < 0)) return null; // 보고 있거나 움찔하면 참는다
+  if (gazeNow(R, -.3) !== 0 && !(R.c.half && !R.halfUsed && toward && mFin < 0)) return null; // 보고 있거나 움찔하면 참는다
   b.wAt = R.pt + d; return null;
 }
 function botWedgeRival(R, b) { // 경쟁사 홀: 안쪽 여유 mIn = 상대 거리 − 내 거리 (양수 = 이기는 중)
@@ -1004,7 +1056,7 @@ function simRound(n, seed, kind, o = {}) {
 
 // ═════════ 저장 ═════════
 const store = { get() { try { return JSON.parse(localStorage.getItem("g031") || "{}"); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem("g031", JSON.stringify(v)); } catch (e) {} } };
-let save = Object.assign({ cleared: 0, stars: {}, best: {}, endlessBest: 0, runs: 0, tut: {}, mute: false, lite: 0 }, store.get());
+let save = Object.assign({ cleared: 0, stars: {}, best: {}, endlessBest: 0, runs: 0, tries1: 0, tut: {}, mute: false, lite: 0 }, store.get());
 // 화질: 보통 / 가볍게(휴대폰 대비 — 화면 배율 1, 꾸밈 나무 절반, 바닥 무늬·물결·나무 그림자 생략). 판 중 프레임이 느리면 자동으로 가볍게. ?lite 는 이번 방문만
 let LITE = q.has("lite") || !!save.lite;
 let auto = false, selftesting = false;
@@ -1029,7 +1081,8 @@ function sigQuit(R) { if (R && !R.done && R.log.length >= 1) emit("fail", { leve
 
 // ═════════ 소리 (Web Audio 합성) ═════════
 let ac = null, noiseBuf = null;
-function audio() { if (save.mute) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { ac = null; } return ac; }
+function audio() { if (save.mute || selftesting) return null; try { if (!ac) { const ua = navigator.userActivation; if (ua && !ua.hasBeenActive) return null; } // 사람 입력 전엔 만들지 않는다(브라우저 경고 없음)
+     ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { ac = null; } return ac; }
 function beep(f, d = .08, type = "square", v = .05, w = 0, f2) {
   const a = audio(); if (!a || auto && q.has("mute")) return;
   try { const t = a.currentTime + w, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -1042,7 +1095,8 @@ function noise(d = .1, v = .08, w = 0, hp = 1200) {
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + d + .02); } catch (e) {}
 }
 const vary = () => 1 + (Math.random() - .5) * .1;
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+let buzzN = 0; // 자체 검사: 자동·검사 중 진동 호출 0
+const buzz = ms => { if (auto || selftesting || !JUICE || !navigator.vibrate) return; try { const ua = navigator.userActivation; if (ua && !ua.hasBeenActive) return; buzzN++; navigator.vibrate(ms); } catch (e) {} };
 const NOTE = { 1: 523, 2: 659, 5: 784, 10: 1047 };
 const SFX = {
   ui() { beep(660, .05, "triangle", .04); },
@@ -1130,6 +1184,7 @@ const faceCache = {};
 function faceImg(bi, expr = 0) { const k = bi + ":" + expr; if (faceCache[k]) return faceCache[k]; const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d"); drawFace(g, 48, 42, 30, bi, expr, false); return faceCache[k] = c.toDataURL(); }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 const BCOL = { 10: "#ffc23a", 5: "#ff9440", 2: "#9bd85a", 1: "#c4ccd6", win: "#ff5a5f", lose: "#ff5a5f" };
+let STAMP = null; // 판정 도장 상자 (stampBox)
 const fx = { parts3: [], stop: 0, shoe: null, expr: 0, rbShow: null, bandFlash: 0, slowRoll: false, ripples: [], react: null, zoom: 0, slowT: 0, cup: 0, sunk: false, near: false, shakeLog: [] }; // parts3 = 3D 세상 좌표 파티클(늘 100개 이하)
 function hitStop(s) { if (JUICE) fx.stop = Math.max(fx.stop, s); }
 let gfT = 0; // 화면 흔들림은 공용 GameFeel 하나로 (0.15초). 연달아 겹치면 센 것만
@@ -1141,7 +1196,7 @@ let R = null, bot = null, hero = null;
 function curP() { if (R.ph === "swing") return tri(R.pt); if (R.shot) return R.shot.p; return 0; }
 function drawPortrait(g, h, now) {
   const x = 46, y = VH - 64 - safeB(), r = 26;
-  let expr = fx.expr || (R.ph === "roll" ? fx.liveExpr || 0 : 0); const gz = R.gOn ? gazeAt(h, R.gt) : 0;
+  let expr = fx.expr || (R.ph === "roll" ? fx.liveExpr || 0 : 0); const gz = R.gOn ? Math.max(gazeAt(h, R.gt), R.h === h ? nearG(R) : 0) : 0;
   const twitch = gz === 1 && JUICE ? Math.sin(now * 60) * 2 : 0;
   g.fillStyle = "rgba(255,255,255,.92)"; g.beginPath(); g.arc(x, y + 4, r + 12, 0, 6.283); g.fill();
   g.save(); g.beginPath(); g.arc(x, y + 4, r + 12, 0, 6.283); g.clip();
@@ -1355,7 +1410,7 @@ function ringSet(h, rbRef) {
 const RCH = [], RCH_OBS = [], RCH_SZ = 13; let RCH_BOX = []; // RCH_BOX = 마지막으로 그린 칩 상자(자체 검사 [X7])
 const ringTag = (p, k) => ({ ax: p.X, ay: p.Y, t: k === "lose" ? "짐" : "×" + k, bg: BCOL[k], fg: k === 10 ? "#3a2a00" : k === "lose" ? "#fff" : "#1d2733" });
 function layoutTags(g, W, H, L) {
-  const hh = RCH_SZ + 10, gap = 4, top = 100 + SAT, bot = H - 146 - SAB, step = hh + gap;
+  const hh = RCH_SZ + 10, gap = 4, bot = H - 146 - SAB, top = Math.min(bot - hh, Math.max(100 + SAT, STAMP ? STAMP.y1 + 4 : 0)), step = hh + gap; // 판정 도장이 떠 있으면 그 아래로
   g.font = `700 ${RCH_SZ}px ${FF}`;
   for (const c of L) { c.w = g.measureText(c.t).width + 16; c.x = clamp(c.ax + 18, 6 + c.w / 2, W - 6 - c.w / 2); }
   L.sort((a, b) => a.ay - b.ay);
@@ -1482,7 +1537,7 @@ function renderScene(g, W, H, v) {
   for (const tr of [v.trail, v.trailB]) if (tr && tr.length > 1) drawTrail(g, tr, tr === v.trail ? v.trailCol : "255,236,190");
   if (RCH.length) drawTags(g, W, H, RCH); // 배수 칩은 사람·깃대 위에 (가리지 않게)
   if (v.react) drawReact(g, v.react, H);
-  if (v.labels) for (const L of v.labels) { const p = proj(L.x, L.y || 0, L.z); if (!p || p.Y < 60 || p.Y > H - 40) continue; chip(g, Math.max(40, Math.min(W - 40, p.X + (L.dx || 0))), p.Y + (L.dy || 0), L.t, L.bg, L.fg, L.size || 14, L.icon || null); }
+  if (v.labels) for (const L of v.labels) { const p = proj(L.x, L.y || 0, L.z); if (!p || p.Y < 60 || p.Y > H - 40) continue; const X = Math.max(40, Math.min(W - 40, p.X + (L.dx || 0))), sz = L.size || 14; g.font = `700 ${sz}px ${FF}`; chip(g, X, offStamp(X, p.Y + (L.dy || 0), g.measureText(L.t).width + 16 + (L.icon ? sz + 4 : 0), sz + 10), L.t, L.bg, L.fg, sz, L.icon || null); }
 }
 function drawRings(g, W, H, h, rb, now, v) {
   if (h.kind === "D") return drawBands(g, W, H, h, rb, now, v);
@@ -1543,9 +1598,12 @@ function drawGroundFx(g, now) {
 function drawReact(g, R0, H) {
   const p = proj(R0.x, R0.y || 2.6, R0.z); if (!p || p.Y < 70 || p.Y > H - 60) return;
   const k = Math.min(1, R0.t / .12), s = R0.t < .12 ? .6 + .6 * k : 1 + .08 * Math.max(0, .25 - (R0.t - .12)) * 4, a = Math.min(1, (R0.max - R0.t) / .25);
-  g.save(); g.globalAlpha = Math.max(0, a); g.translate(p.X, p.Y - 18); g.scale(s, s); chip(g, 0, 0, R0.txt, R0.bg || "#fff", R0.fg || "#1d2733", 15); g.restore();
+  g.font = `700 15px ${FF}`; const Y = offStamp(p.X, p.Y - 18, g.measureText(R0.txt).width + 16, 25);
+  g.save(); g.globalAlpha = Math.max(0, a); g.translate(p.X, Y); g.scale(s, s); chip(g, 0, 0, R0.txt, R0.bg || "#fff", R0.fg || "#1d2733", 15); g.restore();
 }
 const fxLim = n => Math.max(1, Math.round(n * (LITE ? .5 : 1))); // 가볍게 화질 = 파티클 절반
+const rgbOf = hex => { const n = parseInt(hex.slice(1), 16); return `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`; };
+function ballFlash(rgb, k) { if (!JUICE) return; fx.ballFl = Math.max(fx.ballFl || 0, k); fx.ballFc = rgb; }
 function ripple(x, z, o = {}) { if (!JUICE) return; if (fx.ripples.length >= (LITE ? 2 : 6)) fx.ripples.shift(); fx.ripples.push(Object.assign({ x, z, t: 0, max: .9, r0: .2, r1: 3, col: "rgba(255,255,255,.9)", w: 2 }, o)); }
 function react(txt, o = {}) { if (!R || !R.h) return; const h = R.h, S = bossSpot(h, R.rbRef); fx.react = Object.assign({ x: S.x, z: S.z, y: 2.4 * Math.max(.6, kOf(h) > 1 ? 1.4 : kOf(h) < 1 ? .7 : 1), txt, t: 0, max: 1.1 }, o); }
 function splash(z) { // 퐁당: 물보라 + 물결 3겹
@@ -1602,6 +1660,7 @@ function drawBall(g, p, o, v, now) {
   // 땅 그림자: 공이 높을수록 작고 옅게
   const sp = proj(o.x, 0, o.z);
   if (sp) { const hgt = o.y, k = 1 / (1 + hgt * .12), sr = r * 1.3 * k; g.globalAlpha = .35 * k + .05; g.fillStyle = "#13240f"; g.beginPath(); g.ellipse(sp.X, sp.Y, sr, Math.max(1.2, sr * .45), 0, 0, 6.2832); g.fill(); g.globalAlpha = 1; }
+  if (o.fl > .01) { const k = o.fl, rad = r * (1.6 + 3.6 * (1 - k)), c = o.flc || "255,255,255"; g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(p.X, p.Y - r, 0, p.X, p.Y - r, rad); gr.addColorStop(0, `rgba(255,255,255,${.85 * k})`); gr.addColorStop(.35, `rgba(${c},${.65 * k})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.beginPath(); g.arc(p.X, p.Y - r, rad, 0, 6.2832); g.fill(); g.restore(); } // 공 섬광(임팩트·착지·띠 넘김): 흰 심 + 색 바깥, 빠르게 커지고 사라짐
   if (o.glow) { g.fillStyle = `rgba(255,214,90,${.45 + .3 * Math.sin(now * 18)})`; g.beginPath(); g.arc(p.X, p.Y - r, r * 2.4, 0, 6.2832); g.fill(); }
   const bg = g.createRadialGradient(p.X - r * .4, p.Y - r * 1.4, r * .1, p.X, p.Y - r, r); bg.addColorStop(0, "#fff"); bg.addColorStop(1, "#cfd6de"); g.fillStyle = bg; g.beginPath(); g.arc(p.X, p.Y - r, r, 0, 6.2832); g.fill();
   if (o.face !== undefined && o.y < .3) { // 상사 얼굴 깃발
@@ -1755,7 +1814,7 @@ function buildView(now, h) {
   const s = R.shot;
   if (s && (ph === "fly" || ph === "roll" || ph === "mull" || ph === "judge" || ph === "bar" || ph === "settle" || ph === "exile")) {
     const m = myBallPos(), b = ph === "roll" || ph === "fly" ? judgeX(h, m.z, R.rbRef) : null;
-    if (!fx.sunk) v.balls.push({ x: m.x, y: m.y, z: m.z, glow: b === 10 && ph === "roll" });
+    if (!fx.sunk) v.balls.push({ x: m.x, y: m.y, z: m.z, glow: b === 10 && ph === "roll", fl: fx.ballFl || 0, flc: fx.ballFc });
     if (ph === "fly" && h.kind !== "P") { const tr = [], n = h.kind === "D" ? 18 : 11; for (let k = n; k >= 0; k--) { const e = Math.max(0, m.e - k * .025); tr.push([0, m.ap * 4 * e * (1 - e), s.L * e]); } v.trail = tr; v.trailCol = fx.goodHit ? "255,206,80" : "190,230,255"; }
     if (!h.ob && !fx.sunk && (ph === "roll" || ph === "mull" || ph === "judge")) {
       const d = dP(h, m.z), rbS = fx.rbShow ?? R.rbRef, mg = h.rival ? rbS - d : d - rbS, bb = judgeX(h, m.z, R.rbRef); // + = 안전한 쪽(접대: 더 멂 · 경쟁: 더 가까움)
@@ -1807,7 +1866,7 @@ function closeOv() { $("ov").className = "ui-screen"; }
 function nextHtml(n) { // 다음 단계에서 달라지는 것 한 줄
   if (n === END_N) return `<div class="ui-card flat g-next"><span class="ui-em">${I("trophy")}</span><div class="ui-grow"><b>무한 라운드</b><small>${I("map")}${CCS[ENDLESS.cc].t}<span>·</span>${I("flag")}연장 무제한</small></div></div>`;
   const c = STAGES[n - 1], ccNew = n === 1 || STAGES[n - 2].cc !== c.cc;
-  return `<div class="ui-card flat g-next"><img src="${faceImg(c.mode === "mixed" ? c.rival : c.boss)}" alt=""><div class="ui-grow"><b>${n}단계 · ${c.mode === "mixed" ? "거래처 + 경쟁사" : fullName(c.boss)}</b><small>${ccNew ? `${I("map")}${CCS[c.cc].t}` : `${I(c.nr.ic)}${c.nr.t}`}<span>·</span>${I("target")}<span class="ui-num">${fmt(c.target)}</span></small></div></div>`;
+  return `<div class="ui-card flat g-next"><img src="${faceImg(c.mode === "mixed" ? c.rival : c.boss)}" alt=""><div class="ui-grow"><b>${n}단계 · ${c.mode === "mixed" ? "거래처 + 경쟁사" : fullName(c.boss)}</b><small>${ccNew ? `${I("map")}${CCS[c.cc].t}` : `${I(c.nr.ic)}${c.nr.t}`}<span>·</span>${I("target")}<span class="ui-num">${fmt(easyFirst(n) ? EASY_T : c.target)}</span></small></div></div>`;
 }
 function menu() {
   R = null; bot = null; hideGameUi();
@@ -1836,11 +1895,15 @@ function perfWatch(dt) {
   perf.a.push(dt); if (perf.a.length < 150) return;
   const m = median(perf.a); perf.a = []; if (m > .022) { perf.done = true; setLite(1); UI.toast("화질 가볍게", 1300, "top"); }
 }
-function hideGameUi() { $("cv").classList.remove("cold"); $("hud").hidden = true; ["wedge", "eye"].forEach(k => $(k).classList.remove("show")); $("bigm").classList.remove("on"); $("card").classList.remove("on"); $("banner").classList.remove("on"); closeSheet(); $("stamp").classList.remove("on"); $("bubble").classList.remove("on"); $("meBubble").classList.remove("on"); hand(null); $("promo").classList.remove("on"); }
+function hideGameUi() { $("cv").classList.remove("cold"); $("hud").hidden = true; ["wedge", "eye"].forEach(k => $(k).classList.remove("show")); $("bigm").classList.remove("on"); $("card").classList.remove("on"); $("banner").classList.remove("on"); closeSheet(); $("stamp").classList.remove("on"); $("bubble").classList.remove("on"); $("meBubble").classList.remove("on"); hand(null); $("promo").classList.remove("on"); $("nunTip").classList.remove("on"); STAMP = null; }
 let inQ = [], simAcc = 0, roundEndShown = false, paused = false;
+// 1단계 첫 경험(2026-12-02 기준 v2): 처음 깨기 전 두 판은 목표 600(★2·★3 문턱은 그대로). 봇·검사·녹화는 늘 표 목표
+const EASY_T = 600, easyFirst = n => n === 1 && !auto && !selftesting && save.cleared < 1 && (save.tries1 || 0) < 2;
 function startLive(n, seed, o = {}) {
   closeOv(); hideGameUi();
   R = newRound(n, seed ?? (Date.now() % 1e6), o); roundEndShown = false; paused = false; inQ = []; simAcc = 0;
+  if (easyFirst(n)) { const c0 = R.c; R.c = Object.assign({}, c0, { target: EASY_T, A: c0.A * c0.target / EASY_T, B: c0.B * c0.target / EASY_T }); } // ★2·★3 문턱은 그대로
+  fx.hint = n === 1 && !auto && save.cleared < 1 && (save.tries1 || 0) >= 1; fx.ballFl = 0;
   fx.parts3 = []; fx.rbShow = null; fx.expr = 0; fx.bandFlash = 0; fx.shoe = null; fx.slowRoll = false; fx.stop = 0; CAM.mode = "";
   fx.ripples = []; fx.react = null; fx.zoom = 0; fx.zoomT = 0; fx.slowT = 0; fx.cup = 0; fx.sunk = false; fx.near = false;
   $("hud").hidden = false; hudKey = ""; save.runs++; persist();
@@ -1869,6 +1932,8 @@ function say(txt, ms = 1300) { const b = $("bubble"); overSheet(b); b.textConten
 function hand(pos) { const e = $("hand"); if (!pos) { e.classList.remove("on"); return; } e.classList.add("on"); e.style.left = pos[0] + "px"; e.style.top = pos[1] + "px"; }
 function openSheet(html) { $("sheet").innerHTML = html; $("sheet").classList.add("on"); $("scrim").classList.add("on"); }
 function closeSheet() { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); }
+// 연장 홀 카드 꼬리: 발 웨지 없음 · (3홀째~, 시선 단계) 티 나면 눈치 2칸
+function xNote(h) { if (h.base) return ""; return (R.c.wedge ? ` · ${I("footprints")}없음` : "") + (teeDn(R, h) > 1 ? ` · ${I("triangle-alert")}×2` : ""); }
 function evLine(h) { return h.ev.map(e => `${I(EV[e].ic)}${EV[e].t}`).join(" + "); }
 function evSub(h) { const e = h.ev[0]; if (!e) return ""; return e === "bet" ? `판돈 ×${h.stake}` : e === "mull" && h.rival ? "더 붙인다" : EV[e].s; }
 let hudKey = "";
@@ -1892,7 +1957,7 @@ function hud() {
   if (h) { $("windChip").innerHTML = `${I("wind")}${I("arrow-right", h.w < 0 ? "down" : "up")}<span class="ui-num">${Math.abs(h.w).toFixed(0)}</span>`; $("windChip").setAttribute("aria-label", (h.w < 0 ? "맞바람 " : "뒷바람 ") + Math.abs(h.w).toFixed(0)); } // 위 = 핀 쪽(뒷바람)
   const fav = [1, 1, 1.5, 2, 3][Math.min(R.streak + 1, 4)];
   $("favChip").hidden = R.streak < 1; $("favChip").innerHTML = `${I("sparkles")}<span class="ui-num">×${fav}</span>`; $("favChip").setAttribute("aria-label", "총애 ×" + fav);
-  const evs = h ? [h.odeng ? `${I("soup")}<span class="ui-num">−30%</span>` : "", h.ice ? `${I("eye-off")}<span class="ui-num">+40%</span>` : "", h.barOn ? `${I("beer")}<span class="ui-num">×1.5</span>` : "", h.bet ? `${I("coins")}<span class="ui-num">×${h.stake}</span>` : "", h.gallery ? `${I("users")}<span class="ui-num">×2</span>` : ""].filter(Boolean) : [];
+  const evs = h ? [h.odeng ? `${I("soup")}<span class="ui-num">−30%</span>` : "", h.ice ? `${I("eye-off")}<span class="ui-num">0</span>` : "", h.barOn ? `${I("beer")}<span class="ui-num">×1.5</span>` : "", h.bet ? `${I("coins")}<span class="ui-num">×${h.stake}</span>` : "", h.gallery ? `${I("users")}<span class="ui-num">×2</span>` : ""].filter(Boolean) : [];
   $("evChip").hidden = !evs.length; $("evChip").innerHTML = evs.join("");
   $("pauseBtn").innerHTML = I("pause");
 }
@@ -1916,24 +1981,28 @@ function onQ(e) {
       const mix = R.c.mode === "mixed" || R.c.endless, hic = h.mode === "boss" ? "flag" : MODE[h.mode].ic;
       const KD = KIND[h.kind], kic = h.kind === "N" ? hic : KD.ic, ttl = (h.base ? `홀 ${h.i + 1}` : `연장 ${R.ext}`) + (KD.t ? ` · ${KD.t}` : "") + (mix && !h.ev.length ? ` · ${h.rival ? "경쟁" : "접대"}` : "");
       const sub = h.kind === "N" ? `${I("target")}핀 <span class="ui-num">${h.P}m</span>` : h.kind === "D" ? `${I(KD.ic)}펜스 <span class="ui-num">${Math.round(h.fz)}m</span> 넘으면 OB` : `${I(KD.ic)}${KD.s}`;
-      showCard(h.ev.length ? `<b>${I(kic, "lg")}${ttl} · ${h.ev.map(x => EV[x].t).join(" + ")}</b><span>${h.ev.map(x => I(EV[x].ic)).join("")}${evSub(h)}</span>` : `<b>${I(kic, "lg")}${ttl}</b><span>${sub}${h.base ? "" : ` · 기본 ${fmt(h.pts)}`}</span>`);
+      showCard(h.ev.length ? `<b>${I(kic, "lg")}${ttl} · ${h.ev.map(x => EV[x].t).join(" + ")}</b><span>${h.ev.map(x => I(EV[x].ic)).join("")}${evSub(h)}${xNote(h)}</span>` : `<b>${I(kic, "lg")}${ttl}</b><span>${sub}${h.base ? "" : ` · 기본 ${fmt(h.pts)}${xNote(h)}`}</span>`);
       fx.sunk = false; fx.near = false; fx.goodHit = false; fx.liveExpr = 0; fx.react = null; fx.ripples = [];
       if (h.barOn) setTimeout(() => R && R.h === h && UI.toast("한잔 · ×1.5", 1200, "top"), 50);
       break; }
     case "intro": SFX.card(); showIntro(R); break;
     case "item": onItem(e.d); break;
     case "boss": hideCard(); setTimeout(() => SFX.boss(), 450);
+      if (R.n === 1 && h.i === 0 && !save.tut.ff && !auto) { const RR = R; setTimeout(() => { if (R === RR && R.ph === "boss") hand([VW * .5, VH * .56]); }, 900); } // 첫 판: 상사 샷은 탭으로 빨리감기
       if (h.rival && (R.c.mode === "mixed" || R.c.endless || !h.base)) sayMe(RIVAL_ME[(h.i + R.seed) % RIVAL_ME.length], 1400); break;
     case "aim": {
-      hideCard(); fx.bandFlash = .8;
+      hideCard(); fx.bandFlash = .8; $("nunTip").classList.remove("on");
       if (h.ev.length) { SFX.alert(); showBanner(`${evLine(h)} · ${h.ob ? "나도 숲" : evSub(h)}`, 2600); }
-      if (R.n === 1 && h.i === 0 && !save.tut.swing && !auto) hand([VW * .5, VH * .5]);
+      hand(null); if (R.n === 1 && !auto && !save.tut.ff) { save.tut.ff = 1; persist(); }
+      if (R.n === 1 && !auto && ((h.i === 0 && !save.tut.swing) || fx.hint)) hand([VW * .5, VH * .5]);
       if (R.c.gaze && !save.tut.eye && !auto) { $("eye").classList.add("big"); setTimeout(() => $("eye").classList.remove("big"), 1900); save.tut.eye = 1; persist(); }
       break; }
     case "swing": SFX.whoosh(); if ($("hand").classList.contains("on")) hand(null); break;
-    case "fire": { if (!save.tut.swing && !auto) { save.tut.swing = 1; persist(); } hand(null); fx.slowRoll = false; const oz = h.oz || 0, pred = judgeX(h, R.shot.m + destRoll(h), R.rbRef); fx.goodHit = typeof pred === "number" && pred >= 5; // 좋은 임팩트 = 표식이 ×5 이상 띠를 가리킬 때
-      if (h.kind === "P") { SFX.putt(); hitStop(fx.goodHit ? .07 : .04); if (fx.goodHit) SFX.ting(); break; }
+    case "fire": { if (!save.tut.swing && !auto) { save.tut.swing = 1; persist(); } hand(null); fx.hint = false; fx.slowRoll = false; const oz = h.oz || 0, pred = judgeX(h, R.shot.m + destRoll(h), R.rbRef); fx.goodHit = typeof pred === "number" && pred >= 5; // 좋은 임팩트 = 표식이 ×5 이상 띠를 가리킬 때
+      if (h.kind === "P") { SFX.putt(); hitStop(fx.goodHit ? .07 : .04); ballFlash(fx.goodHit ? "255,206,80" : "255,255,255", .7); if (fx.goodHit) SFX.ting(); break; }
       SFX.impact(e.d); hitStop(fx.goodHit ? .11 : .06); gfShake(h.kind === "D" ? 4 : 3); if (fx.goodHit) { SFX.ting(); shockRing(oz + .3, "rgba(255,226,138,.95)", 2.4); }
+      ballFlash(fx.goodHit ? "255,206,80" : "255,255,255", 1); fx.zoomT = Math.max(fx.zoomT || 0, fx.goodHit ? .08 : .04); // 터짐: 공 섬광 + 카메라 킥
+      if (fx.goodHit) puff3(0, .15, .2, fxLim(10), { up: 3.4, speed: 3.4, g: 6, life: .45, r: .05, cols: ["#fff", "#ffe28a", "#ffc23a"] }); // 금 불꽃
       puff3(0, .05, .1, fxLim(8), { up: 2, speed: 1.2, life: .45, r: .03, cols: GRASS });
       puff3(0, .04, .4, fxLim(h.kind === "D" ? 8 : 5), { up: 3.2, speed: 1.6, life: .6, r: .07, sq: true, cols: ["#7a5534", "#5c3f26", "#6fbf4f"] }); // 디봇
       puff3(0, .05, .2, fxLim(6), { up: .8, speed: .9, g: 1.5, life: .9, r: .16, cols: ["rgba(230,215,170,.7)"] }); // 흙먼지
@@ -1944,6 +2013,7 @@ function onQ(e) {
       SFX.land(e.d); gfShake(h.kind === "D" ? 3 : 2);
       fx.slowRoll = JUICE; puff3(0, .05, L, fxLim(e.d ? 16 : h.kind === "D" ? 16 : 12), { up: e.d ? 3 : 2.4, speed: e.d ? 2.4 : 1.6, life: .55, r: (e.d ? .14 : .1) * (h.kind === "D" ? 1.5 : 1), cols: e.d ? LEAF : GRASS, sq: e.d });
       shockRing(L, "rgba(255,255,255,.8)", h.kind === "D" ? 5 : 2.6); if (h.kind === "D") fx.zoomT = .2;
+      { const lb = judgeX(h, L, R.rbRef); if (typeof lb === "number" && lb >= 5 && !e.d) { setTimeout(() => shockRing(L, `rgba(${rgbOf(BCOL[lb])},.95)`, (h.kind === "D" ? 6 : 3.6) * (lb === 10 ? 1.25 : 1)), 70); fx.zoomT = Math.max(fx.zoomT || 0, h.kind === "D" ? .22 : .1); ballFlash(rgbOf(BCOL[lb]), 1); } else ballFlash("255,255,255", .6); }
       if (h.wz && L >= h.wz[1] && L <= h.wz[1] + 1.6) sandBurst(L); }
       if (R.n === 2 && !save.tut.wedge && !auto && R.ph === "roll" && canWedgeNow(R)) { const b = $("wedge").getBoundingClientRect(), g = $("game").getBoundingClientRect(); hand([b.left - g.left + b.width / 2, b.top - g.top + 10]); save.tut.wedge = 1; persist(); setTimeout(() => hand(null), 1500); }
       break;
@@ -1960,7 +2030,7 @@ function onQ(e) {
       SFX.sheet(); const c = R.c, next = Math.round(R.lastBase * 1.5 / 10) * 10, st = c.endless ? 0 : starsOf(c, R.score);
       const line = c.endless ? `${I("trophy")}최고 <b class="ui-num">${fmt(save.endlessBest)}</b>` : st < 1 ? `${I("target")}목표까지 <b class="ui-num">${fmt(c.target - R.score)}</b>` : st < 3 ? `${UI.stars(st)}<span>${I("star", "sm")}${st + 1}까지</span><b class="ui-num">${fmt(c.target * (st === 1 ? c.A : c.B) - R.score)}</b>` : UI.stars(3);
       openSheet(`<div class="ui-col"><div class="g-sline"><b class="ui-num" style="font-size:var(--ui-t4)">${fmt(R.score)}</b><span class="ui-spacer"></span>${line}</div>
-        <div class="ui-col" style="gap:var(--ui-s2)"><button class="ui-btn primary" data-pick="a">${I("utensils", "lg")}회식 가기</button><button class="ui-btn" data-pick="b" aria-label="한 홀 더, 기본 ${fmt(next)}, 난도 ${R.ext + 1}">${I("flag")}한 홀 더<span class="ui-badge muted ui-num">${fmt(next)}</span><span class="g-heat">${Array.from({ length: Math.min(3, Math.ceil((R.ext + 1) / 2)) }, () => I("flame", "sm")).join("")}</span></button></div></div>`); bindSheet(); break; }
+        <div class="ui-col" style="gap:var(--ui-s2)"><button class="ui-btn primary" data-pick="a">${I("utensils", "lg")}회식 가기</button><button class="ui-btn" data-pick="b" aria-label="한 홀 더, 기본 ${fmt(next)}, 난도 ${R.ext + 1}${R.ext + 1 >= 3 && c.gaze ? ", 티 나면 눈치 2칸" : ""}">${I("flag")}한 홀 더<span class="ui-badge muted ui-num">${fmt(next)}</span><span class="g-heat">${Array.from({ length: Math.min(3, Math.ceil((R.ext + 1) / 2)) }, () => I("flame", "sm")).join("")}</span>${R.ext + 1 >= 3 && c.gaze ? `<span class="g-risk ui-num">${I("triangle-alert", "sm")}×2</span>` : ""}</button></div></div>`); bindSheet(); break; }
     case "exile": closeSheet(); SFX.train(); $("stamp").className = "g-stamp sbad"; $("stamp").innerHTML = `${I("train-front", "lg")} 지방 발령`; setTimeout(() => $("stamp").classList.add("on"), 300); ["wedge", "eye"].forEach(k => $(k).classList.remove("show")); $("bigm").classList.remove("on"); break;
     case "end": closeSheet(); break;
   }
@@ -1992,16 +2062,34 @@ function onJudge(r) {
     if (r.band === 10) { SFX.clap(); SFX.rays(); gfShake(5); hitStop(.08); fx.slowT = .35; fx.liveExpr = 0; // '완벽하게 졌다': 금 충격파 2겹 + 꽃가루 3번 + 짧은 슬로모션
       shockRing(bz, "rgba(255,206,80,.95)", 4 * Math.max(.5, kOf(h))); setTimeout(() => shockRing(bz, "rgba(255,244,194,.9)", 6 * Math.max(.5, kOf(h))), 140);
       for (let k = 0; k < 3; k++) setTimeout(() => puff3(0, .3, bz, fxLim(18), { up: 7, speed: 2.6 * Math.max(.6, kOf(h)), g: 9, life: 1.2, r: .14, sq: true, cols: CONF }), k * 90); }
-    else if (r.band === 5) puff3(0, .2, bz, 12, { up: 5, speed: 1.8, g: 10, life: .8, r: .11, sq: true, cols: ["#ff9440", "#fff"] }); }
-  st.className = "g-stamp " + cls + (r.band === 10 && r.kind !== "caught" && JUICE ? " gold" : ""); st.textContent = txt; void st.offsetWidth; st.classList.add("on"); if (JUICE && window.GameFeel) GameFeel.flash(st); setTimeout(() => st.classList.remove("on"), 1300);
+    else if (r.band === 5) { puff3(0, .2, bz, 12, { up: 5, speed: 1.8, g: 10, life: .8, r: .11, sq: true, cols: ["#ff9440", "#fff"] }); shockRing(bz, "rgba(255,148,64,.9)", 3 * Math.max(.5, kOf(h))); gfShake(2); }
+    else if (r.band === 2) { shockRing(bz, "rgba(155,216,90,.95)", 2.4 * Math.max(.5, kOf(h))); puff3(0, .15, bz, fxLim(7), { up: 3.2, speed: 1.3, g: 9, life: .6, r: .08, sq: true, cols: ["#9bd85a", "#fff"] }); }
+    else shockRing(bz, "rgba(255,255,255,.85)", 1.8 * Math.max(.5, kOf(h)));
+    ballFlash(rgbOf(BCOL[r.band] || "#ffffff"), r.band >= 5 ? 1 : .6); }
+  st.className = "g-stamp " + cls + (r.band === 10 && r.kind !== "caught" && JUICE ? " gold" : ""); st.textContent = txt; void st.offsetWidth; st.classList.add("on"); if (JUICE) { st.classList.add("slam"); if (window.GameFeel) setTimeout(() => GameFeel.flash(st), 180); }
+  stampBox(st); clearTimeout(onJudge.t); onJudge.t = setTimeout(() => { st.classList.remove("on", "slam"); STAMP = null; }, 1300);
   say(line, 1400);
-  if (r.dn > 0) { const c = $("nunChip"); c.classList.remove("hot"); void c.offsetWidth; c.classList.add("hot"); buzz(40); }
-  if (r.pts !== 0) scorePop(r.pts);
+  if (r.dn > 0) { const c = $("nunChip"); c.classList.remove("hot"); void c.offsetWidth; c.classList.add("hot"); buzz(40); nunNote(R); }
+  if (r.pts !== 0) scorePop(r.pts, r.band);
+  fx.hint = R.n === 1 && save.cleared < 1 && !auto && !(typeof r.band === "number" && r.band >= 2 && r.kind !== "caught"); // 1단계 첫 경험: 못 친 다음 홀엔 다시 손짓
   $("bigm").classList.remove("on");
 }
-function scorePop(pts) {
+// 판정 도장 자리(캔버스 좌표). 도장이 떠 있는 동안 배수 칩·거리 이름표·반응 말풍선은 이 상자 아래로 비킨다 (STAMP 는 fx 옆에 선언)
+function stampBox(st) { const w = st.offsetWidth, hgt = st.offsetHeight, cy = SAT + 132; STAMP = { x0: VW / 2 - w / 2 - 10, x1: VW / 2 + w / 2 + 10, y0: cy - hgt / 2 - 12, y1: cy + hgt / 2 + 12 }; }
+const offStamp = (X, Y, w, hh) => STAMP && X + w / 2 > STAMP.x0 && X - w / 2 < STAMP.x1 && Y + hh / 2 > STAMP.y0 && Y - hh / 2 < STAMP.y1 ? STAMP.y1 + hh / 2 + 2 : Y;
+// 눈치 칸이 처음 찰 때(처음 한 번) · 한 칸 남았을 때(판마다 한 번): 칸이 튀고 '다 차면 발령' 한 줄. 도장이 사라진 뒤에 뜬다
+function nunNote(RR) {
+  const c = RR.c; if (auto || RR.nun >= c.nun) return;
+  const first = !save.tut.nun, last = RR.nun === c.nun - 1 && !RR.warned; if (!first && !last) return;
+  if (first) { save.tut.nun = 1; persist(); } if (last) RR.warned = 1;
+  const chip = $("nunChip"); chip.classList.remove("first"); void chip.offsetWidth; chip.classList.add("first");
+  const pips = `<span class="ui-pips">${Array.from({ length: c.nun }, (_, i) => `<i class="${i < RR.nun ? "bad" : ""}"></i>`).join("")}</span>`;
+  const tip = $("nunTip"); tip.innerHTML = `${I("triangle-alert")}${pips}<span>${last ? "한 번 더면" : "다 차면"}</span>${I("train-front")}<span>발령 · 0점</span>`;
+  clearTimeout(nunNote.t); nunNote.t = setTimeout(() => { if (R !== RR || RR.done) return; tip.classList.add("on"); nunNote.t = setTimeout(() => tip.classList.remove("on"), 2600); }, 1250);
+}
+function scorePop(pts, band) {
   const d = document.createElement("div"), g = $("game").getBoundingClientRect(), t = $("scoreN").getBoundingClientRect();
-  d.className = "g-pop" + (pts < 0 ? " neg" : ""); d.textContent = (pts < 0 ? "−" : "+") + fmt(Math.abs(pts)); d.style.left = (VW / 2) + "px"; d.style.top = (VH * .44) + "px"; $("game").appendChild(d);
+  d.className = "g-pop" + (pts < 0 ? " neg" : "") + (JUICE ? " in" : "") + (JUICE && pts > 0 && band >= 5 ? " big" : ""); d.textContent = (pts < 0 ? "−" : "+") + fmt(Math.abs(pts)); d.style.left = (VW / 2) + "px"; d.style.top = (VH * .44) + "px"; $("game").appendChild(d);
   if (JUICE) { setTimeout(() => { d.style.left = (t.left - g.left + t.width / 2) + "px"; d.style.top = (t.top - g.top) + "px"; d.style.opacity = 0; d.style.transform = "translate(-50%,0) scale(.6)"; }, 420); setTimeout(() => { SFX.coin(); d.remove(); gfPop("scoreN", 1.2); }, 1000); }
   else setTimeout(() => d.remove(), 900);
 }
@@ -2014,6 +2102,7 @@ function onRoundEnd() {
     if (n === END_N) save.endlessBest = Math.max(save.endlessBest, d.score);
     else { save.best["s" + n] = Math.max(prevBest, d.score); if (d.clear) { save.stars["s" + n] = Math.max(save.stars["s" + n] || 0, d.stars); if (n > save.cleared) { save.cleared = n; promoted = true; } } }
   }
+  if (n === 1 && !auto) save.tries1 = (save.tries1 || 0) + 1;
   persist(); if (!auto) sigEnd(R);
   hideGameUi(); $("hud").hidden = true;
   const show = () => result(d, prevBest, promoted);
@@ -2029,7 +2118,7 @@ function result(d, prevBest, promoted) {
   const c = R.c, n = R.n, pc = R;
   let head, line;
   if (d.exile) { head = `<div class="ui-pop g-exic">${I("train-front", "xl")}</div><div class="ui-big ui-num g-big g-strike">${fmt(d.lost)}</div>`;
-    line = R.caught ? `지방 발령 · 걸림 ${R.caught}번` : R.loses > R.wins ? `지방 발령 · 짐 ${R.loses}번` : `지방 발령 · 이김 ${R.wins}번`; }
+    line = exileLine(R); }
   else {
     const title = n === END_N ? "무한 라운드" : d.clear ? `${n}단계 통과` : "목표 미달";
     head = `${n <= NST && d.clear ? `<div class="ui-pop" id="rStars">${UI.stars(d.stars, 3, "big")}</div>` : ""}<h2 class="ui-h">${title}</h2><div class="ui-big ui-num g-big" id="tot">0</div>`;
@@ -2043,8 +2132,8 @@ function result(d, prevBest, promoted) {
   const nextOk = n <= NST && save.cleared >= n;
   openOv(`<div class="ui-card ui-col ui-center ui-enter">${head}<p class="g-line">${line}</p>
     ${nextOk ? nextHtml(n + 1) : ""}
-    <button class="ui-btn primary" id="again" style="width:100%">${I("rotate-ccw", "lg")}다시</button>
-    <div class="ui-row" style="width:100%">${nextOk ? `<button class="ui-btn icon" id="toMenu" aria-label="처음으로">${I("house")}</button><button class="ui-btn" id="next">다음 단계${I("chevron-right")}</button>` : `<button class="ui-btn ghost" id="toMenu">${I("house")}처음으로</button>`}</div></div>`, true);
+    <div class="ui-col g-res-btns" style="width:100%"><button class="ui-btn primary" id="again">${I("rotate-ccw", "lg")}다시</button>
+    <div class="ui-row">${nextOk ? `<button class="ui-btn icon" id="toMenu" aria-label="처음으로">${I("house")}</button><button class="ui-btn" id="next">다음 단계${I("chevron-right")}</button>` : `<button class="ui-btn ghost" id="toMenu">${I("house")}처음으로</button>`}</div></div></div>`, true);
   if ($("tot")) rollNum($("tot"), d.score);
   if ($("rStars") && JUICE && window.GameFeel) GameFeel.stars($("rStars"), { delay: 300 });
   $("again").onclick = () => { SFX.ui(); startLive(n); };
@@ -2072,6 +2161,7 @@ function tapDown(e) {
 }
 function wedgeDown(e) { e.preventDefault(); e.stopPropagation(); audio(); if (!R || auto || paused) return; inQ.push({ wedge: 1, t: performance.now() }); humanInput(); }
 $("game").addEventListener("pointerdown", tapDown);
+addEventListener("pointerup", () => audio(), { passive: true }); // 터치는 손을 뗄 때 사용자 활성 → 그때 소리 켬
 $("wedge").addEventListener("pointerdown", wedgeDown);
 addEventListener("keydown", e => { if (e.repeat) return; if (e.code === "Space") { e.preventDefault(); tapDown(); } if (e.code === "KeyK") { if (R && !auto) { inQ.push({ wedge: 1, t: performance.now() }); humanInput(); } } });
 
@@ -2106,7 +2196,7 @@ function tick(t, quiet) { // quiet = 자체 검사: 그리기·결과 화면 없
   fx.bandFlash = Math.max(0, (fx.bandFlash || 0) - dt);
   for (const r of fx.ripples) r.t += dt; if (fx.ripples.length) fx.ripples = fx.ripples.filter(r => r.t < r.max);
   if (fx.react && (fx.react.t += dt) > fx.react.max) fx.react = null;
-  fx.cup = Math.max(0, fx.cup - dt * 1.2); fx.slowT = Math.max(0, fx.slowT - dt);
+  fx.cup = Math.max(0, fx.cup - dt * 1.2); fx.slowT = Math.max(0, fx.slowT - dt); fx.ballFl = Math.max(0, (fx.ballFl || 0) - dt * 3.2);
   const zt = JUICE && R && R.h && R.h.kind === "D" && R.ph === "fly" ? .12 + (fx.zoomT || 0) : (fx.zoomT || 0); fx.zoom += ((JUICE ? zt : 0) - fx.zoom) * Math.min(1, dt * 6); fx.zoomT = Math.max(0, (fx.zoomT || 0) - dt * .6);
   if (fx.shoe) { fx.shoe.t += dt; if (fx.shoe.t > .8) fx.shoe = null; }
   if (quiet === 2 || !quiet) { if (R) draw3d(dt, now); else ctx.clearRect(0, 0, VW, VH); }
@@ -2120,25 +2210,26 @@ function liveUi(dt) {
   if ((R.ph === "fly" && R.pt > FLY_T * .45) || R.ph === "roll" || R.ph === "mull") {
     const s = R.shot, x = R.ph === "fly" ? myBallPos().z : s.x;
     const b = judgeX(h, x, R.rbRef), extra = (h.bet ? h.stake : 1) * (h.gallery ? 2 : 1) * (h.barOn ? 1.5 : 1);
-    if (b !== lastBand) { if (lastBand !== null && (R.ph === "roll" || R.ph === "fly" && R.pt > FLY_T * .6)) { SFX.tick(b); if (R.ph === "roll" && !h.ob) liveReact(h, b); if (JUICE) { bm.classList.remove("pulse"); void bm.offsetWidth; bm.classList.add("pulse"); } } lastBand = b; }
+    if (b !== lastBand) { if (lastBand !== null && (R.ph === "roll" || R.ph === "fly" && R.pt > FLY_T * .6)) { SFX.tick(b); if (R.ph === "roll" && !h.ob) liveReact(h, b); if (R.ph === "roll" && typeof b === "number") { ballFlash(rgbOf(BCOL[b]), .9); ripple(0, x, { max: .4, r0: .2, r1: 1.5 * kOf(h), col: `rgba(${rgbOf(BCOL[b])},.95)`, w: 2.5 }); } if (JUICE) { bm.classList.remove("pulse"); void bm.offsetWidth; bm.classList.add("pulse"); } } lastBand = b; }
     bm.className = "ui-big ui-num on " + bandClass(b) + (bm.classList.contains("pulse") ? " pulse" : "");
     const m = h.ob ? 9 : h.rival ? R.rbRef - dP(h, x) : dP(h, x) - R.rbRef, approaching = h.rival ? R.shot.v > 0 && x > h.P : R.shot.v > 0 && x < h.P || R.ph === "fly"; // 경쟁사 홀: 핀을 지나 바깥 경계로 갈 때 떨림
     if (JUICE && R.ph === "roll" && !s.stopped && m >= 0 && m < 2 * kOf(h) && approaching) bm.classList.add("shiver");
     if (JUICE && R.ph === "roll" && !s.stopped && !fx.near && b === 10 && approaching && m < .35 * h.bw && Math.abs(s.v) > .3 * kOf(h)) { fx.near = true; fx.slowT = .45; } // 아슬아슬: 금 띠 끝 → 슬로모션
     if (h.wz && R.ph === "roll" && !fx.sunk && x > h.wz[0] && x < h.wz[1]) { splash(x); fx.sunk = true; } // 굴러서 퐁당
+    if (JUICE && R.ph === "roll" && !s.stopped && !fx.sunk && Math.abs(s.v) > .8 * kOf(h) && (fx.rollT = (fx.rollT || 0) - dt) <= 0) { fx.rollT = LITE ? .16 : .08; puff3(0, .02, x, 1, { up: .9, speed: .5, g: 10, life: .35, r: .045, cols: GRASS }); } // 굴러가는 잔디 부스러기
     bm.innerHTML = `${bandTxt(b, h, x)}${extra > 1 && typeof b === "number" ? `<small>×${extra} 보너스</small>` : ""}`;
   } else if (R.ph !== "judge") bm.classList.remove("on");
   // 발 웨지 버튼 · 시선
-  const wb = $("wedge"), showW = R.c.wedge > 0 && (R.ph === "fly" || R.ph === "roll" || R.ph === "aim" || R.ph === "swing");
+  const wb = $("wedge"), showW = R.c.wedge > 0 && h.base && (R.ph === "fly" || R.ph === "roll" || R.ph === "aim" || R.ph === "swing");
   wb.classList.toggle("show", showW);
-  if (showW) { const can = R.ph === "roll" && canWedgeNow(R), gz = R.gOn ? gazeAt(h, R.gt) : 0;
-    wb.classList.toggle("dim", !can); wb.classList.toggle("look", gz === 2 && can);
+  if (showW) { const can = R.ph === "roll" && canWedgeNow(R), gz = R.gOn ? gazeNow(R) : 0;
+    wb.classList.toggle("dim", !can); wb.classList.toggle("look", gz === 2 && R.ph === "roll" && !R.shot.stopped && h.base);
     const k = (h.gallery ? "g" : "") + R.wedges; if (wb.dataset.k !== k) { wb.dataset.k = k; wb.innerHTML = `${I(h.gallery ? "users" : "footprints")}<span class="ui-badge ui-num">${R.wedges}</span>`; } }
   const eye = $("eye"), showE = !!R.c.gaze && R.gOn && !["judge", "bar", "settle", "exile", "end"].includes(R.ph);
   eye.classList.toggle("show", showE);
-  if (showE) { const gz = gazeAt(h, R.gt); eye.classList.toggle("look", gz === 2); eye.classList.toggle("twitch", gz === 1 && JUICE); const ic = gz === 2 ? "eye" : "eye-off"; if (eye.dataset.ic !== ic) { eye.dataset.ic = ic; eye.innerHTML = I(ic); } }
+  if (showE) { const gz = gazeNow(R); eye.classList.toggle("look", gz === 2); eye.classList.toggle("twitch", gz === 1 && JUICE); eye.classList.toggle("warn", gz === 1); const ic = gz === 2 ? "eye" : "eye-off"; if (eye.dataset.ic !== ic) { eye.dataset.ic = ic; eye.innerHTML = I(ic); } }
   // 첫 판 손짓: 스윙 중 표식이 금·주황 띠에 오면 톡
-  if (R.n === 1 && h.i === 0 && R.ph === "swing" && !save.tut.swing2 && !auto) { const mk = markerAt(h, tri(R.pt)), b = judgeX(h, mk + destRoll(h), R.rbRef), p = proj(0, 1.3, mk);
+  if (R.n === 1 && R.ph === "swing" && !auto && ((h.i === 0 && !save.tut.swing2) || fx.hint)) { const mk = markerAt(h, tri(R.pt)), b = judgeX(h, mk + destRoll(h), R.rbRef), p = proj(0, 1.3, mk);
     if ((b === 10 || b === 5) && p) hand([p.X + 6, p.Y - 70]); else hand(null); }
   if (R.ph === "fly" && R.n === 1 && !save.tut.swing2 && !auto) { save.tut.swing2 = 1; persist(); }
 }
@@ -2153,6 +2244,10 @@ const GOAL = [
 ];
 function selftest() {
   selftesting = true; auto = true;
+  // [Z1] 콘솔 오류 0: 검사 동안 오류·경고·잡히지 않은 예외를 센다 (진동 호출도 0이어야 — 사람 입력 전 진동은 브라우저가 막고 오류를 남긴다)
+  const errs = []; const ce = console.error, cw = console.warn; console.error = (...a) => { errs.push(String(a[0]).slice(0, 80)); ce.apply(console, a); }; console.warn = (...a) => { errs.push(String(a[0]).slice(0, 80)); cw.apply(console, a); };
+  const onErr = e => errs.push(String(e.message || e.reason || e).slice(0, 80)); addEventListener("error", onErr); addEventListener("unhandledrejection", onErr);
+  const buzz0 = buzzN; buzz(40); SFX.impact(.5); SFX.caught(); // 검사 중엔 진동 호출이 없어야 한다
   const OLD = STAGES.slice(0, 6); // 기존 23칸은 1~6단계 그대로 (곡선·저장 보존 확인)
   const out = [], seeds = [], seeds2 = []; for (let s = 301; s <= 340; s++) seeds.push(s); for (let s = 501; s <= 540; s++) seeds2.push(s);
   let pass = 0, total = 0; const ok = (b, line) => { total++; if (b) pass++; out.push((b ? "OK   " : "FAIL ") + line); };
@@ -2209,15 +2304,15 @@ function selftest() {
   // [E] 예고 정직성
   { let n = 0, bad = 0, gz = 0, gbad = 0;
     for (const c of OLD) for (const R of H[c.n].concat(S[c.n])) { for (const l of R.log) { if (l.ev.length) { n++; if (!(l.card < l.swing && l.banner <= l.swing)) bad++; } }
-      for (const h of R.holes) if (h.gaze) for (const [s] of h.gaze) { if (s > 88) continue; gz++; if (!(gazeAt(h, s - .59) === 1 && gazeAt(h, s - .01) === 1 && gazeAt(h, s + .01) === 2 && gazeAt(h, s - .61) === 0)) gbad++; } }
-    ok(!bad && !gbad && n > 0, `[E] 예고 정직성: 사건 홀 ${n}개 모두 스윙 전 카드·배너 (위반 ${bad}) · 시선 전환 ${gz}번 모두 0.6초 전 움찔 (위반 ${gbad})`); }
+      for (const h of R.holes) if (h.gaze) for (const [s] of h.gaze) { if (s > 88) continue; gz++; if (!(gazeAt(h, s - TW + .01) === 1 && gazeAt(h, s - .01) === 1 && gazeAt(h, s + .01) === 2 && gazeAt(h, s - TW - .01) === 0)) gbad++; } }
+    ok(!bad && !gbad && n > 0, `[E] 예고 정직성: 사건 홀 ${n}개 모두 스윙 전 카드·배너 (위반 ${bad}) · 시선 전환 ${gz}번 모두 ${TW}초 전 움찔 (위반 ${gbad})`); }
   // [F] 숨은 확률 없음
   { let wN = 0, wBad = 0, sN = 0, sBad = 0, tN = 0, tBad = 0;
     for (const c of OLD) for (const R of H[c.n]) for (const l of R.log) { sN++; if (Math.abs(l.L - l.mark) > l.sc + 1e-9) sBad++; }
     // 시선 상태별 웨지: 모든 시선 홀에서 시각을 훑어 웨지를 눌러 본다
     for (const n of [3, 4, 5, 6]) for (let seed = 1; seed <= 10; seed++) { const R0 = newRound(n, seed, { quiet: true }); const h = holeAt(R0, 1);
       for (let t = 0; t < 12; t += .037) { const R = newRound(n, seed, { quiet: true }); startHole(R, 1); go(R, "roll"); R.gOn = true; R.gt = t; R.shot = { p: .5, L: h.P - 30, path: { L: h.P - 30, D1: 20, T1: 3, D2: 0, T2: 0, end: h.P - 10, total: 3, wood: 0 }, x: h.P - 30, v: 1, stopped: false, sc: 1 }; R.pt = .5;
-        if (R.h.gallery) break; const gzBefore = gazeAt(R.h, R.gt + DT); step(R, { wedge: 1 }); if (R.kicks !== 1) { tBad++; continue; } tN++; const c = !!R.shot.caught; if ((gzBefore === 2) !== c) tBad++; } }
+        if (R.h.gallery) break; const gzBefore = Math.max(gazeAt(R.h, R.gt + DT), nearG(R)); step(R, { wedge: 1 }); if (R.kicks !== 1) { tBad++; continue; } tN++; const c = !!R.shot.caught; if ((gzBefore === 2) !== c) tBad++; } }
     for (const n of [3, 4, 5, 6]) for (const R of H[n]) for (const l of R.log) if (l.wedge) wN++;
     ok(!sBad && !tBad && tN > 0, `[F] 숨은 확률 없음: 착지가 괄호 밖 ${sBad}/${sN} · 시선 닫힘 웨지 안 걸림/열림 웨지 걸림 위반 ${tBad}/${tN} · 사람 봇 웨지 ${wN}번`); }
   // [G] 판정 경계
@@ -2313,7 +2408,7 @@ function selftest() {
     for (const c of NEW) { const ha = avg(HN[c.n].map(R => R.done.score)), pa = avg(PN[c.n].map(R => R.done.score)), pe = rate(PN[c.n], R => R.done.exile);
       if (!(ha > pa && pe >= .3)) good = false; rows.push(`${c.n} ${fmt(ha)} vs ${fmt(pa)}(발령 ${P_(pe)})`); }
     ok(good, `[N5] 판단 > 타이밍 7~12단계: ${rows.join(" · ")}`); }
-  // [N6] 그늘집 아이템: 4단계~ 1개, 비율, 효과(오뎅 괄호 −30% 1홀 · 내가 산다 눈치 −1 · 아이스크림 딴 데 봄 +40% 1홀), 받으면 곡선 유지
+  // [N6] 그늘집 아이템: 4단계~ 1개, 비율, 효과(오뎅 괄호 −30% 1홀 · 내가 산다 눈치 −1 · 아이스크림 그 홀 안 봄(가까이 와도) 1홀), 받으면 곡선 유지
   { const bad = [], cnt = { odeng: 0, treat: 0, ice: 0 }; let tot = 0;
     for (const c of STAGES) for (let seed = 1; seed <= 150; seed++) { const R = newRound(c.n, seed, { quiet: true }); if (!!R.item !== !!c.bar) bad.push(`${c.n}:유무`); if (R.item) { cnt[R.item.k]++; tot++; }
       if (R.item && newRound(c.n, seed, { quiet: true }).item.k !== R.item.k) bad.push("시드"); }
@@ -2326,14 +2421,14 @@ function selftest() {
     // 아이스크림: 0~12초 중 '딴 데 봄'(웨지해도 안 걸림) 비율
     let iceRatio = []; for (let seed = 1; seed <= 20; seed++) { const n = 4 + seed % 8, R = newRound(n, seed, { quiet: true }); if (!R.c.gaze) continue;
       const off = h => { let k = 0, t = 0; for (; t < 12; t += .01) if (gazeAt(h, t) !== 2) k++; return k / 1200; };
-      const h0 = genHole(R, 3), o0 = off(h0); R.item.k = "ice"; takeItem(R); startHole(R, 3); const o1 = off(R.h); iceRatio.push(o1 / o0); startHole(R, 4); if (R.h.ice) bad.push("아이스2홀"); }
-    const ir = avg(iceRatio); if (ir < 1.3 || ir > 1.55) bad.push(`아이스 ${ir.toFixed(2)}`);
+      const h0 = genHole(R, 3), o0 = off(h0); R.item.k = "ice"; takeItem(R); startHole(R, 3); const o1 = off(R.h); iceRatio.push(o1 / o0); if (o1 < .999) bad.push("아이스 시선"); go(R, "roll"); R.shot = { x: R.h.P + R.h.side * R.rbRef, stopped: false }; if (nearG(R)) bad.push("아이스 가까이"); startHole(R, 4); if (R.h.ice) bad.push("아이스2홀"); }
+    const ir = avg(iceRatio); if (ir < 1.2) bad.push(`아이스 ${ir.toFixed(2)}`);
     // 받는 봇으로 4~12단계: 통과율이 떨어지지 않고 ★3이 +10%p 넘게 늘지 않음
     const rows = []; let curveOk = true, taken = 0;
     for (const n of [4, 5, 6, 9, 12]) { const base = n <= 6 ? H[n] : HN[n].slice(0, 40), withI = sim(n, seeds, "human", { item: 1 }); taken += withI.filter(R => R.item && R.item.taken).length;
       const c0 = rate(base, R => R.done.clear), c1 = rate(withI, R => R.done.clear), t0 = rate(base, R => R.done.stars === 3), t1 = rate(withI, R => R.done.stars === 3);
       if (c1 < c0 - .05 || t1 > t0 + .1) curveOk = false; rows.push(`${n}: 통과 ${P_(c0)}→${P_(c1)} ★3 ${P_(t0)}→${P_(t1)}`); }
-    ok(!bad.length && curveOk && taken > 50, `[N6] 그늘집 아이템: 4~12단계 판마다 1개 · 비율 오뎅 ${P_(cnt.odeng / tot)}/내가 산다 ${P_(cnt.treat / tot)}/아이스크림 ${P_(cnt.ice / tot)} (목표 45/35/20) · 오뎅 괄호 ×0.7 1홀 · 내가 산다 눈치 −1 · 아이스크림 딴 데 봄 ×${ir.toFixed(2)} 1홀 · 받는 봇 ${taken}판 ${rows.join(" · ")} ${bad.join(" ")}`); }
+    ok(!bad.length && curveOk && taken > 50, `[N6] 그늘집 아이템: 4~12단계 판마다 1개 · 비율 오뎅 ${P_(cnt.odeng / tot)}/내가 산다 ${P_(cnt.treat / tot)}/아이스크림 ${P_(cnt.ice / tot)} (목표 45/35/20) · 오뎅 괄호 ×0.7 1홀 · 내가 산다 눈치 −1 · 아이스크림 안 봄(딴 데 봄 ×${ir.toFixed(2)}) 1홀 · 받는 봇 ${taken}판 ${rows.join(" · ")} ${bad.join(" ")}`); }
   // ───── 3D 보기 (2026-11-30, G036 통합): 같은 상태를 그리는 두 번째 렌더러 ─────
   out.push("", "[3D] 그린 고리 = 판정 · 골프장 코스·바람·그린 · 그리기 · 화면 루프 = 시뮬레이션");
   // [R] 화면 고리 = 판정 경계: 고리 반지름(ringSet)으로 읽은 띠가 judgeX 와 같다 (줄 위 0.05m 간격, 숲 밖, 멀리건 뒤 기준 포함, 경쟁사 반전 포함)
@@ -2467,8 +2562,69 @@ function selftest() {
     } catch (e) { err = String(e && e.stack || e).slice(0, 200); }
     R = keep.R; VW = keep.VW; VH = keep.VH; LITE = keep.LITE; CAM.mode = ""; fx.rbShow = null; RCH_BOX = [];
     ok(!err && kinds.size === 4 && scenes >= 500 && chips > scenes && !over && !out2 && ten === tenN, `[X7] 고리 배수 칩 ${scenes}장면(375·520 폭, 홀 4종 × 상사·접대·경쟁사·혼합·무한) 칩 ${chips}개: 겹침(칩끼리·빠르기 칩) ${over} · 화면 밖 ${out2} · 조준 보기 ×10 칩 ${ten}/${tenN} ${err} ${bad.slice(0, 6).join(" ")}`); }
-  document.body.insertAdjacentHTML("beforeend", `<pre id="selftest" style="position:fixed;inset:0;background:#0b1a10;color:#9ff0b0;z-index:99;margin:0;padding:10px;font:11px/1.45 ui-monospace,Menlo,monospace;overflow:auto;white-space:pre-wrap">SELFTEST ${pass}/${total}\n\n${out.join("\n")}</pre>`);
-  document.title = `SELFTEST ${pass}/${total}`;
+  // ───── 기준 v2 (2026-12-02) ─────
+  out.push("", "[기준 v2] 발 웨지 이득 · 지방 발령 원인 · 화면(가로·화질 칸) · 콘솔 오류");
+  // [W1] 발 웨지는 쓰는 쪽이 이득: 보통 손·서툰 손 모두 2~12단계 통과율 합이 '안 씀'보다 크거나 같고, 단계마다 −5%p 안. 위험 유지: 눈을 안 보고(조준 0~3초 머뭇거림) 누르면 30% 넘게 걸림
+  { const SD = []; for (let s = 301; s <= 380; s++) SD.push(s); const rows = []; let good = true;
+    const runW = (n, hand, noW, blind) => { let cl = 0, kicks = 0, caught = 0; for (const seed of SD) { const R = newRound(n, seed, { quiet: true }), b = makeBot("human", seed, { hand }), rr = rng(hs(seed, 777)); let wt = null;
+        for (let k = 0; k < 120 * 900 && !R.done; k++) { let a = botAct(R, b); if (blind && R.ph === "aim") { if (wt === null) wt = rr() * 3; if (R.pt < wt) a = null; else if (a && a.tap) wt = null; } if (R.ph === "roll") a = noW ? null : blind ? (canWedgeNow(R) && R.pt > .3 ? { wedge: 1 } : null) : a; step(R, a); }
+        if (R.done.clear) cl++; kicks += R.kicks; caught += R.caught; } return { cl: cl / SD.length, kicks, caught }; };
+    for (const hand of ["normal", "rough"]) { let sw = 0, sn = 0; const ds = [];
+      for (let n = 2; n <= NST; n++) { const w = runW(n, hand, 0), nw = runW(n, hand, 1); sw += w.cl; sn += nw.cl; const d = Math.round((w.cl - nw.cl) * 100); ds.push((d >= 0 ? "+" : "") + d); if (d < -5) good = false; }
+      if (sw < sn) good = false; rows.push(`${hand === "normal" ? "보통 손" : "서툰 손"} 씀−안 씀 ${ds.join(" ")}%p (합 ${Math.round((sw - sn) * 100)})`); }
+    let bk = 0, bc = 0; for (const n of [3, 6, 9, 12]) { const r = runW(n, "normal", 0, 1); bk += r.kicks; bc += r.caught; } if (!(bc / Math.max(1, bk) >= .3)) good = false;
+    ok(good, `[W1] 발 웨지 이득 (시드 301~380, 2~12단계) — 기준: 손마다 합 ≥ 0·단계마다 −5%p 안, 시선 무시 웨지 걸림 30%+ · ${rows.join(" · ")} · 시선 무시 걸림 ${pct(bc, bk)}(${bc}/${bk}) · 움찔 ${TW}초`); }
+  // [W3] 공이 상사 공 가까이 오면 쳐다봄: 접대 홀 굴림 중 내 공이 상사 공 1띠 안 = 웨지 못 댐, 1~2띠 = 움찔(눌러도 안 걸림), 그 밖 = 시선 그대로 · 연장 홀은 웨지 없음
+  { let bad = 0, n = 0, ext = 0;
+    for (const st of [3, 6, 9, 12]) for (let seed = 1; seed <= 12; seed++) { const R0 = newRound(st, seed, { quiet: true }); const h0 = holeAt(R0, 1); if (h0.rival || h0.ob || h0.gallery || h0.wz) continue;
+      for (const mb of [-.5, .3, .9, 1.4, 1.9, 3, 6]) { const R = newRound(st, seed, { quiet: true }); startHole(R, 1); const h = R.h; go(R, "roll"); R.gOn = true;
+        let t = 0; while (gazeAt(h, t) !== 0 || gazeAt(h, t + .2) !== 0) t += .05; R.gt = t; // 시선은 닫힘(휴대폰)
+        const x = h.P + h.side * (R.rbRef + mb * h.bw); R.shot = { p: .5, L: x, path: { L: x, D1: 0, T1: 3, D2: 0, T2: 0, end: x, total: 3, wood: 0 }, x, v: 0, stopped: false, sc: 1 }; R.pt = .5;
+        const want = mb < 1 ? 2 : mb < 2 ? 1 : 0; n++; if (nearG(R) !== want || canWedgeNow(R) !== (want < 2)) bad++; step(R, { wedge: 1 }); if (R.kicks !== (want < 2 ? 1 : 0) || R.shot.caught) bad++; }
+      const R2 = newRound(st, seed, { quiet: true }); startHole(R2, R2.c.holes); if (canWedgeHole(R2, R2.h)) ext++; }
+    ok(!bad && n > 50 && !ext, `[W3] 상사 공 1띠 안 = 상사가 봄 → 웨지 못 댐, 1~2띠 = 움찔 (${n}경우 위반 ${bad}) · 연장 홀 웨지 가능 ${ext}`); }
+  // [W2] 지방 발령 결과 줄 = 눈치를 올린 원인별 수 (티 남·OB·퐁당·이김·짐·걸림)
+  { const bad = []; let nEx = 0;
+    const fake = { holes: [{ F0: 52, F1: 64, wz: null, fz: 0 }, { F0: 52, F1: 64 }, { F0: 52, F1: 64 }, { F0: 52, F1: 64 }], log: [{ i: 0, dn: 1, kind: "tee", x: 150 }, { i: 1, dn: 1, kind: "tee", x: 60 }, { i: 2, dn: 1, kind: "tee", x: 140 }, { i: 3, dn: -1, kind: 10, x: 90 }] };
+    if (exileLine(fake) !== "지방 발령 · 티 남 2 · OB 1") bad.push(exileLine(fake));
+    for (const n of [1, 3, 6, 9, 12]) for (let seed = 1; seed <= 30; seed++) { const R = simRound(n, seed, "greedy"); if (!R.done.exile) continue; nEx++;
+      const line = exileLine(R), sum = line.split(" · ").slice(1).reduce((a, x) => a + Number(x.split(" ").pop()), 0), want = R.log.filter(l => l.dn > 0).length, kinds = new Set(R.log.filter(l => l.dn > 0).map(l => { const h = R.holes[l.i]; return l.caught ? "c" : l.kind + (h.wz && l.x > h.wz[0] && l.x < h.wz[1] ? "w" : (l.x >= h.F0 && l.x <= h.F1) || (h.fz && l.x >= h.fz) ? "o" : ""); })).size;
+      if (!line.startsWith("지방 발령 · ") || (kinds <= 3 && sum !== want) || /이김 0|undefined|NaN/.test(line)) bad.push(`${n}-${seed}:${line}`); }
+    ok(!bad.length && nEx > 20, `[W2] 지방 발령 원인 표기: 예시 '티 남 2 · OB 1' · 늘 연장 봇 발령 ${nEx}판의 결과 줄 합 = 눈치 올린 홀 수 ${bad.slice(0, 3).join(" ")}`); }
+  // [Z2] 화면: 760×375(가로)·375×667 에서 시작 버튼·결과 카드 다시/다음 단계·일시정지 화질 칸이 스크롤 없이 화면 안, 버튼 44px 이상 — 같은 파일을 그 크기 iframe 으로 띄워 잰다
+  const finish = () => {
+    removeEventListener("error", onErr); removeEventListener("unhandledrejection", onErr); console.error = ce; console.warn = cw;
+    ok(!errs.length && buzzN === buzz0, `[Z1] 콘솔 오류·경고 0 (검사 중 ${errs.length}건${errs.length ? ": " + errs.slice(0, 3).join(" / ") : ""}) · 검사·자동 중 진동 호출 ${buzzN - buzz0}번`);
+    document.body.insertAdjacentHTML("beforeend", `<pre id="selftest" style="position:fixed;inset:0;background:#0b1a10;color:#9ff0b0;z-index:99;margin:0;padding:10px;font:11px/1.45 ui-monospace,Menlo,monospace;overflow:auto;white-space:pre-wrap">SELFTEST ${pass}/${total}\n\n${out.join("\n")}</pre>`);
+    document.title = `SELFTEST ${pass}/${total}`;
+  };
+  const SIZES = [[760, 375], [375, 667]], got = {}; let left = SIZES.length;
+  const onMsg = e => { const d = e.data; if (!d || d.type !== "g031-layout" || got[d.size]) return; got[d.size] = d; left--; if (!left) done(); };
+  const done = () => { if (done.ran) return; done.ran = 1; removeEventListener("message", onMsg); document.querySelectorAll("iframe.g-lc").forEach(f => f.remove());
+    for (const [w, hgt] of SIZES) { const d = got[w + "x" + hgt]; if (!d) { ok(false, `[Z2] ${w}×${hgt} 화면 검사 응답 없음`); continue; }
+      ok(!d.bad.length && d.n >= 7, `[Z2] ${w}×${hgt}: 시작 버튼·결과(통과·발령) 다시·다음 단계·처음으로·일시정지 계속·화질 칸 ${d.n}개 모두 화면 안·44px 이상 (화질 칸 ${d.q.join("·")}) · 오류 ${d.errs} ${d.bad.slice(0, 4).join(" ")}`);
+      if (d.errs) errs.push(`${w}x${hgt} iframe ${d.errs}`); }
+    finish(); };
+  addEventListener("message", onMsg);
+  for (const [w, hgt] of SIZES) { const f = document.createElement("iframe"); f.className = "g-lc"; f.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${hgt}px;border:0;opacity:0;pointer-events:none;z-index:-1`;
+    f.src = location.pathname + "?layoutcheck=" + w + "x" + hgt + (JUICE ? "" : "&nojuice"); document.body.appendChild(f); }
+  setTimeout(done, 15000);
+}
+// 화면 검사 (iframe 안, ?layoutcheck=WxH): 메뉴 → 결과(통과) → 결과(발령) → 일시정지를 차례로 그려 버튼 상자를 잰다. 저장하지 않는다
+function layoutCheck() {
+  selftesting = true; auto = true; let errs = 0; addEventListener("error", () => errs++); const bad = [], q2 = []; let n = 0;
+  const vis = (sel, tag) => { const e = document.querySelector(sel); if (!e) { bad.push(tag + ":없음"); return; } const r = e.getBoundingClientRect(); n++;
+    if (r.top < -.5 || r.bottom > innerHeight + .5 || r.left < -.5 || r.right > innerWidth + .5) bad.push(`${tag}:밖(${Math.round(r.top)}~${Math.round(r.bottom)}/${innerHeight})`);
+    if (r.height < 44 || r.width < 44) bad.push(`${tag}:${Math.round(r.width)}×${Math.round(r.height)}`); return r; };
+  const steps = [
+    () => { menu(); },
+    () => { vis("#go", "시작"); roundEndShown = true; save.cleared = Math.max(1, save.cleared); R = newRound(1, 7, { quiet: true }); R.score = 2400; R.done = { exile: false, lost: 0, score: 2400, clear: true, stars: 2, holes: 4, extra: 1, sec: 60 }; result(R.done, 1800, false); },
+    () => { vis("#again", "다시(통과)"); vis("#next", "다음 단계"); vis("#toMenu", "처음으로"); roundEndShown = true; R = simRound(3, 5, "greedy"); R.done = Object.assign({}, R.done, { exile: true, lost: 3940 }); result(R.done, 0, false); },
+    () => { vis("#again", "다시(발령)"); R = newRound(1, 7, { quiet: true }); auto = false; pause(); auto = true; },
+    () => { vis("#resume", "계속"); document.querySelectorAll(".g-vb").forEach((b, i) => { const r = vis(`.g-vb[data-v="${b.dataset.v}"]`, "화질" + b.textContent); if (r) q2.push(Math.round(r.width) + "×" + Math.round(r.height)); });
+      parent.postMessage({ type: "g031-layout", size: q.get("layoutcheck"), bad, n, q: q2, errs }, "*"); },
+  ];
+  steps.forEach((f, i) => setTimeout(() => { try { f(); } catch (e) { bad.push("예외 " + String(e).slice(0, 60)); if (i === steps.length - 1) parent.postMessage({ type: "g031-layout", size: q.get("layoutcheck"), bad, n, q: q2, errs }, "*"); } }, 400 + i * 450));
 }
 
 // ═════════ 시작 ═════════
@@ -2476,6 +2632,7 @@ function setSafe() { const d = document.createElement("div"); d.style.cssText = 
 addEventListener("resize", setSafe);
 resize(); setSafe(); FF = getComputedStyle(document.body).fontFamily || FF;
 if (q.has("selftest")) { setTimeout(selftest, 30); }
+else if (q.has("layoutcheck")) layoutCheck();
 else if (q.has("diag")) { selftesting = auto = true; const kind = q.get("diag"), out = [];
   for (const n of [1, 2, 3, 4, 5, 6]) { const rs = []; for (let s = 301; s <= 340; s++) rs.push(simRound(n, s, kind, q.has("fixa") ? { bot: { fixA: Number(q.get("fixa")) } } : {})); const L = rs.flatMap(R => R.log);
     const hist = [10, 5, 2, 1, "win", "tee", "caught"].map(k => k + ":" + L.filter(l => (l.kind === "caught" ? "caught" : l.band) === k).length).join(" ");
