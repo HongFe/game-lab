@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G003 폭락 러너 v3.1.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
+<!-- G003 폭락 러너 v3.1.1 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: 캔버스 도형 · 글꼴: 시스템 글꼴 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d1016">
-<meta name="version" content="3.1.0">
+<meta name="version" content="3.1.1">
 <title>폭락 러너</title>
 <style>
 /* 게임 화면 색 (캔버스·팝업용) */
@@ -762,7 +762,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 const CW = 28, G = 1500, JV1 = 560, JV2 = 500, STEP = 12, HALF = 9, DT = 1 / 120;
 const UP = "#ff4d5e", DN = "#3d8bff";
 const LEV_EVERY = 8, MAX_LEV = 10, START_GRACE = 3;
-const VER = "3.1.0 (2026-12-01)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
+const VER = "3.1.1 (2026-12-02)"; // 게임 빌드 (오락실 기록의 version 은 파일 수정 시각, 이건 level_start data.ver)
 // 강화 아이템(시간 제한): 지속 시간(초). mag·hedge·x2·boost 는 2026-11-30 개편 — 단계를 처음 깰 때 하나씩 해금되어 모든 단계에 나온다
 const DUR = { up: 4, stop: 8, water: 5, cb: 3, hold: 6, mag: 7, hedge: 8, x2: 6, boost: 2.2 };
 const PCOL = { up: "#ff4d5e", stop: "#5fe0a0", water: "#4fc3ff", cb: "#ffa24d", hold: "#c39bff", mag: "#ffe066", hedge: "#d6e2ff", x2: "#ff4fd8", boost: "#9dff5c" };
@@ -929,7 +929,7 @@ const pct = r => (r >= 0 ? "+" : "") + (r * 100).toFixed(1) + "%";
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function makeWorld(seed, cfg, unl) {
   cfg = cfg || ENDLESS; unl = unl || [];
-  const R = rng(seed * 7 + cfg.n), RG = rng(seed * 13 + cfg.n * 5 + 1), C = [], items = [], mobs = [], cat = {}, bk = {}, zm = {}, wk = {}, zones = [], intro = [], P = {}, vi = {}, rs = {};
+  const R = rng(seed * 7 + cfg.n), RG = rng(seed * 13 + cfg.n * 5 + 1), C = [], items = [], mobs = [], cat = {}, bk = {}, zm = {}, wk = {}, zones = [], intro = [], P = {}, vi = {}, rs = {}, rc = {};
   let lvl = 0, uid = 0, mobN = 0, pwN = 0, lastP = "", lastM = "", lastWall = -99;
   const SX = sectionsFor(seed, cfg), secs = SX.secs, secLen = SX.len, secAt = i => secs[Math.min(secs.length - 1, Math.floor(i / secLen))];
   const nx = { mob: 40, pw: 64, fomc: cfg.fomc, swan: cfg.swan, rush: cfg.rush || 1e9, fork: cfg.fork || 1e9, vi: cfg.vi || 1e9, shk: cfg.shk || 1e9 };
@@ -994,7 +994,7 @@ function makeWorld(seed, cfg, unl) {
     if (i >= nx.rush) { // ⏩ 상한가 질주: 빠른 빨간 오르막(구멍 2개) + 길 위 골드 비
       nx.rush = i + ZONE_EVERY + Math.floor(RG() * 120); const i0 = C.length; push(lvl, 3); const r0 = C.length;
       for (let k = 0; k < 22; k++) { if (k === 8 || k === 16) { const h0 = C.length; push(null, 2); for (let q = 0; q < 3; q++) gold((h0 + .2 + q * .8) * CW, lvl + [50, 72, 50][q]); continue; } lvl += 5; push(lvl); } // 빠른 오르막에 상폐 구멍 2개
-      push(lvl, 4); for (let j = r0; j < C.length; j++) rs[j] = 1; const r1 = C.length; exitWall();
+      push(lvl, 4); for (let j = r0; j < C.length; j++) rs[j] = 1; const r1 = C.length; exitWall(); for (let j = r0 - 2; j <= r1; j++) rc[j] = 1; // 질주 시야: 출구 벽까지 앞을 넓게 (카메라만, 지형·난수 그대로)
       for (let j = r0; j < C.length; j++) if (C[j] !== null && C[j - 1] !== null && C[j + 1] !== null) gold(j * CW + CW / 2, C[j] + 14); // 길 위 골드 줄 (구멍 바로 앞뒤는 비움)
       zones.push({ t: "rush", i0: r0, i1: r1 - 1 }); intro.push({ x: r0 * CW, k: "rush" }); return;
     }
@@ -1062,7 +1062,7 @@ function makeWorld(seed, cfg, unl) {
   // 보스 구간 골드 길: 2칸마다 바닥 골드 (보스 HP를 깎는 탄알, 다른 물건이 없는 땅에만 — 수익률과 무관)
   function bossGold(a, b) { for (let j = Math.max(a, 1); j < b; j++) { const sec = secAt(j); if (j < sec.b0 || j > sec.i1 || (j - sec.b0) % 2 || C[j] === null || C[j - 1] === null || P[j] !== undefined || cat[j] !== undefined || (bk[j] || []).length || (bk[j - 1] || []).some(o => o.t !== "gold")) continue; gold(j * CW + CW / 2, C[j] + 16); } }
   push(0, 14); // 출발 평지
-  return { cfg, C, items, mobs, cat, bk, zm, wk, zones, intro, P, vi, rs, secs, secLen, ensure(x) { while (C.length * CW < x + 900) { const a = C.length; gen(); bossGold(a, C.length); } } };
+  return { cfg, C, items, mobs, cat, bk, zm, wk, zones, intro, P, vi, rs, rc, secs, secLen, ensure(x) { while (C.length * CW < x + 900) { const a = C.length; gen(); bossGold(a, C.length); } } };
 }
 function ground(st, x) {
   let i = Math.floor(x / CW); if (i < 0) return 0; const W = st.W; W.ensure(x);
@@ -1098,10 +1098,10 @@ const GUPMAX = { mag: 3, hedge: 3, x2: 3, boost: 3, start: 2 };
 // 강화 사기 (순수 함수: 저장 객체 sv 를 받아 고친다) → 성공 true
 function buyGold(sv, k) { const u = GUPG[k]; if (!u) return false; sv.gup = sv.gup || {}; const l = sv.gup[k] || 0, c = u.cost[l];
   if ((sv.cleared || 0) < u.st || l >= u.max || (sv.gold || 0) < c) return false; sv.gold -= c; sv.gup[k] = l + 1; return true; }
-// 다음 골드 강화까지: 살 수 있는 것 중 가장 싼 것 { k, need(모자란 골드) } / 없으면 null
-function nextGold(sv) { let best = null; const g = sv.gup || {};
-  for (const k in GUPG) { const u = GUPG[k], l = g[k] || 0; if ((sv.cleared || 0) < u.st || l >= u.max) continue; const need = Math.max(0, u.cost[l] - (sv.gold || 0)); if (!best || need < best.need) best = { k, need, l: l + 1 }; }
-  return best; }
+// 다음 골드 강화까지: 살 수 있는 것 중 가장 싼 것 { k, need(모자란 골드) } / 아직 안 열림 { locked, st(열리는 단계) } / 다 샀으면 null
+function nextGold(sv) { let best = null, lockSt = 0; const g = sv.gup || {};
+  for (const k in GUPG) { const u = GUPG[k], l = g[k] || 0; if (l >= u.max) continue; if ((sv.cleared || 0) < u.st) { lockSt = lockSt ? Math.min(lockSt, u.st) : u.st; continue; } const need = Math.max(0, u.cost[l] - (sv.gold || 0)); if (!best || need < best.need) best = { k, need, l: l + 1 }; }
+  return best || (lockSt ? { locked: true, st: lockSt } : null); }
 // 판 끝 골드 정산: 청산이면 이번 판에 새로 주운 골드 절반만 (이어하기 뒤 다시 끝나도 새로 주운 몫만 센다)
 function bankGold(sv, st, dead) { const fresh = Math.max(0, (st.gold || 0) - (st.goldBanked || 0)), got = dead ? Math.floor(fresh / 2) : fresh; st.goldBanked = st.gold; sv.gold = (sv.gold || 0) + got; return got; }
 const durOf = (st, k) => DUR[k] * st.durMul * (1 + .25 * ((st.gm || {})[k] || 0));
@@ -1336,7 +1336,7 @@ function humanRun(seed, cfg, o) {
   }
   while (!st.dead && st.t < o.tmax) {
     tick++;
-    if (!(st.fog > .5)) seenH = Math.max(seenH, st.x + aheadFor(speed(st), o.W, o.H));
+    if (!(st.fog > .5)) seenH = Math.max(seenH, st.x + camAhead(st, o.W, o.H));
     hist.push({ H: seenH, s: { t: st.t, x: st.x, fog: st.fog, trig: st.trig } }); if (hist.length > RT + 2) hist.shift();
     const d = hist[Math.max(0, hist.length - 1 - RT)]; learn(d.H, d.s);
     const hzI = Math.floor(d.H / CW); let hzV = W.C[hzI]; for (let k = hzI; (hzV === null || hzV === undefined) && k > 0; k--) hzV = W.C[k];
@@ -1368,6 +1368,11 @@ function humanRun(seed, cfg, o) {
 const PX = .22, LOOK = .8;
 function aheadFor(spd, W, H) { return Math.max(W * (1 - PX) / (H / 640), spd * LOOK); }
 function scaleFor(spd, W, H) { return W * (1 - PX) / aheadFor(spd, W, H); }
+// ⏩ 상한가 질주: 1.3배로 달리는 동안(출구 벽까지)은 '질주 속도 × RUSH_LOOK초' 앞을 보여 준다 → 출구 벽이 1.2초 이상 보인다 (자체 검사 [E])
+const RUSH_LOOK = 1.45;
+// x8 이후엔 질주 가속이 5% 아래(360 상한)라 시야도 그대로 — 넓혀 주면 깃발 뒤 버티기(★3)가 쉬워진다
+function camAhead(st, W, H) { const s = speed(st), b = aheadFor(s, W, H), r = Math.min(s * RUSH_MUL, 360); return r > s * 1.05 && st.W && st.W.rc && st.W.rc[Math.floor(st.x / CW)] ? Math.max(b, r * RUSH_LOOK) : b; }
+function camScale(st, W, H) { return W * (1 - PX) / camAhead(st, W, H); }
 
 // ───────── 자체 검사 ─────────
 function runBot(seed, c, untilT) { // 엄격 모드: 몹에 맞으면 실패, 손절매 구조 없음
@@ -1399,6 +1404,14 @@ function fairness(W, maxX, tier) {
   }
   return { n, bad };
 }
+// ⏩ 질주 출구 벽이 화면에 보이는 시간: 휴대폰 375×760, 실제 카메라(줌 보간 dt×2.5 그대로), 생존 봇이 달리며 만나는 질주마다
+// 보임 = 화면 오른쪽 끝(내 위치 + 앞 시야)이 벽 앞면에 닿은 때 → 몸 앞면이 벽에 닿을 때까지 (실제 시간, 1스텝 = DT)
+// ⏫ 갭상승으로 날아서 넘은 벽, x8 이후 가속 없는 질주(다른 벽과 같은 시야)는 세지 않는다(fly)
+function rushView(c, s0, s1) { const T = []; let fly = 0; for (let seed = s0; seed <= s1; seed++) { const s = newState(seed, c), m = { tick: 0 }; s.strict = true; let sc = camScale(s, 375, 760), zi = 0, seenAt = null, up = false, k = 0;
+    for (; k < 90 / DT && s.t < 80; k++) { m.tick = k; step(s, botDecide(s, m)); if (s.dead) break; sc += (camScale(s, 375, 760) - sc) * Math.min(1, DT * 2.5); if (s.buffs.boost > 0) up = true;
+      const Z = s.W.zones.filter(z => z.t === "rush"); while (zi < Z.length && s.x + HALF >= (Z[zi].i1 + 1) * CW) { if (seenAt !== null) { if (up) fly++; else T.push((k - seenAt) * DT); } seenAt = null; zi++; }
+      if (zi < Z.length && seenAt === null && s.x + 375 * (1 - PX) / sc >= (Z[zi].i1 + 1) * CW) { seenAt = k; up = s.buffs.boost > 0 || Math.min(speed(s) * RUSH_MUL, 360) <= speed(s) * 1.05; } } }
+  T.sort((a, b) => a - b); return { n: T.length, fly, min: T.length ? T[0] : 0, med: T.length ? T[T.length >> 1] : 0 }; }
 function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으면 전부 · stg: 단계 번호 목록(E·F·H·K·M 을 그 단계만, 7 = 무한 장 생존) — 브라우저는 단계별로 나눠 Worker 로 동시에 돈다
   const out = []; let pass = 0, total = 0; const on = k => !only || only.includes(k);
   const SS = stg ? STAGES.filter(c => stg.includes(c.n)) : STAGES, tag = stg ? ` · ${stg.map(n => n === 7 ? "무한" : n + "단계").join(",")}` : "";
@@ -1458,12 +1471,17 @@ function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으
   out.push("", `[E] 사람 근사 봇 (휴대폰 375×760 시야, 반응 0.4초, 탭 오차 15ms, 출근러, 단계는 시드 301~340 + 401~440(80판 — 3.0에서 40→80: 40판만으론 ±7%p 흔들림), 무한은 301~320${tag})`);
   if (!stg || stg.includes(7)) { let e72 = 0; for (let seed = 301; seed <= 320; seed++) { const r = humanRun(seed, ENDLESS, { ...HO, after: 0, tmax: 72 }); if (!r.dead) e72++; }
   const okE = e72 >= 10; total++; if (okE) pass++;
-  out.push(`  무한 장 72초(x10) 생존 ${e72}/20 (${Math.round(e72 / .2)}%) ${okE ? "OK" : "FAIL"} — 기준 50% 이상`); }
+  out.push(`  무한 장 72초(x10) 생존 ${e72}/20 (${Math.round(e72 / .2)}%) ${okE ? "OK" : "FAIL"} — 기준 50% 이상`);
+  const rv = rushView(ENDLESS, 301, 306); chk("무한 장 질주 출구 벽", rv.n > 0 && rv.min >= 1.2, `보이는 시간 최소 ${rv.min.toFixed(2)}초 · 중앙 ${rv.med.toFixed(2)}초 (${rv.n}곳${rv.fly ? ` · 제외(갭상승·x8+ 가속 없음) ${rv.fly}` : ""}, 휴대폰 시야) — 기준 1.2초 이상`); }
   for (const c of SS) {
     let p1 = 0, p2 = 0, p3 = 0, dead = 0; const tg = [];
     const b20 = [], A = [0, 0]; for (const seed of [...Array(40).keys()].map(k => 301 + k).concat([...Array(40).keys()].map(k => 401 + k))) { const r = humanRun(seed, c, { ...HO, after: 40, tmax: 160 }); if (seed <= 320) b20.push(r.T[3] !== null); if (r.T[1] !== null) p1++; if (r.T[2] !== null) p2++; if (r.T[3] !== null) { p3++; if (seed <= 340) A[1]++; } if (seed <= 340 && r.T[1] !== null) A[0]++; if (r.dead && r.goalT === null) dead++; if (r.T[3] !== null) tg.push(r.T[3] - r.goalT); }
     tg.sort((a, b) => a - b); base3[c.n] = b20.filter(Boolean).length; base40[c.n] = A; const ok = p1 >= 56 && p3 >= 12 && p3 <= 36; total++; if (ok) pass++;
     out.push(`  ${c.n}단계 ${ok ? "OK" : "FAIL"}\t통과 ${p1}/80\t깃발 전 청산 ${dead}\t★2 ${p2}/80\t★3 ${p3}/80 (${Math.round(p3 * 1.25)}% · 301~340 ${A[1]} · 401~440 ${p3 - A[1]}, 깃발 뒤 ${tg.length ? tg[tg.length >> 1].toFixed(0) + "초" : "-"})\t★ 배수 ×${starMult(c)[2]}·×${starMult(c)[3]} — 기준: 통과 70%+, ★3 15~45%`);
+    // 3.1.1: 느린 사람(반응 0.55초) 통과 + 질주 출구 벽이 보이는 시간 (2단계 깃발 직전 질주가 0.7초만 보여 0.55초 통과가 30%로 떨어졌던 곳)
+    let s55 = 0; for (let seed = 301; seed <= 340; seed++) if (humanRun(seed, c, { ...HO, R: .55, after: 40, tmax: 160 }).T[1] !== null) s55++;
+    chk(`${c.n}단계 반응 0.55초`, s55 >= 28, `통과 ${s55}/40 (${Math.round(s55 * 2.5)}%) — 기준 70% 이상`);
+    const rv = rushView(c, 301, 310); chk(`${c.n}단계 질주 출구 벽`, rv.n > 0 && rv.min >= 1.2, `보이는 시간 최소 ${rv.min.toFixed(2)}초 · 중앙 ${rv.med.toFixed(2)}초 (${rv.n}곳${rv.fly ? ` · 제외(갭상승·x8+ 가속 없음) ${rv.fly}` : ""}, 휴대폰 시야) — 기준 1.2초 이상`);
   }
   }
   if (on("F")) {
@@ -1525,9 +1543,9 @@ function selftestRun(only, stg) { // only: 돌릴 칸 글자 (예 "IJK"), 없으
   { const sv = { cleared: 0, gold: 2000 }; const lockOk = !buyGold(sv, "mag"); sv.cleared = 1; const b1 = buyGold(sv, "mag"), g1 = sv.gold;
     const sv2 = JSON.parse(JSON.stringify(sv)); let n = 0; while (buyGold(sv2, "mag")) n++;
     const lockH = !buyGold(sv2, "hedge"); const st0 = { gold: 9, goldBanked: 0 }, sv3 = { gold: 0 }; const half = bankGold(sv3, st0, true); st0.gold = 15; const rest = bankGold(sv3, st0, false);
-    const nx = nextGold({ cleared: 4, gold: 150, gup: { mag: 3 } });
-    chk("저장·구매", lockOk && b1 && g1 === 2000 - GUPG.mag.cost[0] && sv2.gup.mag === 3 && n === 2 && sv2.gold === g1 - GUPG.mag.cost[1] - GUPG.mag.cost[2] && lockH && half === 4 && rest === 6 && sv3.gold === 10 && nx && nx.k === "hedge" && nx.need === 0,
-      `잠김 막음 · ${GUPG.mag.cost[0]}골드 구매 · 저장 왕복 뒤 Lv3까지 · 청산 골드 ½ (9→4, 이어서 +6) · 다음 강화 ${nx && nx.k}`); }
+    const nx = nextGold({ cleared: 4, gold: 150, gup: { mag: 3 } }), nx0 = nextGold({ cleared: 0, gold: 0 }), nxAll = nextGold({ cleared: 6, gold: 0, gup: GUPMAX }); // 3.1.1: '아직 안 열림'과 '다 샀음'을 가른다
+    chk("저장·구매", lockOk && b1 && g1 === 2000 - GUPG.mag.cost[0] && sv2.gup.mag === 3 && n === 2 && sv2.gold === g1 - GUPG.mag.cost[1] - GUPG.mag.cost[2] && lockH && half === 4 && rest === 6 && sv3.gold === 10 && nx && nx.k === "hedge" && nx.need === 0 && nx0 && nx0.locked && nx0.st === 1 && nxAll === null,
+      `잠김 막음 · ${GUPG.mag.cost[0]}골드 구매 · 저장 왕복 뒤 Lv3까지 · 청산 골드 ½ (9→4, 이어서 +6) · 다음 강화 ${nx && nx.k} · 새 사람 = ${nx0 && nx0.locked ? nx0.st + "단계 통과 뒤 열림" : "?"} · 다 샀음 = ${nxAll === null ? "완료" : "?"}`); }
   }
   if (on("K")) {
   // K. 꼼수 봇: 한 가지 버릇만으로 끝까지 가는가 (실제 규칙, 손절매 구조 있음)
@@ -1726,7 +1744,7 @@ function bgmTick() {
 let VW = 400, VH = 700, SC = 1, DPR = 1;
 function resize() {
   const r = $("game").getBoundingClientRect(); DPR = window.devicePixelRatio || 1; VW = r.width; VH = r.height;
-  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); SC = scaleFor(st ? speed(st) : 200, VW, VH);
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); SC = st ? camScale(st, VW, VH) : scaleFor(200, VW, VH);
 }
 addEventListener("resize", resize);
 
@@ -2012,7 +2030,7 @@ function result(ok, extra, before) {
 // 성장 줄: 이번 판으로 나아진 것 — 새 아이템 해금(있으면) + 주운 골드와 다음 강화까지
 function growHtml(unl, dead) {
   const T = unl && TERMS[unl], nx = nextGold(save), gu = nx && GUPG[nx.k];
-  const goal = !nx ? `${I("check")}강화 완료` : nx.need <= 0 ? `<b class="g-ok">${gu.e} Lv${nx.l} 강화 가능</b>` : `${gu.e} Lv${nx.l}까지 <b>${nx.need}</b>`;
+  const goal = !nx ? `${I("check")}강화 완료` : nx.locked ? `${I("lock")}${nx.st}단계 통과 → 강화` : nx.need <= 0 ? `<b class="g-ok">${gu.e} Lv${nx.l} 강화 가능</b>` : `${gu.e} Lv${nx.l}까지 <b>${nx.need}</b>`;
   return (T ? `<div class="ui-card flat g-next g-new ui-enter-2"><span class="ui-em">${T.e}</span><span><b>${T.n}</b> 해금 · 모든 단계에 등장</span><span class="ui-badge">NEW</span></div>` : "")
     + `<div class="ui-card flat g-acct g-gold ui-enter-2">${I("gold")}<span>골드 +${run.gold || 0}${dead ? " (청산 ½)" : ""}</span>${goal}</div>`;
 }
@@ -2183,7 +2201,7 @@ function draw(dt) {
   if (zone && zone.t !== "bullrun") { ctx.fillStyle = zone.t === "swan" ? "rgba(120,0,20,.18)" : zone.t === "rush" ? "rgba(255,60,80,.10)" : zone.t === "vi" ? "rgba(150,170,210,.10)" : zone.t === "shk" ? "rgba(140,90,255,.08)" : zone.t === "fork" ? "rgba(255,224,102,.05)" : zone.dove ? "rgba(255,77,94,.07)" : "rgba(61,139,255,.08)"; ctx.fillRect(0, 0, W, H); }
   ctx.save();
   const px = st ? st.x : 0, py = st ? st.y : 0;
-  if (st) SC += (scaleFor(speed(st), W, H) - SC) * Math.min(1, dt * 2.5);
+  if (st) SC += (camScale(st, W, H) - SC) * Math.min(1, dt * 2.5);
   const SCb = SC; if (JUICE) SC *= 1 + fx.zoom; // 줌 펀치는 그리기에만 (규칙·봇 시야와 무관)
   const camX = px - (W * PX) / SC; camXg = camX;
   camY += (py - camY) * Math.min(1, dt * 5);

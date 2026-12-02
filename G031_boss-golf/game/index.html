@@ -576,7 +576,7 @@ const NOM = [6, 10, 14];            // 그린 빠르기(1~3)별 굴림 거리 �
 const q = new URLSearchParams(location.search), SPAN = Number(q.get("span") || 74), BACK = Number(q.get("back") || 60), WK = .8, SC_MAX = 3.4, FW = Number(q.get("fw") || 3);
 // 조정용 URL 값(검수·튜닝)이 하나라도 있으면 저장하지 않는다
 const DEBUG = ["stage", "hb", "xev", "xpool", "span", "back", "fw", "gs", "hole", "event", "xd", "tl", "n6", "h6", "c6", "w5", "w6", "kind", "sck", "wd", "scw"].some(k => q.has(k)); // 힘 0~100% → 핀 −BACK ~ +(SPAN−BACK)m (+바람×0.8), 숲 폭 FW
-const BASE = [100, 150, 200, 250, 300], EXT_MAX = 6, VER = "2026-12-01 홀 종류·이펙트";
+const BASE = [100, 150, 200, 250, 300], EXT_MAX = 6, VER = "2026-12-02 배수 칩 배치";
 // 내 직급 (단계 n → RANK[n-1]). 13 = 무한 라운드
 const RANK = ["신입", "사원", "대리", "과장", "선임과장", "팀장", "선임팀장", "수석팀장", "부장", "선임부장", "수석부장", "상무", "전무"];
 // 상대: kind boss(상사) · client(접대 상대) · rival(경쟁사). 대사: [이김(접대)/짐(경쟁), ×10, 티 남/크게 이김, 보통, 걸림]
@@ -1013,6 +1013,7 @@ const persist = () => { if (auto || selftesting || DEBUG) return; store.set(save
 // ═════════ 오락실 신호 ═════════
 let posted = 0, sink = null, lastInputEmit = 0;
 function emit(ev, data = {}) {
+  data = Object.assign({ ver: VER }, data);                // 빌드 구분
   if (sink) { sink.push({ ev, data }); return; }           // 자체 검사 [J]: 사람 흉내 판 기록
   if (auto || selftesting) return;                          // 봇·녹화·자체 검사 중엔 보내지 않는다
   try { if (parent !== window) { parent.postMessage({ type: "nhc-game", game: "G031", ev, data }, "*"); posted++; } } catch (e) {}
@@ -1151,7 +1152,7 @@ function drawPortrait(g, h, now) {
   g.fillStyle = KCOL[B.kind]; rr(g, bx, y + 34, bw2, 18, 9); g.fill();
   g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(B.t, bx + bw2 / 2, y + 47);
 }
-let SAB = 0; const safeB = () => SAB; // 아래 안전 영역(px) — setSafe 에서 한 번 잰다(매 프레임 스타일 계산 안 함)
+let SAB = 0, SAT = 0; const safeB = () => SAB; // 아래 안전 영역(px) — setSafe 에서 한 번 잰다(매 프레임 스타일 계산 안 함)
 function drawPower(g, h) {
   if (!["aim", "swing"].includes(R.ph) && !(R.ph === "fly" && R.pt < .4)) return; // 공을 따라가므로 곧 치운다
   const x0 = 104, x1 = VW - 20, y = VH - 132 - safeB(), w = x1 - x0, p = curP();
@@ -1350,6 +1351,36 @@ function ringSet(h, rbRef) {
   if (h.rival) { const r = Math.max(0, rbRef); return [[0, r - 7 * w, 1], [r - 7 * w, r - 3 * w, 2], [r - 3 * w, r - w, 5], [r - w, r, 10], [r, r + 12, "lose"]].map(q => [Math.max(0, q[0]), q[1], q[2]]).filter(q => q[1] > q[0]); }
   return [[0, rbRef, "win"], [rbRef, rbRef + w, 10], [rbRef + w, rbRef + 3 * w, 5], [rbRef + 3 * w, rbRef + k7 * w, 2], [rbRef + k7 * w, rbRef + tl * w, 1]].filter(s => s[1] > s[0]);
 }
+// 고리 배수 칩: 고리 위 점(앵커) 옆에 두되, 좁은 고리에서 서로 겹치면 세로로 밀어 한 줄로 쌓고, 화면 안(HUD 아래 ~ 힘 막대 위)에 가둔다. 앵커에서 떨어진 칩은 가는 지시선으로 잇는다
+const RCH = [], RCH_OBS = [], RCH_SZ = 13; let RCH_BOX = []; // RCH_BOX = 마지막으로 그린 칩 상자(자체 검사 [X7])
+const ringTag = (p, k) => ({ ax: p.X, ay: p.Y, t: k === "lose" ? "짐" : "×" + k, bg: BCOL[k], fg: k === 10 ? "#3a2a00" : k === "lose" ? "#fff" : "#1d2733" });
+function layoutTags(g, W, H, L) {
+  const hh = RCH_SZ + 10, gap = 4, top = 100 + SAT, bot = H - 146 - SAB, step = hh + gap;
+  g.font = `700 ${RCH_SZ}px ${FF}`;
+  for (const c of L) { c.w = g.measureText(c.t).width + 16; c.x = clamp(c.ax + 18, 6 + c.w / 2, W - 6 - c.w / 2); }
+  L.sort((a, b) => a.ay - b.ay);
+  const cl = []; // 묶음: 위 끝 t, 칩 목록. 원하는 자리(앵커 높이) 평균에 맞추고, 겹치면 앞 묶음과 합친다
+  const fit = b => { const n = b.c.length; let t = 0; b.c.forEach((c, k) => t += c.ay - hh / 2 - k * step); b.t = clamp(t / n, top, Math.max(top, bot - n * step + gap)); };
+  for (const c of L) { const b = { c: [c] }; fit(b); cl.push(b);
+    while (cl.length > 1) { const A = cl[cl.length - 2], B = cl[cl.length - 1]; if (B.t >= A.t + A.c.length * step) break; cl.pop(); A.c.push(...B.c); fit(A); } }
+  for (const b of cl) b.c.forEach((c, k) => c.y = b.t + hh / 2 + k * step);
+  // 그린 빠르기 칩(▶▶▶) 같은 고정 상자와 겹치면 옆으로 비킨다 (칩끼리는 세로로 이미 떨어져 있어 가로 이동은 겹침을 만들지 않는다)
+  for (const c of L) for (const o of RCH_OBS) { if (!(c.x - c.w / 2 < o.x + o.w && o.x < c.x + c.w / 2 && c.y - hh / 2 < o.y + o.h && o.y < c.y + hh / 2)) continue;
+    const r = o.x + o.w + 3 + c.w / 2, l = o.x - 3 - c.w / 2; c.x = r <= W - 6 - c.w / 2 && (r - c.x <= c.x - l || l < 6 + c.w / 2) ? r : l >= 6 + c.w / 2 ? l : c.x; }
+  return L.map(c => ({ x: c.x - c.w / 2, y: c.y - hh / 2, w: c.w, h: hh, t: c.t }));
+}
+function drawTags(g, W, H, L) {
+  RCH_BOX = layoutTags(g, W, H, L);
+  g.lineCap = "round";
+  const top = 100 + SAT, bot = H - 146 - SAB;
+  for (const c of L) { const dx = c.x - (c.ax + 18), dy = c.y - c.ay; if (dx * dx + dy * dy < 36 || c.ax < 0 || c.ax > W || c.ay < top - 10 || c.ay > bot + 10) continue; // 제자리거나 앵커가 화면 밖이면 선 없음
+    const ex = clamp(c.ax, c.x - c.w / 2 + 4, c.x + c.w / 2 - 4), ey = c.y;
+    g.strokeStyle = "rgba(29,39,51,.35)"; g.lineWidth = 3; g.beginPath(); g.moveTo(c.ax, c.ay); g.lineTo(ex, ey); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(c.ax, c.ay); g.lineTo(ex, ey); g.stroke();
+    g.fillStyle = c.bg; g.beginPath(); g.arc(c.ax, c.ay, 3, 0, 6.2832); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.stroke(); }
+  for (const c of L) chip(g, c.x, c.y, c.t, c.bg, c.fg, RCH_SZ);
+  L.length = 0;
+}
 function chip(g, X, Y, txt, bg, fg, size = 14, icon = null) {
   g.font = `700 ${size}px ${FF}`; const tw = g.measureText(txt).width, ih = icon ? size + 4 : 0, w = tw + 16 + ih, hh = size + 10;
   g.fillStyle = "rgba(0,0,0,.18)"; rr(g, X - w / 2, Y - hh / 2 + 2, w, hh, hh / 2); g.fill();
@@ -1401,6 +1432,7 @@ const STR = [];
 function renderScene(g, W, H, v) {
   const Wd = v.world, T = Wd.T, h = v.h, now = v.now;
   lens(W, H); if (v.zoom) C3.f *= 1 + v.zoom; // (카메라는 부르기 전에 camSet) · 긴 샷 카메라 줌
+  RCH.length = 0; RCH_OBS.length = 0; RCH_BOX = [];
   const hy = horizonY();
   sky(g, W, H, T, hy, now, v.bg);
   // 러프 체크무늬
@@ -1448,6 +1480,7 @@ function renderScene(g, W, H, v) {
   g.globalAlpha = 1;
   // 공 꼬리선
   for (const tr of [v.trail, v.trailB]) if (tr && tr.length > 1) drawTrail(g, tr, tr === v.trail ? v.trailCol : "255,236,190");
+  if (RCH.length) drawTags(g, W, H, RCH); // 배수 칩은 사람·깃대 위에 (가리지 않게)
   if (v.react) drawReact(g, v.react, H);
   if (v.labels) for (const L of v.labels) { const p = proj(L.x, L.y || 0, L.z); if (!p || p.Y < 60 || p.Y > H - 40) continue; chip(g, Math.max(40, Math.min(W - 40, p.X + (L.dx || 0))), p.Y + (L.dy || 0), L.t, L.bg, L.fg, L.size || 14, L.icon || null); }
 }
@@ -1471,9 +1504,9 @@ function drawRings(g, W, H, h, rb, now, v) {
   { const P = circlePts(0, h.P, rb, 72); if (allFront(P, 72)) { g.lineWidth = 2.5; g.strokeStyle = "rgba(229,56,63,.9)"; g.setLineDash([6, 5]); g.beginPath(); addPoly(g, P, 72); g.stroke(); g.setLineDash([]); } }
   // 고리 이름표: 줄 오른쪽 2.4m, 지금 보는 쪽(상사 공 쪽)
   const sd = v.side || -1;
-  for (const [a, b, k] of segs) { if (k === "win") continue; const rm = (a + b) / 2, lx = Math.min(rm * .7, 2.6); if (rm < 1.2) continue; const p = proj(lx, 0, h.P + sd * Math.sqrt(rm * rm - lx * lx)); if (!p) continue;
+  for (const [a, b, k] of segs) { if (k === "win") continue; const rm = (a + b) / 2, lx = Math.min(rm * .7, 2.6); if (rm < 1.2 && k !== 10) continue; /* ×10 은 핀 바로 옆이어도 늘 이름표 */ const p = proj(lx, 0, h.P + sd * Math.sqrt(rm * rm - lx * lx)); if (!p) continue;
     const hpx = (b - a) * p.s * Math.abs(C3.sp); if (k !== 10 && hpx < 13) continue;
-    chip(g, p.X + 18, p.Y, k === "lose" ? "짐" : "×" + k, BCOL[k], k === 10 ? "#3a2a00" : k === "lose" ? "#fff" : "#1d2733", 13); }
+    RCH.push(ringTag(p, k)); }
 }
 // 장타 홀 띠: 핀 둘레 고리 대신 페어웨이를 가로지르는 줄 띠(부호 있는 거리 dP — 판정과 같은 숫자). 가운데 원판 몫은 펜스까지
 function drawBands(g, W, H, h, rb, now, v) {
@@ -1485,7 +1518,7 @@ function drawBands(g, W, H, h, rb, now, v) {
   for (const [a, b] of segs) { const A = proj(-X, .02, h.P - b), B = proj(X, .02, h.P - b); if (A && B) { g.moveTo(A.X, A.Y); g.lineTo(B.X, B.Y); } } g.stroke();
   { const A = proj(-X, .03, h.P - rb), B = proj(X, .03, h.P - rb); if (A && B) { g.lineWidth = 2.5; g.strokeStyle = "rgba(229,56,63,.9)"; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(A.X, A.Y); g.lineTo(B.X, B.Y); g.stroke(); g.setLineDash([]); } }
   for (const [a, b, k] of segs) { if (k === "win") continue; const z = h.P - (a + b) / 2, p = proj(2.6, 0, a === 0 ? (h.P - b + h.fz) / 2 : z); if (!p) continue; const hpx = (b - a) * p.s * Math.abs(C3.sp); if (k !== 10 && hpx < 13) continue;
-    chip(g, p.X + 18, p.Y, k === "lose" ? "짐" : "×" + k, BCOL[k], k === 10 ? "#3a2a00" : k === "lose" ? "#fff" : "#1d2733", 13); }
+    RCH.push(ringTag(p, k)); }
   const f = proj(4, 0, h.fz + 2); if (f) chip(g, f.X + 10, f.Y, "OB", "#e5383f", "#fff", 13);
 }
 // 워터 홀 연못: 물 · 모래 둑 · 물결(보통 화질) — 줄 위(x=0) 앞뒤 가장자리 = 판정 경계
@@ -1560,7 +1593,7 @@ function drawPin(g, v, p, now) {
   const a = proj(0, 2.6, h.P), b = proj(.45, 2.35 + wave, h.P + wd * 1.1), c = proj(0, 2.05, h.P);
   if (a && b && c) { g.fillStyle = "#ff5a5f"; g.beginPath(); g.moveTo(a.X, a.Y); g.quadraticCurveTo((a.X + b.X) / 2, (a.Y + b.Y) / 2 - .1 * s, b.X, b.Y); g.lineTo(c.X, c.Y); g.closePath(); g.fill(); }
   // 그린 빠르기 (굴림 어림용): 깃대 옆 화살표 1~3개
-  if (v.speedChip && s > 3) { const X0 = p.X + 16, Y = top + 8, fast = h.gsx > 1; g.fillStyle = "rgba(255,255,255,.94)"; rr(g, X0 - 6, Y - 12, fast ? 70 : 58, 24, 12); g.fill();
+  if (v.speedChip && s > 3) { const X0 = p.X + 16, Y = top + 8, fast = h.gsx > 1; g.fillStyle = "rgba(255,255,255,.94)"; rr(g, X0 - 6, Y - 12, fast ? 70 : 58, 24, 12); g.fill(); RCH_OBS.push({ x: X0 - 9, y: Y - 15, w: (fast ? 70 : 58) + 6, h: 30 });
     for (let k = 0; k < 3; k++) { g.fillStyle = k < h.spd ? "#1d6b2a" : "rgba(29,107,42,.18)"; const X = X0 + k * 16; g.beginPath(); g.moveTo(X, Y - 7); g.lineTo(X + 10, Y); g.lineTo(X, Y + 7); g.fill(); }
     if (fast) { g.fillStyle = "#e5383f"; g.font = `700 14px ${FF}`; g.textAlign = "left"; g.fillText("+", X0 + 49, Y + 5); } }
 }
@@ -2417,12 +2450,29 @@ function selftest() {
     fx.shakeLog = []; gfT = 0; for (let k = 1; k <= 10; k++) gfShake(k); const shakes = fx.shakeLog.length; fx.shakeLog = [];
     const am = ms.reduce((a, b) => a + b, 0) / Math.max(1, ms.length);
     ok(!err && !blank && scenes >= 24 && drawn.size === 3 && maxP <= 100 && maxRip <= 6 && maxRipL <= 2 && shakes * .15 <= .5 && am < 16, `[X6] 이펙트: 퍼팅·장타·워터 ${scenes}장면 × 보통·가볍게(물보라·모래·충격파·물결·반응 팝·홀인·줌 켠 채) 오류 ${err || "없음"} · 빈 화면 ${blank} · 파티클 최대 ${maxP}(100) · 물결 ${maxRip}/가볍게 ${maxRipL} · 흔들림 1초에 ${shakes}번×0.15초 · 한 장 평균 ${am.toFixed(1)}ms`); }
+  // [X7] 고리 배수 칩: 홀 종류(보통·퍼팅·장타·워터) × 상사·접대·경쟁사·혼합·무한 × 조준·상대 샷 끝·굴림·판정 장면을 375×760·520×800(데스크톱 = 게임 폭 상한)에 그려, 칩 상자끼리 안 겹치고 화면 안(HUD 아래 ~ 힘 막대 위)에 있는지
+  { let err = "", scenes = 0, chips = 0, over = 0, out2 = 0, ten = 0, tenN = 0; const bad = [], kinds = new Set(); const keep = { R, VW, VH, LITE };
+    try {
+      for (const [w, hgt] of [[375, 760], [520, 800]]) { const c3 = document.createElement("canvas"); c3.width = w; c3.height = hgt; const g3 = c3.getContext("2d"); VW = w; VH = hgt;
+        for (const kd of ["N", "P", "D", "W"]) for (const n of [2, 6, 9, 12, END_N]) for (let seed = 1; seed <= 4; seed++) for (const [ph, pt] of [["aim", .5], ["boss", 2.4], ["roll", .6], ["judge", .5]]) {
+          R = newRound(n, 60 + seed, { quiet: true, kind: kd }); R.gOn = true; startHole(R, 1); const h = R.h; if (h.kind !== kd) continue; kinds.add(kd);
+          const L = kd === "W" ? h.P - h.rb - 1 : h.rival ? h.P - h.rb + .5 * h.k : h.P - h.rb - 1.5 * h.k;
+          if (ph === "roll" || ph === "judge") R.shot = { p: .5, m: L, sc: 1, L, path: rollPath(h, L), x: L, v: 1, stopped: ph === "judge" };
+          go(R, ph); R.pt = pt; while (R.q.length) R.q.shift(); fx.rbShow = null; CAM.mode = ""; scenes++;
+          draw3d(1 / 60, 1 + pt, g3); const B = RCH_BOX, top = 100 + SAT, bot = hgt - 146 - SAB; chips += B.length;
+          if (ph === "aim" && !h.ob) { tenN++; if (B.some(b => b.t === "×10")) ten++; else bad.push(`${w} ${kd}${n}-${seed}:×10없음 rb${R.rbRef.toFixed(1)}${h.rival ? "경쟁" : ""}`); }
+          for (const b of B) if (b.x < 0 || b.y < top - .5 || b.x + b.w > w || b.y + b.h > bot + .5) { out2++; bad.push(`${w} ${kd}${n}-${seed}-${ph}:${b.t}밖`); }
+          for (const a of B) for (const b of RCH_OBS) if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) { over++; bad.push(`${w} ${kd}${n}-${seed}-${ph}:${a.t}/빠르기`); }
+          for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) { over++; bad.push(`${w} ${kd}${n}-${seed}-${ph}:${a.t}/${b.t}`); } } } }
+    } catch (e) { err = String(e && e.stack || e).slice(0, 200); }
+    R = keep.R; VW = keep.VW; VH = keep.VH; LITE = keep.LITE; CAM.mode = ""; fx.rbShow = null; RCH_BOX = [];
+    ok(!err && kinds.size === 4 && scenes >= 500 && chips > scenes && !over && !out2 && ten === tenN, `[X7] 고리 배수 칩 ${scenes}장면(375·520 폭, 홀 4종 × 상사·접대·경쟁사·혼합·무한) 칩 ${chips}개: 겹침(칩끼리·빠르기 칩) ${over} · 화면 밖 ${out2} · 조준 보기 ×10 칩 ${ten}/${tenN} ${err} ${bad.slice(0, 6).join(" ")}`); }
   document.body.insertAdjacentHTML("beforeend", `<pre id="selftest" style="position:fixed;inset:0;background:#0b1a10;color:#9ff0b0;z-index:99;margin:0;padding:10px;font:11px/1.45 ui-monospace,Menlo,monospace;overflow:auto;white-space:pre-wrap">SELFTEST ${pass}/${total}\n\n${out.join("\n")}</pre>`);
   document.title = `SELFTEST ${pass}/${total}`;
 }
 
 // ═════════ 시작 ═════════
-function setSafe() { const d = document.createElement("div"); d.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom)"; document.body.appendChild(d); SAB = d.getBoundingClientRect().height; document.documentElement.style.setProperty("--sab", SAB + "px"); d.remove(); }
+function setSafe() { const d = document.createElement("div"); d.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom)"; document.body.appendChild(d); SAB = d.getBoundingClientRect().height; document.documentElement.style.setProperty("--sab", SAB + "px"); d.style.height = "env(safe-area-inset-top)"; SAT = d.getBoundingClientRect().height; d.remove(); }
 addEventListener("resize", setSafe);
 resize(); setSafe(); FF = getComputedStyle(document.body).fontFamily || FF;
 if (q.has("selftest")) { setTimeout(selftest, 30); }

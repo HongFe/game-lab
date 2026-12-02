@@ -1,6 +1,6 @@
 // ── logic:start (G040 잿불 원정대 — 판 규칙·전투·보스·봇·자체 검사. DOM·three 없음 → node 로 그대로 돌린다)
 // 좌표: x = 진행(오른쪽 +), z = 깊이(0 = 화면 앞, 120 = 안쪽), y = 높이. 단위는 brief 수치와 같다(사거리 140 = 140)
-const G040_VER = "2.2.0";
+const G040_VER = "2.3.0";
 const DT = 1 / 60;
 const Z0 = 8, Z1 = 112, HZ = 18, HALF_W = 320;
 function rngOf(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -45,6 +45,16 @@ const ITEMS = {
   dagger: { n: 5, dmg: 9, spd: 640, throw: 1 }, hatchet: { n: 3, dmg: 16, spd: 360, throw: 1, knock: 1 }, oil: { n: 2, dmg: 4, spd: 330, throw: 1 },
   coin: { gold: 1 }, silver: { gold: 5 }, gem: { gold: 20 }, fire: { scroll: "nova" }, shadow: { scroll: "roots" }, key: { key: 1 },
 };
+// 2.3 고전 플레이 방식 (research §1-2·1-4·1-5·1-7)
+//   비상기(⚔ + ⤒ 동시): 자기 체력 CRUSH.cost 를 깎고 둘레를 쓸어 냄 — 둘러싸였을 때 탈출. 체력이 모자라면 안 나감(스스로 죽지 않음)
+//   레벨업 보상: Lv2 새 기술 일어나며 반격 · Lv3 마법1 +1 · Lv4 새 기술 뒤돌아치기 · Lv5 마법2 +1
+//   보물 값: 정산 화면이 하나씩 센다(합계 = 주운 보물). 보스 전리품은 상점에서 팔거나 장비로 바꾼다
+const CRUSH = { frac: .08, min: 6, r: 125, rz: 50, dmg: 12, dur: .5, inv: .55, win: .084 };
+const LV_REWARD = { 2: { k: "move", m: "rise" }, 3: { k: "ch", i: 0 }, 4: { k: "move", m: "back" }, 5: { k: "ch", i: 1 } };
+const TREASURE = [["coin", 1], ["silver", 5], ["gem", 20]];
+const LOOT = { kiln: { sell: 80, gear: "gauntlet" }, witch: { sell: 120, gear: null } };
+const GEAR = { gauntlet: { atk: 3, dur: 6 } };
+const crushCost = p => Math.max(CRUSH.min, Math.round(p.maxHp * CRUSH.frac));
 const LANES = [[Z0, 43], [43, 78], [78, Z1]];
 const laneOf = z => z < 43 ? 0 : z < 78 ? 1 : 2;
 
@@ -117,7 +127,8 @@ function newRun(o) {
   S.res = o.res || "charge"; S.routes = Object.assign({}, o.routes || {}); S.nofreeze = !!o.nofreeze;
   S.p = { id: 0, kind: "hero", x: 120, z: 60, y: 0, vx: 0, vz: 0, vy: 0, ox: 120, oz: 60, oy: 0, face: 1, st: "idle", stT: 0, maxHp: H.hp, hp: H.hp, maxMp: H.mp, mp: H.mp,
     lvl: 1, xp: XP_AT[lvl - 1], atk: 0, combo: 0, chainT: 0, buf: false, hitDone: false, inv: 0, spCd: 0, hold: 0, jhit: null, gold: 0, item: null, scrolls: [], sel: 0, rings: [], springT: 0,
-    hits: 0, comboT: 0, blockT: 0, castSpell: null, thrown: 0, runT: 0, pots: 0, keys: 0, ch: Object.assign({}, CHARGES[hero]), chMax: Object.assign({}, CHARGES[hero]), stole: [] };
+    hits: 0, comboT: 0, blockT: 0, castSpell: null, thrown: 0, runT: 0, pots: 0, keys: 0, ch: Object.assign({}, CHARGES[hero]), chMax: Object.assign({}, CHARGES[hero]), stole: [],
+    aT: -9, jT: -9, revT: 0, revOn: false, revFace: 1, gua: false, gear: null, loot: [] };
   S.stats.treasure = { coin: 0, silver: 0, gem: 0 }; S.stats.moves = {};
   for (let i = 1; i < lvl; i++) levelUp(S, true);
   (o.rings || []).forEach(r => S.p.rings.push(r));
@@ -131,14 +142,19 @@ function newRun(o) {
 function stageDef(S) { return STAGES[S.stage]; }
 function areaDef(S) { const D = stageDef(S), alt = D.alt && D.alt[S.area]; return alt && S.routes[S.area] === alt.route ? alt : D.areas[S.area]; }
 // 스테이지 사이에 들고 가는 것(레벨·금화·아이템·반지·물약) — 마법 횟수는 가득 채워 시작
-function carryOf(S) { const p = S.p; return { lvl: p.lvl, xp: p.xp, gold: p.gold, item: p.item ? Object.assign({}, p.item) : null, scrolls: p.scrolls.slice(), rings: p.rings.slice(), pots: p.pots, chMax: Object.assign({}, p.chMax) }; }
-function applyCarry(S, c) { const p = S.p; while (p.lvl < (c.lvl || 1)) levelUp(S, true); p.xp = Math.max(p.xp, c.xp || 0); p.gold = c.gold || 0; p.item = c.item ? Object.assign({}, c.item) : null; p.scrolls = (c.scrolls || []).slice(0, 2); p.rings = (c.rings || []).slice(0, 2); p.pots = c.pots || 0; if (c.chMax) for (const k in p.chMax) p.chMax[k] = Math.max(p.chMax[k], c.chMax[k] || 0); p.ch = Object.assign({}, p.chMax); p.hp = p.maxHp; }
+function carryOf(S) { const p = S.p; return { lvl: p.lvl, xp: p.xp, gold: p.gold, item: p.item ? Object.assign({}, p.item) : null, scrolls: p.scrolls.slice(), rings: p.rings.slice(), pots: p.pots, chMax: Object.assign({}, p.chMax), gear: p.gear ? Object.assign({}, p.gear) : null, loot: p.loot.slice() }; }
+function applyCarry(S, c) { const p = S.p; while (p.lvl < (c.lvl || 1)) levelUp(S, true); p.xp = Math.max(p.xp, c.xp || 0); p.gold = c.gold || 0; p.item = c.item ? Object.assign({}, c.item) : null; p.scrolls = (c.scrolls || []).slice(0, 2); p.rings = (c.rings || []).slice(0, 2); p.pots = c.pots || 0; if (c.chMax) for (const k in p.chMax) p.chMax[k] = Math.max(p.chMax[k], c.chMax[k] || 0); p.ch = Object.assign({}, p.chMax); p.hp = p.maxHp; p.gear = c.gear ? Object.assign({}, c.gear) : null; p.loot = (c.loot || []).slice(); }
+// 보물 정산: 주운 보물을 종류마다 하나씩 센다. 합계 = 주운 보물 값(금화 1·은괴 5·보석 20)
+function tallyOf(T) { T = T || {}; const items = []; let sum = 0; for (const [k, v] of TREASURE) { const n = T[k] | 0; for (let i = 0; i < n; i++) { items.push({ k, v }); sum += v; } } return { items, sum, n: items.length }; }
 // 상점 (①→② 사이): 4칸 — 물약 · 던지기 묶음 · 두루마리 · 반지(무작위). 다시 뽑기 1번
+// 2.3 마을 상점: 물약 · 던지기 묶음 · 기름병 · 두루마리 · 반지(무작위) + 보스 전리품 팔기/바꾸기
 function shopList(seed, owned) { const r = rngOf(seed * 13 + 5), th = r() < .5 ? ["dagger", 25] : ["hatchet", 35], sc = r() < .5 ? ["fire", 40] : ["shadow", 40], pool = RINGS.filter(x => !(owned || []).includes(x)), rg = pool.length ? pool[Math.floor(r() * pool.length)] : null;
-  return [{ kind: "pot", price: 30 }, { kind: th[0], price: th[1] }, { kind: sc[0], price: sc[1] }].concat(rg ? [{ kind: "ring", ring: rg, price: 60 }] : []); }
+  return [{ kind: "pot", price: 30 }, { kind: th[0], price: th[1] }, { kind: "oil", price: 30 }, { kind: sc[0], price: sc[1] }].concat(rg ? [{ kind: "ring", ring: rg, price: 60 }] : []); }
+function shopSell(c, k) { const i = (c.loot || []).indexOf(k); if (i < 0) return false; c.loot.splice(i, 1); c.gold = (c.gold || 0) + LOOT[k].sell; return true; }
+function shopTrade(c, k) { const i = (c.loot || []).indexOf(k), g = LOOT[k] && LOOT[k].gear; if (i < 0 || !g) return false; c.loot.splice(i, 1); c.gear = { kind: g, dur: GEAR[g].dur }; return true; }
 function shopBuy(c, it) { if (!it || it.sold || (c.gold || 0) < it.price) return false;
   if (it.kind === "pot") { if ((c.pots || 0) >= 3) return false; c.pots = (c.pots || 0) + 1; }
-  else if (it.kind === "dagger" || it.kind === "hatchet") { if (c.item && c.item.kind === it.kind) c.item.n += ITEMS[it.kind].n; else c.item = { kind: it.kind, n: ITEMS[it.kind].n }; }
+  else if (it.kind === "dagger" || it.kind === "hatchet" || it.kind === "oil") { if (c.item && c.item.kind === it.kind) c.item.n += ITEMS[it.kind].n; else c.item = { kind: it.kind, n: ITEMS[it.kind].n }; }
   else if (it.kind === "fire" || it.kind === "shadow") { c.scrolls = c.scrolls || []; if (c.scrolls.length >= 2) return false; c.scrolls.push(ITEMS[it.kind].scroll); }
   else if (it.kind === "ring") { c.rings = c.rings || []; if (c.rings.length >= 2 || c.rings.includes(it.ring)) return false; c.rings.push(it.ring); }
   c.gold -= it.price; it.sold = true; return true; }
@@ -158,12 +174,13 @@ function startArea(S, a) {
   for (const [x0, x1, z, n, kind] of A.cache || []) for (let i = 0; i < n; i++) S.pk.push({ id: S.nid++, kind, x: n > 1 ? x0 + (x1 - x0) * i / (n - 1) : x0, z: z + Math.sin(i * 1.7) * 14, y: 0, vy: 0, n: 1, t: 0 });
   S.segStart = S.t; S.segDmg0 = S.stats.dmgTaken; S.seg = a;
   S.tokens = stageDef(S).tokens + (a === 1 && S.stage === 0 ? 2 : 0);   // 구역 2는 한 마리 더 덤빈다
+  S.guardOn = !(S.stage === 0 && a === 0);   // 2.3 숯도깨비 막기는 첫 구역(배우는 곳) 다음부터
   ev(S, "area", { stage: S.stage, area: a });
 }
 function startBoss(S) {
   S.phase = "boss"; S.seg = 2; S.segStart = S.t; S.segDmg0 = S.stats.dmgTaken;
   S.en.length = 0; S.pr.length = 0; S.pk.length = 0; S.props.length = 0; S.hz.length = 0; S.tele.length = 0; S.sp.length = 0;
-  S.terr = [];
+  S.terr = []; S.guardOn = false;
   const p = S.p, A0 = 0; p.x = p.ox = A0 + 150; p.z = p.oz = 60; p.y = p.vy = 0; p.st = "idle"; p.face = 1;
   p.mp = Math.min(p.maxMp, p.mp + 20);
   S.lock = { x0: A0, x1: A0 + ARENA_W }; S.camX = A0 + ARENA_W / 2; S.go = false;
@@ -193,8 +210,8 @@ function stepRun(S, inp) {
   S.ev.length = 0;
   if (S.over || S.phase === "camp") return;
   inp = inp || IN0;
-  const P = S.prevIn, I = { mx: clamp(inp.mx || 0, -1, 1), mz: clamp(inp.mz || 0, -1, 1), run: !!inp.run, atk: !!inp.atk, atkP: !!inp.atk && !P.atk, jumpP: !!inp.jump && !P.jump,
-    magP: !!inp.mag && !P.mag, mag2P: !!inp.mag2 && !P.mag2, sp: !!inp.sp, spP: !!inp.sp && !P.sp, itemP: !!inp.item && !P.item, cycP: !!inp.cyc && !P.cyc };
+  const P = S.prevIn, I = { mx: clamp(inp.mx || 0, -1, 1), mz: clamp(inp.mz || 0, -1, 1), run: !!inp.run, atk: !!inp.atk, atkP: !!inp.atk && !P.atk, jumpP: !!inp.jump && !P.jump, jumpH: !!inp.jump,
+    magP: !!inp.mag && !P.mag, mag2P: !!inp.mag2 && !P.mag2, sp: !!inp.sp, spP: !!inp.sp && !P.sp, itemP: !!inp.item && !P.item, cycP: !!inp.cyc && !P.cyc, nocmd: !!inp.nocmd };
   S.prevIn = { atk: I.atk, jump: !!inp.jump, mag: !!inp.mag, mag2: !!inp.mag2, sp: I.sp, item: !!inp.item, cyc: !!inp.cyc };
   if (S.stop > 0) { S.stop -= DT; if (I.atkP) S.p.buf = true; return; }
   if (S.freeze > 0) { S.freeze -= DT; S.p.ox = S.p.x; return; }
@@ -244,7 +261,7 @@ function progress(S) {
       if (!W.q.length && alive === 0) { S.wave = null; S.lock = null; S.go = true; ev(S, "clear", {}); }
     }
   } else if (S.phase === "boss") {
-    if (S.boss && S.boss.dead && !S.winT && !S.over) { S.winT = 1.6; segDone(S); for (const k in S.p.ch) S.p.ch[k] = S.p.chMax[k]; ev(S, "bossdie", { x: S.boss.x, z: S.boss.z }); for (const e of S.en) if (!e.dead && e !== S.boss) kill(S, e, true); }
+    if (S.boss && S.boss.dead && !S.winT && !S.over) { S.winT = 1.6; segDone(S); for (const k in S.p.ch) S.p.ch[k] = S.p.chMax[k]; ev(S, "bossdie", { x: S.boss.x, z: S.boss.z }); if (LOOT[S.boss.type]) { S.p.loot.push(S.boss.type); ev(S, "loot", { k: S.boss.type }); } for (const e of S.en) if (!e.dead && e !== S.boss) kill(S, e, true); }
   }
 }
 function segDone(S) { const k = S.seg | 0; S.stats.segT[k] = S.t - S.segStart; S.stats.segDmg[k] = S.stats.dmgTaken - S.segDmg0; S.segClear = (S.segClear || 0) + 1; }
@@ -294,8 +311,14 @@ const approach = (v, t, a) => v < t ? Math.min(t, v + a) : Math.max(t, v - a);
 function setSt(a, st) { a.st = st; a.stT = 0; }
 function updPlayer(S, I) {
   const p = S.p, H = S.H;
-  p.stT += DT; if (p.inv > 0) p.inv -= DT; if (p.spCd > 0) p.spCd -= DT; if (p.springT > 0) p.springT -= DT; if (p.chainT > 0) p.chainT -= DT;
+  p.stT += DT; if (p.inv > 0) p.inv -= DT; if (p.spCd > 0) p.spCd -= DT; if (p.springT > 0) p.springT -= DT; if (p.chainT > 0) p.chainT -= DT; if (p.dashCd > 0) p.dashCd -= DT;
   if (p.st === "dead") return;
+  // 2.3 막대를 몸 반대쪽으로 젖힌 순간(0.2초) = '뒤' 입력 — 뒤 + ⤒ 특기, 뒤 + ⚔ 뒤돌아치기(Lv4)
+  const rev = Math.abs(I.mx) > .5 && sgn(I.mx) !== p.face;
+  if (rev && !p.revOn && !I.nocmd) { p.revT = .2; p.revFace = p.face; } p.revOn = rev; if (p.revT > 0) p.revT -= DT;
+  // 2.3 비상기: ⚔ 와 ⤒ 를 거의 동시에(0.084초 안) — 먼저 누른 쪽의 시작 동작을 끊고 나간다
+  if (I.atkP) p.aT = S.t; if (I.jumpP) p.jT = S.t;
+  if (!I.nocmd && (I.atkP || I.jumpP) && Math.abs(p.aT - p.jT) <= CRUSH.win && crushable(S, p)) { tryCrush(S); clampP(S, p); return; }
   // 아이템 바꾸기·쓰기
   const slots = itemSlots(p);
   if (I.cycP && slots.length > 1) { p.sel = (p.sel + 1) % slots.length; ev(S, "cyc", {}); }
@@ -310,19 +333,24 @@ function updPlayer(S, I) {
     else if (I.atkP && !p.jhit) { p.jhit = { t: 0, hit: [] }; ev(S, "swing", { j: 1 }); }
     if (p.jhit) { p.jhit.t += DT; if (p.jhit.t < .28) meleeHit(S, { dmg: H.jump + p.atk, reach: 64, back: 8, air: 1, once: p.jhit.hit, knock: 0, kind: "jump" }); }
     if (p.y <= 0) { p.y = 0; p.vy = 0; p.jhit = null; if (p.st === "jump") setSt(p, "idle"); ev(S, "land", {});
-      if (p.dstab) { p.dstab = false; const hit = []; for (const e of S.en) { if (e.dead || e.st === "under" || hit.includes(e.id)) continue; if (Math.abs(e.x - (p.x + p.face * 20)) < 56 && inDepth(p, e) && e.y < 40) { hit.push(e.id); dmgEnemy(S, e, 14 + p.atk, { kind: "jump", x: p.x, knock: 1 }); } } S.shake = Math.max(S.shake, .15); ev(S, "dstab", { x: p.x + p.face * 20, z: p.z }); } }
+      // 내려찍기 착지: 쓰러진 적에게 ×1.5
+      if (p.dstab) { p.dstab = false; const hit = []; for (const e of S.en) { if (e.dead || e.st === "under" || hit.includes(e.id)) continue; if (Math.abs(e.x - (p.x + p.face * 20)) < 56 && inDepth(p, e) && e.y < 40) { hit.push(e.id); dmgEnemy(S, e, (14 + p.atk) * (e.st === "down" || e.st === "air" ? 1.5 : 1), { kind: "jump", x: p.x, knock: 1, gb: 1 }); } } S.shake = Math.max(S.shake, .15); ev(S, "dstab", { x: p.x + p.face * 20, z: p.z }); } }
     clampP(S, p); return;
   }
   // 상태별
   if (p.st === "hurt" && p.stT > .3) setSt(p, "idle");
-  if (p.st === "down" && p.stT > 1.0) { setSt(p, "getup"); p.inv = Math.max(p.inv, 1.0); }
-  if (p.st === "getup" && p.stT > .4) setSt(p, "idle");
+  if ((p.st === "down" || p.st === "getup") && I.atkP && p.lvl >= 2) p.gua = true;   // Lv2 일어나며 반격: 쓰러진 동안 ⚔
+  if (p.st === "down" && p.stT > 1.0) { if (p.gua) { p.gua = false; p.dhit = []; setSt(p, "rise"); p.inv = Math.max(p.inv, .5); foundMove(S, "rise"); ev(S, "swing", { rise: 1 }); } else { setSt(p, "getup"); p.inv = Math.max(p.inv, 1.0); } }
+  if (p.st === "getup" && p.stT > .4) { if (p.gua) { p.gua = false; p.dhit = []; setSt(p, "rise"); p.inv = Math.max(p.inv, .4); foundMove(S, "rise"); ev(S, "swing", { rise: 1 }); } else setSt(p, "idle"); }
+  if (p.st === "rise") { if (p.stT >= .1) meleeHit(S, { dmg: 9 + p.atk, reach: 70, back: 70, once: p.dhit, knock: 1, kind: "melee", gb: 1 }); if (p.stT > .36) setSt(p, "idle"); }
+  if (p.st === "back") { if (p.stT >= .08) meleeHit(S, { dmg: 13 + p.atk, reach: 84, back: 10, once: p.dhit, knock: 1, kind: "melee", c3: 1, gb: 1 }); if (p.stT > .34) setSt(p, "idle"); }
+  if (p.st === "crush") { if (p.stT >= .1 && !p.crushHit) { p.crushHit = true; crushHit(S); } if (p.stT > CRUSH.dur) setSt(p, "idle"); }
   if (p.st === "cast" && p.stT >= (SPELLS[p.castSpell].cast || 0)) { doSpell(S, p.castSpell); setSt(p, "idle"); }
   if (p.st === "roll") { p.x += p.rdx * 300 * DT; p.z += p.rdz * 200 * DT; if (p.stT > .38) setSt(p, "idle"); }
-  if (p.st === "dash") { p.x += p.face * 300 * DT; meleeHit(S, { dmg: 12 + p.atk, reach: 46, back: 12, once: p.dhit, knock: 1, kind: "dash" }); if (p.stT > .34) setSt(p, "idle"); }
-  if (p.st === "block") { p.blockT += DT; if (!I.sp) setSt(p, "idle"); }
-  if (p.st === "slide") { p.x += p.face * 330 * DT; meleeHit(S, { dmg: 8 + p.atk, reach: 40, back: 10, once: p.dhit, knock: 1, kind: "dash", low: 1, steal: S.hero === "gale" && p.lvl >= 3 }); if (p.stT > .42) setSt(p, "idle"); }
-  if (p.st === "launch") { if (p.stT >= .1 && p.stT - DT < .1) meleeHit(S, { dmg: 9 + p.atk, reach: 60, back: 10, once: p.dhit, launch: .7, kind: "melee" }); if (p.stT > .38) setSt(p, "idle"); }
+  if (p.st === "dash") { p.x += p.face * 300 * DT; meleeHit(S, { dmg: 12 + p.atk, reach: 46, back: 12, once: p.dhit, knock: 1, kind: "dash", gb: 1, dash: 1 }); if (p.stT > .34) setSt(p, "idle"); }
+  if (p.st === "block") { p.blockT += DT; if (!I.sp && !(p.blockJ && I.jumpH)) setSt(p, "idle"); }
+  if (p.st === "slide") { p.x += p.face * 330 * DT; meleeHit(S, { dmg: 8 + p.atk, reach: 40, back: 10, once: p.dhit, knock: 1, kind: "dash", low: 1, gb: 1, dash: 1, steal: S.hero === "gale" && p.lvl >= 3 }); if (p.stT > .42) setSt(p, "idle"); }
+  if (p.st === "launch") { if (p.stT >= .1 && p.stT - DT < .1) meleeHit(S, { dmg: 9 + p.atk, reach: 60, back: 10, once: p.dhit, launch: .7, kind: "melee", gb: 1 }); if (p.stT > .38) setSt(p, "idle"); }
   if (p.st === "atk") {
     const c = p.combo, d = H.dur[c];
     if (I.atkP) p.buf = true;
@@ -354,12 +382,14 @@ function updPlayer(S, I) {
     if (Math.abs(I.mx) > .1) p.face = sgn(I.mx);
     p.runT = run && Math.abs(I.mx) > .3 ? p.runT + DT : 0;
     setStQuiet(p, Math.abs(p.vx) + Math.abs(p.vz) > 8 ? "walk" : "idle");
-    if (I.jumpP) { p.vy = 340; p.y = .01; p.jhit = null; setSt(p, "jump"); ev(S, "jump", {}); }
+    if (I.jumpP && p.revT > 0) { p.revT = 0; if (H.sp === "block") { p.face = p.revFace; trySpecial(S, I); p.blockJ = true; } else { p.face = sgn(I.mx); trySpecial(S, I); } foundMove(S, "sp"); }   // 뒤 + ⤒ = 특기(막기·구르기·별걸음)
+    else if (I.jumpP) { p.vy = 340; p.y = .01; p.jhit = null; setSt(p, "jump"); p.jumpT = S.t; ev(S, "jump", {}); }
     else if ((I.magP || I.mag2P)) trySpell(S, H.spells[I.mag2P ? 1 : 0]);
-    else if (I.spP || (S.hero === "iron" && I.sp)) trySpecial(S, I);
+    else if (I.spP || (S.hero === "iron" && I.sp)) { trySpecial(S, I); p.blockJ = false; }
+    else if (I.atkP && p.revT > 0 && p.lvl >= 4) { p.revT = 0; p.face = sgn(I.mx); p.dhit = []; setSt(p, "back"); foundMove(S, "back"); ev(S, "swing", { back: 1, last: 1 }); }   // Lv4 뒤 + ⚔ = 뒤돌아치기
     else if (I.itemP) useItem(S);
     else if (I.atkP && p.runT > .15 && I.mz < -.6) { p.dhit = []; setSt(p, "slide"); foundMove(S, "slide"); ev(S, "swing", { slide: 1 }); }   // 숨은 기술: 달리다 ↓ + ⚔ = 슬라이딩
-    else if (I.atkP && p.runT > .15) { p.dhit = []; setSt(p, "dash"); ev(S, "swing", { dash: 1 }); }
+    else if (I.atkP && p.runT > .15 && !(p.dashCd > 0)) { p.dhit = []; p.dashCd = .8; setSt(p, "dash"); foundMove(S, "dash"); ev(S, "swing", { dash: 1 }); }
     else if (I.atkP && I.mz > .7 && Math.abs(I.mx) < .4) { p.dhit = []; setSt(p, "launch"); foundMove(S, "launch"); ev(S, "swing", { launch: 1 }); }   // 숨은 기술: ↑ + ⚔ = 띄우기
     else if (I.atkP) { if (p.chainT <= 0) p.combo = 0; p.hitDone = false; p.buf = false; setSt(p, "atk"); }
     // 바람결: 꾹 = 화살
@@ -368,6 +398,32 @@ function updPlayer(S, I) {
   if (!I.atk || p.st === "atk") p.hold = S.hero === "gale" && p.st === "atk" ? p.hold : 0;
   if (p.st !== "idle" && p.st !== "walk") p.vx = p.st === "roll" ? p.vx : 0;
   clampP(S, p);
+}
+// 비상기: 서 있거나·걷거나·맞는 중·막는 중, 또는 공격·띄우기·점프를 막 시작한 순간(0.15초 안)에 나감. 넘어짐·시전 중엔 안 됨
+function crushable(S, p) {
+  if (p.st === "idle" || p.st === "walk" || p.st === "hurt" || p.st === "block") return p.y <= 0 || (p.jumpT != null && S.t - p.jumpT < .15);
+  if (p.st === "atk" || p.st === "launch") return p.stT < .15;
+  if (p.st === "jump") return !p.dstab && p.jumpT != null && S.t - p.jumpT < .15;
+  return false;
+}
+function tryCrush(S) {
+  const p = S.p, c = crushCost(p);
+  if (p.hp <= c) { ev(S, "nocrush", {}); return false; }   // 체력이 모자라면 안 나감 — 비상기로 스스로 쓰러지지 않음
+  p.hp -= c; S.stats.crush = (S.stats.crush || 0) + 1; S.stats.crushHp = (S.stats.crushHp || 0) + c;
+  p.y = 0; p.vy = 0; p.jhit = null; p.dstab = false; p.vx = p.vz = 0; p.crushHit = false; p.combo = 0; p.buf = false;
+  setSt(p, "crush"); p.inv = Math.max(p.inv, CRUSH.inv); foundMove(S, "crush"); ev(S, "crush", { x: p.x, z: p.z, cost: c });
+  return true;
+}
+function crushHit(S) {
+  const p = S.p; let n = 0;
+  for (const e of S.en) {
+    if (e.dead || e.st === "under" || e.type === "wfake" || e.y > 70) continue;
+    const dx = e.x - p.x; if (Math.abs(dx) > CRUSH.r + (ENEMY[e.type].r || 16) * .5 || Math.abs(e.z - p.z) > CRUSH.rz) continue;
+    n++; dmgEnemy(S, e, CRUSH.dmg + p.atk * 2, { kind: "crush", x: p.x, knock: 1, gb: 1 });
+    if (!e.dead && !e.boss && e.st !== "air") { e.x += sgn(dx || 1) * 40; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 8, S.lock.x1 - 8); }
+  }
+  for (const q of S.pr) if (q.own === "e" && q.kind !== "club" && Math.hypot(q.x - p.x, q.z - p.z) < CRUSH.r) q.life = 99;   // 둘레의 탄도 지움
+  S.shake = Math.max(S.shake, .2); ev(S, "crushhit", { x: p.x, z: p.z, n });
 }
 function foundMove(S, k) { if (!S.stats.moves[k]) { S.stats.moves[k] = 1; ev(S, "move", { k }); } }
 function setStQuiet(a, st) { if (a.st !== st) { a.st = st; a.stT = 0; } }
@@ -411,8 +467,9 @@ function useItem(S) {
 function levelUp(S, quiet) {
   const p = S.p; if (p.lvl >= 5) return;
   p.lvl++; p.maxHp += 8; p.hp += 8; p.atk += 1;
-  if (p.chMax && (p.lvl === 3 || p.lvl === 5)) { const sp = S.H.spells[p.lvl === 3 ? 0 : 1]; p.chMax[sp]++; p.ch[sp]++; }   // Lv3·Lv5: 마법 횟수 +1
-  if (!quiet) ev(S, "lvl", { lvl: p.lvl });
+  const R = LV_REWARD[p.lvl]; let sp = null;
+  if (R && R.k === "ch" && p.chMax) { sp = S.H.spells[R.i]; p.chMax[sp]++; p.ch[sp]++; }   // Lv3·Lv5: 마법 횟수 +1 / Lv2·Lv4: 새 기술(일어나며 반격·뒤돌아치기)
+  if (!quiet) ev(S, "lvl", { lvl: p.lvl, rw: R ? R.k : null, m: R && R.m, sp });
 }
 function gainXp(S, n) { const p = S.p; p.xp += n; while (p.lvl < 5 && p.xp >= XP_AT[p.lvl]) levelUp(S); }
 function gainMp(S, dmg, e) {
@@ -439,7 +496,8 @@ function meleeHit(S, o) {
     if (o.once) o.once.push(e.id);
     n++;
     if (o.steal && !p.stole.includes(e.id) && !e.boss) { p.stole.push(e.id); dropItem(S, "silver", e.x, e.z); ev(S, "steal", { x: e.x, z: e.z }); }
-    dmgEnemy(S, e, o.dmg, { kind: o.kind === "jump" ? "jump" : "melee", x: p.x, knock: o.knock, c3: o.c3, launch: o.launch });
+    const gear = p.gear && GEAR[p.gear.kind] ? GEAR[p.gear.kind].atk : 0, jug = e.st === "air" && !o.launch ? 1.2 : 1;   // 공중 추가타 ×1.2 (띄우기 → 공중 연타가 이득)
+    dmgEnemy(S, e, (o.dmg + gear) * jug, { kind: o.kind === "jump" ? "jump" : "melee", x: p.x, knock: o.knock, c3: o.c3, launch: o.launch, gb: o.gb, dash: o.dash });
   }
   // 항아리·상자
   for (const pr of S.props) {
@@ -474,12 +532,15 @@ function dmgEnemy(S, e, amt, src) {
     if (e.blockN >= 10) { e.blockN = 0; e.stun = .9; setSt(e, "hurt"); e.hurtT = .9; e.tok = false; ev(S, "guardbreak", { x: e.x, y: 40, z: e.z }); }   // 정면을 10번 두들기면 방패가 튕겨 0.9초 빈틈
     return 0;
   }
+  // 2.3 숯도깨비 막기: 정면 일반 칼질(끝타 포함)은 막음. 띄우기·달리며 베기·슬라이딩·내려찍기·비상기·점프 공격·뒤·던지기·마법은 뚫음
+  if (e.st === "guard") { if (!fromBack && src.kind === "melee" && !src.gb) { ev(S, "ting", { x: e.x + e.face * 14, y: 30, z: e.z, guard: 1 }); p.x -= p.face * 4; e.guardN = (e.guardN || 0) + 1; return 0; } setSt(e, "move"); ev(S, "guardbreak", { x: e.x, y: 34, z: e.z, small: 1 }); }
   if (e.type === "wfake") { shatterFake(S, e); return 0; }
   let d = amt;
   if (e.root > 0) d *= 1.3;
   if (e.boss) {
     if (src.thrown) { e.throwHits++; if (e.throwHits > 1) d *= .5; }
-    if (e.type === "kiln" && fromBack && src.kind !== "magic") { d *= 2; e.back++; ev(S, "weak", { x: e.x, y: 70, z: e.z }); if (e.back >= 6 && e.st !== "sit") { e.back = 0; bossSet(S, e, "sit"); ev(S, "bossstun", {}); S.stop = Math.max(S.stop, .1); } }
+    if (src.dash || src.kind === "crush") d *= .5;   // 2.3 꼼수: 보스는 돌진·슬라이딩·비상기로 뚫고 지나가며 등(풀무)을 노릴 수 없음
+    if (e.type === "kiln" && fromBack && src.kind !== "magic" && !src.dash && src.kind !== "crush") { d *= 2; e.back++; ev(S, "weak", { x: e.x, y: 70, z: e.z }); if (e.back >= 6 && e.st !== "sit") { e.back = 0; bossSet(S, e, "sit"); ev(S, "bossstun", {}); S.stop = Math.max(S.stop, .1); } }
   }
   d = Math.round(d * 10) / 10;
   e.hp -= d; e.flash = src.kind === "magic" || src.kind === "dot" ? .035 : .07;
@@ -490,18 +551,19 @@ function dmgEnemy(S, e, amt, src) {
   const crit = !!(src.c3 || (e.boss && fromBack && e.type === "kiln"));
   ev(S, "hit", { x: e.x, y: e.y + (E.h || 40) * .6, z: e.z, dmg: d, crit, kind: src.kind, elem: src.elem || null, id: e.id, boss: !!e.boss });
   if (src.kind === "melee" || src.kind === "jump") S.stop = Math.max(S.stop, src.c3 ? .085 : .03);
+  if (src.kind === "crush") S.stop = Math.max(S.stop, .07);
   if (src.kind === "magic") S.stop = Math.max(S.stop, .06);
   if (e.hp <= 0) { kill(S, e); return d; }
   if (e.boss) return d;
   // 반응: 띄우기 > 넘어뜨림 > 경직
   const away = sgn(e.x - (src.x ?? p.x));
   if (src.launch && S.t - e.lastDown < 6 && !(e.st === "air")) { stagger(S, e, .45); ev(S, "noknock", { id: e.id }); return d; }
-  if (src.launch) { e.lastDown = S.t; setSt(e, "air"); e.vy = 360; e.vx = away * 60; e.y = Math.max(e.y, 1); e.airT = src.launch; e.jug = 0; e.tok = false; return d; }
+  if (src.launch) { e.lastDown = S.t; setSt(e, "air"); e.bounced = false; e.vy = 360; e.vx = away * 60; e.y = Math.max(e.y, 1); e.airT = src.launch; e.jug = 0; e.tok = false; return d; }
   // 공중 연속: 떠 있는 적을 치면 다시 띄움(한 번 뜰 때 최대 3번) → 땅에 닿으면 넘어짐
   if (e.st === "air") { if ((e.jug || 0) < 3) { e.jug = (e.jug || 0) + 1; e.vy = Math.max(e.vy, 250 - e.jug * 30); } e.vx = away * 90; ev(S, "juggle", { id: e.id, n: e.jug }); return d; }
   if (src.knock && e.st !== "down" && e.st !== "getup") {
     if (S.t - e.lastDown < 6) { stagger(S, e, .45); e.x += away * 16; ev(S, "noknock", { id: e.id }); }    // 꼼수 1: 6초 안 두 번째는 경직만
-    else { e.lastDown = S.t; e.downN++; setSt(e, "air"); e.vy = 230; e.vx = away * 330; e.y = Math.max(e.y, 1); e.jug = 1; e.tok = false; ev(S, "blow", { id: e.id }); }   // 끝타: 날려 보냄 → 떨어지며 넘어짐
+    else { e.lastDown = S.t; e.downN++; setSt(e, "air"); e.bounced = false; e.vy = 230; e.vx = away * 330; e.y = Math.max(e.y, 1); e.jug = 1; e.tok = false; ev(S, "blow", { id: e.id }); }   // 끝타: 날려 보냄 → 떨어지며 넘어짐
     return d;
   }
   if (src.stun) { e.stun = Math.max(e.stun, src.stun); e.tok = false; if (e.st !== "down") setSt(e, "hurt"); return d; }
@@ -540,6 +602,7 @@ function hurtPlayer(S, dmg, o) {
   if (S.sp.some(s => s.k === "dome") && o.kind === "melee") d *= .5;
   d = Math.max(1, Math.round(d));
   p.hp -= d; S.stats.dmgTaken += d; p.hits = 0; p.comboT = 0;
+  if (p.gear && --p.gear.dur <= 0) { ev(S, "gearbreak", { k: p.gear.kind }); p.gear = null; }   // 마법 장비는 몇 번 맞으면 부서짐
   const why = (o.src && o.src.type ? o.src.type + ":" : "") + (o.kind || "?"); S.stats.by = S.stats.by || {}; S.stats.by[why] = (S.stats.by[why] || 0) + d;
   if (hasRing(S, "thorn") && o.kind === "melee" && o.src && !o.src.dead) dmgEnemy(S, o.src, 6, { kind: "thorn", x: p.x });
   ev(S, "hurt", { x: p.x, y: 40 + p.y, z: p.z, dmg: d });
@@ -560,7 +623,7 @@ function updProj(S) {
     if (q.kind === "club") { updClub(S, q); if (q.done) S.pr.splice(i, 1); continue; }
     q.x += q.vx * DT; q.z += q.vz * DT; if (q.g) { q.vy -= q.g * DT; } q.y += q.vy * DT; q.dist += Math.hypot(q.vx, q.vz) * DT;
     let dead = q.dist > q.range || q.y < 0 || q.life > 6;
-    if (q.y < 0 && q.kind === "oil") { S.hz.push({ id: S.nid++, kind: "fire", x: q.x, z: q.z, r: 42, life: 2, t: 0, dps: 5, own: "p", tick: 0 }); ev(S, "boom", { x: q.x, z: q.z, elem: "fire", r: 42 }); }
+    if (q.y < 0 && q.kind === "oil") oilBurst(S, q.x, q.z);
     if (q.y < 0 && q.kind === "hatchet") ev(S, "thud", { x: q.x, z: q.z });
     if (!dead && q.own === "p") {
       for (const e of S.en) {
@@ -571,7 +634,7 @@ function updProj(S) {
         if (e.boss && e.type === "kiln" && (e.st === "slamW" || e.st === "throwW")) { q.vx = -q.vx * .6; q.own = "x"; ev(S, "ting", { x: q.x, y: q.y, z: q.z }); break; }
         dmgEnemy(S, e, q.dmg * (q.refl ? 1.5 : 1), { kind: q.thrown ? "throw" : "proj", x: q.x - q.vx * .05, knock: q.knock, thrown: q.thrown });
         q.hit.push(e.id); ev(S, "phit", { kind: q.kind, x: q.x, y: q.y, z: q.z });
-        if (q.kind === "oil") { S.hz.push({ id: S.nid++, kind: "fire", x: q.x, z: q.z, r: 42, life: 2, t: 0, dps: 5, own: "p", tick: 0 }); ev(S, "boom", { x: q.x, z: q.z, elem: "fire", r: 42 }); }
+        if (q.kind === "oil") oilBurst(S, q.x, q.z);
         dead = true; break;
       }
       if (!dead && q.thrown) for (const m of S.props) if (m.kind === "mirror" && m.hp > 0 && Math.abs(m.x - q.x) < 24 && Math.abs(m.z - q.z) < 26) { hitMirror(S, m); dead = true; break; }
@@ -584,6 +647,15 @@ function updProj(S) {
     }
     if (dead) S.pr.splice(i, 1);
   }
+}
+
+// 2.3 기름병 + 불 연계: 깨진 자리에 불(2초) + 기름 웅덩이(7초)가 남고, 웅덩이에 다른 불(두 번째 기름병·별똥비·화염 두루마리·잿불 함정)이 닿으면 큰 불길(3초, 초당 12)
+function oilBurst(S, x, z) { addFire(S, x, z, 42, 2, 5); S.hz.push({ id: S.nid++, kind: "oil", x, z, r: 52, life: 7, t: 0 }); ev(S, "boom", { x, z, elem: "fire", r: 42 }); }
+function addFire(S, x, z, r, life, dps) { const h = { id: S.nid++, kind: "fire", x, z, r, life, t: 0, dps, own: "p", tick: 0 }; S.hz.push(h); igniteNear(S, x, z, r); return h; }
+function igniteNear(S, x, z, r) {
+  const lit = S.hz.filter(o => o.kind === "oil" && !o.lit && Math.hypot(o.x - x, o.z - z) < o.r + r * .8);
+  for (const o of lit) { o.lit = true; o.life = 0; S.hz.push({ id: S.nid++, kind: "fire", x: o.x, z: o.z, r: 66, life: 3, t: 0, dps: 12, own: "p", tick: 0, big: 1 }); S.stats.ignite = (S.stats.ignite || 0) + 1; ev(S, "ignite", { x: o.x, z: o.z }); }
+  return lit.length;
 }
 
 // ───────── 마법 ─────────
@@ -622,7 +694,7 @@ function doSpell(S, sp) {
   }
   if (sp === "nova") {
     for (const e of S.en) { if (e.dead || e.st === "under") continue; if (Math.hypot(e.x - p.x, e.z - p.z) <= 160) dmgEnemy(S, e, 30, { kind: "magic", elem: "fire", knock: !e.boss, x: p.x }); }
-    S.sp.push({ k: "nova", id: S.nid++, t: 0, life: .7, x: p.x, z: p.z }); S.shake = Math.max(S.shake, .3);
+    S.sp.push({ k: "nova", id: S.nid++, t: 0, life: .7, x: p.x, z: p.z }); S.shake = Math.max(S.shake, .3); igniteNear(S, p.x, p.z, 160);
   }
   if (sp === "roots") {
     const n = [];
@@ -673,7 +745,7 @@ function updSpells(S) {
         for (const e of S.en) { if (e.dead || e.st === "under") continue; if (Math.hypot(e.x - d.x, e.z - d.z) <= 40 + (ENEMY[e.type].r || 16) * .5) dmgEnemy(S, e, 18, { kind: "magic", elem: "fire", x: d.x }); }
         for (const m of S.props) if (m.kind === "mirror" && m.hp > 0 && Math.hypot(m.x - d.x, m.z - d.z) < 50) hitMirror(S, m);
         for (const pr of S.props) if ((pr.kind === "jar" || pr.kind === "chest") && pr.hp > 0 && Math.hypot(pr.x - d.x, pr.z - d.z) < 44) hitProp(S, pr);
-        S.hz.push({ id: S.nid++, kind: "fire", x: d.x, z: d.z, r: 40, life: 1.5, t: 0, dps: 4, own: "p", tick: 0 });
+        addFire(S, d.x, d.z, 40, 1.5, 4);
         ev(S, "boom", { x: d.x, z: d.z, elem: "fire", r: 40, meteor: 1 }); if (s.shakes === undefined) s.shakes = 0; if (s.shakes < 2) { s.shakes++; S.shake = Math.max(S.shake, .15); } }
     }
     if (s.k === "roots") { /* 시간만 */ }
@@ -729,7 +801,7 @@ function updProps(S) {
       // 함정 (잠금 중이 아닐 때, 가까이 가면): 쉼 → 0.9초 바닥 원 예고 → 0.35초 솟구침(피해 6, 한 번) → 쉼 1.6초
       const near = !S.lock && Math.abs(r.x - p.x) < 420;
       if (r.ph === "idle") { r.next -= near ? DT : 0; if (r.next <= 0) { r.ph = "warn"; const at = S.t + .9; r.tl = addTele(S, { shape: "circle", x: r.x, z: r.z, r: r.r, hitAt: at, until: at + .35, col: S.stage ? "ice" : "fire", src: "trap" }); r.at = at; r.hitDone = false; ev(S, "trapwarn", { x: r.x, z: r.z }); } }
-      else if (r.ph === "warn" && S.t >= r.at) { r.ph = "burst"; ev(S, "trap", { x: r.x, z: r.z, r: r.r, ice: !!S.stage }); }
+      else if (r.ph === "warn" && S.t >= r.at) { r.ph = "burst"; ev(S, "trap", { x: r.x, z: r.z, r: r.r, ice: !!S.stage }); if (!S.stage) igniteNear(S, r.x, r.z, r.r); }
       if (r.ph === "burst") {
         if (!r.hitDone && Math.hypot(p.x - r.x, (p.z - r.z) * 1.2) <= r.r && p.y < 40 && p.st !== "dead") { r.hitDone = true; hurtPlayer(S, 6, { x: r.x, kind: "trap" }); }
         if (S.t >= r.at + .35) { r.ph = "idle"; r.next = 1.6; r.tl = null; } }
@@ -767,7 +839,7 @@ function takeItem(S, q) {
   if (D.heal) { if (p.hp >= p.maxHp && q.kind === "red") { if (p.pots >= 3) return false; p.pots++; ev(S, "pick", { kind: "red" }); return true; } p.hp = Math.min(p.maxHp, p.hp + D.heal); ev(S, "potion", { kind: q.kind, x: p.x, z: p.z }); return true; }
   if (D.mana && S.res === "charge") { const sp = S.H.spells.find(k => p.ch[k] < p.chMax[k]); if (!sp) return false; p.ch[sp]++; ev(S, "potion", { kind: q.kind, x: p.x, z: p.z }); return true; }   // 파란 물약 = 마법 1회
   if (D.mana) { p.mp = Math.min(p.maxMp, p.mp + D.mana); ev(S, "potion", { kind: q.kind, x: p.x, z: p.z }); return true; }
-  if (D.scroll) { if (p.scrolls.length >= 2) return false; p.scrolls.push(D.scroll); ev(S, "pick", { kind: q.kind }); return true; }
+  if (D.scroll) { if (p.scrolls.length >= 2) { const sp = S.res === "charge" && S.H.spells.find(k => p.ch[k] < p.chMax[k]); if (!sp) return false; p.ch[sp]++; ev(S, "charge", { sp, scroll: 1 }); return true; } p.scrolls.push(D.scroll); ev(S, "pick", { kind: q.kind }); return true; }   // 두루마리 칸이 차 있으면 마법 1회로 충전
   if (D.throw) {
     if (p.item && p.item.kind === q.kind) p.item.n += q.n;
     else { if (p.item) { q.t = -1; const old = dropItem(S, p.item.kind, p.x - p.face * 30, p.z, p.item.n); old.t = -.6; } p.item = { kind: q.kind, n: q.n }; p.sel = 0; }
@@ -800,11 +872,11 @@ function sepEnemies(S) {
 }
 function updEnemy(S, e) {
   const p = S.p, E = ENEMY[e.type];
-  e.stT += DT; if (e.flash > 0) e.flash -= DT; if (e.inv > 0) e.inv -= DT;
+  e.stT += DT; if (e.flash > 0) e.flash -= DT; if (e.inv > 0) e.inv -= DT; if (e.gcd > 0) e.gcd -= DT;
   if (e.hold) { if (e.st === "air") { e.vy -= 1150 * DT; e.y += e.vy * DT; if (e.y <= 0) { e.y = 0; setSt(e, "down"); } } if (e.stun > 0) e.stun -= DT; return; }   // 자체 검사용 고정 과녁
   if (e.boss || e.type === "wfake") { if (e.type === "kiln") bossKiln(S, e); else if (e.type === "witch") bossWitch(S, e); else updFake(S, e); return; }
   // 공통 상태
-  if (e.st === "air") { e.vy -= 1150 * DT; e.y += e.vy * DT; e.x += (e.vx || 0) * DT; e.vx = (e.vx || 0) * .985; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 10, S.lock.x1 - 10); if (e.y <= 0 && e.vy < 0) { e.y = 0; e.vy = 0; e.vx *= .4; setSt(e, "down"); e.lastDown = S.t; ev(S, "land", { x: e.x, z: e.z, e: 1 }); } return; }
+  if (e.st === "air") { e.vy -= 1150 * DT; e.y += e.vy * DT; e.x += (e.vx || 0) * DT; e.vx = (e.vx || 0) * .985; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 10, S.lock.x1 - 10); if (e.y <= 0 && e.vy < 0) { if (!e.bounced && e.vy < -200) { e.bounced = true; e.y = .1; e.vy = Math.max(110, -e.vy * .38); e.vx *= .55; ev(S, "bounce", { x: e.x, z: e.z, id: e.id }); } else { e.y = 0; e.vy = 0; e.vx *= .4; setSt(e, "down"); e.lastDown = S.t; ev(S, "land", { x: e.x, z: e.z, e: 1 }); } } return; }   // 바운드: 세게 떨어지면 한 번 튀어 오름(그 사이 공중 추가타)
   if (e.st === "down") { e.x += e.vx * DT; e.vx *= .9; if (S.lock) e.x = clamp(e.x, S.lock.x0 + 10, S.lock.x1 - 10); if (e.stT > 1.0) { setSt(e, "getup"); e.inv = 1.0; } return; }   // 일어날 때 1초 무적(꼼수 1)
   if (e.st === "getup") { if (e.stT > .4) { setSt(e, "move"); if (E.fly) e.y = E.fly; e.cd = Math.max(e.cd, .6); } return; }
   if (e.stun > 0) { e.stun -= DT; if (e.stun <= 0 && e.st === "hurt") setSt(e, "move"); return; }
@@ -833,6 +905,9 @@ function hover(S, e, E, p) {
 const AI = {
   goblin(S, e, E, p) {
     const spd = E.spd * (e.tut ? .55 : 1);
+    if (e.st === "guard") { e.face = -(sgn(e.x - p.x) || 1); if (e.stT > .75) { setSt(e, "move"); e.cd = Math.min(e.cd, .15); } return; }
+    // 2.3 막기: 내 칼질이 막 시작될 때 정면이면 가끔 막아 선다(3.5초에 한 번까지) → 띄우기·달리며 베기·뒤로 돌기로 뚫는다
+    if (S.guardOn && !e.tut && !e.minion && !(e.gcd > 0) && e.st === "move" && p.st === "atk" && p.stT < DT * 1.5 && Math.abs(e.x - p.x) < 100 && Math.abs(e.z - p.z) <= HZ && sgn(e.x - p.x) === p.face && S.rng() < .3) { setSt(e, "guard"); e.face = -sgn(e.x - p.x); e.gcd = 3.5; ev(S, "guard", { id: e.id }); return; }
     if (e.st === "move") {
       if (e.cd > 0 || !wantToken(S, e)) { hover(S, e, E, p); return; }
       const side = sgn(e.x - p.x) || 1; e.face = -side;
@@ -1060,7 +1135,22 @@ function shatterFake(S, e) {
 // kind: mash(앞으로 걸으며 ⚔만) · normal(예고 보고 피함·마법1·물약) · good(+뒤잡기·특기·아이템·약점)
 function botMem(kind, seed) { return { kind, rng: rngOf(seed * 31 + 7), tick: 0, seen: {}, miss: {}, atkT: 0, ring: 0 }; }
 const BOT_SK = { mash: { react: 9, miss: 1 }, normal: { react: .3, miss: .22 }, good: { react: .12, miss: .05 } };
-function botInput(S, M, kind) {
+// 봇 3종은 v2.2 까지의 조작(버튼만)으로 친다 — 숨은 커맨드(비상기·뒤 입력)는 쓰지 않음(nocmd). 난이도 곡선 = '연타만으로 이기는' 기준선
+function botInput(S, M, kind) { const inp = botInput0(S, M, kind); inp.nocmd = 1; return inp; }
+// 한 기술만 반복하는 꼼수 봇 (자체 검사 [V]): crush 비상기 · launch 띄우기 · dash 달리며 베기 · slide 슬라이딩
+function botSpam(S, M, tech) {
+  const inp = botInput0(S, M, "mash"), p = S.p; inp.atk = 0; inp.jump = 0; inp.nocmd = 0;
+  if (S.phase === "camp" || S.over) return inp;
+  let tgt = null, bd = 1e9; for (const e of S.en) { if (e.dead || e.st === "under" || e.type === "wfake") continue; const d = Math.abs(e.x - p.x) + Math.abs(e.z - p.z) * 1.5; if (d < bd) { bd = d; tgt = e; } }
+  if (!tgt) return inp;
+  const dx = tgt.x - p.x, adx = Math.abs(dx), dz = tgt.z - p.z, t = M.tick;
+  if (tech === "crush") { if (adx < CRUSH.r - 10 && Math.abs(dz) < CRUSH.rz - 6) { inp.mx = 0; inp.mz = 0; if (t % 8 === 0) { inp.atk = 1; inp.jump = 1; } } }
+  else if (tech === "launch") { if (adx < 70 && Math.abs(dz) < 10) { inp.mx = 0; inp.mz = 1; inp.atk = t % 2; } }
+  else if (tech === "dash" || tech === "slide") { if (Math.abs(dz) < 10 && adx > 30 && adx < 200) { inp.mx = sgn(dx); inp.mz = 0; inp.run = 1; if (adx < 90 && !(p.dashCd > 0) && p.runT > .15) { inp.atk = t % 2; if (tech === "slide") inp.mz = -1; } } else if (adx <= 30) { inp.mx = -sgn(dx); inp.run = 1; } }
+  return inp;
+}
+function simRunFn(hero, stage, seed, fn, maxT) { const S = newRun({ hero, stage, seed, lvl: stage === 1 ? 2 : 1 }), cap = (maxT || 900) / DT; let n = 0; while (!S.over && n < cap) { if (S.phase === "camp") campPick(S, 0); stepRun(S, fn(S)); n++; } return S; }
+function botInput0(S, M, kind) {
   kind = kind || M.kind; const K = BOT_SK[kind], p = S.p, inp = { mx: 0, mz: 0, run: 0, atk: 0, jump: 0, mag: 0, mag2: 0, sp: 0, item: 0, cyc: 0 };
   M.tick++;
   if (S.phase === "camp") { campPick(S, kind === "good" ? Math.max(0, S.campChoices.indexOf("vamp") >= 0 ? S.campChoices.indexOf("vamp") : 0) : 0); return inp; }
@@ -1330,7 +1420,7 @@ function selftestRun(only, seeds) {
     { const S = fresh("gale"); S.p.x = 400; let st = ""; const q = shoot(S, { kind: "spore", x: 640, z: 60, y: 30, vx: -200, vz: 0, dmg: 6, range: 400, own: "e" }); const hp0 = S.p.hp; for (let i = 0; i < 60; i++) { stepRun(S, { mx: 1, run: 1, mz: i >= 21 && i < 26 ? -1 : 0, atk: i === 24 ? 1 : 0 }); if (S.p.st === "slide") st = "slide"; } ok(st === "slide" && S.stats.moves.slide && S.p.hp === hp0, "숨은 기술 달리다 ↓ + ⚔ = 슬라이딩 (탄 아래로 지나감)"); }
     { const S = fresh("iron"); const e = mkEnemy(S, "armor", 640, 60, 1); e.st = "move"; e.cd = 99; e.hold = 1; e.face = -1; S.p.face = 1; const h0 = e.hp; stepRun(S, { jump: 1 }); for (let i = 0; i < 60 && S.p.y >= 0; i++) { stepRun(S, { mz: i > 8 ? -1 : 0, atk: i === 10 ? 1 : 0 }); if (S.p.y === 0 && i > 12) break; } ok(S.stats.moves.dstab && e.hp < h0, `숨은 기술 점프 중 ↓ + ⚔ = 내려찍기 (녹슨 갑옷 정면 방패 무시, 피해 ${h0 - e.hp})`); }
     { const S = fresh("iron"); const e = mkEnemy(S, "goblin", 650, 60, 1); e.hp = 999; e.lastDown = S.t - 1; dmgEnemy(S, e, 1, { kind: "melee", x: S.p.x, launch: .7 }); ok(e.st !== "air", "띄우기도 6초 규칙(꼼수 1): 막 넘어진 적은 안 뜸"); }
-    { const c = { gold: 100, pots: 0, item: null, scrolls: [], rings: [] }, L = shopList(3, []); const a = shopBuy(c, L[0]) && c.gold === 70 && c.pots === 1; const b = !shopBuy(c, L[0]); const d = shopBuy(c, L[2]) && c.scrolls.length === 1; c.gold = 0; ok(a && b && d && !shopBuy(c, L[1]), "상점: 금화로 사고, 산 칸은 다시 못 사고, 모자라면 못 삼"); }
+    { const c = { gold: 100, pots: 0, item: null, scrolls: [], rings: [] }, L = shopList(3, []); const a = shopBuy(c, L[0]) && c.gold === 70 && c.pots === 1; const b = !shopBuy(c, L[0]); const d = shopBuy(c, L.find(i => i.kind === "fire" || i.kind === "shadow")) && c.scrolls.length === 1; c.gold = 0; ok(a && b && d && !shopBuy(c, L[1]), "상점: 금화로 사고, 산 칸은 다시 못 사고, 모자라면 못 삼"); }
     { const S = newRun({ hero: "iron", stage: 1, seed: 2, seg: 0, routes: { 0: "vent" } }); const A = areaDef(S); const S2 = newRun({ hero: "iron", stage: 0, seed: 2, seg: 1, routes: { 1: "tunnel" } }); ok(A.route === "vent" && S.props.some(p => p.kind === "rail") && areaDef(S2).route === "tunnel" && S2.props.some(p => p.kind === "chest" && p.locked), "갈림길: ② 환기 굴(광석 수레) · ① 굴 지름길(잠긴 상자)"); }
     { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 1, routes: { 1: "tunnel" } }); const ch = S.props.find(p => p.kind === "chest"); hitProp(S, ch); const a = ch.hp === 3; S.p.keys = 1; hitProp(S, ch); ok(a && !ch.locked && ch.hp === 2 && S.p.keys === 0, "잠긴 상자: 열쇠가 있어야 열림"); }
     { const S = newRun({ hero: "gale", stage: 0, seed: 2, seg: 0 }); S.p.gold = 77; S.p.pots = 2; S.p.rings = ["vamp"]; const c = carryOf(S); const S2 = newRun({ hero: "gale", stage: 1, seed: 3, carry: c }); ok(S2.p.gold === 77 && S2.p.pots === 2 && S2.p.rings[0] === "vamp" && S2.p.hp === S2.p.maxHp, "스테이지 사이: 금화·물약·반지를 들고 감"); }
@@ -1355,6 +1445,72 @@ function selftestRun(only, seeds) {
       for (let i = 0; i < 3 / DT && !tl; i++) { stepRun(S, IN0); tl = S.tele.find(q => q.src === "trap"); } const lead = tl ? tl.hitAt - tl.t0 : 0; hp0 = S.p.hp; for (let i = 0; i < 1.2 / DT; i++) stepRun(S, IN0);
       ok(tl && lead >= .6 && hp0 - S.p.hp === 6, `함정: ${lead.toFixed(2)}초 먼저 바닥 원 → 솟구침 피해 ${hp0 - S.p.hp}`); }
     { const S = newRun({ hero: "gale", stage: 0, seed: 2, seg: 0 }); const n = S.pk.filter(q => q.kind === "coin").length; ok(n >= 7, `보물: 공터에 금화 ${n}개 줄지어 놓임`); }
+  }
+  if (want("V")) {
+    out.push("[V] 2.3 고전 플레이 방식 (커맨드 기술·비상기·횟수제·아이템·정산·상점)");
+    const dummy = (S, x, z, o) => { const e = mkEnemy(S, (o && o.type) || "goblin", x, z == null ? 60 : z, 1); e.st = "move"; e.cd = 99; e.hp = e.maxHp = (o && o.hp) || 200; e.face = -1; if (!o || o.hold !== 0) e.hold = 1; return e; };
+    const steps = (S, list) => { for (const inp of list) stepRun(S, inp); };
+    const idle = n => Array.from({ length: n }, () => IN0);
+    // 1 달리며 베기
+    { const S = fresh("iron"); S.p.x = 400; const e = dummy(S, 560); let st = ""; for (let i = 0; i < 40; i++) { stepRun(S, { mx: 1, run: 1, atk: i === 20 ? 1 : 0 }); if (S.p.st === "dash") st = "dash"; } ok(st === "dash" && S.stats.moves.dash && e.hp < 200, `달리며 베기: 막대 끝까지 + ⚔ → 돌진 (피해 ${200 - e.hp})`); }
+    // 2 띄우기 → 공중 연타 (공중 추가타 ×1.2)
+    { const S = fresh("iron"); S.tokens = 0; const e = dummy(S, 650, 60, { hold: 0 }); e.hold = 0; steps(S, [{ mz: 1 }, { mz: 1, atk: 1 }]); for (let i = 0; i < 40 && S.p.st !== "idle"; i++) stepRun(S, IN0); const up = e.st === "air", h0 = e.hp; S.p.combo = 0; S.p.chainT = 0; steps(S, [{ atk: 1 }]); steps(S, idle(14)); const d = h0 - e.hp;
+      ok(S.stats.moves.launch && up && e.jug >= 1 && Math.abs(d - HEROES.iron.hits[0] * 1.2) < .2, `띄우기 → 공중 연타: 뜬 적을 땅에서 쳐 올림(공중 ${e.jug}번, 공중 추가타 ${d} = ×1.2)`); }
+    // 3 슬라이딩 (달리다 ↓ + ⚔) — 낮게 지나가며 넘어뜨림
+    { const S = fresh("gale"); S.p.x = 400; const e = dummy(S, 560, 60, { hold: 0 }); let st = ""; for (let i = 0; i < 50; i++) { stepRun(S, { mx: 1, run: 1, mz: i >= 21 && i < 26 ? -1 : 0, atk: i === 24 ? 1 : 0 }); if (S.p.st === "slide") st = "slide"; } ok(st === "slide" && e.hp < 200 && (e.st === "air" || e.st === "down" || e.st === "hurt"), `슬라이딩: 달리다 ↓ + ⚔ (피해 ${200 - e.hp}, 적 ${e.st})`); }
+    // 4 내려찍기 — 쓰러진 적에게 ×1.5
+    { const S = fresh("iron"); const e = dummy(S, 640); e.hold = 0; setSt(e, "down"); e.stT = -9; const h0 = e.hp; stepRun(S, { jump: 1 }); for (let i = 0; i < 60; i++) { stepRun(S, { mz: i > 6 ? -1 : 0, atk: i === 8 ? 1 : 0 }); if (S.p.y === 0 && i > 10) break; } ok(S.stats.moves.dstab && h0 - e.hp === 21, `내려찍기: 점프 중 ↓ + ⚔, 쓰러진 적에게 ×1.5 (${h0 - e.hp})`); }
+    // 5 뒤 + ⤒ = 특기 (무쇠 막기: 몸은 앞을 본 채, ⤒ 를 누르는 동안)
+    { const S = fresh("iron"); S.p.face = 1; stepRun(S, { mx: -1 }); stepRun(S, { mx: -1, jump: 1 }); const a = S.p.st === "block" && S.p.face === 1 && S.p.y === 0; steps(S, [{ jump: 1 }, { jump: 1 }, { jump: 1 }]); const b = S.p.st === "block"; const hp0 = S.p.hp; S.p.blockT = 1; hurtPlayer(S, 10, { x: S.p.x + 30, kind: "melee" }); const c = hp0 - S.p.hp === 2; S.p.inv = 0; setSt(S.p, "block"); S.p.blockJ = true; steps(S, [IN0, IN0]); const d = S.p.st !== "block";
+      ok(a && b && c && d && S.stats.moves.sp, "뒤 + ⤒ = 막기(무쇠): 앞을 본 채 막음, ⤒ 를 떼면 풀림, 앞 공격 20%"); }
+    { const S = fresh("gale"); S.p.face = 1; const x0 = S.p.x; stepRun(S, { mx: -1 }); stepRun(S, { mx: -1, jump: 1 }); const a = S.p.st === "roll"; steps(S, idle(20)); ok(a && S.p.x < x0 - 40 && S.p.y === 0, `뒤 + ⤒ = 구르기(바람결): 뒤로 ${Math.round(x0 - S.p.x)} 굴러 빠짐`); }
+    { const S = fresh("star"); S.p.face = 1; const x0 = S.p.x; stepRun(S, { mx: -1 }); stepRun(S, { mx: -1, jump: 1 }); ok(S.p.x < x0 - 100 && S.p.y === 0, `뒤 + ⤒ = 별걸음(반짝): 뒤로 ${Math.round(x0 - S.p.x)} 순간이동`); }
+    { const S = fresh("iron"); S.p.face = 1; stepRun(S, { mx: -1, jump: 1 }); for (let i = 0; i < 4; i++) stepRun(S, { mx: -1, jump: 1 }); stepRun(S, IN0); stepRun(S, { mx: -1 }); for (let i = 0; i < 20; i++) stepRun(S, { mx: -1 }); stepRun(S, { mx: -1, jump: 1 }); ok(S.p.y > 0, "뒤로 걷다가(0.2초 뒤) ⤒ = 그냥 점프 (커맨드는 젖힌 순간만)"); }
+    // 6 비상기: ⚔ + ⤒ 동시 — 체력 깎고 둘레(앞·뒤) 쓸어 냄, 무적
+    { const S = fresh("iron"); S.tokens = 0; const E = [dummy(S, 520), dummy(S, 560, 80), dummy(S, 650), dummy(S, 700, 40)]; E.forEach(e => e.hold = 0); const hp0 = S.p.hp, c = crushCost(S.p);
+      stepRun(S, { atk: 1, jump: 1 }); const a = S.p.st === "crush" && S.p.inv >= .5 && hp0 - S.p.hp === c; steps(S, idle(12)); const hit = E.filter(e => e.hp < 200).length;
+      ok(a && hit === 4 && S.stats.moves.crush, `비상기: ⚔ + ⤒ 동시 → 체력 −${c}(최대의 8%), 앞뒤 4마리 모두 맞음, 무적 ${CRUSH.inv}초`); }
+    { const S = fresh("iron"); const e = dummy(S, 650); S.p.face = 1; stepRun(S, { atk: 1 }); stepRun(S, IN0); stepRun(S, IN0); stepRun(S, { jump: 1 }); const a = S.p.st === "crush"; const S2 = fresh("gale"); stepRun(S2, { jump: 1 }); stepRun(S2, IN0); stepRun(S2, IN0); stepRun(S2, { atk: 1 }); const b = S2.p.st === "crush" && S2.p.y === 0;
+      ok(a && b, "비상기: 공격·점프를 먼저 눌러도 0.084초 안이면 끊고 나감"); }
+    { const S = fresh("iron"); const c = crushCost(S.p); S.p.hp = c; stepRun(S, { atk: 1, jump: 1 }); const a = S.p.st !== "crush" && S.p.hp === c; S.p.hp = c + 1; S.p.st = "idle"; S.prevIn = {}; S.p.aT = S.p.jT = -9; stepRun(S, { atk: 1, jump: 1 }); ok(a && S.p.st === "crush" && S.p.hp === 1, `비상기: 체력이 ${c} 이하면 안 나감(스스로 쓰러지지 않음)`); }
+    { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); S.en.length = 0; S.p.x = 600; S.camX = 600; S.lock = { x0: 300, x1: 940 }; S.wi = 99; S.p.ch.quake = 0; S.p.ember = 0; S.p.mp = 0; const e = dummy(S, 650); stepRun(S, { atk: 1, jump: 1 }); steps(S, idle(12)); ok(e.hp < 200 && S.p.ember === 0 && S.p.ch.quake === 0, "비상기: 마법 충전(잿불 게이지)은 안 참"); }
+    { const S = newRun({ hero: "iron", stage: 0, seed: 3, seg: 2 }); const b = S.boss; b.st = "walk"; S.p.x = b.x - 60; S.p.z = b.z; const h0 = b.hp; stepRun(S, { atk: 1, jump: 1 }); steps(S, idle(12)); ok(h0 - b.hp === CRUSH.dmg * .5, `비상기: 보스에겐 절반 (${h0 - b.hp})`); }
+    // 7 레벨업 보상이 보임: Lv2 일어나며 반격 · Lv3 마법1 +1 · Lv4 뒤돌아치기 · Lv5 마법2 +1
+    { const S = fresh("iron"); const evs = []; for (let L = 2; L <= 5; L++) { S.ev.length = 0; gainXp(S, XP_AT[L - 1] - S.p.xp); const l = S.ev.find(q => q.t === "lvl"); evs.push(l ? (l.m || l.sp) : "?"); }
+      ok(evs.join() === "rise,quake,back,rampart" && S.p.chMax.quake === 3 && S.p.chMax.rampart === 2, `레벨업 보상 사건: ${evs.join(" · ")}`); }
+    { const S = fresh("iron"); S.tokens = 0; gainXp(S, XP_AT[1]); const e = dummy(S, 650); S.p.face = 1; hurtPlayer(S, 30, { x: 700, knock: 1, kind: "melee" }); stepRun(S, { atk: 1 }); let st = ""; for (let i = 0; i < 100; i++) { stepRun(S, IN0); if (S.p.st === "rise") st = "rise"; }
+      const S1 = fresh("iron"); hurtPlayer(S1, 30, { x: 700, knock: 1, kind: "melee" }); stepRun(S1, { atk: 1 }); let st1 = ""; for (let i = 0; i < 100; i++) { stepRun(S1, IN0); if (S1.p.st === "rise") st1 = "rise"; }
+      ok(st === "rise" && e.hp < 200 && st1 === "", `Lv2 일어나며 반격: 쓰러진 동안 ⚔ → 일어나며 둘레 베기 (피해 ${200 - e.hp}), Lv1 은 안 됨`); }
+    { const S = fresh("iron"); S.tokens = 0; gainXp(S, XP_AT[3]); const e = dummy(S, 560); e.hold = 0; S.p.face = 1; stepRun(S, { mx: -1, atk: 1 }); const a = S.p.st === "back"; steps(S, idle(24));
+      const S1 = fresh("iron"); S1.p.face = 1; stepRun(S1, { mx: -1, atk: 1 }); ok(a && e.hp < 200 && (e.st === "air" || e.st === "down") && S1.p.st !== "back", `Lv4 뒤돌아치기: 뒤 + ⚔ → 돌아서며 강타·넘어뜨림 (피해 ${200 - e.hp}), Lv1 은 그냥 돌아서 벰`); }
+    // 8 마법 횟수제: 소모 · 보스 뒤 가득 · 두루마리 칸이 차면 1회 충전 · 잿불 게이지
+    { const S = newRun({ hero: "star", stage: 0, seed: 2, seg: 2 }); S.p.ch.meteor = 0; S.p.ch.chain = 0; S.boss.hp = 1; S.boss.st = "walk"; dmgEnemy(S, S.boss, 5, { kind: "magic", x: 0 }); for (let i = 0; i < 10; i++) stepRun(S, IN0); const a = S.p.ch.meteor === S.p.chMax.meteor && S.p.ch.chain === S.p.chMax.chain && S.p.loot.includes("kiln");
+      const S2 = newRun({ hero: "star", stage: 0, seed: 2, seg: 0 }); S2.p.scrolls = ["nova", "roots"]; S2.p.ch.meteor = 0; takeItem(S2, { kind: "fire", x: 0, z: 0 }); const b = S2.p.ch.meteor === 1 && S2.p.scrolls.length === 2;
+      const S3 = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); S3.p.ch.quake = 0; S3.p.ember = 0; const e = mkEnemy(S3, "goblin", 300, 60, 1); e.hp = 9999; for (let i = 0; i < 12; i++) dmgEnemy(S3, e, 10, { kind: "melee", x: 0 }); const c = S3.p.ch.quake === 1;
+      ok(a && b && c, "횟수제: 보스를 잡으면 마법 가득 + 전리품, 두루마리 칸이 차 있으면 마법 1회 충전, 때려서 잿불 게이지 30 = 1회"); }
+    // 9 아이템 링: 던지기마다 궤적이 다름 + 기름병 + 불 연계
+    { const S = fresh("iron"); const ys = {}; for (const k of ["dagger", "hatchet", "oil"]) { S.pr.length = 0; S.p.item = { kind: k, n: 3 }; S.p.sel = 0; S.p.st = "idle"; useItem(S); const q = S.pr[0]; ys[k] = q ? (q.g ? "포물선" : "직선") : "?"; }
+      ok(ys.dagger === "직선" && ys.hatchet === "포물선" && ys.oil === "포물선", `던지기 궤적: 단검 ${ys.dagger} · 손도끼 ${ys.hatchet} · 기름병 ${ys.oil}(장판)`); }
+    { const S = fresh("iron"); S.tokens = 0; const e = dummy(S, 800); e.hold = 1; S.p.item = { kind: "oil", n: 2 }; S.p.sel = 0; useItem(S); steps(S, idle(90)); const pud = S.hz.some(h => h.kind === "oil"); S.p.st = "idle"; useItem(S); steps(S, idle(60)); const big = S.hz.find(h => h.kind === "fire" && h.big); const h1 = e.hp; steps(S, idle(120));
+      ok(pud && big && big.dps === 12 && S.stats.ignite === 1 && h1 - e.hp >= 10, `기름병 + 불: 첫 병은 기름 웅덩이, 두 번째 불이 닿으면 큰 불길 초당 12 (2초 피해 ${Math.round(h1 - e.hp)})`); }
+    { const S = fresh("star"); S.tokens = 0; S.hz.push({ id: 999, kind: "oil", x: 820, z: 60, r: 52, life: 7, t: 0 }); const e = dummy(S, 820); S.p.mp = 999; trySpell(S, "meteor"); steps(S, idle(200)); ok(S.stats.ignite >= 1, "기름 웅덩이에 별똥비 → 큰 불길"); }
+    // 10 정산 합계 = 주운 보물
+    { const r = simSeg("gale", 0, 0, "normal", 7), T = r.S.stats.treasure, tl = tallyOf(T); ok(tl.sum === r.S.stats.gold && tl.sum === r.S.p.gold && tl.n === T.coin + T.silver + T.gem && tl.n > 0, `보물 정산: 하나씩 ${tl.n}개(금화 ${T.coin}·은괴 ${T.silver}·보석 ${T.gem}) 합계 ${tl.sum} = 주운 금화 ${r.S.stats.gold}`); }
+    // 11 마을 상점: 기름병 · 전리품 팔기/바꾸기 · 장비가 판에 반영 · 몇 번 맞으면 부서짐
+    { const c = { gold: 100, pots: 0, item: null, scrolls: [], rings: [], loot: ["kiln", "kiln"] }, L = shopList(5, []); const oil = L.find(i => i.kind === "oil"); const a = shopBuy(c, oil) && c.item.kind === "oil" && c.item.n === 2 && c.gold === 70;
+      const b = shopSell(c, "kiln") && c.gold === 150 && c.loot.length === 1; const d = shopTrade(c, "kiln") && c.gear.kind === "gauntlet" && !c.loot.length && !shopSell(c, "kiln");
+      const S = newRun({ hero: "iron", stage: 1, seed: 3, carry: c }); S.en.length = 0; S.p.x = 600; S.lock = { x0: 300, x1: 940 }; S.wi = 99; const e = dummy(S, 660); S.p.face = 1; meleeHit(S, { dmg: 8, reach: 80, back: 8, kind: "melee" }); const g = 200 - e.hp;
+      for (let i = 0; i < 6; i++) { S.p.inv = 0; hurtPlayer(S, 1, { kind: "melee" }); }
+      ok(a && b && d && S.p.item.kind === "oil" && g === 11 && !S.p.gear, `마을 상점: 기름병 사기 · 숯가마 전리품 팔기(+80)/건틀릿으로 바꾸기 → 칼질 +3 (${g}), 6번 맞으면 부서짐`); }
+    // 12 숯도깨비 막기 → 기술로 뚫기
+    { const S = newRun({ hero: "iron", stage: 0, seed: 4, seg: 1 }); S.en.length = 0; S.props = []; S.terr = []; S.p.x = 600; S.camX = 600; S.lock = { x0: 300, x1: 940 }; S.wi = 99; S.tokens = 0; const e = mkEnemy(S, "goblin", 650, 60, 1); e.st = "guard"; e.stT = 0; e.face = -1; e.hp = e.maxHp = 60;
+      S.p.face = 1; meleeHit(S, { dmg: 8, reach: 80, back: 8, kind: "melee", c3: 1, knock: 1 }); const a = e.hp === 60; meleeHit(S, { dmg: 9, reach: 60, back: 10, launch: .7, kind: "melee", gb: 1 }); ok(S.guardOn && a && e.hp === 51 && e.st === "air", "숯도깨비 막기: 정면 칼질(끝타 포함)은 팅, 띄우기로 뚫고 띄움"); }
+    { const S = newRun({ hero: "iron", stage: 0, seed: 4, seg: 0 }); ok(!S.guardOn, "숯도깨비 막기는 첫 구역(배우는 곳)엔 없음"); }
+    // 13 바운드: 띄운 적은 땅에 닿으면 한 번 튀어 오름
+    { const S = fresh("iron"); S.tokens = 0; const e = dummy(S, 650); e.hold = 0; dmgEnemy(S, e, 1, { kind: "melee", x: 600, launch: .7 }); let b = 0; for (let i = 0; i < 120; i++) { stepRun(S, IN0); if (S.ev.some(q => q.t === "bounce")) b++; } ok(b === 1 && e.st !== "air", "바운드: 띄운 적이 떨어지면 한 번 튀었다 넘어짐"); }
+    // 14 꼼수: 비상기 연타·한 기술 반복으로 ① 을 끝까지 깨지 못함 (영웅 3 × 시드 4)
+    for (const tech of ["crush", "launch", "dash", "slide"]) { let win = 0, n = 0, die = 0, cr = 0; for (const h of HERO_IDS) for (let sd = 1; sd <= 4; sd++) { const M = botMem("mash", sd * 17), S = simRunFn(h, 0, sd * 17, S0 => botSpam(S0, M, tech), 600); n++; if (S.over === "win") win++; if (S.over === "dead") die++; cr += S.stats.crush || 0; }
+      ok(win === 0, `꼼수 ${{ crush: "비상기 연타", launch: "띄우기만", dash: "달리며 베기만", slide: "슬라이딩만" }[tech]}: ① 끝까지 ${win}/${n}판 (쓰러짐 ${die}${tech === "crush" ? `, 비상기 ${cr}번` : ""})`); }
   }
   if (want("E")) {
     out.push("[E] 꼼수 8가지");

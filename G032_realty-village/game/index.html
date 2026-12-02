@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#cdeef3">
 <title>복덕방 마을</title>
 <style>
-/* G032 복덕방 마을 2.2 (단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
+/* G032 복덕방 마을 2.4.1 (정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
 html:root{--ui-accent:#f08d5e;--ui-on-accent:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -3035,6 +3035,34 @@ function townChecks(ck) {
     ck("L", "인테리어 → 시세 ≤3% · 새 월세 ≤5%", dv > 0 && dv <= .031 && dr > 0 && dr <= .055, "점수 " + interiorScore(h) + " · 시세 " + pctS(dv, 1) + " · 월세 " + pctS(dr, 1)); }
 }
 
+/* 이번 턴 사건 → 컷신 하나 + 알림(엔진: node 테스트 공용) */
+function turnEventsOf(G) {
+  const m = MK(G), out = { cut: null, notes: [] }, cands = [];
+  if (m.fcRes) { const r = m.fcRes.res; if (r === "rateUp" || r === "rateDown") cands.push({ k: r, scene: "bank", line: EVENTS[r].line, fx: EVENTS[r].fx, a: G.mk[G.t - 1].base, b: m.base, dir: r === "rateUp" ? 1 : -1, ic: "landmark" }); else if (r === "rateHold") out.notes.push({ ic: "landmark", txt: "금리 그대로 · " + m.base.toFixed(1) + "%" });  else if (r === "tight" || r === "ease") cands.push({ k: r, scene: "board", line: EVENTS[r].line, fx: EVENTS[r].fx + " · 4턴", dir: r === "tight" ? -1 : 1, tag: r === "tight" ? "규제 강화" : "규제 완화", ic: "newspaper", minor: r === "ease" }); else out.notes.push({ ic: "newspaper", txt: "대출 규제는 그대로" }); }
+  if (m.cyc) { const L = { up: ["집값이 올라요", 1], adj: ["숨 고르기", -1], down: ["집값이 꺾였어요", -1], rec: ["바닥을 다져요", 1] }[m.cyc]; cands.push({ k: "cyc", scene: "tv", line: L[0], fx: PH[m.cyc].n + "기", dir: L[1], ic: "trending-up", minor: m.cyc === "rec" || m.cyc === "adj" }); }
+  for (const e of m.ev) { if (e === "subway" || e === "subDelay") cands.push({ k: e, scene: "dig", line: EVENTS[e].line, fx: EVENTS[e].fx, dir: e === "subway" ? 1 : -1, ic: "train-front", minor: e === "subDelay" }); if (e === "academy" || e === "bomb") { cands.push({ k: e, scene: "tv", line: EVENTS[e].line, fx: EVENTS[e].fx, dir: e === "academy" ? 1 : -1, ic: "newspaper", minor: e === "academy" || (G.met.supply != null && G.met.supply < G.t) }); if (e === "bomb") meet(G, "supply"); } if (e === "redevPass") { cands.push({ k: e, scene: "board", line: m.stage >= 5 ? "새 아파트 준공!" : EVENTS[e].line, fx: STAGES[m.stage] + (m.late ? " · 한 번 늦어짐" : ""), dir: 1, tag: STAGES[m.stage], ic: "hammer", minor: m.stage !== 3 && m.stage < 5 }); if (m.stage === 3) meet(G, "mgmt"); } if (e === "taxBill" && G.homes.length) { if (!G.taxSeen) { G.taxSeen = 1; cands.push({ k: e, scene: "mail", line: EVENTS[e].line, fx: "여름 정산 · 시세 0.15%", dir: -1, ic: "mail" }); } else out.notes.push({ ic: "mail", txt: "재산세 고지 · 여름 정산" }); } }
+  // 2.4.1: 큰 사건(금리 변동·규제 강화·상승/하락 진입·노선 확정·첫 입주 폭탄·관리처분/준공·첫 재산세)만 컷신, 나머지는 알림 한 줄
+  const big = cands.find(c => !c.minor); if (big) out.cut = big;
+  out.notes = cands.filter(c => c !== big).map(c => ({ ic: c.ic, txt: c.line + " · " + c.fx })).concat(out.notes);
+  return out;
+}
+
+/* 2.4.1 컷신 빈도 검사 — node·selftest 공용: 컷신 턴 ≤ 50% · 금리 변동은 늘 컷신 · 회복/조정만 있는 턴은 알림만 · 알림으로 내려도 정보는 남음 */
+function cutChecks(ck, nG) {
+  let T = 0, C = 0, rateT = 0, rateCut = 0, softT = 0, softCut = 0, lost = 0; const K = {};
+  for (const sid of ["def", "safe", "saver"]) for (let s = 0; s < nG; s++) {
+    const g = newGame(5000 + s, { noTut: true, rivals: true }); let n = 0;
+    while (!g.done && n++ < 40) { if (g.elec && !g.elec.done) castVote(g, null); botTurn(g, sid); endTurn(g); if (g.done) break;
+      const m = MK(g), e = turnEventsOf(g); T++; if (e.cut) { C++; K[e.cut.k] = (K[e.cut.k] || 0) + 1; }
+      if (m.fcRes && (m.fcRes.res === "rateUp" || m.fcRes.res === "rateDown")) { rateT++; if (e.cut && /^rate/.test(e.cut.k)) rateCut++; }
+      if (m.cyc && (m.cyc === "rec" || m.cyc === "adj") && !e.notes.some(x => /바닥|숨 고르기/.test(x.txt))) lost++;
+      if (m.cyc && (m.cyc === "rec" || m.cyc === "adj") && !m.ev.some(x => x !== "rateHold" && x !== "regHold" && x !== "ease" && x !== "academy" && x !== "subDelay")) { softT++; if (e.cut) softCut++; } }
+  }
+  const pc = T ? C / T : 1;
+  ck("CUT1", "컷신 턴 ≤ 50%(봇 3종 × " + nG + "판)", pc <= .5, (pc * 100).toFixed(1) + "% (" + C + "/" + T + "턴) · " + Object.keys(K).map(k => k + " " + K[k]).join(" "));
+  ck("CUT2", "금리 변동 턴은 늘 컷신 · 회복/조정만 있는 턴은 알림 · 알림으로 내린 사건도 한 줄 남음", rateT > 0 && rateCut === rateT && softCut === 0 && lost === 0, "금리 " + rateCut + "/" + rateT + " · 회복/조정 컷신 " + softCut + "/" + softT + " · 빠진 알림 " + lost);
+}
+
 /* ===================== 그림: 아이소메트릭 렌더러 하나 (동네·방·가구·콩주민 공용) =====================
    광원은 늘 왼쪽 위: 윗면 가장 밝게 · 왼쪽 앞면 기본색 · 오른쪽 앞면 어둡게. 외곽선은 짙은 갈색 한 굵기(LW) */
 const PAL = {
@@ -3775,7 +3803,7 @@ const pct = (v, s) => (s && v > 0 ? "+" : "") + (Math.round(v * 1000) / 10) + "%
 
 /* ---------- 저장 (막혀도 동작) ---------- */
 const KEY = "g032v1";              // 저장 키는 그대로(기록을 지우지 않음). 판 데이터 형식은 G.v로 구분
-const BUILD = "2.4 · 2026-12-01";
+const VER = "2.4.1", BUILD = VER + " · 2026-12-02";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { if (BOT) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
 let save = Object.assign({ best: 0, bestStars: 0, terms: {}, cut: true, snd: true, runs: 0, cur: null, rooms: {} }, BOT ? {} : store.get());
 function persist() { if (BOT || !G) return; const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = G.done ? null : c; store.set(save); }
@@ -3794,7 +3822,7 @@ function loadCur() {
 
 /* ---------- 오락실 신호 ---------- */
 let lastInput = 0, failSent = false;
-function emit(ev, data) { if (BOT) return; try { if (parent !== window) parent.postMessage({ type: "nhc-game", game: "G032", ev, data: data || {} }, "*"); } catch (e) { } }
+function emit(ev, data) { if (BOT) return; try { if (parent !== window) parent.postMessage({ type: "nhc-game", game: "G032", ev, data: Object.assign({ ver: VER }, data) }, "*"); } catch (e) { } }
 document.addEventListener("pointerdown", () => { audioUnlock(); if (BOT) return; const n = Date.now(); if (n - lastInput > 4000 && G && !G.done) { lastInput = n; emit("input", { t: G.t }); } }, { capture: true });
 
 /* ---------- 소리: 나무 실로폰 느낌 (사인 + 빠른 감쇠) ---------- */
@@ -4627,16 +4655,17 @@ function propArt(cv, k) {
   }
 }
 function showSeason() { if (!JUICE) return; const d = document.createElement("div"); d.className = "g-season"; d.textContent = year(G.t) + "년차 " + SEASONS[season(G.t)]; document.body.appendChild(d); SFX.season(); setTimeout(() => d.remove(), 1400); }
-function pumpNotes() { if (busy || !notesQ.length) return; const n = notesQ.shift(); UI.toast(n.txt, 1900, "top"); setTimeout(pumpNotes, 2100); }
-function turnEvents() {
-  const m = MK(G), out = { cut: null, notes: [] }, cands = [];
-  if (m.fcRes) { const r = m.fcRes.res; if (r === "rateUp" || r === "rateDown") cands.push({ k: r, scene: "bank", line: EVENTS[r].line, fx: EVENTS[r].fx, a: G.mk[G.t - 1].base, b: m.base, dir: r === "rateUp" ? 1 : -1, ic: "landmark" }); else if (r === "rateHold") out.notes.push({ ic: "landmark", txt: "금리 그대로 · " + m.base.toFixed(1) + "%" });  else if (r === "tight" || r === "ease") cands.push({ k: r, scene: "board", line: EVENTS[r].line, fx: EVENTS[r].fx + " · 4턴", dir: r === "tight" ? -1 : 1, tag: r === "tight" ? "규제 강화" : "규제 완화", ic: "newspaper" }); else out.notes.push({ ic: "newspaper", txt: "대출 규제는 그대로" }); }
-  if (m.cyc) { const L = { up: ["집값이 올라요", 1], adj: ["숨 고르기", -1], down: ["집값이 꺾였어요", -1], rec: ["바닥을 다져요", 1] }[m.cyc]; cands.push({ k: "cyc", scene: "tv", line: L[0], fx: PH[m.cyc].n + "기", dir: L[1], ic: "trending-up" }); }
-  for (const e of m.ev) { if (e === "subway" || e === "subDelay") cands.push({ k: e, scene: "dig", line: EVENTS[e].line, fx: EVENTS[e].fx, dir: e === "subway" ? 1 : -1, ic: "train-front" }); if (e === "academy" || e === "bomb") { cands.push({ k: e, scene: "tv", line: EVENTS[e].line, fx: EVENTS[e].fx, dir: e === "academy" ? 1 : -1, ic: "newspaper" }); if (e === "bomb") meet(G, "supply"); } if (e === "redevPass") { cands.push({ k: e, scene: "board", line: m.stage >= 5 ? "새 아파트 준공!" : EVENTS[e].line, fx: STAGES[m.stage] + (m.late ? " · 한 번 늦어짐" : ""), dir: 1, tag: STAGES[m.stage], ic: "hammer" }); if (m.stage === 3) meet(G, "mgmt"); } if (e === "taxBill" && G.homes.length) { if (!G.taxSeen) { G.taxSeen = 1; cands.push({ k: e, scene: "mail", line: EVENTS[e].line, fx: "여름 정산 · 시세 0.15%", dir: -1, ic: "mail" }); } else out.notes.push({ ic: "mail", txt: "재산세 고지 · 여름 정산" }); } }
-  if (!cands.length) return out;
-  out.cut = cands[0]; for (const c of cands.slice(1)) out.notes.unshift({ ic: c.ic, txt: c.line + " · " + c.fx });
-  return out;
+function turnEvents() { return turnEventsOf(G); }
+/* 정산 화면이 열려 있는 동안 알림·'새로 열림' 카드는 대기열에 두었다가 지도로 돌아온 뒤 차례로 (2.4.1) */
+const settleOn = () => !$("settle").classList.contains("off");
+let heldToasts = [], toastHeld = false, nextHeld = false;   // toastHeld: 지금 떠 있는 알림이 이미 한 번 미뤄졌던 것(두 번은 미루지 않음)
+{ const toast0 = UI.toast; UI.toast = function (m, ms, pos) { if (settleOn()) { heldToasts.push(String(m)); return; } toastHeld = nextHeld; nextHeld = false; return toast0.apply(this, arguments); }; }
+function holdOverlays() {
+  const t = $("ui-toast"); if (t && t.classList.contains("on")) { if (t.textContent && !toastHeld) heldToasts.push(t.textContent); t.classList.remove("on"); }
+  if (unlCur) unlCur.hold();
 }
+function releaseHeld() { const h = heldToasts.filter((x, i, a) => a.indexOf(x) === i); heldToasts = []; for (let i = h.length - 1; i >= 0; i--) notesQ.unshift({ ic: "info", txt: h[i], held: 1 }); }
+function pumpNotes() { if (busy || settleOn() || !notesQ.length) return; const n = notesQ.shift(); nextHeld = !!n.held; UI.toast(n.txt, 1900, "top"); setTimeout(pumpNotes, 2100); }
 /* 정산 롤업: 위 한 줄 = 이번 분기 내 돈(수입·이자·세금·시세), 탭하면 줄마다 내역 */
 function sumCells(sum) {
   const c = [["inc", "coins", "수입", sum.inc], ["int", "landmark", "이자", sum.int], ["tax", "g-receipt", "세금·비용", sum.tax + sum.cost], ["mkt", "home", "시세", sum.mkt]];
@@ -4647,7 +4676,7 @@ function sumHtml(sum, id, zero) { const c = sumCells(sum); return `<div class="g
 function whyHtml(why) { if (!why || !why.length) return ""; return '<div class="g-why"><span>왜?</span>' + why.map(w => `<span class="g-tag ${w.d > 0 ? "up" : w.d < 0 ? "dn" : ""}"${w.camp ? ' style="box-shadow:inset 0 0 0 1.5px ' + CAMPS[w.camp].c + '"' : ""}>${I(w.ic)}${esc(w.t)}</span>`).join("") + "</div>"; }
 let stReason = null;
 async function showSettle(rep) {
-  const el = $("settle"); skipAnim = false; el.classList.remove("off");
+  const el = $("settle"); skipAnim = false; holdOverlays(); el.classList.remove("off");
   const q = (rep.t - 1) % 4; const title = year(rep.t) + "년차 " + SEASONS[q] + " 정산";
   const d = rep.nw1 - rep.nw0;
   el.innerHTML = `<div class="ui-col"><div class="ui-card ui-col" style="gap:10px"><div class="ui-head"><b class="ui-h">${title}</b><span class="ui-cap">${I("calendar", "sm")}${rep.t}/24</span></div>
@@ -4683,7 +4712,7 @@ async function showSettle(rep) {
   if (rep.s1 > rep.s0) { $("stBox").innerHTML = UI.stars(rep.s1, 3, "big"); if (JUICE && window.GameFeel && !skipAnim) GameFeel.stars($("stBox"), { delay: 60, step: 250 }); SFX.star(); const r = $("stBox").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 34); }
   const go = $("stGo"); go.style.visibility = "visible"; go.classList.add("ui-pop");
   if (AUTO) { await wait(900); } else await new Promise(r => go.onclick = () => { SFX.tap(); r(); });
-  el.classList.add("off"); el.onclick = null;
+  el.classList.add("off"); el.onclick = null; releaseHeld();
 }
 function roll(el, a, b, ms, f, base, rising) {
   return new Promise(res => {
@@ -4949,7 +4978,7 @@ function heroDraw(now) { if (!heroCv) return; const w = heroCv.clientWidth, h = 
 function newRun(seed) {
   const srv = NET_ON && Net.mode !== "local" ? save.server || "solo" : "solo";
   G = newGame(seed != null ? seed : srv !== "solo" ? runSeed(srv, weekKey(Date.now()), Math.random) : (Date.now() % 1e9), { noTut: false, rivals: true, gate: (save.runs || 0) < 3 }); G.server = srv; failSent = false; save.runs = (save.runs || 0) + 1; $("title").classList.add("off"); heroCv = null;
-  tut = save.tutDone ? 0 : 1; visit = null; me.x = SPAWN.x; me.y = SPAWN.y; autoPath = null; persist(); emit("level_start", { level: 1 }); startPlay(true);
+  tut = save.tutDone ? 0 : 1; visit = null; me.x = SPAWN.x; me.y = SPAWN.y; autoPath = null; notesQ.length = 0; heldToasts = []; persist(); emit("level_start", { level: 1 }); startPlay(true);
   netSync();
 }
 function startPlay(fresh) {
@@ -5010,14 +5039,16 @@ function openNote(id, ctx, back) {
 function autoNote(id, ctx, force) { if ((BOT && !force) || !G || !id || save.notes[id] || (G.noteAuto || 0) >= 3 || sheetOpen() || busy || !noteOk(G, id)) return false; G.noteAuto = (G.noteAuto || 0) + 1; openNote(id, ctx); return true; }
 /* ---------- 2.2 새로 열림: 카드 한 장(한 줄 + 아이콘) → 새 버튼에 빛, 한 번 누르면 꺼짐 ---------- */
 const UNL_EL = { shop: "bOffice", loan: "bHome", remod: "bHome", invest: "bOffice", town: "bTogether", rent: "bWallet", credit: "bWallet", sub: "bOffice", auc: "bOffice" };
-let unlBusy = false;
-function pumpUnlocks() {
-  if (unlBusy || !G || !G.newUnl || !G.newUnl.length || BOT || busy || coachI >= 0 || view !== "map" || cutState || sheetOpen() || document.querySelector(".g-chap")) return;
+let unlBusy = false, unlCur = null;
+function pumpUnlocks(force) {
+  if (unlBusy || !G || !G.newUnl || !G.newUnl.length || (BOT && !force) || busy || settleOn() || coachI >= 0 || view !== "map" || cutState || sheetOpen() || document.querySelector(".g-chap")) return;
   const k = G.newUnl.shift(), U = UNL[k]; if (!U) return pumpUnlocks(); unlBusy = true; hud();
   const d = document.createElement("div"); d.className = "g-unl"; d.setAttribute("role", "status");
   d.innerHTML = `<div><span class="ui-em">${I(U.ic)}</span><span><small>새로 열림</small><b>${esc(U.t)}</b></span></div>`; document.body.appendChild(d);
   requestAnimationFrame(() => d.classList.add("on")); SFX.star(); if (k === "east" && !townMode) centerOn(16.5, 6);
-  let done = false; const end = () => { if (done) return; done = true; d.classList.remove("on"); setTimeout(() => { d.remove(); unlBusy = false; glowNew(k); persist(); setTimeout(pumpUnlocks, 300); }, 250); };
+  let done = false; const end = () => { if (done) return; done = true; unlCur = null; d.classList.remove("on"); setTimeout(() => { d.remove(); unlBusy = false; glowNew(k); persist(); setTimeout(pumpUnlocks, 300); }, 250); };
+  // 정산이 열리면 카드를 거둬 대기열 맨 앞으로(지도로 돌아온 뒤 다시)
+  unlCur = { k, hold: () => { if (done) return; done = true; unlCur = null; d.remove(); unlBusy = false; if (G && G.newUnl) G.newUnl.unshift(k); } };
   d.onclick = end; setTimeout(end, 2200 / SPEED);
 }
 function glowNew(k) { const id = UNL_EL[k], el = id && $(id); if (!el || el.hidden) return; el.classList.add("g-new"); bump(el); const off = () => { el.classList.remove("g-new"); el.removeEventListener("click", off, true); }; el.addEventListener("click", off, true); }
@@ -6235,6 +6266,18 @@ function selftestCore() {
       ck("Y9", "그래프 화면: 지갑 '시장'(구역 " + ZK.length + " · 기준금리) · 집 한 채 시세(산 날 T" + hL.buyT + ")", mOk && hOk, "시장 " + mOk + " · 집 " + hOk); }
   } catch (e) { ck("Y", "2.3 화면", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
   townMode = false; visit = null; $("doorBtn").hidden = true; closeSheet(); rc = null; view = "map";
+  // [CUT] 2.4.1 컷신 빈도 · 정산 중 알림/열림 카드 대기열
+  cutChecks((id, n, ok, info) => ck(id, n, ok, info), 30);
+  try { G = newGame(22, { noTut: true, rivals: true, gate: true }); G.t = 5; busy = false; coachI = -1; tut = 0; notesQ.length = 0; heldToasts = []; setHudVisible(true);
+    const st = $("settle"), tEl = () => $("ui-toast"), tOn = () => !!tEl() && tEl().classList.contains("on"), card = () => !!document.querySelector(".g-unl");
+    const uk = UNLOCKS[1].k; G.newUnl = [uk]; pumpUnlocks(true); const before = card(); UI.toast("알림 하나", 1900, "top"); const toastBefore = tOn();
+    holdOverlays(); st.innerHTML = '<div class="ui-col"><div class="ui-card"><button class="g-rsn" id="stRsn">x</button><div class="g-sum" id="sumRow"></div></div></div>'; st.classList.remove("off");   // showSettle 여는 순서 그대로
+    UI.toast("정산 중 알림", 1900, "top"); G.newUnl.push(UNLOCKS[2].k); pumpUnlocks(true);
+    const during = !card() && !tOn() && G.newUnl[0] === uk && !unlBusy;
+    st.classList.add("off"); st.innerHTML = ""; releaseHeld(); const q = notesQ.map(n => n.txt).join("|"); pumpNotes(); const after = tOn() && tEl().textContent === "알림 하나"; pumpUnlocks(true); const cardAfter = card();
+    ck("CUT3", "정산이 열린 동안 알림·'새로 열림' 카드 없음 · 닫은 뒤 차례로 표시", before && toastBefore && during && after && cardAfter && q === "알림 하나|정산 중 알림", "열기 전 카드 " + before + "·알림 " + toastBefore + " · 정산 중 숨김 " + during + " · 닫은 뒤 순서 " + q + " · 카드 다시 " + cardAfter);
+    const u = document.querySelector(".g-unl"); if (u) u.remove(); unlCur = null; unlBusy = false; G.newUnl = []; notesQ.length = 0; heldToasts = []; if (tEl()) tEl().classList.remove("on");
+  } catch (e) { ck("CUT3", "정산 중 알림 대기열", false, String(e && e.stack || e).split("\n").slice(0, 2).join(" ")); }
   // 화면 문구(정보): 15자 넘는 한 줄
   const long = []; for (const k in EVENTS) if (EVENTS[k].line.length > 15) long.push(EVENTS[k].line); for (const k in LINES) LINES[k].forEach(s => { if (s.length > 15) long.push(s); });
   CHAPTERS.forEach((C, i) => { for (const s of new Set([C.n, C.line, chapLine({ homes: [], strikes: 1 }, i)])) if (s.length > 15) long.push(s); });

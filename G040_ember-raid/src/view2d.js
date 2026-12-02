@@ -197,6 +197,9 @@ function heroPose(p, H, combo, t) {
   if (st === "dstab") return POSE.dstab[0];
   if (st === "jump" || (p.y > 0 && st !== "atk")) return p.jhit ? POSE.jatk[0] : POSE.jump[0];
   if (st === "dash") return POSE.atk0[1];
+  if (st === "crush") return Object.assign({}, POSE.launch[1] || POSE.launch[0], { lean: 360 * sat((p.stT - .06) / .3) });   // 2.3 비상기: 한 바퀴 돌며 쓸기
+  if (st === "rise") return strike(POSE.launch, p.stT / .36, .25);
+  if (st === "back") return strike(POSE.atk2, p.stT / .34, .3);
   if (st === "cast") return cycle(POSE.cast, t * 4);
   if (st === "hurt") return POSE.hit[0];
   if (st === "down" || st === "dead") return POSE.down[0];
@@ -213,6 +216,7 @@ function enemyPose(e, t, wind) {
   if (st === "hurt" || st === "stagger") return POSE.hit[0];
   if (st === "down" || st === "air" || st === "sit") return st === "air" ? Object.assign({}, POSE.down[0], { lean: -40 - sat(e.stT * 2) * 40, ry: 60 }) : POSE.down[0];
   if (st === "getup") return mixPose(POSE.down[0], P0, sat(e.stT / .4));
+  if (st === "guard") return POSE.block[0];
   if (st === "intro" || st === "roar" || st === "summon" || st === "pump" || st === "split" || st === "iceW" || st === "floorW") return cycle(POSE.roar, t * 3);
   if (st === "float" || st === "vanish") return cycle(POSE.float, t * .6);
   return cycle(POSE.idle, t * .8 + e.id * .2);
@@ -360,6 +364,9 @@ function heroMotion(p, H, t) {
   else if (st === "getup") { m.pose = "down"; m.rot = 0; if (sat(p.stT / .4) > .5) m.pose = "idle"; }
   else if (st === "block") { m.pose = "block"; m.sx = .97; m.ry = 3; m.glow = "rgba(255,230,160,.35)"; }
   else if (st === "roll") { m.pose = "jump"; m.rot = 360 * sat(p.stT / .38); m.ry = -20; }
+  else if (st === "crush") { const u = sat(p.stT / CRUSH.dur); m.pose = u < .2 ? "cast" : "attack3"; const v = sat((u - .2) / .5); m.rot = u < .2 ? -6 : 4; m.sx = u < .2 ? 1 : Math.sign(Math.cos(v * TAU)) * Math.max(.18, Math.abs(Math.cos(v * TAU))); m.ry = -Math.sin(u * Math.PI) * 26; m.glow = "rgba(255,200,120,.6)"; m.trail = u > .15 && u < .8; }   // 몸을 한 바퀴 돌리는 듯 좌우로 뒤집힘
+  else if (st === "rise") { const u = sat(p.stT / .36); m.pose = "attack3"; m.ry = -Math.sin(u * Math.PI) * 16; m.rot = lerp(-20, 10, u); m.trail = u > .2 && u < .7; }
+  else if (st === "back") { const u = sat(p.stT / .34); m.pose = "attack3"; m.rx = lerp(-10, 22, ease(u)); m.rot = u < .3 ? -10 : 8; m.sx = u > .25 && u < .5 ? 1.08 : 1; m.trail = u > .2 && u < .6; }
   else { m.sy = 1 + Math.sin(t * 2.4) * .012; m.sx = 1 - Math.sin(t * 2.4) * .006; }
   return m;
 }
@@ -369,6 +376,7 @@ function enemyMotion(e, t) {
   else if (st === "wind" || st === "slamW" || st === "throwW" || st === "beamW" || st === "rumble") { m.pose = "attack"; const k = sat(e.stT / .45); m.rx = -8 * k; m.rot = -8 * k; m.sx = 1 - .04 * k; m.sy = 1 + .04 * k; m.glow = "rgba(255,80,60," + (.25 + .25 * Math.sin(t * 30)) + ")"; }
   else if (st === "rec" || st === "slamR" || st === "throwF" || st === "beamF" || st === "dive" || st === "pop") { m.pose = "attack"; m.rx = 12; m.rot = 6; m.trail = e.stT < .15; }
   else if (st === "hurt" || st === "stagger") { m.pose = "hit"; m.rx = -8 * (1 - sat(e.stT / .3)); m.rot = -10; }
+  else if (st === "guard") { m.pose = "block"; m.rx = -4; m.sx = .96; m.sy = .97; m.glow = "rgba(220,235,255,.4)"; }
   else if (st === "air") { m.pose = "hit"; m.rot = -30 - sat(e.stT * 2) * 50; }
   else if (st === "down" || st === "sit" || st === "dead") { m.pose = "down"; }
   else if (st === "getup") { m.pose = sat(e.stT / .4) > .5 ? "idle" : "down"; }
@@ -830,7 +838,9 @@ function drawHazards(x, S) {
   for (const h of S.hz) {
     if (h.kind === "ice") { x.fillStyle = "rgba(200,240,255,.28)"; x.fillRect(sx(h.x0), gy(h.z1), sx(h.x1) - sx(h.x0), gy(h.z0) - gy(h.z1)); x.strokeStyle = "rgba(230,250,255,.4)"; x.lineWidth = 2; for (let i = h.x0; i < h.x1; i += 40) { x.beginPath(); x.moveTo(sx(i), gy(h.z0)); x.lineTo(sx(i + 20), gy(h.z1)); x.stroke(); } }
     else if (h.kind === "icepatch") { const k = Math.min(1, h.t / .6), f = Math.min(1, h.life - h.t); ellipseG(x, sx(h.x), gy(h.z), h.r * KX * k, h.r * KZ * k, `rgba(200,240,255,${.35 * f})`, `rgba(230,250,255,${.6 * f})`, 2); }
-    else if (h.kind === "fire") { const f = Math.min(1, (h.life - h.t) / .3); ellipseG(x, sx(h.x), gy(h.z), h.r * KX, h.r * KZ, `rgba(40,10,4,${.35 * f})`); glow(x, sx(h.x), gy(h.z) - 10, "rgba(255,110,30,.6)", h.r * 1.4, f); if ((frameNo & 1) === 0) spawn(sx(h.x + (Math.random() - .5) * h.r * 1.4), gy(h.z + (Math.random() - .5) * h.r), (Math.random() - .5) * 20, -80 - Math.random() * 60, .5, Math.random() < .5 ? "#ff6a1a" : "#ffd23a", 7, -30); }
+    else if (h.kind === "oil") { const k = Math.min(1, h.t / .25), f = Math.min(1, (h.life - h.t) / .5), X = sx(h.x), Y = gy(h.z); ellipseG(x, X, Y, h.r * KX * k, h.r * KZ * k, `rgba(26,18,10,${.62 * f})`, `rgba(120,90,50,${.5 * f})`, 2);
+      x.globalAlpha = .35 * f; x.fillStyle = "#d8b878"; x.beginPath(); x.ellipse(X - h.r * KX * .25, Y - h.r * KZ * .2, h.r * KX * .35 * k, h.r * KZ * .12 * k, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }   // 2.3 기름 웅덩이: 번들거리는 검은 얼룩(불이 닿으면 큰 불길)
+    else if (h.kind === "fire") { const f = Math.min(1, (h.life - h.t) / .3); if (h.big) glow(x, sx(h.x), gy(h.z) - 30, "rgba(255,150,40,.55)", h.r * 2.2, f); ellipseG(x, sx(h.x), gy(h.z), h.r * KX, h.r * KZ, `rgba(40,10,4,${.35 * f})`); glow(x, sx(h.x), gy(h.z) - 10, "rgba(255,110,30,.6)", h.r * 1.4, f); if ((frameNo & 1) === 0) spawn(sx(h.x + (Math.random() - .5) * h.r * 1.4), gy(h.z + (Math.random() - .5) * h.r), (Math.random() - .5) * 20, -80 - Math.random() * 60, .5, Math.random() < .5 ? "#ff6a1a" : "#ffd23a", 7, -30); }
     draws++;
   }
 }
@@ -1198,7 +1208,7 @@ GV.fx = (S, list, nojuice) => {
         else if (!drawSheetOnce("hit_spark", X, Y)) burst(X, Y, big ? 12 : 6, { c1: "#ffffff", c2: ec, sp: big ? 380 : 260, up: 40, life: .3, s: big ? 7 : 5, g: 0 });
         burst(X, Y, big ? 7 : 4, { c1: "#ffffff", c2: ec, sp: big ? 620 : 460, up: 30, life: .2, s: 6, g: 300, k: 1 });
         if (big) { ring(X, Y + 20, 10, 90, .25, "255,220,120"); once({ code: "flash", x: e.x, y: e.y, z: e.z, w: 70, rgb: ELEM_RGB[e.elem] || ELEM_RGB.def, dur: .16, rot: Math.random() * TAU }); } } }
-    else if (t === "swing") { if (nojuice) continue; const p = S.p, [X, Y] = at(p.x, p.y + 60, p.z); slashes.push({ X: X + p.face * 40, Y, f: p.face, c: e.c | 0, last: !!e.last, dash: !!(e.dash || e.slide || e.launch), t0: now, col: S.hero === "iron" ? "255,190,110" : S.hero === "gale" ? "170,255,210" : "210,190,255" }); }
+    else if (t === "swing") { if (nojuice) continue; const p = S.p, [X, Y] = at(p.x, p.y + 60, p.z); slashes.push({ X: X + p.face * 40, Y, f: p.face, c: e.c | 0, last: !!e.last, dash: !!(e.dash || e.slide || e.launch || e.rise || e.back), t0: now, col: S.hero === "iron" ? "255,190,110" : S.hero === "gale" ? "170,255,210" : "210,190,255" }); }
     else if (t === "die") { const [X, Y] = at(e.x, (e.y || 0) + 30, e.z); burst(X, Y, e.boss ? 60 : 16, { c1: "#3a2a2a", c2: "#ff8a3d", sp: e.boss ? 420 : 220, up: 160, life: .7, s: e.boss ? 10 : 7, g: 300, add: 0 }); burst(X, Y - 10, e.boss ? 20 : 6, { c1: "#ffd27a", c2: "#ff8a3d", sp: 260, up: 120, life: .5, s: 7, g: 200 });
       if (e.boss) { ring(X, Y, 20, 400, .8, "255,210,90"); once({ code: "flash", x: e.x, y: 60, z: e.z, w: 320, rgb: ELEM_RGB.fire, dur: .7 }); edgeFlash("fire", .8, .7); } }
     else if (t === "boom") { const [X, Y] = at(e.x, 0, e.z), big = !!e.meteor;
@@ -1248,6 +1258,12 @@ GV.fx = (S, list, nojuice) => {
     else if (t === "blow" || t === "juggle") { const e2 = S.en.find(q => q.id === e.id); if (e2 && !nojuice) { const [X, Y] = at(e2.x, e2.y + 40, e2.z); if (t === "blow") { ring(X, gy(e2.z), 6, 90, .22, "255,240,200"); camShake = Math.max(camShake, .1); } else burst(X, Y, 6, { c1: "#ffffff", c2: "#ffd23a", sp: 300, up: 60, life: .25, s: 6, g: 0 }); } }
     else if (t === "land" && e.e) { const [X, Y] = at(e.x, 0, e.z); burst(X, Y, 6, { c1: "#8a7a6a", sp: 120, up: 40, life: .4, s: 14, g: 0, add: 0, k: 3 }); }
     else if (t === "bossdie") { shard = { t0: now, x: e.x, z: e.z }; }
+    // 2.3 비상기: 몸에서 터지는 충격 고리 + 흙·불티 사방으로 + 짧은 흔들림
+    else if (t === "crush") { const [X, Y] = at(e.x, 0, e.z); burst(X, Y - 60, 18, { c1: "#fff2c0", c2: "#ff8a3d", sp: 200, up: 120, life: .4, s: 7, g: 0 }); if (!nojuice) once({ code: "white", x: e.x, y: 60, z: e.z, w: 110, dur: .07 }); }
+    else if (t === "crushhit") { const [X, Y] = at(e.x, 0, e.z); ring(X, Y, 10, CRUSH.r * KX * 1.1, .35, "255,220,150"); ring(X, Y - 40, 6, CRUSH.r * KX * .8, .25, "255,255,255"); burst(X, Y - 10, 26, { c1: "#c08a4a", c2: "#ffd27a", sp: 520, up: 160, life: .5, s: 8, g: 700, add: 0, fl: Y + 8 }); if (!nojuice) { once({ code: "shock", x: e.x, z: e.z, w: CRUSH.r * KX * 2, rgb: "255,210,140", dur: .35 }); camShake = Math.max(camShake, .18); } }
+    else if (t === "bounce") { const [X, Y] = at(e.x, 0, e.z); burst(X, Y, 8, { c1: "#8a7a6a", sp: 160, up: 60, life: .45, s: 14, g: 0, add: 0, k: 3 }); ring(X, Y, 4, 50, .2, "255,240,210"); if (!nojuice) camShake = Math.max(camShake, .06); }
+    else if (t === "ignite") { const [X, Y] = at(e.x, 0, e.z); once({ code: "firecol", x: e.x, z: e.z, w: 90, dur: .7, keep: 1 }); burst(X, Y - 10, 22, { c1: "#ffd23a", c2: "#ff5a1a", sp: 300, up: 360, life: .7, s: 9, g: 400 }); ring(X, Y, 10, 140, .4, "255,150,50"); if (!nojuice) { edgeFlash("fire", .4, .5); camShake = Math.max(camShake, .14); } }
+    else if (t === "guard") { const e2 = S.en.find(q => q.id === e.id); if (e2) { const [X, Y] = at(e2.x + e2.face * 16, 40, e2.z); ring(X, Y, 4, 40, .2, "220,235,255"); } }
     else if (t === "boss") { if (!nojuice) { camShake = Math.max(camShake, .3); edgeFlash(e.kind === "witch" ? "ice" : "fire", .9, .5); } }
   }
 };
