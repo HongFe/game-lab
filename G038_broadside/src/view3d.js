@@ -272,8 +272,8 @@ function buildPools() {
     const halo = new THREE.Mesh(new THREE.CircleGeometry(20, 24), new THREE.MeshBasicMaterial({ map: glowTex, color: "#ffcf4d", transparent: true, opacity: .5, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = -4.5; g.add(halo);
     g.userData = { b, mt, topT }; return g; }, 8);
   const ringG = new THREE.RingGeometry(.86, 1, 48); ringG.rotateX(-Math.PI / 2);
-  ringP = pool(() => new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 24);
-  glowP = pool(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })), 14);
+  ringP = pool(() => new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 44);
+  glowP = pool(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })), 34);
   // v0.4: 외눈 저격포 탄(가늘고 긴 빛) · 마법 자리(소용돌이·번개 예고, 보라 소용돌이 무늬) · 물기둥(격침·큰 폭발)
   const trG = new THREE.BoxGeometry(18, 1.2, 1.2);
   tracerP = pool(() => new THREE.Mesh(trG, new THREE.MeshBasicMaterial({ color: "#fff6c8", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 60);
@@ -284,7 +284,7 @@ function buildPools() {
   const zG = new THREE.CircleGeometry(1, 40); zG.rotateX(-Math.PI / 2);
   zoneP = pool(() => new THREE.Mesh(zG, new THREE.MeshBasicMaterial({ map: swirl, color: "#b98cff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 8);
   const cG = new THREE.CylinderGeometry(.35, 1, 1, 14, 1, true); cG.translate(0, .5, 0);
-  colP = pool(() => new THREE.Mesh(cG, new THREE.MeshBasicMaterial({ color: "#eaf8ff", transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide })), 8);
+  colP = pool(() => new THREE.Mesh(cG, new THREE.MeshBasicMaterial({ color: "#eaf8ff", transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide })), 12);
   // v0.6 전투기(함재기·폭격기): 동체 + 삼각 날개 + 꼬리 · 팀색 날개 · 뒤에 불꽃
   const fus = new THREE.CylinderGeometry(.9, 1.4, 12, 6); fus.rotateZ(-Math.PI / 2);
   const wing = new THREE.BufferGeometry(); wing.setAttribute("position", new THREE.Float32BufferAttribute([2, 0, 0, -4, 0, 7.5, -4, 0, -7.5, 2, 0, 0, -4, 0, -7.5, -4, 0, 7.5], 3)); wing.computeVertexNormals();
