@@ -16,7 +16,10 @@ if (fs.existsSync(mdir)) for (const f of fs.readdirSync(mdir).filter(f => f.ends
 // 그림(Higgsfield 생성 이미지, 사용자가 웹에서 생성 — art/make_web.py 로 화면 크기 webp) → base64. 없으면 기존 선 아이콘·3D 초상
 const adir = path.join(here, "art/web"), art = {};
 if (fs.existsSync(adir)) for (const f of fs.readdirSync(adir).filter(f => f.endsWith(".webp")).sort()) art[f.slice(0, -5)] = fs.readFileSync(path.join(adir, f)).toString("base64");
-const glbJs = `window.G038_GLB=${JSON.stringify(glb)};window.G038_ART=${JSON.stringify(art)};`;
+// 1.1 배 질감(game/assets/ship_*.png, art/make_ship_tex.py 로 생성) → base64
+const tdir = path.join(here, "game/assets"), tex = {};
+if (fs.existsSync(tdir)) for (const f of fs.readdirSync(tdir).filter(f => /^ship_\w+\.png$/.test(f)).sort()) tex[f.slice(5, -4)] = fs.readFileSync(path.join(tdir, f)).toString("base64");
+const glbJs = `window.G038_GLB=${JSON.stringify(glb)};window.G038_ART=${JSON.stringify(art)};window.G038_TEX=${JSON.stringify(tex)};`;
 const code = (glbJs + "\n" + r.outputFiles[0].text).replace(/<\/script/gi, "<\\/script");
 let html = fs.readFileSync(path.join(here, "src/template.html"), "utf8");
 { const curP = fs.existsSync(out) ? out : path.join(here, "game/index.html"), cur = fs.readFileSync(curP, "utf8");
@@ -25,4 +28,4 @@ let html = fs.readFileSync(path.join(here, "src/template.html"), "utf8");
 if (!html.includes("<!-- g3d -->")) throw new Error("template 에 <!-- g3d --> 자리 없음");
 html = html.replace("<!-- g3d -->", () => `<!-- g3d:start (자동 생성: node build.mjs — 직접 고치지 않음) -->\n<script>${code}</script>\n<!-- g3d:end -->`);
 fs.writeFileSync(out, html);
-console.log(`game/index.html ${(html.length / 1024).toFixed(0)}KB (3D 묶음 ${(r.outputFiles[0].text.length / 1024).toFixed(0)}KB · 모델 ${Object.keys(glb).length}개 · 그림 ${Object.keys(art).length}장 ${(JSON.stringify(art).length / 1024).toFixed(0)}KB · 모델+그림 ${(glbJs.length / 1024).toFixed(0)}KB)`);
+console.log(`game/index.html ${(html.length / 1024).toFixed(0)}KB (3D 묶음 ${(r.outputFiles[0].text.length / 1024).toFixed(0)}KB · 모델 ${Object.keys(glb).length}개 · 그림 ${Object.keys(art).length}장 ${(JSON.stringify(art).length / 1024).toFixed(0)}KB · 배 질감 ${Object.keys(tex).length}장 ${(JSON.stringify(tex).length / 1024).toFixed(0)}KB · 모델+그림 ${(glbJs.length / 1024).toFixed(0)}KB)`);

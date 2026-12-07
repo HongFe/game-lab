@@ -5,6 +5,7 @@
 // 모델 바꿔 끼우기(Blender): G3D.useGlb({ dd, cr, bb, ss: base64 glb }) — 이름이 같은 배 틀을 glb 장면으로 바꾼다(없으면 아래 절차 모델 그대로)
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";   // 1.1 바다 반사(지시 #117) — 반사 렌더 타깃만 빌려 물 셰이더가 읽는다
 
 const G3D = { ok: false, err: "" };
 let R = null, scene, cam, sun, hemi, water, waterT = { value: 0 }, D = null, lite = false;
@@ -19,10 +20,29 @@ const glowMemo = new Map(); function glowC(s) { let v = glowMemo.get(s); if (!v)
 const C_MINE_EN = new THREE.Color("#ff3b3b"), C_MINE_MY = new THREE.Color("#7fb8ff"), C_TORP_EN = new THREE.Color("#5a2a2a"), C_TORP_MY = new THREE.Color("#2a3540"), C_MSL_EN = new THREE.Color("#ff8a80"), C_MSL_MY = new THREE.Color("#eef4ff"), C_FLAG = new THREE.Color("#e9eef2");
 // 팀색 테두리 빛(림): 바다와 섞이지 않게 배 가장자리에 팀색이 돈다(셰이더 한 줄, 프로그램은 배 재질끼리 공유)
 const RIM = [new THREE.Color("#5fb0ff").multiplyScalar(.9), new THREE.Color("#ff6a5a").multiplyScalar(.9)];
-function rimify(mat, team) {
+// 1.1 배 질감(지시 #117): 함종마다 PNG 1장(game/assets/ship_*.png, 위 = 갑판 나무·고무 타일, 아래 = 선체 철판) — 모델에 UV 가 없어 물체 좌표로 투영
+//   갑판(deck) = 위에서 내려 찍은 나무 결(배 길이 방향) · 선체(hull) = 옆면에 철판 이음·리벳을 팀색에 곱함, 윗면은 갑판 무늬
+const SHIPTEX = {}, TEX_S = 1 / 40;
+function loadShipTex(map) {
+  const jobs = [];
+  for (const k in map || {}) jobs.push(new Promise(ok => { const im = new Image(); im.onload = () => { const half = top => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height / 2; c.getContext("2d").drawImage(im, 0, top ? 0 : -im.height / 2);
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy()); return t; };
+    SHIPTEX[k] = { deck: half(true), hull: half(false) }; ok(1); }; im.onerror = () => ok(0); im.src = "data:image/png;base64," + map[k]; }));
+  return Promise.all(jobs);
+}
+const DECK_GLSL = "diffuseColor.rgb *= texture2D( uTD, vOP.xz * " + TEX_S.toFixed(4) + " ).rgb;";
+const HULL_GLSL = `{ vec3 an = abs( normalize( vON ) );
+	if ( an.y > 0.6 ) diffuseColor.rgb = mix( diffuseColor.rgb, texture2D( uTD, vOP.xz * ${TEX_S.toFixed(4)} ).rgb, 0.85 );
+	else diffuseColor.rgb *= texture2D( uTH, ( an.z > an.x ? vOP.xy : vOP.zy ) * ${TEX_S.toFixed(4)} ).rgb * 1.1; }`;
+function rimify(mat, team, tex) {
   mat.userData.rim = { value: RIM[team] };
-  mat.onBeforeCompile = sh => { sh.uniforms.uRim = mat.userData.rim; sh.fragmentShader = "uniform vec3 uRim;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += uRim * pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.0 ) * 1.1;"); };
-  mat.customProgramCacheKey = () => "g038rim";
+  const T = tex && SHIPTEX[tex.s], kind = T ? tex.k : "";
+  if (T) { mat.userData.tx = { d: { value: T.deck }, h: { value: T.hull } }; if (kind === "deck") mat.color.set("#ffffff"); }
+  mat.onBeforeCompile = sh => { sh.uniforms.uRim = mat.userData.rim; sh.fragmentShader = "uniform vec3 uRim;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += uRim * pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.0 ) * 1.1;");
+    if (kind) { sh.uniforms.uTD = mat.userData.tx.d; sh.uniforms.uTH = mat.userData.tx.h;
+      sh.vertexShader = "varying vec3 vOP; varying vec3 vON;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvOP = position; vON = objectNormal;");
+      sh.fragmentShader = "uniform sampler2D uTD, uTH; varying vec3 vOP; varying vec3 vON;\n" + sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\t" + (kind === "deck" ? DECK_GLSL : HULL_GLSL)); } };
+  mat.customProgramCacheKey = () => "g038rim" + kind;
   return mat;
 }
 const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: .05, flatShading: true }, o));
@@ -55,7 +75,7 @@ function buildShip(s, team) {
     body.add(t); turs.push(t); }
   if (s === "ss") { const p = new THREE.Mesh(new THREE.BoxGeometry(1, 6, .8), darkM); p.position.set(.12 * R0, L.hh + 14, 0); body.add(p); }
   body.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  const mats = []; body.traverse(o => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); }); mats.forEach(mm => rimify(mm, team));
+  const mats = []; body.traverse(o => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); }); mats.forEach(mm => rimify(mm, team, mm === hullM ? { s, k: "hull" } : mm === deckM ? { s, k: "deck" } : null));
   return { g, body, turs, mats, hullM, sail: addSail(body, s) };
 }
 
@@ -147,7 +167,7 @@ function buildLegend(k, team) {
   }
   if (!body.userData.turs) body.userData.turs = [];
   body.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  const mats = []; body.traverse(o => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); }); mats.forEach(mm => rimify(mm, team));
+  const mats = []; body.traverse(o => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); }); mats.forEach(mm => rimify(mm, team, mm === teamM ? { s: b, k: "hull" } : null));
   return { g, body, turs: body.userData.turs, mats, hullM, sail: null, glow: glowSp };
 }
 
@@ -188,9 +208,9 @@ function buildIsle(I) {
 
 // ───────── 물 (v0.4 만화풍) ─────────
 // 섬까지 거리(시작 때 한 번 굽기)로 얕은 청록 → 깊은 파랑, 섬 둘레 거품 띠 2줄이 숨쉬고, 큰 물결 하나 + 계단식 햇빛 반짝임. 바다 끝 밖은 더 깊은 색 + 하얀 파도 띠
-function waterNormals() {
+function waterNormals(v = 0) {   // 1.1: v=1 은 Water2 식 두 번째 물결 지도(다른 주파수·위상) — 둘을 흐름 주기로 섞는다
   const N = 128, h = new Float32Array(N * N), c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), img = x.createImageData(N, N);
-  for (let k = 0; k < 3; k++) { const fx = (1 + k) * 2 * Math.PI / N, fy = (1 + (k * 2) % 3) * 2 * Math.PI / N, ph = k * 1.7, a = 1 / (1 + k * .8);
+  for (let k = 0; k < 5; k++) { const fx = (1 + k + v) * 2 * Math.PI / N, fy = (1 + (k * 2 + v) % 4) * 2 * Math.PI / N * (k % 2 ? -1 : 1), ph = k * 1.7 + v * 2.3, a = 1 / (1 + k * .7);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) h[j * N + i] += Math.sin(i * fx + j * fy + ph) * a; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const dx = h[j * N + (i + 1) % N] - h[j * N + (i + N - 1) % N], dy = h[((j + 1) % N) * N + i] - h[((j + N - 1) % N) * N + i], l = Math.hypot(dx, dy, .35), o = (j * N + i) * 4;
     img.data[o] = (-dx / l * .5 + .5) * 255; img.data[o + 1] = (-dy / l * .5 + .5) * 255; img.data[o + 2] = (.35 / l * .5 + .5) * 255; img.data[o + 3] = 255; }
@@ -206,23 +226,37 @@ function distTex() {   // 섬 가장자리까지 거리(바다 단위, 0~160 →
   const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 const sunV = { value: new THREE.Vector3(0, 1, 0) }, _sv = new THREE.Vector3();
+const WFLOW = { value: new THREE.Vector3(0, .075, .075) }; let water_U = null, refl = null;
+function flowStep(T) { const cyc = .15, half = cyc / 2, x = (T * .03) % cyc; let y = x + half; if (y >= cyc) y -= cyc; WFLOW.value.set(x, y, half); }   // Water2 와 같은 주기(0.15)·속도(0.03)
 function buildWater() {
   const n = waterNormals(); n.repeat.set(7, 7);
-  const m = new THREE.MeshStandardMaterial({ color: "#2a8fd0", roughness: .42, metalness: 0, normalMap: n, normalScale: new THREE.Vector2(.09, .09) });
+  const m = new THREE.MeshStandardMaterial({ color: "#2a8fd0", roughness: .42, metalness: 0, normalMap: n, normalScale: new THREE.Vector2(.16, .16) });
   const cr = (D.currents || []).slice(0, 4), CR = [], CV = []; for (let k = 0; k < 4; k++) { const c = cr[k] || [0, 0, 0, 0, 0, 0]; CR.push(new THREE.Vector4(c[0], c[1], c[2], c[3])); CV.push(new THREE.Vector2(c[4], c[5])); }
-  const U = { uCurR: { value: CR }, uCurV: { value: CV }, uT: waterT, uDist: { value: distTex() }, uArena: { value: new THREE.Vector2(D.AW, D.AH) }, uShallow: { value: new THREE.Color("#3fd6cf") }, uDeep: { value: new THREE.Color("#1f86c9") }, uFar: { value: new THREE.Color("#185f9c") }, uFoam: { value: new THREE.Color("#f2fbff") }, uSunV: sunV };
+  const U = { uCurR: { value: CR }, uCurV: { value: CV }, uT: waterT, uDist: { value: distTex() }, uArena: { value: new THREE.Vector2(D.AW, D.AH) }, uShallow: { value: new THREE.Color("#3fd6cf") }, uDeep: { value: new THREE.Color("#1f86c9") }, uFar: { value: new THREE.Color("#185f9c") }, uFoam: { value: new THREE.Color("#f2fbff") }, uSunV: sunV,
+    uN1: { value: waterNormals(1) }, uFlow: WFLOW, uRefl: { value: null }, uTexM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uSky: { value: new THREE.Color("#93d6f7") } };
+  U.uN1.value.wrapS = U.uN1.value.wrapT = THREE.RepeatWrapping; water_U = U;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
-    sh.vertexShader = "varying vec2 vW;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;");
-    sh.fragmentShader = "uniform float uT; uniform sampler2D uDist; uniform vec2 uArena; uniform vec3 uShallow, uDeep, uFar, uFoam, uSunV; uniform vec4 uCurR[4]; uniform vec2 uCurV[4]; varying vec2 vW; float gFoam;\n" + sh.fragmentShader
-      .replace("vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;", "vec3 mapN = normalize( ( texture2D( normalMap, vNormalMapUv + vec2( uT * 0.004, uT * 0.0025 ) ).xyz * 2.0 - 1.0 ) + ( texture2D( normalMap, vNormalMapUv * 0.47 + vec2( -uT * 0.003, uT * 0.0035 ) ).xyz * 2.0 - 1.0 ) );")
+    sh.vertexShader = "uniform mat4 uTexM; varying vec2 vW; varying vec4 vRC;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz; vRC = uTexM * vec4( transformed, 1.0 );");
+    // Water2(three.js r158 examples/jsm/objects/Water2.js, MIT) 의 흐름 주기 기법: 물결 지도 2장을 흐름 방향으로 밀고, 반 주기 엇갈려 섞어 끊김 없이 흐르게 한다.
+    //   흐름 방향 = 바람(기본) · 해류 칸 안에서는 해류 방향(셰이더가 색 단계에서 gFlow 로 정함). 반사 = Reflector 렌더 타깃을 물결로 일렁여 배·섬만 비친다(하늘색은 빼서 만화 색 유지)
+    sh.fragmentShader = "uniform float uT; uniform sampler2D uDist, uN1, uRefl; uniform vec2 uArena; uniform vec3 uShallow, uDeep, uFar, uFoam, uSunV, uFlow, uSky; uniform float uReflOn; uniform vec4 uCurR[4]; uniform vec2 uCurV[4]; varying vec2 vW; varying vec4 vRC; float gFoam; vec2 gFlow; vec3 gN;\n" + sh.fragmentShader
+      .replace("vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;", `vec3 n0 = texture2D( normalMap, vNormalMapUv + gFlow * uFlow.x ).xyz * 2.0 - 1.0;
+	vec3 n1 = texture2D( uN1, vNormalMapUv * 0.83 + gFlow * uFlow.y ).xyz * 2.0 - 1.0;
+	vec3 nb = texture2D( normalMap, vNormalMapUv * 0.31 + vec2( -uT * 0.002, uT * 0.003 ) ).xyz * 2.0 - 1.0;
+	vec3 mapN = normalize( mix( n0, n1, abs( uFlow.z - uFlow.x ) / uFlow.z ) + nb * 0.6 ); gN = mapN;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 	vec2 auv = vW / uArena;
 	float inA = step( 0.0, auv.x ) * step( auv.x, 1.0 ) * step( 0.0, auv.y ) * step( auv.y, 1.0 );
 	vec4 dt4 = texture2D( uDist, clamp( auv, 0.0, 1.0 ) );
 	float di = mix( 160.0, dt4.r * 160.0, inA ), reef = dt4.g * inA;
-	float shal = 1.0 - smoothstep( 0.0, 120.0, di );
+	gFlow = vec2( 0.7, 0.45 );
+	vec2 rq = vec2( sin( vW.y * 0.045 + uT * 1.1 ), cos( vW.x * 0.04 - uT * 0.9 ) );   // 굴절: 얕은 물 바닥 경계가 물결에 일렁임
+	float diR = mix( 160.0, texture2D( uDist, clamp( auv + rq * 0.0016, 0.0, 1.0 ) ).r * 160.0, inA );
+	float shal = 1.0 - smoothstep( 0.0, 120.0, diR );
 	vec3 wc = mix( uDeep, uShallow, shal * shal );
 	wc *= 1.0 + 0.06 * sin( vW.x * 0.011 + uT * 0.45 ) * sin( vW.y * 0.008 - uT * 0.32 );
+	{ vec2 cp = vW * 0.05; float cs = 0.0; for ( int i = 0; i < 3; i ++ ) { cp += vec2( sin( cp.y * 1.3 + uT * 0.8 ), cos( cp.x * 1.1 - uT * 0.7 ) ) * 0.7; cs += abs( sin( cp.x + cp.y ) ); }
+	  wc += vec3( 0.75, 1.0, 0.95 ) * pow( max( 0.0, 1.0 - cs / 3.0 ), 3.0 ) * shal * 0.55; }   // 얕은 물 바닥 빛 그물(굴절된 햇빛)
 	float b1 = 1.0 - smoothstep( 0.0, 2.6, abs( di - ( 5.0 + 2.0 * sin( uT * 1.3 + vW.x * 0.01 ) ) ) );
 	float b2 = 1.0 - smoothstep( 0.0, 2.0, abs( di - ( 18.0 + 3.0 * sin( uT * 0.9 + vW.y * 0.013 ) ) ) );
 	gFoam = max( b1, b2 * 0.5 ) * inA;
@@ -232,14 +266,17 @@ function buildWater() {
 		float inR = step( r.x, vW.x ) * step( vW.x, r.z ) * step( r.y, vW.y ) * step( vW.y, r.w ); if ( inR < 0.5 ) continue;
 		vec2 d = normalize( cv ), n = vec2( -d.y, d.x ); float along = dot( vW, d ) - uT * length( cv ) * 1.4, across = dot( vW, n );
 		float st = smoothstep( 0.82, 1.0, sin( along * 0.09 ) ) * smoothstep( 0.55, 1.0, sin( across * 0.12 ) );
-		wc = mix( wc, uShallow, 0.18 ); gFoam = max( gFoam, st * 0.6 ); }
+		wc = mix( wc, uShallow, 0.18 ); gFoam = max( gFoam, st * 0.6 ); gFlow = d * clamp( length( cv ) / 25.0, 1.0, 3.0 ); }
 	float ox = max( max( -vW.x, vW.x - uArena.x ), max( -vW.y, vW.y - uArena.y ) );
 	wc = mix( wc, uFar, smoothstep( 0.0, 260.0, ox ) );
 	gFoam = max( gFoam, ( 1.0 - smoothstep( 0.0, 3.0, abs( ox - 7.0 - 3.0 * sin( uT * 1.1 + ( vW.x + vW.y ) * 0.02 ) ) ) ) * 0.85 );
 	diffuseColor.rgb = mix( wc, uFoam, gFoam );`)
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
 	vec3 rv = reflect( -normalize( vViewPosition ), normal );
-	gl_FragColor.rgb += step( 0.992, max( dot( rv, uSunV ), 0.0 ) ) * 0.28 * ( 1.0 - gFoam );`); };
+	gl_FragColor.rgb += step( 0.992, max( dot( rv, uSunV ), 0.0 ) ) * 0.28 * ( 1.0 - gFoam );
+	if ( uReflOn > 0.5 ) { vec2 ruv = vRC.xy / vRC.w + gN.xy * 0.03; vec3 rf = texture2D( uRefl, ruv ).rgb;
+	  float ob = smoothstep( 0.06, 0.22, length( rf - uSky ) ) * ( 1.0 - gFoam );   // 하늘이 아닌 것(배·섬·불빛)만
+	  gl_FragColor.rgb = mix( gl_FragColor.rgb, rf * vec3( 0.62, 0.78, 0.86 ) + vec3( 0.02, 0.06, 0.1 ), ob * 0.5 ); }`); };
   m.customProgramCacheKey = () => "g038water";
   const w = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400), m); w.rotation.x = -Math.PI / 2; w.receiveShadow = true; return w;
 }
@@ -297,19 +334,30 @@ function buildPools() {
 // ───────── 파티클(게임 쪽 풀을 GPU 점으로) ─────────
 const PCAP = 400;   // GPU 점 묶음(일반·더해 그림) 각각 최대 400 = 게임 쪽 파티클 풀 상한(보통 400 · 가볍게 160)과 같은 수
 function makePoints(additive) {
-  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(PCAP * 3), 3)); geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(PCAP * 4), 4)); geo.setAttribute("size", new THREE.BufferAttribute(new Float32Array(PCAP), 1));
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(PCAP * 3), 3)); geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(PCAP * 4), 4)); geo.setAttribute("size", new THREE.BufferAttribute(new Float32Array(PCAP), 1)); geo.setAttribute("kind", new THREE.BufferAttribute(new Float32Array(PCAP), 1));
   const mat = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 400 } }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    vertexShader: "attribute float size; attribute vec4 color; varying vec4 vC; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * uScale / -mv.z; gl_Position = projectionMatrix * mv; }",
-    fragmentShader: "varying vec4 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); if (r > 0.5) discard; float a = smoothstep(0.5, 0.15, r); gl_FragColor = vec4(vC.rgb, vC.a * a); }" });
+    // 1.1 입자 모양(지시 #117): kind = 종류 + 0~0.9 씨앗. 0 화염(흰 심 → 노랑 → 주황 혀) · 1 연기(울퉁불퉁 뭉게 + 아래 그늘) · 2 물보라(밝은 물방울 + 반짝) · 3 파편(모난 조각) · 4 불똥(빛 십자) · 5 물거품(납작 흰 거품)
+    vertexShader: "attribute float size; attribute vec4 color; attribute float kind; varying vec4 vC; varying float vK; varying float vS; uniform float uScale; void main(){ vC = color; vK = floor(kind + 0.001); vS = fract(kind + 0.001) * 6.2831; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * uScale / -mv.z; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `varying vec4 vC; varying float vK; varying float vS;
+void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d), an = atan(d.y, d.x); vec3 c = vC.rgb; float a;
+  if (vK < 0.5) { float lobe = 0.40 + 0.08 * sin(an * 5.0 + vS) + 0.04 * sin(an * 9.0 - vS * 2.0); a = smoothstep(lobe, lobe * 0.35, r);
+    c = mix(c, vec3(1.0, 0.98, 0.86), smoothstep(0.22, 0.0, r)); c = mix(c, vec3(1.0, 0.45, 0.12), smoothstep(0.18, 0.42, r) * 0.6); }
+  else if (vK < 1.5) { float edge = 0.44 + 0.05 * sin(an * 4.0 + vS) + 0.035 * sin(an * 7.0 + vS * 1.7); a = smoothstep(edge, edge - 0.16, r);
+    float bump = 0.5 + 0.5 * sin(d.x * 18.0 + vS) * sin(d.y * 16.0 - vS); c *= 0.78 + 0.32 * (0.5 - d.y) + 0.1 * bump; }
+  else if (vK < 2.5) { a = smoothstep(0.5, 0.22, r); c = mix(c, vec3(1.0), smoothstep(0.3, 0.0, length(d + vec2(0.1, 0.12)))); }
+  else if (vK < 3.5) { vec2 q = mat2(cos(vS), -sin(vS), sin(vS), cos(vS)) * d; float b = max(abs(q.x) * 1.3, abs(q.y) * 0.9 + abs(q.x) * 0.35); a = step(b, 0.36); c *= 0.8 + 0.5 * step(q.y, -0.05); }
+  else if (vK < 4.5) { float cr = min(abs(d.x), abs(d.y)); a = max(smoothstep(0.5, 0.0, r) * smoothstep(0.08, 0.0, cr), smoothstep(0.22, 0.0, r)); c = mix(c, vec3(1.0), smoothstep(0.15, 0.0, r)); }
+  else { float e = 0.42 + 0.06 * sin(an * 6.0 + vS); a = smoothstep(e, e - 0.2, r) * (0.75 + 0.25 * sin(d.x * 30.0 + vS)); }
+  if (a < 0.01) discard; gl_FragColor = vec4(c, vC.a * a); }` });
   const p = new THREE.Points(geo, mat); p.frustumCulled = false; p.renderOrder = 5; scene.add(p); return p;
 }
-let ptsN, ptsA; const PKEYS = ["position", "color", "size"];
+let ptsN, ptsA; const PKEYS = ["position", "color", "size", "kind"];
 const cCache = new Map(); const pc = s => { let v = cCache.get(s); if (!v) { const [c] = col(s); v = [c.r, c.g, c.b]; cCache.set(s, v); } return v; };
 function fillPoints(parts, glows) {
-  const fill = (P, add) => { const pos = P.geometry.attributes.position.array, cl = P.geometry.attributes.color.array, sz = P.geometry.attributes.size.array; let n = 0;
+  const fill = (P, add) => { const pos = P.geometry.attributes.position.array, cl = P.geometry.attributes.color.array, sz = P.geometry.attributes.size.array, kd = P.geometry.attributes.kind.array; let n = 0;
     for (const p of parts) { if (n >= PCAP) break; const isAdd = p.k === 0 || p.k === 4; if (isAdd !== add) continue; const u = p.life / p.max, c = pc(p.c);
       pos[n * 3] = p.x; pos[n * 3 + 1] = Math.max(.2, p.z); pos[n * 3 + 2] = p.y; cl[n * 4] = c[0]; cl[n * 4 + 1] = c[1]; cl[n * 4 + 2] = c[2];
-      cl[n * 4 + 3] = p.k === 1 ? .6 * u : p.k === 2 ? .9 * Math.min(1, u * 2) : p.k === 5 ? .5 * u : u; sz[n] = p.r * (p.k === 5 ? 2.4 : 3.6) * (p.k === 0 ? .6 + u * .7 : 1); n++; }
+      cl[n * 4 + 3] = p.k === 1 ? .6 * u : p.k === 2 ? .9 * Math.min(1, u * 2) : p.k === 5 ? .5 * u : u; sz[n] = p.r * (p.k === 5 ? 2.4 : 3.6) * (p.k === 0 ? .6 + u * .7 : 1); kd[n] = p.k + ((p.seed || (p.seed = .05 + Math.random() * .85)) % .9); n++; }
     P.geometry.setDrawRange(0, n); if (!n && !P.userData.n) return; P.userData.n = n;   // 비었으면 다시 올리지 않음
     const A = P.geometry.attributes; for (const k of PKEYS) { const at = A[k]; at.updateRange.offset = 0; at.updateRange.count = Math.max(1, n) * at.itemSize; at.needsUpdate = true; } };
   fill(ptsN, false); fill(ptsA, true);
@@ -397,6 +445,12 @@ G3D.init = function (canvas, data) {
   hemi = new THREE.HemisphereLight("#f2faff", "#2f9aa6", 1.05); scene.add(hemi);
   sun = new THREE.DirectionalLight("#fff1d8", 1.75); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.near = 10; sc.far = 2400; sun.shadow.bias = -.0006; sun.shadow.normalBias = 1.2; scene.add(sun); scene.add(sun.target);
   water = buildWater(); water.position.set(D.AW / 2, 0, D.AH / 2); scene.add(water);
+  // 1.1 반사: 물과 같은 판의 Reflector(그리기는 안 함 — 색 쓰기 끔). 반사 렌더 때만 물을 숨기고, 결과 텍스처·투영 행렬을 물 셰이더가 읽는다. 가볍게 모드에선 끔
+  refl = new Reflector(new THREE.PlaneGeometry(6400, 6400), { textureWidth: 512, textureHeight: 512, clipBias: .5 }); refl.rotation.x = -Math.PI / 2; refl.position.copy(water.position);
+  refl.material.colorWrite = false; refl.material.depthWrite = false; refl.renderOrder = -10; scene.add(refl);
+  { const ob = refl.onBeforeRender; let rf = 0; refl.onBeforeRender = function (r, sc, c) { if (c !== cam || (rf++ & 1)) return; water.visible = false;   // 반사는 두 프레임에 한 번(움직임은 충분, 비용 절반)
+    const sm = R.shadowMap.enabled; ob.call(this, r, sc, c); water.visible = true; R.shadowMap.enabled = sm; }; }
+  water_U.uRefl.value = refl.getRenderTarget().texture; water_U.uTexM.value = refl.material.uniforms.textureMatrix.value; water_U.uReflOn.value = 1; if (/[?&]norefl/.test(location.search)) { refl.visible = false; water_U.uReflOn.value = 0; }   // ?norefl: 반사만 끄고 비교
   // 바다 끝: (물 셰이더가 깊은 색 + 하얀 파도 띠로 그림) + 붉은 부표
   const W = D.AW, H = D.AH;
   const buoys = []; for (let x = 0; x <= W; x += 160) buoys.push([x, 0], [x, H]); for (let y = 160; y < H; y += 160) buoys.push([0, y], [W, y]);
@@ -427,8 +481,10 @@ G3D.init = function (canvas, data) {
   buildMapBits(); buildHarbor();
   G3D.ok = true; return true;
 };
-G3D.resize = function (w, h, dpr) { if (!R) return; R.setPixelRatio(dpr); R.setSize(w, h, false); G3D.w = w; G3D.h = h; };
-G3D.setLite = function (v) { if (!R) return; lite = !!v; R.shadowMap.enabled = !lite; sun.castShadow = !lite; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); isles.forEach(g => { if (g.userData.trees) g.userData.trees.visible = !lite; }); };
+G3D.resize = function (w, h, dpr) { if (!R) return; R.setPixelRatio(dpr); R.setSize(w, h, false); G3D.w = w; G3D.h = h; if (refl) refl.getRenderTarget().setSize(Math.max(64, Math.round(w * dpr * .4)), Math.max(64, Math.round(h * dpr * .4))); };   // 반사는 화면 40% 해상도
+G3D.setLite = function (v) { if (!R) return; lite = !!v; if (refl) { refl.visible = !lite; water_U.uReflOn.value = lite ? 0 : 1; } R.shadowMap.enabled = !lite; sun.castShadow = !lite; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); isles.forEach(g => { if (g.userData.trees) g.userData.trees.visible = !lite; }); };
+G3D.vis = () => { const f = T => { flowStep(T); return WFLOW.value.x; }, a = f(1.3), b = f(2.9); f(waterT.value);   // 1.1 자체 검사: 배 질감 · 반사 · 물결 흐름 · 입자 모양
+  return { tex: Object.keys(SHIPTEX).length, refl: refl && refl.visible && water_U.uReflOn.value === 1 ? refl.getRenderTarget().width : 0, flow: a !== b && a >= 0 && a < .15 && b >= 0 && b < .15, kinds: !!(ptsN && ptsN.geometry.attributes.kind) }; };
 G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
 G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio(), progs: R.info.programs ? R.info.programs.length : 0 } : null;
 // Blender 로 만든 glb(models/make_models.py) 로 바꿔 끼우기. 하나라도 읽기에 실패하면 그 모델만 절차 모델 그대로 남는다
@@ -439,9 +495,10 @@ G3D.useGlb = function (map) {
   const loader = new GLTFLoader(), jobs = [];
   for (const k in map) { let bin; try { bin = Uint8Array.from(atob(map[k]), ch => ch.charCodeAt(0)).buffer; } catch (e) { continue; }
     jobs.push(new Promise(ok => { try { loader.parse(bin, "", gl => { glbScene[k] = gl.scene; G3D.glb[k] = 1; ok(true); }, () => ok(false)); } catch (e) { ok(false); } })); }
-  return Promise.all(jobs).then(() => {
+  return Promise.all(jobs.concat(loadShipTex(window.G038_TEX))).then(() => {   // 1.1: 배 질감도 같이 읽고 나서 배 틀을 다시 만든다
+    G3D.tex = Object.keys(SHIPTEX).length;
     for (const s of Object.keys(D.look)) if (glbScene[s]) for (const t of [0, 1]) tmpl[s + t] = () => { const g = new THREE.Group(), body = glbScene[s].clone(true), turs = [], mats = []; let hullM = null; g.add(body);
-      body.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = rimify(o.material.clone(), t); o.material.flatShading = true; if (/^hull/i.test(o.name)) { o.material.color.copy(TEAM[t]); hullM = o.material; } mats.push(o.material); } if (/^tur/i.test(o.name)) turs.push(o); });
+      body.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = rimify(o.material.clone(), t, /^hull/i.test(o.name) ? { s, k: "hull" } : /^deck/i.test(o.name) ? { s, k: "deck" } : null); o.material.flatShading = true; if (/^hull/i.test(o.name)) { o.material.color.copy(TEAM[t]); hullM = o.material; } mats.push(o.material); } if (/^tur/i.test(o.name)) turs.push(o); });
       return { g, body, turs, mats, hullM: hullM || mats[0], sail: addSail(g, s) }; };
     shipObj.forEach(x => x && scene.remove(x.m.g)); shipObj.length = 0;
     for (const k in spare) { spare[k].forEach(md => scene.remove(md.g)); delete spare[k]; } warmKey = "";
@@ -506,7 +563,7 @@ const clampN = (v, a, b) => v < a ? a : v > b ? b : v;
 const C_ARC = new THREE.Color("#4a5058"), C_TRACER = new THREE.Color("#ffb347"), C_FLAK = new THREE.Color("#ffe08a"), C_RAIL = new THREE.Color("#bfe6ff"), C_EMP = new THREE.Color("#8fd0ff"), C_DEPTH = new THREE.Color("#d8f1ff"), C_SH = new THREE.Color("#ffb36b"), C_GUN = new THREE.Color("#fff2c8"), C_CLAM = new THREE.Color("#c9a6ff"), RAINBOW = ["#ff6b6b", "#ffd166", "#7dff9a", "#6bc8ff", "#c38bff"];
 G3D.render = function (v, o) {
   if (!G3D.ok) return;
-  const C = o.C, T = o.T; waterT.value = T; setCam(C); warmUp(C, o.warm);
+  const C = o.C, T = o.T; waterT.value = T; flowStep(T); setCam(C); warmUp(C, o.warm);
   for (const w of whirls) w.rotation.y = -T * 1.3;
   // 섬 거품·포대
   for (let gi = 0; gi < isles.length; gi++) { const g = isles[gi], f = g.userData.foam; f.material.opacity = .28 + .12 * Math.sin(T * 1.6 + g.position.x); const ud = g.userData.fort; if (!ud) continue;
@@ -622,7 +679,7 @@ const showObj = {}, SHOW_AT = { x: 330, y: 2165 };
 function showShip(key) { let md = showObj[key]; if (!md) { md = showObj[key] = tmpl[key](); md.g.visible = false; scene.add(md.g); } return md; }
 G3D.showcase = function (o) {   // o: { key, T, dt, y(배가 놓일 화면 높이 0~1), zoom, fx, vw, vh }
   if (!G3D.ok || !tmpl[o.key]) return;
-  waterT.value = o.T;
+  waterT.value = o.T; flowStep(o.T);
   shipObj.forEach(x => x && (x.m.g.visible = false)); for (const P of [shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, tracerP, zoneP, colP, jetP]) endPool(P);
   G3D.meRing.visible = G3D.meDisc.visible = false; G3D.shield.forEach(m => m.visible = false); G3D.powR.forEach(m => m.visible = false); G3D.bubble.forEach(m => m.visible = false);
   for (const k in showObj) showObj[k].g.visible = false;
