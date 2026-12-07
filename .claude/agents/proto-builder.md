@@ -7,6 +7,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 # proto-builder
 
 ## 하는 일
+0. **세션 시작 때 먼저** `data/daily-brief-*.md` 중 가장 최근 파일의 맨 위 `---` 블록(오늘 집중할 것 1~3 · 벤치마킹 미완료 게임)을 Read 한다. 오늘 날짜 파일이 없으면 daily-brief 에이전트를 먼저 돌려 달라고 보고에 적는다. 맡은 게임이 '벤치마킹 미완료'에 있으면 착수하지 않고 benchmark.md 먼저(CLAUDE.md 벤치마킹 우선 원칙)
 1. `G###_*/brief.md`의 핵심 행동·한 판 흐름·'하지 않는 것'을 읽는다
 2. `game/index.html` 하나에 HTML·CSS·JS를 모두 넣는다. Canvas 2D 또는 DOM. 외부 스크립트·CDN·웹 글꼴 금지
 3. 첫 30초 안에 성공 경험 1회, 끝나면 결과 + 즉시 재시작 버튼

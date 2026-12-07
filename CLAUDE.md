@@ -16,6 +16,7 @@
 | `game-visual` | 비주얼 퀄리티(2026-12-04 지시 #119): 셰이더·텍스처·파티클·UI 스타일링, 장르별 방향 표. 로직(충돌·점수·AI) 수정 금지 → proto-builder와 병렬 | `G###_*/game/assets/`, `G###_*/game/shaders/`, `game/index.html`·`src/`의 비주얼 파트만 |
 | `qa-tester` | 사람 테스트 전 자동 검수: 풀림 검사·난이도/보상 곡선·화면·오류·오락실 연결 → `qa.md` (코드 수정 안 함) | `G###_*/qa.md` |
 | `tester-first-timer` · `tester-grinder` · `tester-critic` · `tester-kid` | 페르소나 테스터(2026-12-02): 처음 보는 눈·꼼수/후반·손맛/완성도·아이 눈높이 점수 → qa-tester 기준 v2의 평가 관문 | `G###_*/qa.md` |
+| `daily-brief` | 매일 아침 10분 스캔(2026-12-07 지시 #134): 프로토 게임·qa 미반영·benchmark.md 없는 게임·Pages 배포·새 피드백 → 오늘 할 일 TOP 3. proto-builder가 세션 시작 때 먼저 읽음 | `data/daily-brief-YYYY-MM-DD.md` |
 | `playtest-recorder` | 테스트 기록 정리, 판정 계산, 폐기 시 `result.md`·살릴 부품 정리 | `G###_*/playtest.md`, `result.md`, `games.json`(단계·판정) |
 
 ## 작업 흐름
