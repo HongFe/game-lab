@@ -583,11 +583,11 @@ G3D.render = function (v, o) {
     const sinkT = s.dead ? so.d0 - s.dead : -1;
     const show = s.dead ? sinkT < 2.4 : !(s.dive && en) && o.seen(s);
     md.g.visible = show; if (!show) return;
-    const rec = (o.fx.recoil[i] || 0) * 5, bob = Math.sin(T * 2.2 + i) * .5;
+    const rec = (o.fx.recoil[i] || 0) * 5, ra = o.fx.aim[i] != null ? o.fx.aim[i] : s.a, bob = Math.sin(T * 2.2 + i) * .5;
     // 기울기: 도는 빠르기에 비례해 바깥으로 최대 12° · 가속하면 뱃머리가 살짝 들림
     if (so.pa == null) so.pa = s.a; let da = s.a - so.pa; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; so.pa = s.a;
     const wantB = o.dt > 0 ? clampN(-da / o.dt * .16, -.21, .21) : 0; so.bank = (so.bank || 0) + (wantB - (so.bank || 0)) * Math.min(1, o.dt * 6);
-    md.g.position.set(s.x - Math.cos(s.a) * rec, bob + (s.dive && !s.ph ? -L.hh - 1 : 0), s.y - Math.sin(s.a) * rec);
+    md.g.position.set(s.x - Math.cos(ra) * rec, bob + (s.dive && !s.ph ? -L.hh - 1 : 0), s.y - Math.sin(ra) * rec);   // 1.2 반동은 쏜 방향(포탑 조준) 반대로(#124)
     if (md.glow) for (const sp of md.glow) sp.material.opacity = .6 + .4 * Math.sin(T * 7 + sp.position.x); md.g.rotation.set(0, -s.a, 0);
     md.body.rotation.set(Math.sin(T * 1.7 + i) * .03 + so.bank, 0, Math.sin(T * 1.3 + i * 2) * .025 + (s.dash || s.boost ? .06 : 0));
     let alpha = s.ph ? .32 + .1 * Math.sin(T * 9) : s.dive ? .4 : s.inv ? .55 + .3 * Math.sin(T * 20) : 1;

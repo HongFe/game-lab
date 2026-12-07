@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- G038 파이트쉽 v0.9.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: three.js r158(MIT) 3D + 캔버스 덧그림, 빌드 node build.mjs · 장비·배 아이콘·메뉴 키아트: Higgsfield 생성 이미지(사용자가 웹에서 생성, 이미지 일부 AI 생성) · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
+<!-- G038 파이트쉽 v1.2.0 · 효과음: Web Audio 합성(소리 파일 없음) · 그림: three.js r158(MIT) 3D + 캔버스 덧그림, 빌드 node build.mjs · 장비·배 아이콘·메뉴 키아트: Higgsfield 생성 이미지(사용자가 웹에서 생성, 이미지 일부 AI 생성) · 글꼴: 시스템 글꼴 · 아이콘: Lucide(ISC) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
-<meta name="version" content="0.5.1">
+<meta name="version" content="1.2.0">
 <title>파이트쉽</title>
 <style>
 :root{--sea:#0b2238;--blue:#4d9bff;--red:#ff5d5d;--gold:#ffcf4d}
@@ -48,7 +48,7 @@ canvas#gl{pointer-events:none}
 #sk.ready{background:var(--ui-accent);color:var(--ui-on-accent)}
 #sk.ready.pulse{animation:skp 1s ease-in-out infinite}
 @keyframes skp{50%{box-shadow:var(--ui-shadow1),0 0 24px 6px rgba(255,207,77,.55)}}
-#sk:active{transform:scale(.94)}
+#sk:active{scale:.95}
 /* v1.0 두 번째 스킬(좋은 전설 배만): 큰 버튼 왼쪽 위 64px */
 #sk2{position:absolute;right:calc(var(--ui-s4) + 92px);bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom)) + 46px);width:64px;height:64px;border-radius:50%;border:0;padding:0;background:var(--ui-surface2);color:var(--ui-text);box-shadow:var(--ui-shadow1),inset 0 -3px 0 rgba(0,0,0,.25);touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 11px/1 inherit}
 #sk2[hidden]{display:none}
@@ -56,7 +56,7 @@ canvas#gl{pointer-events:none}
 #sk2 svg.ring{position:absolute;inset:-4px;width:72px;height:72px;transform:rotate(-90deg);pointer-events:none}
 #sk2 svg.ring circle{fill:none;stroke-width:4}
 #sk2.ready{background:linear-gradient(160deg,#c9a0ff,#7b5cff);color:#fff;box-shadow:var(--ui-shadow1),0 0 18px 2px rgba(170,130,255,.55)}
-#sk2:active{transform:scale(.94)}
+#sk2:active{scale:.95}
 /* 한 줄 안내 (동시에 하나) */
 .tip{position:absolute;left:50%;bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom)) + 100px);transform:translateX(-50%);background:rgba(8,20,34,.82);color:var(--ui-text);border-radius:999px;padding:var(--ui-s2) var(--ui-s4);font:700 var(--ui-t2)/1.25 var(--ui-font);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;display:flex;align-items:center;gap:var(--ui-s2)}
 .tip.on{opacity:1}
@@ -286,12 +286,12 @@ canvas#gl{pointer-events:none}
 #shop{--tc:#4fc3f7;background:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--tc) 22%,transparent),transparent 60%),linear-gradient(180deg,#16304d,#0e2036 70%,#0b1a2c);box-shadow:0 -12px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 45%,transparent);transition:box-shadow .25s}
 #shop[data-tab="short"]{--tc:#ff9f43}#shop[data-tab="mid"]{--tc:#4fc3f7}#shop[data-tab="long"]{--tc:#7ddc8a}#shop[data-tab="magic"]{--tc:#b98cff}#shop[data-tab="mod"]{--tc:#9fd0ff}#shop[data-tab="hull"]{--tc:#cfd8dc}#shop[data-tab="ship"]{--tc:#ffcf4d}
 #shop .sh-say{background:linear-gradient(90deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-#shop .sh-tab{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));transition:background .15s,color .15s,transform .1s}
-#shop .sh-tab:active{transform:scale(.96)}
+#shop .sh-tab{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));transition:background .15s,color .15s,transform .1s,scale .1s ease-out}
+#shop .sh-tab:active{scale:.95}
 #shop .sh-tab[aria-pressed="true"]{color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 55%,#1b3350),color-mix(in srgb,var(--tc) 22%,#13283f));box-shadow:inset 0 -3px 0 var(--tc),0 0 14px color-mix(in srgb,var(--tc) 40%,transparent)}
 #shop .sh-tab[aria-pressed="true"] .ui-icon{filter:drop-shadow(0 0 4px var(--tc))}
-#shop .sh-card{--rc:rgba(255,255,255,.14);position:relative;overflow:hidden;background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 55%,color-mix(in srgb,var(--tc) 10%,transparent));box-shadow:inset 0 0 0 1.5px var(--rc),0 4px 10px rgba(0,0,0,.25);transition:transform .12s,box-shadow .2s}
-#shop .sh-card:not(.main):not(.no):active{transform:scale(.97)}
+#shop .sh-card{--rc:rgba(255,255,255,.14);position:relative;overflow:hidden;background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 55%,color-mix(in srgb,var(--tc) 10%,transparent));box-shadow:inset 0 0 0 1.5px var(--rc),0 4px 10px rgba(0,0,0,.25);transition:transform .12s,box-shadow .2s,scale .1s ease-out}
+#shop .sh-card:not(.main):not(.no):active{scale:.95}
 #shop .sh-card[data-tier="2"]{--rc:rgba(79,195,247,.55)}
 #shop .sh-card[data-tier="3"]{--rc:rgba(185,140,255,.7);background:linear-gradient(150deg,rgba(185,140,255,.16),rgba(255,255,255,.03) 60%,color-mix(in srgb,var(--tc) 10%,transparent))}
 #shop .sh-card[data-tier="4"]{--rc:rgba(255,207,77,.75);background:linear-gradient(150deg,rgba(255,207,77,.16),rgba(255,255,255,.03) 60%,rgba(255,140,60,.08))}
@@ -324,7 +324,7 @@ canvas#gl{pointer-events:none}
 #pads[hidden]{display:none}
 #pads button{appearance:none;border:0;width:46px;height:46px;border-radius:12px;background:rgba(14,32,52,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 12px/1 var(--ui-font);letter-spacing:-.03em;white-space:nowrap;cursor:pointer;box-shadow:inset 0 -3px 0 var(--pc),var(--ui-shadow1);touch-action:manipulation}
 #pads button .ui-icon{width:20px;height:20px;color:var(--pc)}
-#pads button:active{transform:scale(.94)}
+#pads button:active{scale:.95}
 @media (max-height:520px){#pads{bottom:calc(max(var(--ui-s3),env(safe-area-inset-bottom)) + 52px)}#pads button{height:44px}}
 /* 결과: 기울어진 진영 배너 · 숫자 카운트업 */
 .g-flag{margin-bottom:var(--ui-s3);display:inline-flex;align-items:center;gap:var(--ui-s2);padding:var(--ui-s2) var(--ui-s5);border-radius:var(--ui-r2);font:800 var(--ui-t4)/1.1 var(--ui-font);color:#fff;transform:rotate(-3deg);box-shadow:var(--ui-shadow2)}
@@ -901,6 +901,8 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 .ui-btn.primary:not(:disabled):active{translate:0 3px;box-shadow:0 1px 0 #a8650c,0 3px 8px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.6),inset 0 2px 6px rgba(150,80,0,.25)}
 .ui-btn.ghost:not(:disabled):active,.ui-btn.icon:not(:disabled):active,#sk:active,#sk2:active{translate:0 2px}
 .ui-btn.primary:disabled{filter:grayscale(.7) brightness(.85);box-shadow:0 2px 0 rgba(80,60,20,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+/* 1.2 누름 반응(#124): 누르는 순간 0.95 → 떼면 0.1초에 1. 키트의 transform 누름(.96)을 scale 하나로 모아 겹치지 않게 — 1.1 눌림(translate·두께 그림자)은 그대로 */
+#game :is(button,.ui-btn):not(:disabled):not([data-feel=off]):active,.ui-btn:not(:disabled):not([data-feel=off]):active,#shop .sh-card:not(.main):not(.no):active{transform:none;scale:.95;transition-duration:60ms}
 @keyframes g38shine{from{translate:-130% 0}to{translate:130% 0}}
 @media (prefers-reduced-motion:reduce){.ui-btn.primary::after{animation:none!important}.ui-btn,#sk,#sk2{translate:none!important}}
 </style>
@@ -2814,7 +2816,7 @@ function selftestRun(only) {
 // ── logic:end ──
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const VER = "1.1.0";
+const VER = "1.2.0";
 const QS = new URLSearchParams(location.search);
 const AUTO = QS.has("autoplay"), TEST = QS.has("selftest");
 
@@ -2924,6 +2926,7 @@ const buzz = ms => { if (!ac || (navigator.userActivation && !navigator.userActi
 // ───────── 손맛 (GameFeel + 캔버스 파티클, ?nojuice 면 끔) ─────────
 const JUICE = !QS.has("nojuice");
 const GF = window.GameFeel && JUICE ? window.GameFeel : null;
+const RMOT = !!(window.GameFeel && window.GameFeel.reduced);   // 1.2: 움직임 줄이기 설정이면 화면 흔들림·배 반동 끔(번쩍임·입자는 남김)
 if (GF) GF.setRoot($("stage"));
 // 화질: 보통 / 가볍게(화면 배율 1, 파티클 90, 물결·섬 꾸밈·배 층 줄임). 판 중 프레임이 느리면 자동으로 가볍게. ?lite 이번 방문만 가볍게 · ?hq 자동 전환 끔
 let LITE = QS.has("lite") || (!!save.lite && !QS.has("hq"));
@@ -2931,8 +2934,9 @@ let LITE = QS.has("lite") || (!!save.lite && !QS.has("hq"));
 const PART_HI = 400, PART_LO = 160;
 let PART_MAX = LITE ? PART_LO : PART_HI;
 const POOL = []; for (let i = 0; i < PART_HI; i++) POOL.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, r: 1, grow: 0, k: 0, c: "#fff", g: 0 });
-const RAIL_COIL = .3;   // v0.8 레일건 발사 직전 코일 충전 연출(초)
-const fx = { coil: {}, parts: [], free: POOL.slice(), pops: [], rings: [], glows: [], wrecks: [], cols: [], zaps: [], ciws: [], rails: [], strafes: [], later: [], pings: [], flash: 0, dark: 0, darkT: 0, dmgT: {}, stop: 0, edge: 0, wakes: {}, recoil: {}, aim: {}, trails: new Map(), locks: new Set(), whist: new Set() };
+const RAIL_COIL = .3;
+const RECOIL_GUN = .6, HMARK_T = .2, CHIP_WAIT = .35, SINK_N = 20, SINK_C = ["#fffdf4", "#fff1b8", "#ffe27a"];   // 1.2 손맛 값(#124) — 격침 불티 20개 · 명중 X 0.2초 · 깎인 체력 흰 조각 0.35초   // 1.2 주포 반동 세기(× 5 월드 단위 ≈ 휴대폰 3px) — 줄어드는 빠르기 6/초라 0.1초에 제자리   // v0.8 레일건 발사 직전 코일 충전 연출(초)
+const fx = { coil: {}, parts: [], free: POOL.slice(), pops: [], rings: [], glows: [], wrecks: [], cols: [], zaps: [], ciws: [], rails: [], strafes: [], later: [], pings: [], flash: 0, dark: 0, darkT: 0, dmgT: {}, stop: 0, edge: 0, wakes: {}, recoil: {}, chip: {}, hmarks: [], aim: {}, trails: new Map(), locks: new Set(), whist: new Set() };
 // k: 0 불꽃(더해 그림) · 1 연기 · 2 물보라 · 3 파편 · 4 불똥
 function part(x, y, z, k, o) {
   if (!JUICE || fx.parts.length >= PART_MAX || !fx.free.length) return;
@@ -2951,10 +2955,12 @@ function dmgPop(d) {
   const p = { x: d.x, y: d.y, txt: "−" + Math.max(1, Math.round(d.d)), col: d.strong ? "#ffcf4d" : "#ffffff", t: 0, big: true, sz: sz(d.d) };
   if (fx.pops.length > 10) fx.pops.shift(); fx.pops.push(p); acc[d.i] = { p, v: d.d, t0: now };
 }
+// 1.2 명중 확인 표시(#124): 내 탄이 맞으면 맞은 자리에 X 모양 짧은 획 4개가 0.2초 튀었다 사라짐(치명타는 금색) · 같은 배에 잇따라 맞으면 하나만 다시 시작
+function hitMark(x, y, z, strong) { const o = fx.hmarks.find(h => Math.hypot(h.x - x, h.y - y) < 30); if (o) { Object.assign(o, { x, y, z, t: 0, strong: o.strong || !!strong }); return; } if (fx.hmarks.length > 5) fx.hmarks.shift(); fx.hmarks.push({ x, y, z, t: 0, strong: !!strong }); }
 function pop(x, y, txt, col, big) { if (!JUICE && !big) return; if (fx.pops.length > 10) fx.pops.shift(); fx.pops.push({ x, y, txt, col, t: 0, big: !!big }); }
 // 흔들림(v0.4): 페이지(CSS) 대신 3D 카메라를 흔든다(HUD 는 그대로) · 0.3초 이하 · 6px 이하
 let kickAt = 0, shakeT = 0, shakeDur = .2, shakeAmp = 0;
-function kick(px, ms) { if (!JUICE) return; const now = performance.now(); if (now - kickAt < 120 && px <= shakeAmp) return; kickAt = now; shakeAmp = Math.min(6, px); shakeDur = Math.min(.3, (ms || 150) / 1000); shakeT = shakeDur; }
+function kick(px, ms) { if (!JUICE || RMOT) return; const now = performance.now(); if (now - kickAt < 120 && px <= shakeAmp) return; kickAt = now; shakeAmp = Math.min(6, px); shakeDur = Math.min(.3, (ms || 150) / 1000); shakeT = shakeDur; }
 function col(x, y, h, r, dur) { if (JUICE && fx.cols.length < (LITE ? 8 : 12)) fx.cols.push({ x, y, h, r, dur: dur || .8, t: 0 }); }
 // 묶음 효과
 const FIRE_C = ["#fff4c2", "#ffd166", "#ff9f3d", "#ff6a2b"], SMOKE_C = ["#3a3f44", "#2e3236", "#4a5056"], WATER_C = ["#ffffff", "#d8f0ff", "#a9d8f5"];
@@ -2977,6 +2983,7 @@ function killFx(x, y, mine) {
   glow(x, y, 14, 60, .22, "255,250,230"); ring(x, y, "rgba(255,240,200,.95)", 70, .5, 5); ring(x, y, "rgba(255,150,70,.8)", 110, .8, 3);
   burst(x, y, 6, 8, 3, { spd: 90, up: 180, life: 1.3, r: 2.2, cols: ["#2b3138", "#4a5056", "#ff8a3d"] });   // 불붙은 파편이 솟았다 떨어짐
   burst(x, y, 8, 10, 4, { spd: 200, up: 120, life: .5, r: 1.6, cols: ["#fff6c8", "#ffd166", "#ff9f3d"] });
+  burst(x, y, 10, SINK_N, 4, { spd: 260, up: 60, life: .3, r: 2, g: 0, cols: SINK_C });   // 1.2 격침 순간 불티 20개가 사방으로 터지고 0.3초에 사라짐(#124)
   const D = [[120, 1.3], [260, 1.0], [430, 1.5]];   // 연쇄 폭발 3번(탄약고 유폭)
   D.forEach(([ms, sz], j) => setTimeout(() => { if (mode !== "play") return; const a = Math.random() * 6.283, r = 10 + j * 6; explode(x + Math.cos(a) * r, y + Math.sin(a) * r, 6, sz); if (j === 2) { col(x, y, 46, 5, 1); glow(x, y, 30, 54, .3, "255,140,50"); } }, ms));
   if (mine) slowMo(.45, .3);
@@ -3006,7 +3013,7 @@ function railFx(s, d) {
   fx.rails.push({ x1: x, y1: y, x2: ex, y2: ey, z, t: 0, dur: .65, mine: d.i === meIdx });   // 잔상은 "어디로 쐈나" 정보라 ?nojuice 에서도 남긴다
   glow(x, y, z, 34, .12, "235,250,255"); glow(x, y, z, 16, .06, "255,255,255"); ring(x, y, "rgba(190,235,255,.95)", 34, .3, 4);
   burst(x, y, z, 6, 4, { spd: 160, up: 40, life: .22, r: 1.5, cols: ["#ffffff", "#bfe6ff", "#7fd0ff"] });
-  splash(s.x - Math.cos(a) * R, s.y - Math.sin(a) * R, 1.3); fx.recoil[d.i] = 2.4;   // 쏜 배 뒤로 물보라 + 그림 반동(실제 밀림은 로직)
+  splash(s.x - Math.cos(a) * R, s.y - Math.sin(a) * R, 1.3); fx.recoil[d.i] = 2.4; fx.aim[d.i] = a;   // 쏜 배 뒤로 물보라 + 그림 반동(실제 밀림은 로직)
   for (let j = 0; j < 6; j++) { const u = j / 6; part(x + (ex - x) * u, y + (ey - y) * u, z, 4, { spd: 12, up: 8, life: .5, r: 1.3, g: 0, cols: ["#e6f7ff", "#9fdcff"] }); }
   const near = nearMe(s.x, s.y);
   if (d.i === meIdx) { SFX.rail(1); kick(6, 220); if (JUICE) fx.stop = Math.max(fx.stop, .06); buzz(30); } else if (near > .15) { SFX.rail(near * .6); if (near > .6) kick(3, 140); }
@@ -3042,7 +3049,7 @@ const FIRE7 = {
   atorp(s, d, near) { const a = d.a || s.a, b = bowOf(s, a, .5); splash(b.x, b.y, .9, true); ring(b.x, b.y, "rgba(170,230,255,.8)", 20, .5, 2); sfx7("atorp", s, d, near, 150); },
   cruise(s, d, near) { const z = LOOK[s.s].hh + 4; glow(s.x, s.y, z + 6, 30, .25, "255,190,100"); glow(s.x, s.y, z + 4, 12, .1, "255,250,220"); burst(s.x, s.y, z, 6, 1, { spd: 22, up: 50, life: 1.3, r: 4.5, grow: 10, g: -10, cols: ["#eef1f4", "#d9dee3", "#c3cad0"] }); burst(s.x, s.y, z, 5, 4, { spd: 70, up: 90, life: .3, r: 1.5, cols: FIRE_C }); if (d.i === meIdx) kick(3, 140); sfx7("cruise", s, d, near, 150); },
   cluster(s, d, near) { const a = d.a || s.a, b = bowOf(s, a, .9); muzzle(b.x, b.y, b.z, a); sfx7("cluster", s, d, near); },
-  howz(s, d, near) { const a = d.a || s.a, b = bowOf(s, a, 1); muzzle(b.x, b.y, b.z, a); glow(b.x, b.y, b.z, 30, .14, "255,220,150"); ring(s.x, s.y, "rgba(255,230,180,.75)", 40, .4, 3); burst(b.x, b.y, b.z, 5, 1, { spd: 26, up: 24, life: 1.4, r: 4, grow: 10, g: -6, cols: ["#c9ced2", "#b4babf"] }); fx.recoil[d.i] = 1.6; if (d.i === meIdx) { kick(4, 180); buzz(20); } else if (near > .6) kick(2, 100); sfx7("howz", s, d, near, 150); },
+  howz(s, d, near) { const a = d.a || s.a, b = bowOf(s, a, 1); muzzle(b.x, b.y, b.z, a); glow(b.x, b.y, b.z, 30, .14, "255,220,150"); ring(s.x, s.y, "rgba(255,230,180,.75)", 40, .4, 3); burst(b.x, b.y, b.z, 5, 1, { spd: 26, up: 24, life: 1.4, r: 4, grow: 10, g: -6, cols: ["#c9ced2", "#b4babf"] }); fx.recoil[d.i] = 1.6; fx.aim[d.i] = a; if (d.i === meIdx) { kick(4, 180); buzz(20); } else if (near > .6) kick(2, 100); sfx7("howz", s, d, near, 150); },
   smoke(s, d, near) { const z = LOOK[s.s].hh; for (let j = 0; j < 10; j++) { const a = j / 10 * 6.283, r = 20 + Math.random() * 30; part(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r, z, 1, { spd: 30, up: 20, life: 2.2, r: 8, grow: 14, g: -3, cols: ["#e4e8eb", "#cfd5da", "#b9c0c6"] }); } burst(s.x, s.y, z + 4, 4, 4, { spd: 60, up: 70, life: .5, r: 1.5, g: 120, cols: ["#fff4d6", "#ffd27a"] }); sfx7("smoke", s, d, near, 300); },
   jam(s, d, near) { ring(s.x, s.y, "rgba(255,200,110,.95)", SUBW.jam.rad, .45, 4); ring(s.x, s.y, "rgba(255,255,255,.8)", SUBW.jam.rad * .5, .3, 2); glow(s.x, s.y, LOOK[s.s].hh + 14, 22, .2, "255,210,140"); sfx7("jam", s, d, near, 200); },
   sonar(s, d, near) { sfx7("sonar", s, d, near, 400); },
@@ -3288,7 +3295,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
-  closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
+  closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
   const S = SHIPS[ro[me].lo.s]; $("skT").textContent = S.skn + (ro[me].lo.v && VARS[ro[me].lo.s].ch ? "×2" : ""); $("skIco").setAttribute("href", "#i-" + SKILL_ICON[S.sk]);
   save.matches++; persist();
   const ci = COMBOS.findIndex(c => c.s === ro[me].lo.s && c.w === ro[me].lo.w) + 1;
@@ -3321,7 +3328,8 @@ function onEv(k, d) {
       if (d.w === "shot" || d.w === "snipe") { const a = d.a || s.a, R = SHIPS[s.s].r * VS; muzzle(s.x + Math.cos(a) * R * .6, s.y + Math.sin(a) * R * .6, LOOK[s.s].hh + 4, a); }
       return; }
     const a = d.a || s.a; fx.aim[d.i] = a;
-    if (d.i === meIdx) { SFX[d.w](1); fx.recoil[d.i] = 1; } else if (near > .15 && sfxGate("fire" + d.w, 90)) SFX[d.w](near * .5);
+    if (JUICE && !RMOT) fx.recoil[d.i] = Math.max(fx.recoil[d.i] || 0, RECOIL_GUN);   // 1.2 반동(#124): 모든 배, 쏜 방향 반대로 약 3px → 0.1초에 제자리
+    if (d.i === meIdx) SFX[d.w](1); else if (near > .15 && sfxGate("fire" + d.w, 90)) SFX[d.w](near * .5);
     const L = LOOK[s.s], R = SHIPS[s.s].r * VS; muzzle(s.x + Math.cos(a) * R * .9, s.y + Math.sin(a) * R * .9, L.hh + 5, a);
     if (d.w === "msl" || d.w === "torp") part(s.x, s.y, L.hh, 1, { spd: 10, life: .8, r: 4, grow: 8, cols: ["#c9d2d8"] });
   }
@@ -3334,9 +3342,10 @@ function onEv(k, d) {
     if (JUICE && d.strong && !small) { ring(d.x, d.y, "rgba(255,207,77,.95)", 30, .3, 4); glow(d.x, d.y, z, 26, .14, "255,207,77"); }   // v1.0 상성 치명타: 금빛 고리
     if (d.w === "snipe") { glow(d.x, d.y, z, 16, .14, "200,240,255"); ring(d.x, d.y, "rgba(200,240,255,.9)", 18, .25, 3); burst(d.x, d.y, z, 5, 4, { spd: 170, up: 50, life: .3, r: 1.3, cols: ["#ffffff", "#bfe6ff", "#ffd166"] }); part(d.x, d.y, z, 1, { spd: 4, up: 16, life: .9, r: 3, grow: 6, g: -5, cols: ["#3a3f44"] }); }   // v0.8 레일건 관통 구멍: 흰 불꽃 + 작은 고리 + 그을음
     if (!small) { burst(d.x, d.y, z, 2, 0, { spd: 20, up: 20, life: .3, r: 3, g: -20, cols: FIRE_C }); glow(d.x, d.y, z, 14, .1); }
-    if (JUICE && mine && !onMe) { glow(d.x, d.y, z, d.d >= 6 ? 30 : 18, .1, "255,255,255"); if (d.d >= 4 || sfxGate("hring", 160)) ring(d.x, d.y, "rgba(255,255,255,.95)", d.d >= 6 ? 26 : 16, .18, 3);   // 맞은 배 흰 번쩍임
+    if (JUICE && mine && !onMe) { hitMark(d.x, d.y, z, d.strong);
+      glow(d.x, d.y, z, d.d >= 6 ? 30 : 18, .1, "255,255,255"); if (d.d >= 4 || sfxGate("hring", 160)) ring(d.x, d.y, "rgba(255,255,255,.95)", d.d >= 6 ? 26 : 16, .18, 3);   // 맞은 배 흰 번쩍임
       if (d.d >= 6 && sfxGate("hstop", 220)) { fx.stop = Math.max(fx.stop, .045); kick(2, 90); } }   // 큰 한 방은 짧은 히트스톱
-    if (onMe) { SFX.hurt(); kick(d.d >= 15 ? 6 : 3, d.d >= 15 ? 200 : 120); fx.edge = Math.min(1, .5 + d.d / 30); buzz(25); }
+    if (onMe) { SFX.hurt(); kick(d.d >= 15 ? 6 : 4, d.d >= 15 ? 200 : 100); fx.edge = Math.min(1, .5 + d.d / 30); buzz(25); }
     else if (mine) SFX.hit(1, d.strong); else if (near > .3 && sfxGate("hit", 80)) SFX.hit(near * .5, false);
     if (d.wall) ring(d.x, d.y, "#7fe3ff", 26, .25);
   }
@@ -3510,7 +3519,7 @@ function fxStep(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt; const dr = p.k === 1 ? .97 : .94; p.vx *= dr; p.vy *= dr; p.r += p.grow * dt; }
   fx.rings = fx.rings.filter(r => (r.t += dt) < r.dur); fx.glows = fx.glows.filter(g => (g.t += dt) < g.dur); fx.pops = fx.pops.filter(p => (p.t += dt) < (p.big ? 1.1 : .8));
   fx.wrecks = fx.wrecks.filter(w => { w.t += dt; w.smoke -= dt; if (w.smoke <= 0 && w.t < 2) { w.smoke = .12; part(w.x + (Math.random() - .5) * 10, w.y + (Math.random() - .5) * 10, 4, Math.random() < .3 ? 0 : 1, { spd: 6, up: 24, life: 1.1, r: 4, grow: 8, g: -10, cols: Math.random() < .3 ? FIRE_C : SMOKE_C }); } return w.t < 2.4; });
-  fx.edge = Math.max(0, fx.edge - dt * 2.5); for (const k in fx.recoil) fx.recoil[k] = Math.max(0, fx.recoil[k] - dt * 6);
+  fx.edge = Math.max(0, fx.edge - dt * 2.5); for (const k in fx.recoil) fx.recoil[k] = Math.max(0, fx.recoil[k] - dt * 6); if (fx.hmarks.length) fx.hmarks = fx.hmarks.filter(h => (h.t += dt) < HMARK_T);
   if (fx.cols.length) fx.cols = fx.cols.filter(c => (c.t += dt) < c.dur); if (fx.zaps.length) fx.zaps = fx.zaps.filter(z => (z.t += dt) < .3); if (fx.ciws.length) fx.ciws = fx.ciws.filter(z => (z.t += dt) < .28);
   if (fx.rails.length) fx.rails = fx.rails.filter(r => (r.t += dt) < r.dur); if (fx.strafes.length) fx.strafes = fx.strafes.filter(z => (z.t += dt) < .18);
   if (fx.later.length) laterStep(dt); fx.flash = Math.max(0, fx.flash - dt * 7); if (fx.darkT > 0) { fx.darkT -= dt; fx.dark = Math.min(.5, fx.dark + dt * 1.5); } else fx.dark = Math.max(0, fx.dark - dt * 1.2);
@@ -3706,8 +3715,8 @@ function drawShip3(c, s, T, o) {
   const zl = Math.hypot(b.zx, b.zy), bob = Math.sin(T * 2.2 + s.i) * .5 + (o.sink || 0), roll = o.roll || 0;
   c.globalAlpha = o.alpha == null ? 1 : o.alpha;
   const n = LITE ? 2 : Math.max(2, Math.min(7, Math.round(L.hh * zl / 1.4)));
-  const side = TEAMD[team], top = TEAMC[team], rec = (fx.recoil[s.i] || 0) * 2.5;
-  const lay = (h, fn) => { if (h + bob < -.5) return; setB(c, b, h + bob); c.translate(-Math.cos(s.a) * rec + roll * h * Math.cos(s.a + 1.57), -Math.sin(s.a) * rec + roll * h * Math.sin(s.a + 1.57)); c.rotate(s.a); fn(); };
+  const side = TEAMD[team], top = TEAMC[team], rec = (fx.recoil[s.i] || 0) * 5, ra = fx.aim[s.i] != null ? fx.aim[s.i] : s.a;   // 1.2 반동은 쏜 방향 반대로
+  const lay = (h, fn) => { if (h + bob < -.5) return; setB(c, b, h + bob); c.translate(-Math.cos(ra) * rec + roll * h * Math.cos(s.a + 1.57), -Math.sin(ra) * rec + roll * h * Math.sin(s.a + 1.57)); c.rotate(s.a); fn(); };
   for (let j = 0; j < n; j++) { const h = L.hh * j / n; lay(h, () => { hullPath(c, s.s, R * (.93 + .07 * j / n)); c.fillStyle = j === 0 ? "#0c1420" : side; c.fill(); }); }
   lay(L.hh, () => { hullPath(c, s.s, R); const g = c.createLinearGradient(0, -R, 0, R); g.addColorStop(0, top); g.addColorStop(1, side); c.fillStyle = g; c.fill(); c.lineWidth = (o.me ? 2.4 : 1.1) / b.k; c.strokeStyle = o.me ? "#ffffff" : "rgba(255,255,255,.4)"; c.stroke();
     if (s.s !== "ss") { c.fillStyle = "rgba(225,215,190,.55)"; hullPath(c, s.s, R * .72); c.fill(); } });
@@ -3873,9 +3882,15 @@ function draw(T, dt) {
   const fam = FAM;
   for (const s of view.ships) { if (s.dead || (s.dive && s.team !== myTeam) || !seen(s)) continue; const L = LOOK[s.s]; camP(CAM, s.x, s.y, L.hh + (L.sup[L.sup.length - 1] || [0, 0, 0, 8])[3] + 16, _a); if (!onScreen(_a.x, _a.y)) continue;
     const isMe = s.i === meIdx, w = 34, hpf = Math.max(0, s.hp / s.max), x = _a.x, y = _a.y;
-    c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 6); c.fillStyle = isMe ? "#7dff9a" : s.team === myTeam ? TEAMC[0] : TEAMC[1]; c.fillRect(x - w / 2, y, w * hpf, 4);
+    c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 6);
+    if (JUICE) { let ch = fx.chip[s.i]; if (!ch || hpf >= ch.v) ch = fx.chip[s.i] = { v: hpf, w: 0 }; else if (hpf < ch.last) ch.w = CHIP_WAIT; else if ((ch.w -= dt || .016) <= 0) ch.v = Math.max(hpf, ch.v - (dt || .016) * 1.6);   // 1.2 깎인 체력이 흰 조각으로 0.35초 남았다 줄어듦(#124)
+      ch.last = hpf; if (ch.v > hpf) { c.fillStyle = "rgba(255,255,255,.9)"; c.fillRect(x - w / 2 + w * hpf, y, w * (ch.v - hpf), 4); } }
+    c.fillStyle = isMe ? "#7dff9a" : s.team === myTeam ? TEAMC[0] : TEAMC[1]; c.fillRect(x - w / 2, y, w * hpf, 4);
     if (isMe) { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x - 5, y - 10); c.lineTo(x + 5, y - 10); c.closePath(); c.fill(); }
     else if (!s.bot && matchKind !== "local") { c.font = "700 10px " + fam; c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.85)"; c.fillText(s.name || "", x, y - 4); } }
+  for (const h of fx.hmarks) { camP(CAM, h.x, h.y, h.z, _a); if (!onScreen(_a.x, _a.y, 30)) continue; const u = h.t / HMARK_T, r0 = 7 + 5 * Math.min(1, u * 4), r1 = r0 + 6;   // 명중 확인 X
+    c.globalAlpha = u < .5 ? 1 : (1 - u) * 2; c.lineCap = "round"; c.lineWidth = 3.6; c.strokeStyle = "rgba(0,0,0,.55)"; for (let pass = 0; pass < 2; pass++) { c.beginPath(); for (let q = 0; q < 4; q++) { const a = .785 + q * 1.571, ca = Math.cos(a), sa = Math.sin(a); c.moveTo(_a.x + ca * r0, _a.y + sa * r0); c.lineTo(_a.x + ca * r1, _a.y + sa * r1); } c.stroke(); c.lineWidth = 2; c.strokeStyle = h.strong ? "#ffcf4d" : "#ffffff"; } }
+  c.globalAlpha = 1; c.lineCap = "butt";
   for (const p of fx.pops) { const dur = p.big ? 1.1 : .8, u = p.t / dur, sc = u < .15 ? .6 + u / .15 * .5 : 1.1 - Math.min(.1, (u - .15)); camP(CAM, p.x, p.y, 34, _a); c.save(); c.globalAlpha = u > .7 ? (1 - u) / .3 : 1; c.translate(_a.x, _a.y - u * 24); c.scale(sc, sc); c.font = `800 ${p.sz ? Math.round(p.sz) : p.big ? 18 : 13}px ${fam}`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.6)"; c.strokeText(p.txt, 0, 0); c.fillStyle = p.col; c.fillText(p.txt, 0, 0); c.restore(); }
   // 7) 먼 곳 안개(화면 위쪽만) · 화면 밖 위협 화살표 · 작은 지도
   if (!LITE && !G3D_OK) { const hz = c.createLinearGradient(0, 0, 0, VH * .2); hz.addColorStop(0, "rgba(150,190,215,.22)"); hz.addColorStop(1, "rgba(150,190,215,0)"); c.fillStyle = hz; c.fillRect(0, 0, VW, VH * .2); }
@@ -4730,6 +4745,17 @@ function selftest() {
       fx.pops = []; fx.dmgAcc = {}; fx.stop = 0; for (let k = 0; k < 3; k++) onEv("hit", { i: en.i, by: meIdx, x: en.x, y: en.y, d: 2, w: "mg" }); const pn = fx.pops.length, pt = fx.pops[0] && fx.pops[0].txt;
       sfxAt.hstop = 0; onEv("hit", { i: en.i, by: meIdx, x: en.x, y: en.y, d: 9, w: "torp" }); const hs = fx.stop;
       ok(JUICE ? pn === 1 && pt === "−6" && hs > 0 : pn === 0 && hs === 0, JUICE ? "내 탄 명중: 잦은 작은 피해는 한 숫자로 합쳐 크게 · 큰 한 방은 짧은 히트스톱 · 흰 번쩍임" : "내 탄 명중(?nojuice): 합친 숫자·히트스톱 없음", `숫자 ${pn}개 ${pt || ""} · 멈춤 ${hs.toFixed(3)}`);
+      // 1.2 벤치마킹 손맛(#124): 반동 · 격침 불티 · 맞으면 흔들림 · 명중 X · 깎인 체력 조각 — ?nojuice·움직임 줄이기면 끔
+      { fx.recoil = {}; fx.aim = {}; fx.hmarks = []; fx.chip = {}; onEv("fire", { i: en.i, w: "gun", x: en.x, y: en.y, a: .5 }); const rc = fx.recoil[en.i] || 0, rAim = fx.aim[en.i];
+        fxStep(.05); const rcMid = fx.recoil[en.i] || 0; fxStep(.05); const rcEnd = fx.recoil[en.i] || 0;
+        shakeT = 0; kickAt = 0; onEv("hit", { i: meIdx, by: en.i, x: me.x, y: me.y, d: 5, w: "gun" }); const shk = [shakeT, shakeAmp];
+        while (fx.parts.length) fx.free.push(fx.parts.pop()); const by3 = m.ships.find(o => o.i !== meIdx && o.i !== en.i).i; onEv("kill", { i: en.i, by: by3, x: en.x, y: en.y, s: en.s, team: en.team, w: "gun" }); const sp = fx.parts.filter(p => SINK_C.includes(p.c)), spOk = sp.length === SINK_N && sp.every(p => p.max <= .3 * 1.3 + 1e-9);
+        sfxAt.hring = 0; onEv("hit", { i: en.i, by: meIdx, x: en.x, y: en.y, d: 3, w: "gun" }); const hm = fx.hmarks.length; fxStep(HMARK_T + .01); const hmGone = fx.hmarks.length === 0;
+        fx.chip = {}; const s0 = view.ships[meIdx], hp0 = s0.hp, cx0 = CAM.x, cy0 = CAM.y; CAM.x = s0.x; CAM.y = s0.y; let cErr = ""; try { draw(7, .016); s0.hp = Math.max(1, hp0 * .5); draw(7.02, .016); } catch (e) { cErr = String(e && e.message || e); }
+        CAM.x = cx0; CAM.y = cy0; const ch = fx.chip[s0.i], chOk = JUICE ? !!ch && ch.v > s0.hp / s0.max + .1 && ch.w > 0 : !ch; s0.hp = hp0; fx.chip = {};
+        const on = JUICE && !RMOT;
+        ok(on ? rc === RECOIL_GUN && rAim === .5 && rcMid > 0 && rcEnd < 1e-9 && Math.abs(shk[0] - .1) < 1e-6 && shk[1] === 4 : rc === 0 && shk[0] === 0, on ? "1.2 반동: 쏘면 쏜 방향 반대로 약 3px → 0.1초에 제자리 · 적 포탄에 맞으면 화면 4px 0.1초 흔들림" : "1.2 반동·흔들림 꺼짐(?nojuice·움직임 줄이기)", `반동 ${rc}→${rcMid.toFixed(2)}→${rcEnd} · 흔들림 ${shk[0].toFixed(2)}초 ${shk[1]}px`);
+        ok((JUICE ? spOk && hm === 1 && hmGone : sp.length === 0 && hm === 0) && chOk && !cErr, JUICE ? "1.2 격침 불티 20개 0.3초 · 내 탄 명중 X(0.2초) · 깎인 체력 흰 조각(0.35초 뒤 줄어듦)" : "1.2 격침 불티·명중 X·체력 조각 없음(?nojuice)", cErr || `불티 ${sp.length} · X ${hm}/${hmGone} · 조각 ${ch ? ch.v.toFixed(2) : "-"}`); }
       const lite0 = LITE, low0 = LOWRES; perfDone = false; perfA = []; introT = 0; mode = "play"; for (let k = 0; k < 130; k++) perfWatch(.04, true); const noRecompile = LITE === lite0 && (lite0 || LOWRES) && (lite0 || save.lite === 1);
       LOWRES = low0; perfDone = false; perfA = []; resize();
       ok(noRecompile, "판이 돌고 있을 때 느려도 화질 바꾸기(셰이더 다시 만들기 — 2.4초 멈춤)는 하지 않음: 해상도·입자만 줄이고 다음 판부터 가볍게", `LITE ${lite0} → ${LITE} · 해상도 낮춤 ${!lite0}`);
