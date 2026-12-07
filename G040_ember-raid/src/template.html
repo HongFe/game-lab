@@ -321,7 +321,7 @@ const ARTCHECK = QS.has("artcheck"), SHOWDMG = QS.has("dmg");
 const TEST = QS.has("selftest"), NOJUICE = QS.has("nojuice"), AUTO = QS.has("autoplay") ? Math.max(1, Math.min(2, +QS.get("autoplay") || 1)) : 0;
 const BOTK = QS.get("bot"), BOT = BOTK === "mash" || BOTK === "normal" || BOTK === "good" ? BOTK : AUTO ? "good" : null;
 const $ = id => document.getElementById(id);
-const VER = "2.4.0";
+const VER = "2.5.0";
 const DESK = matchMedia("(hover:hover) and (pointer:fine)").matches && !("ontouchstart" in window);
 if (DESK) document.documentElement.classList.add("desk");
 
@@ -690,7 +690,8 @@ function onEvents(list) {
       case "gearbreak": snd("ting"); if (!BOT) tip(`<svg class="gi" style="width:20px;height:20px;opacity:.5"><use href="#g-gaunt"/></svg>${GEAR_UI[e.k] || ""} 부서짐`, 1800); break;
       case "boss": snd("roar"); AU.music(S.stage ? "mine" : "forest", true); break;
       case "phase": snd("roar"); break;
-      case "treewarn": case "cartwarn": case "trapwarn": snd("warn", e.t); break;
+      case "treewarn": case "cartwarn": case "trapwarn": case "barrelwarn": snd("warn", e.t); break;
+      case "ambush": snd("warn", e.t); break;
       case "trap": snd("elem", e.ice ? "ice" : "fire"); break;
       case "beam": snd("elem", "ice"); break;
       case "icicle": snd("elem", "ice"); break;

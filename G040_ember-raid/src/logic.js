@@ -1,6 +1,6 @@
 // ── logic:start (G040 잿불 원정대 — 판 규칙·전투·보스·봇·자체 검사. DOM·three 없음 → node 로 그대로 돌린다)
 // 좌표: x = 진행(오른쪽 +), z = 깊이(0 = 화면 앞, 120 = 안쪽), y = 높이. 단위는 brief 수치와 같다(사거리 140 = 140)
-const G040_VER = "2.4.0";
+const G040_VER = "2.5.0";
 const DT = 1 / 60;
 const Z0 = 8, Z1 = 112, HZ = 18, HALF_W = 320;
 function rngOf(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -64,7 +64,10 @@ const laneOf = z => z < 43 ? 0 : z < 78 ? 1 : 2;
 //   bridge·narrow 는 깊이 칸(z)을 [z0, z1]로 좁힌다(양 끝 RAMP 만큼 서서히). 웨이브 화면 잠금 구간(at ± 300)과 겹치지 않게 둔다
 //   traps: [x, z] — 다리·좁은 길 가운데에도 하나씩(지나갈 때 때를 맞춰 건너는 할 일) — 0.9초 바닥 원 예고 → 솟구침(피해 6). 잠금 중이 아닐 때 가까이 가면 돈다(숲 = 잿불 분화구, 광산 = 고드름)
 //   cache: [x0, x1, z, n, 종류] — 바닥에 줄지어 놓인 보물(자석으로 빨려 옴)
+//   2.5 (지시 #116 단조로움): 다리 = 건너는 중간에 적 2마리가 앞뒤에서 막아섬(다리 폭만 한 짧은 잠금 전투) · 좁은 길 = 반대쪽에서 통 1개가 굴러옴(깊이로 비키기·뛰어넘기·부수기)
 const RAMP = 70;
+const AMBUSH = [["goblin", "goblin"], ["mole", "mole"]];   // 스테이지별 다리 매복 2마리
+const BARREL = { warn: .8, spd: 250, r: 18, dmg: 8, rz: 16 };
 const STAGES = [
   { id: 1, name: "잿불 숲", bpm: 100, tokens: 3, boss: "kiln", areas: [
     { len: 4000, device: null, waves: [
@@ -94,7 +97,7 @@ const STAGES = [
       { at: 3100, q: [["armor", 2, 1], ["mole", 1, -1], ["bat", 2, 1], ["mole", 1, 1], ["armor", 1, -1], ["bat", 1, -1]] } ],
       route: "gate", jars: [[300, 60, ["dagger"]], [960, 30, ["red"]], [1010, 90, ["blue"]], [2000, 60, ["hatchet", "coin"]], [2520, 40, ["silver"]]], chest: [3700, 60, ["fire", "gem"]],
       ice: [[760, 1060, Z0, 60], [2050, 2300, 50, Z1], [2900, 3250, Z0, 75]],
-      terrain: [{ k: "bridge", x0: 1160, x1: 1460, z0: 38, z1: 82 }, { k: "clearing", x0: 2350, x1: 2750 }, { k: "narrow", x0: 3500, x1: 3620, z0: 30, z1: 92 }],
+      terrain: [{ k: "bridge", x0: 1160, x1: 1460, z0: 38, z1: 82 }, { k: "clearing", x0: 2350, x1: 2750 }, { k: "narrow", x0: 3500, x1: 3800, z0: 30, z1: 92 }],
       traps: [[2440, 86], [2650, 36], [1310, 60]], cache: [[2380, 2720, 60, 7, "coin"]] },
     { len: 3800, device: "cart", waves: [
       { at: 580, q: [["armor", 1, 1], ["mole", 1, -1], ["bat", 2, 1], ["armor", 1, -1]] },
@@ -170,6 +173,7 @@ function startArea(S, a) {
   if (A.rails) for (const x of A.rails) S.props.push({ id: S.nid++, kind: "rail", x, z: 60, hp: 1e9, next: 3 + S.rng() * 3, cart: null });
   if (A.device === "trees") S.treeT = 4;
   S.terr = (A.terrain || []).map(t => Object.assign({}, t));
+  for (const t of S.terr) if (t.k === "narrow") S.props.push({ id: S.nid++, kind: "barrel", t, x: t.x1 + 40, z: (t.z0 + t.z1) / 2, hp: 1, ph: "idle", rot: 0, hit: [] });
   for (const [x, z] of A.traps || []) S.props.push({ id: S.nid++, kind: "trap", x, z, r: 30, hp: 1e9, ph: "idle", next: .6, tl: null, hitDone: false });
   for (const [x0, x1, z, n, kind] of A.cache || []) for (let i = 0; i < n; i++) S.pk.push({ id: S.nid++, kind, x: n > 1 ? x0 + (x1 - x0) * i / (n - 1) : x0, z: z + Math.sin(i * 1.7) * 14, y: 0, vy: 0, n: 1, t: 0 });
   S.segStart = S.t; S.segDmg0 = S.stats.dmgTaken; S.seg = a;
@@ -243,6 +247,13 @@ function progress(S) {
     const A = areaDef(S);
     if (!S.lock) {
       S.camX = Math.max(S.camX, Math.min(p.x + 60, A.len - HALF_W + 40));
+      const br = S.terr && S.terr.find(t => t.k === "bridge" && !t.amb && p.x >= t.x0 + 40 && p.x < t.x1 - 40);
+      if (br) {   // 다리 매복: 다리 양 끝에서 1마리씩 걸어 들어온다(다리 깊이 안)
+        br.amb = 1; S.lock = { x0: br.x0 - 60, x1: br.x1 + 60, amb: 1 }; S.camX = Math.max(S.camX, Math.min((br.x0 + br.x1) / 2, A.len - HALF_W + 40)); S.go = false;
+        S.wave = { q: [], left: 2, gap: 0, amb: 1 }; const T = AMBUSH[S.stage] || AMBUSH[0], zm = (br.z0 + br.z1) / 2;
+        mkEnemy(S, T[0], S.lock.x1 + 30, zm + 8, 1); mkEnemy(S, T[1], S.lock.x0 - 30, zm - 8, -1);
+        ev(S, "lock", { wi: -1, amb: 1 }); ev(S, "ambush", { x: (br.x0 + br.x1) / 2, z: zm }); return;
+      }
       const w = A.waves[S.wi];
       if (w && p.x >= w.at - 40) {
         S.lock = { x0: w.at - HALF_W + 20, x1: w.at + HALF_W - 20 }; S.camX = w.at; S.go = false;
@@ -516,7 +527,7 @@ function meleeHit(S, o) {
   }
   // 항아리·상자
   for (const pr of S.props) {
-    if ((pr.kind !== "jar" && pr.kind !== "chest") || pr.hp <= 0) continue;
+    if ((pr.kind !== "jar" && pr.kind !== "chest" && !(pr.kind === "barrel" && pr.ph === "roll")) || pr.hp <= 0) continue;
     const dx = (pr.x - p.x) * p.face;
     if (dx < -o.back || dx > o.reach + 14 || Math.abs(pr.z - p.z) > HZ + 6) continue;
     if (o.once) { if (o.once.includes("p" + pr.id)) continue; o.once.push("p" + pr.id); }
@@ -527,6 +538,7 @@ function meleeHit(S, o) {
 }
 function hitProp(S, pr) {
   if (pr.locked) { if (S.p.keys > 0) { S.p.keys--; pr.locked = false; ev(S, "unlock", { x: pr.x, z: pr.z }); } else { ev(S, "ting", { x: pr.x, y: 20, z: pr.z }); return; } }
+  if (pr.kind === "barrel") { pr.hp = 0; pr.ph = "done"; S.stats.barrelBreak = (S.stats.barrelBreak || 0) + 1; ev(S, "prop", { x: pr.x, z: pr.z, kind: "barrel", broke: true }); dropItem(S, "coin", pr.x, pr.z, 3); return; }
   pr.hp--; ev(S, "prop", { x: pr.x, z: pr.z, kind: pr.kind, broke: pr.hp <= 0 });
   if (pr.hp <= 0) for (const k of pr.loot) dropItem(S, k, pr.x, pr.z);
 }
@@ -822,6 +834,18 @@ function updProps(S) {
       if (r.ph === "burst") {
         if (!r.hitDone && Math.hypot(p.x - r.x, (p.z - r.z) * 1.2) <= r.r && p.y < 40 && p.st !== "dead") { r.hitDone = true; hurtPlayer(S, 6, { x: r.x, kind: "trap" }); }
         if (S.t >= r.at + .35) { r.ph = "idle"; r.next = 1.6; r.tl = null; } }
+      continue;
+    }
+    if (r.kind === "barrel") {
+      // 좁은 길 통: 길에 들어서면 0.8초 예고(내 깊이 줄) → 앞쪽 화면 끝에서 굴러옴 · 깊이로 비키거나 뛰어넘거나 때려 부숨 · 한 번만
+      const t = r.t;
+      if (r.ph === "idle") { if (!S.lock && p.st !== "dead" && p.x >= t.x0 + 30 && p.x < t.x1 - 80) { r.ph = "warn"; r.z = clamp(p.z, t.z0 + 12, t.z1 - 12); r.x = Math.min(t.x1 + 40, S.camX + HALF_W - 10); r.at = S.t + BARREL.warn;
+          addTele(S, { shape: "rect", x0: t.x0 - 40, x1: r.x, z0: r.z - BARREL.rz, z1: r.z + BARREL.rz, hitAt: r.at, until: r.at + .2, col: S.stage ? "ice" : "fire", src: "barrel" }); ev(S, "barrelwarn", { x: r.x, z: r.z }); } }
+      else if (r.ph === "warn") { if (S.t >= r.at) { r.ph = "roll"; ev(S, "barrel", { x: r.x, z: r.z }); } }
+      else if (r.ph === "roll") { r.x -= BARREL.spd * DT; r.rot -= BARREL.spd * DT / BARREL.r;
+        if (!r.hit.includes(0) && p.st !== "dead" && Math.abs(p.x - r.x) < BARREL.r + 8 && Math.abs(p.z - r.z) < BARREL.rz && p.y < 26) { r.hit.push(0); hurtPlayer(S, BARREL.dmg, { knock: 1, x: r.x + 40, kind: "barrel" }); }
+        for (const e of S.en) if (!e.dead && e.st !== "under" && e.y < 26 && !r.hit.includes(e.id) && Math.abs(e.x - r.x) < BARREL.r + 8 && Math.abs(e.z - r.z) < BARREL.rz) { r.hit.push(e.id); dmgEnemy(S, e, BARREL.dmg * 1.5, { kind: "dev", knock: 1, x: r.x + 40 }); }
+        if (r.x < t.x0 - 120) { r.ph = "done"; r.hp = 0; S.stats.barrelDodge = (S.stats.barrelDodge || 0) + (r.hit.includes(0) ? 0 : 1); } }
       continue;
     }
     if (r.kind === "rail") {
@@ -1462,7 +1486,7 @@ function selftestRun(only, seeds) {
         for (const t of A.terrain || []) if (t.k !== "clearing") for (const w of A.waves) if (t.x0 - RAMP < w.at + HALF_W && t.x1 + RAMP > w.at - HALF_W - 40) clear = false; }
       ok(each && kinds.size >= 3, `구간 변화: 구역마다 지형·함정·보물, 지형 ${[...kinds].join("·")}`);
       ok(clear, "좁은 다리·길은 싸움 잠금 구간과 안 겹침"); }
-    { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); const t = S.terr.find(q => q.k === "bridge"); S.p.x = (t.x0 + t.x1) / 2; S.p.z = Z0; S.camX = S.p.x; stepRun(S, { mz: -1 }); const a = S.p.z >= t.z0 - .01;
+    { const S = newRun({ hero: "iron", stage: 0, seed: 2, seg: 0 }); const t = S.terr.find(q => q.k === "bridge"); t.amb = 1; S.p.x = (t.x0 + t.x1) / 2; S.p.z = Z0; S.camX = S.p.x; stepRun(S, { mz: -1 }); const a = S.p.z >= t.z0 - .01;
       S.p.x = t.x0 - RAMP - 10; S.p.z = Z0; stepRun(S, IN0); const b = S.p.z <= Z0 + 1; ok(a && b, `좁은 다리: 다리 위 깊이 ${t.z0}~${t.z1}로 좁아지고 다리 밖은 그대로`); }
     { const S = fresh("iron"); const full = moveSpd(S); stepRun(S, { mx: .9 }); const v1 = S.p.vx; for (let i = 0; i < 9; i++) stepRun(S, { mx: .9 }); const v2 = S.p.vx;
       const x0 = S.p.x; let n = 0; while (S.p.vx > 0 && n < 20) { stepRun(S, IN0); n++; } const slide = S.p.x - x0;
@@ -1564,6 +1588,22 @@ function selftestRun(only, seeds) {
       bossSet(S, S.boss, "walk"); S.boss.hp = 1; dmgEnemy(S, S.boss, 9, { kind: "magic", x: S.p.x }); for (let i = 0; i < 200 && !S.over; i++) stepRun(S, IN0); ok(S.over === "win" && "BC".includes(S.stats.grade), `이어 한 판 등급 최대 B (${S.stats.grade})`); }
     { const S0 = newRun({ hero: "iron", stage: 0, seed: 9 }); ok(!S0.ckpt, "첫 구역에서는 체크포인트 없음(처음부터)"); toCamp(S0); campPick(S0, 0); ok(S0.ckpt && S0.ckpt.seg === 1 && S0.area === 1, "모닥불 뒤 체크포인트 = 구역 2 시작"); }
     { const S = fresh("iron"); const hp0 = S.p.hp; hurtPlayer(S, 10, { x: S.p.x + 30, kind: "melee" }); ok(hp0 - S.p.hp === 9, `무쇠 단단함: 받는 피해 0.9배 (10 → ${hp0 - S.p.hp})`); }
+    { const L = []; STAGES.forEach(D => { D.areas.forEach(A => (A.terrain || []).forEach(t => t.k === "narrow" && L.push(t.x1 - t.x0))); for (const k in D.alt) (D.alt[k].terrain || []).forEach(t => t.k === "narrow" && L.push(t.x1 - t.x0)); });
+      ok(L.length && L.every(l => l >= 300), `2.5 좁은 길 길이 모두 300 이상 (${L.join("·")})`); }
+    for (const st of [0, 1]) { const S = newRun({ hero: "iron", stage: st, seed: 3, seg: 0 }); const A = STAGES[st].areas[0], t = S.terr.find(q => q.k === "bridge"); S.wi = A.waves.length; S.p.x = t.x0 + 50; S.p.z = (t.z0 + t.z1) / 2; S.camX = S.p.x; stepRun(S, IN0);
+      const live = S.en.filter(e => !e.dead), a = !!(S.lock && S.lock.amb) && live.length === 2; let n = 0; for (const e of live) dmgEnemy(S, e, 999, { kind: "magic", x: S.p.x }); while (S.lock && n++ < 300) stepRun(S, IN0);
+      const b = !S.lock; S.p.x = t.x0 + 80; stepRun(S, IN0); const c = !S.lock && S.en.filter(e => !e.dead).length === 0;
+      ok(a && b && c, `2.5 다리 매복(스테이지 ${st + 1}): 건너는 중 적 2마리 → 잡으면 풀림, 다시 안 나옴`); }
+    { const run = (mode) => { const S = newRun({ hero: "iron", stage: 0, seed: 3, seg: 0 }); const A = STAGES[0].areas[0], t = S.terr.find(q => q.k === "narrow"); S.wi = A.waves.length; S.p.x = t.x0 + 40; S.p.z = (t.z0 + t.z1) / 2; S.camX = S.p.x; S.p.face = 1;
+        const b = S.props.find(r => r.kind === "barrel" && r.t === t), hp0 = S.p.hp; let sm = 0;
+        for (let i = 0; i < 240; i++) { let inp = IN0; if (mode === "dodge" && b.ph !== "idle") inp = Object.assign({}, IN0, { mz: b.z > 60 ? -1 : 1 });
+          if (mode === "jump" && b.ph === "roll" && b.x - S.p.x < 60 && S.p.y <= 0) inp = Object.assign({}, IN0, { jump: 1 });
+          if (mode === "smash" && b.ph === "roll" && b.x - S.p.x < 110 && (i % 6 === 0)) inp = Object.assign({}, IN0, { atk: 1 }); stepRun(S, inp); if (S.p.x < t.x0 + 40) S.p.x = t.x0 + 40; }
+        return { hurt: S.p.hp < hp0, ph: b.ph, br: S.stats.barrelBreak || 0, dg: S.stats.barrelDodge || 0 }; };
+      const st = run("stand"), dg = run("dodge"), sm = run("smash");
+      ok(st.hurt && st.ph === "done", "2.5 좁은 길 통: 가만히 있으면 맞음");
+      ok(!dg.hurt && dg.dg === 1, "2.5 좁은 길 통: 깊이로 비키면 안 맞음");
+      ok(!sm.hurt && sm.br === 1, "2.5 좁은 길 통: 때리면 부서짐(동전)"); }
   }
   if (want("E")) {
     out.push("[E] 꼼수 8가지");
