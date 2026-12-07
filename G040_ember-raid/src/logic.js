@@ -1,6 +1,6 @@
 // ── logic:start (G040 잿불 원정대 — 판 규칙·전투·보스·봇·자체 검사. DOM·three 없음 → node 로 그대로 돌린다)
 // 좌표: x = 진행(오른쪽 +), z = 깊이(0 = 화면 앞, 120 = 안쪽), y = 높이. 단위는 brief 수치와 같다(사거리 140 = 140)
-const G040_VER = "2.5.0";
+const G040_VER = "2.6.0";
 const DT = 1 / 60;
 const Z0 = 8, Z1 = 112, HZ = 18, HALF_W = 320;
 function rngOf(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -38,6 +38,8 @@ const ENEMY = {
   witch: { hp: 1250, spd: 70, r: 22, h: 70, xp: 0, gold: [0, 0] },
   wfake: { hp: 1, spd: 70, r: 22, h: 70, xp: 0, gold: [0, 0] },
 };
+// 2.6 숯단지 던지기(지시 #125, 벨트 액션·로그라이크 참고): 차례를 기다리던 도깨비가 가끔 멀리서 불 단지를 포물선으로 던짐 → 발밑 원 예고 1.3초, 줄 바꾸기·걸어 비키기로 피함. 기름 웅덩이에 떨어지면 불이 붙음
+const LOB = { wind: .55, fly: .75, r: 34, dmg: 6, g: 900, cd: 7, gap: 3 };
 const XP_AT = [0, 40, 110, 200, 320];   // Lv1~5 누적 경험치
 const RINGS = ["vamp", "wind", "spring", "thorn"];
 const ITEMS = {
@@ -578,7 +580,7 @@ function dmgEnemy(S, e, amt, src) {
   if (src.kind !== "dot") { p.hits++; p.comboT = 2; if (p.hits > S.stats.maxCombo) S.stats.maxCombo = p.hits; }
   const crit = !!(src.c3 || (e.boss && fromBack && e.type === "kiln"));
   ev(S, "hit", { x: e.x, y: e.y + (E.h || 40) * .6, z: e.z, dmg: d, crit, kind: src.kind, elem: src.elem || null, id: e.id, boss: !!e.boss });
-  if (src.kind === "melee" || src.kind === "jump") S.stop = Math.max(S.stop, src.c3 ? .085 : .03);
+  if (src.kind === "melee" || src.kind === "jump") S.stop = Math.max(S.stop, src.c3 ? .085 : src.knock || src.launch ? .05 : .03);   // 2.6 강공격(넘어뜨림·띄우기) 0.05
   if (src.kind === "crush") S.stop = Math.max(S.stop, .07);
   if (src.kind === "magic") S.stop = Math.max(S.stop, .06);
   if (e.hp <= 0) { kill(S, e); return d; }
@@ -653,6 +655,7 @@ function updProj(S) {
     q.x += q.vx * DT; q.z += q.vz * DT; if (q.g) { q.vy -= q.g * DT; } q.y += q.vy * DT; q.dist += Math.hypot(q.vx, q.vz) * DT;
     let dead = q.dist > q.range || q.y < 0 || q.life > 6;
     if (q.y < 0 && q.kind === "oil") oilBurst(S, q.x, q.z);
+    if (q.y < 0 && q.kind === "pot") potBurst(S, q);
     if (q.y < 0 && q.kind === "hatchet") ev(S, "thud", { x: q.x, z: q.z });
     if (!dead && q.own === "p") {
       for (const e of S.en) {
@@ -900,6 +903,9 @@ function teleHit(tl, x, z, pad) {
   if (tl.shape === "line") { for (let i = 0; i + 1 < tl.pts.length; i++) if (segDist(x, z, tl.pts[i][0], tl.pts[i][1], tl.pts[i + 1][0], tl.pts[i + 1][1]) <= tl.w + pad) return true; return false; }
   return false;
 }
+function canLob(S, e, p) { if (e.tut || e.minion || e.tok || e.lobCd > 0 || S.wi < 2 || !S.lock || S.boss || S.lobT > S.t || p.st === "down" || p.st === "dead") return false; const dx = Math.abs(e.x - p.x); return dx > 140 && dx < 320; }
+function lobPot(S, e) { const T = LOB.fly, x0 = e.x + e.face * 10, y0 = 40, tl = e.lob.tl; shoot(S, { kind: "pot", x: x0, z: e.z, y: y0, vx: (e.lob.x - x0) / T, vz: (e.lob.z - e.z) / T, vy: (.5 * LOB.g * T * T - y0) / T, g: LOB.g, dmg: LOB.dmg, range: 9999, own: "lob", r: LOB.r, tx: e.lob.x, tz: e.lob.z }); ev(S, "lob", { x: x0, z: e.z }); }
+function potBurst(S, q) { const p = S.p; if (Math.hypot(p.x - q.tx, (p.z - q.tz) * 1.2) < LOB.r + 8 && p.y < 30) hurtPlayer(S, q.dmg, { x: q.tx, kind: "fire" }); igniteNear(S, q.tx, q.tz, LOB.r); ev(S, "boom", { x: q.tx, z: q.tz, elem: "fire", r: LOB.r, pot: 1 }); }
 function addTele(S, o) { const tl = Object.assign({ id: S.nid++, t0: S.t }, o); if (tl.until == null) tl.until = tl.hitAt + .1; S.tele.push(tl); return tl; }
 
 // ───────── 적 ─────────
@@ -946,10 +952,14 @@ function hover(S, e, E, p) {
 const AI = {
   goblin(S, e, E, p) {
     const spd = E.spd * (e.tut ? .55 : 1);
+    if (e.lobCd == null) e.lobCd = 3 + e.id % 5; if (e.lobCd > 0) e.lobCd -= DT;
+    if (e.lob) { if (e.st !== "wind") { S.tele = S.tele.filter(t => t !== e.lob.tl); e.lob = null; }
+      else { e.face = sgn(e.lob.x - e.x) || e.face; if (e.stT >= LOB.wind) { lobPot(S, e); setSt(e, "rec"); e.lob = null; } return; } }
     if (e.st === "guard") { e.face = -(sgn(e.x - p.x) || 1); if (e.stT > .75) { setSt(e, "move"); e.cd = Math.min(e.cd, .15); } return; }
     // 2.3 막기: 내 칼질이 막 시작될 때 정면이면 가끔 막아 선다(3.5초에 한 번까지) → 띄우기·달리며 베기·뒤로 돌기로 뚫는다
     if (S.guardOn && !e.tut && !e.minion && !(e.gcd > 0) && e.st === "move" && p.st === "atk" && p.stT < DT * 1.5 && Math.abs(e.x - p.x) < 100 && Math.abs(e.z - p.z) <= HZ && sgn(e.x - p.x) === p.face && S.rng() < .3) { setSt(e, "guard"); e.face = -sgn(e.x - p.x); e.gcd = 3.5; ev(S, "guard", { id: e.id }); return; }
     if (e.st === "move") {
+      if (canLob(S, e, p)) { e.lob = { x: p.x, z: p.z }; setSt(e, "wind"); e.lobCd = LOB.cd; S.lobT = S.t + LOB.gap; e.lob.tl = addTele(S, { shape: "circle", x: p.x, z: p.z, r: LOB.r, hitAt: S.t + LOB.wind + LOB.fly, minor: 1, src: e.id, col: "fire" }); ev(S, "lobwarn", { x: e.x, z: e.z }); return; }
       if (e.cd > 0 || !wantToken(S, e)) { hover(S, e, E, p); return; }
       const side = sgn(e.x - p.x) || 1; e.face = -side;
       moveTo(e, p.x + side * E.reach * .8, p.z, spd);
@@ -1402,6 +1412,9 @@ function selftestRun(only, seeds) {
     { const S = fresh(); S.p.rings = ["thorn"]; const e = mkEnemy(S, "goblin", 640, 60, 1); e.hp = 30; hurtPlayer(S, 7, { x: e.x, src: e, kind: "melee" }); ok(e.hp === 24, "가시 반지: 근접으로 맞으면 6 되돌림"); }
     { const S = fresh(); S.p.rings = ["wind"]; const b = moveSpd(S); S.p.rings = []; const a = moveSpd(S); ok(Math.abs(b / a - 1.15) < .001, "바람 반지: 이동 +15%"); }
     { const S = fresh(); const e = mkEnemy(S, "goblin", 640, 60, 1, { minion: true }); const g0 = S.p.gold, x0 = S.p.xp; dmgEnemy(S, e, 99, { kind: "melee", x: S.p.x }); run(S, 1); ok(S.p.xp === x0 && !S.pk.some(q => q.kind === "coin"), "보스 졸개: 경험치·금화 0 (꼼수 8)"); }
+    // 2.6 숯단지 던지기: 멀리 서 있으면 맞고, 원 예고를 보고 줄을 바꾸면 안 맞음
+    { const lobRun = mv => { const S = fresh(); const e = mkEnemy(S, "goblin", 820, 60, 1); e.st = "move"; e.lobCd = 0; e.cd = 99; S.tokens = 0; const hp0 = S.p.hp; let thrown = false; for (let i = 0; i < 150; i++) { stepRun(S, mv && i > 6 && i < 60 ? { mz: 1 } : IN0); if (S.pr.some(q => q.kind === "pot")) thrown = true; } return { thrown, hit: S.p.hp < hp0 }; };
+      const a = lobRun(0), b = lobRun(1); ok(a.thrown && a.hit, "숯단지: 멀리 선 도깨비가 던짐 → 원 안에 서 있으면 맞음"); ok(b.thrown && !b.hit, "숯단지: 원 예고를 보고 줄을 바꾸면 안 맞음"); }
     { const S = fresh("gale"); S.p.mp = 0; run(S, 10); ok(S.p.mp === 0, "MP는 저절로 안 참"); }
   }
   if (want("B")) {

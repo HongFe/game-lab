@@ -321,7 +321,7 @@ const ARTCHECK = QS.has("artcheck"), SHOWDMG = QS.has("dmg");
 const TEST = QS.has("selftest"), NOJUICE = QS.has("nojuice"), AUTO = QS.has("autoplay") ? Math.max(1, Math.min(2, +QS.get("autoplay") || 1)) : 0;
 const BOTK = QS.get("bot"), BOT = BOTK === "mash" || BOTK === "normal" || BOTK === "good" ? BOTK : AUTO ? "good" : null;
 const $ = id => document.getElementById(id);
-const VER = "2.5.0";
+const VER = "2.6.0";
 const DESK = matchMedia("(hover:hover) and (pointer:fine)").matches && !("ontouchstart" in window);
 if (DESK) document.documentElement.classList.add("desk");
 
@@ -675,7 +675,7 @@ function onEvents(list) {
       case "nomp": snd("nomp"); break;
       case "jump": snd("jump"); break;
       case "land": if (!e.e) snd("land"); break;
-      case "die": snd("die"); if (!e.boss) { buzz(18); if (S && !S.en.some(q => !q.dead && q.id !== e.id && q.type !== "wfake") && S.wave && !S.wave.q.length) { slowmo(.07, .32, .35); GV_OK && GV.kill && GV.kill(e, true); } } break;
+      case "die": snd("die"); if (!e.boss) { buzz(18); multiKill(e); if (S && !S.en.some(q => !q.dead && q.id !== e.id && q.type !== "wfake") && S.wave && !S.wave.q.length) { slowmo(.07, .32, .35); GV_OK && GV.kill && GV.kill(e, true); } } break;
       case "prop": snd("prop"); break;
       case "mirror": snd("elem", "ice"); break;
       case "boom": snd("boom"); if (e.meteor && !NOJUICE && slowT <= 0) { slowT = .05; timeScale = .12; } break;   // 유성 떨어지는 순간 짧은 멈춤
@@ -712,7 +712,9 @@ function onEvents(list) {
       case "camp": toCampUi(); break;
       case "area": break;
       case "lock": break;
-      case "clear": teachNext(); break;
+      case "clear": teachNext(); if (!BOT && S) pop(S.p.x, 150, S.p.z, "✔ 클리어", "#ffd23a", true); break;
+      case "lobwarn": snd("warn", e.t); break;
+      case "lob": snd("swing"); break;
     }
   }
 }
@@ -732,6 +734,9 @@ function teachCheck() {   // 둘러싸이면 비상기, 아이템이 둘 이상�
   if (!save.tips.includes("crush") && S.p.hp > crushCost(S.p) * 2) { let n = 0; for (const e of S.en) if (!e.dead && !e.boss && Math.abs(e.x - S.p.x) < 130 && Math.abs(e.z - S.p.z) < 50) n++; if (n >= 3) teach("crush"); }
   if (!save.tips.includes("ring") && itemSlots(S.p).length >= 2) teach("ring");
 }
+// 2.6 연속 처치: 0.6초 안에 둘 이상 쓰러뜨리면 'x2 · x3…' (보상 숫자는 바꾸지 않음, 보이기만)
+let mkN = 0, mkT = 0;
+function multiKill(e) { const t = performance.now(); mkN = t - mkT < 600 ? mkN + 1 : 1; mkT = t; if (mkN >= 2 && !BOT) { pop(e.x, 110, e.z, `💥x${mkN}`, mkN >= 4 ? "#ff5ab4" : "#ffb43a", true); if (mkN >= 3) buzz(24); } }
 function lvlBanner(e) { if (BOT && !TEST) return; const txt = e.rw === "move" ? `새 기술 · ${MOVE_NM[e.m]} ${e.m === "rise" ? "쓰러진 채 " + gi("g-sword") : gi("g-aback") + "+" + gi("g-sword")}` : e.rw === "ch" ? `${gi("g-magic")} 마법 +1` : "";
   tip(`<b style="color:#ffd23a">Lv ${e.lvl}</b>${txt}`, 2600, "lvl"); teachT = performance.now(); }
 
