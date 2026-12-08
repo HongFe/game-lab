@@ -53,6 +53,10 @@ function hullShape(s, r) {
   if (s === "dd") { c.moveTo(r * 1.5, 0); c.quadraticCurveTo(r * .5, -r * .62, -r * 1.15, -r * .46); c.lineTo(-r * 1.25, r * .46); c.quadraticCurveTo(r * .5, r * .62, r * 1.5, 0); }
   else if (s === "cr") { c.moveTo(r * 1.35, 0); c.quadraticCurveTo(r * .7, -r * .72, -r * .95, -r * .6); c.lineTo(-r * 1.15, 0); c.lineTo(-r * .95, r * .6); c.quadraticCurveTo(r * .7, r * .72, r * 1.35, 0); }
   else if (s === "bb") { c.moveTo(r * 1.3, 0); c.quadraticCurveTo(r * .9, -r * .78, -r * .8, -r * .72); c.quadraticCurveTo(-r * 1.2, -r * .5, -r * 1.2, 0); c.quadraticCurveTo(-r * 1.2, r * .5, -r * .8, r * .72); c.quadraticCurveTo(r * .9, r * .78, r * 1.3, 0); }
+  else if (s === "ff") { c.moveTo(r * 1.6, 0); c.lineTo(r * .35, -r * .44); c.lineTo(-r * 1.1, -r * .4); c.lineTo(-r * 1.2, 0); c.lineTo(-r * 1.1, r * .4); c.lineTo(r * .35, r * .44); c.closePath(); }
+  else if (s === "mn") { c.moveTo(r * 1.05, 0); c.quadraticCurveTo(r * .95, -r * .88, 0, -r * .88); c.lineTo(-r * 1.1, -r * .88); c.quadraticCurveTo(-r * 1.28, -r * .6, -r * 1.28, 0); c.quadraticCurveTo(-r * 1.28, r * .6, -r * 1.1, r * .88); c.lineTo(0, r * .88); c.quadraticCurveTo(r * .95, r * .88, r * 1.05, 0); }
+  else if (s === "pt") { c.moveTo(r * 1.85, 0); c.lineTo(r * .15, -r * .3); c.lineTo(-r * 1.3, -r * .28); c.lineTo(-r * 1.42, 0); c.lineTo(-r * 1.3, r * .28); c.lineTo(r * .15, r * .3); c.closePath(); }   // v1.3 어뢰정: 극초슬림 첨예
+  else if (s === "bs") { c.moveTo(r * 1.18, 0); c.quadraticCurveTo(r * .92, -r * .92, -r * .4, -r * .95); c.quadraticCurveTo(-r * 1.42, -r * .72, -r * 1.42, 0); c.quadraticCurveTo(-r * 1.42, r * .72, -r * .4, r * .95); c.quadraticCurveTo(r * .92, r * .92, r * 1.18, 0); }   // 초중전함: 최대폭·덩어리감
   else c.absellipse(0, 0, r * 1.45, r * .5, 0, Math.PI * 2, false, 0);
   return c;
 }
@@ -81,7 +85,7 @@ function buildShip(s, team) {
 
 // v0.6 전설 배(절차 모델): 바탕 함종 크기 R0 를 기준으로 실루엣이 한눈에 갈리게 — 팀색은 선체 띠·돛 끝·깃발
 const LEG_LOOK = { ghost: "dd", pan: "cr", turtle: "bb", air: "cr", cv: "bb", black: "cr", nuke: "ss" };
-const VAR_LOOK = { ddV: "dd", crV: "cr", bbV: "bb", ssV: "ss" };   // v0.8 변형 배: 바탕 배 + 실루엣 특색 부품(클래스 색 빛)
+const VAR_LOOK = { ddV: "dd", crV: "cr", bbV: "bb", ssV: "ss", ffV: "ff", mnV: "mn", ptV: "pt", bsV: "bs" };   // v0.8 변형 배: 바탕 배 + 실루엣 특색 부품(클래스 색 빛)
 const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || k; };
 // v0.8 지시 #104-2 변형 배 실루엣: 기본 배와 스킬 하나가 달라서, 그 능력을 겉모습으로도 보이게
 //   DD Viper II(가속 2회) = 뒤쪽 쌍둥이 추진 노즐(하늘빛) + 등 지느러미 · CG Sentinel R(광역 수리) = 레이돔 + 초록 수리 고리
