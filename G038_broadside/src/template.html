@@ -206,7 +206,7 @@ canvas#gl{pointer-events:none}
 #shop .sh-tab .ui-icon{width:20px;height:20px;color:currentColor}
 #shop .sh-tab[aria-pressed="true"]{background:var(--ui-surface2);color:var(--ui-text);box-shadow:inset 0 -2px 0 var(--ui-accent)}
 #shop .sh-tab.mg{color:#c9a6ff}
-#shop .sh-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:max-content;gap:var(--ui-s2);overflow:auto;min-height:0}
+#shop .sh-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:max-content;gap:var(--ui-s2);overflow:auto;min-height:0;-webkit-overflow-scrolling:touch;will-change:scroll-position}
 @media (max-height:500px){#shop{max-height:88vh;gap:var(--ui-s1)}#shop .sh-top{min-height:40px}#shop .sh-face{width:36px;height:36px}#shop .sh-tab{min-height:44px}}
 /* v0.9 기준 v2: 작은 세로 화면에서 목록이 2줄 반만 보이던 것 → 시트를 조금 높이고 카드를 낮게(이름·한 줄 설명은 한 줄로 줄임) → 4줄 */
 @media (max-width:639px) and (min-height:501px){#shop{max-height:72vh}#shop .sh-top{min-height:44px}#shop .sh-face{width:40px;height:40px}#shop .sh-say{padding:6px var(--ui-s3)}
@@ -334,9 +334,11 @@ canvas#gl{pointer-events:none}
 @media (prefers-reduced-motion:reduce){#shop .sh-card::after,#shop .sh-card.leg.top::before{animation:none;display:none}}
 /* v1.5 출전 준비: 2열 함선 선택 · 무기 인벤토리 */
 .lo-pick{grid-template-columns:repeat(2,1fr)!important;gap:var(--ui-s3)!important}
-.lo-pick .g-tile{min-height:112px;padding:var(--ui-s3) var(--ui-s2);gap:var(--ui-s1)}
-.lo-pick .g-tile .g-shn{font-size:var(--ui-t3);font-weight:800}
+.lo-pick .g-tile{min-height:80px;padding:6px var(--ui-s2);gap:2px}
+.lo-pick .g-tile canvas{width:40px;height:40px}
+.lo-pick .g-tile .g-shn{font-size:var(--ui-t2);font-weight:800}
 .lo-wpn{font-size:11px;color:var(--ui-muted);display:flex;align-items:center;gap:3px;margin-top:1px}
+.lo-tg{font-size:10px;font-weight:600}
 .g-tile[aria-pressed="true"] .lo-wpn{color:var(--ui-accent)}
 .lo-wpn .ui-icon,.lo-wpn img{width:12px;height:12px}
 .lo-inv{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--ui-s2);width:100%}
@@ -797,7 +799,7 @@ canvas#gl{pointer-events:none}
 .ui-icon.fill{fill:currentColor}
 
 /* 화면(시작·결과·일시정지): 가운데 한 줄 기둥 */
-.ui-screen{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:var(--ui-s5);padding-top:max(var(--ui-s5),env(safe-area-inset-top));padding-bottom:max(var(--ui-s5),env(safe-area-inset-bottom));background:var(--ui-bg);overflow:auto}
+.ui-screen{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:var(--ui-s5);padding-top:max(var(--ui-s5),env(safe-area-inset-top));padding-bottom:max(var(--ui-s5),env(safe-area-inset-bottom));background:var(--ui-bg);overflow:auto;-webkit-overflow-scrolling:touch;will-change:scroll-position}
 .ui-screen.dim{background:color-mix(in srgb,var(--ui-bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .ui-col{width:100%;max-width:360px;display:flex;flex-direction:column;gap:var(--ui-s4)}
 .ui-screen>.ui-col{margin-block:auto}   /* 짧으면 가운데, 길면 위에서부터 스크롤(위 잘림 없음) */
@@ -4351,11 +4353,12 @@ function menu() {
 }
 function pickHtml() {
   // v1.5: 4종 함선만 표시, 무기 선택 제거, 인벤토리 슬롯 6개 추가
+  // v1.6: 배 카드 간결화 — 무기 텍스트 제거, 함종 특징 2태그로 교체
   const lo = save.lo;
-  const WN = { gun: "127mm Gun", torp: "어뢰", msl: "ASM", mine: "기뢰", scatter: "산탄포", coil: "코일건" };
+  const SHIP_TAGS = { dd: "빠름 · 기동력", cr: "균형 · 치유", bb: "느림 · 강함", ss: "은신 · 잠항" };
   const shipCards = PICK_SHIPS.map(k => {
     const dw = SHIP_DEFAULT_W[k] || "gun";
-    return `<button class="g-tile" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}<span class="lo-wpn">${icMain(dw, "ui-icon")}${WN[dw] || dw}</span></button>`;
+    return `<button class="g-tile" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}<span class="lo-wpn">${icMain(dw, "ui-icon")}<span class="lo-tg">${SHIP_TAGS[k] || ""}</span></span></button>`;
   }).join("");
   const invSlots = Array(6).fill(0).map((_, i) => {
     const wId = (save.inv || [])[i];
