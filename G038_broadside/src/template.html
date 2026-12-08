@@ -338,6 +338,24 @@ canvas#gl{pointer-events:none}
 #pads button .ui-icon{width:20px;height:20px;color:var(--pc)}
 #pads button:active{scale:.95}
 @media (max-height:520px){#pads{bottom:calc(max(var(--ui-s3),env(safe-area-inset-bottom)) + 52px)}#pads button{height:44px}}
+/* v1.5 빠른 구매 바 */
+#qBar{position:absolute;left:0;right:0;bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom))+68px);display:flex;gap:8px;padding:0 12px 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:39;-webkit-overflow-scrolling:touch}
+#qBar.on{pointer-events:auto;opacity:1;transform:none}
+#qBar::-webkit-scrollbar{display:none}
+.qb-it{flex:none;scroll-snap-align:start;appearance:none;border:0;border-radius:12px;background:rgba(14,32,52,.92);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 2px 10px rgba(0,0,0,.35);color:var(--ui-text);display:flex;align-items:center;gap:8px;padding:7px 10px 7px 7px;cursor:pointer;min-width:0;touch-action:manipulation;transition:scale .1s ease-out,box-shadow .15s;white-space:nowrap}
+.qb-it:active{scale:.93}
+.qb-it.can{box-shadow:inset 0 0 0 1.5px rgba(255,207,77,.5),0 2px 10px rgba(0,0,0,.35)}
+.qb-it.poor{opacity:.5}
+.qb-it.own{box-shadow:inset 0 0 0 1.5px var(--ui-good),0 2px 10px rgba(0,0,0,.35)}
+.qb-it .qic{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none}
+.qb-it .qic .ui-icon{width:20px;height:20px;color:#e9f1ff}
+.qb-it .qnm{font:700 13px/1.2 var(--ui-font);max-width:76px;overflow:hidden;text-overflow:ellipsis}
+.qb-it .qpr{font:800 12px/1 var(--ui-font);font-variant-numeric:tabular-nums;color:var(--ui-accent);display:flex;align-items:center;gap:2px;margin-top:2px}
+.qb-it .qpr .ui-icon{width:11px;height:11px;color:var(--ui-accent)}
+.qb-it.poor .qpr{color:var(--ui-bad)}.qb-it.poor .qpr .ui-icon{color:var(--ui-bad)}
+.qb-it.own .qpr{color:var(--ui-good)}.qb-it.own .qpr .ui-icon{color:var(--ui-good)}
+.qb-more{flex:none;scroll-snap-align:start;appearance:none;border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:var(--ui-muted);font:700 12px/1 var(--ui-font);padding:0 14px;min-height:50px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+.qb-more:active{opacity:.7}
 /* 결과: 기울어진 진영 배너 · 숫자 카운트업 */
 .g-flag{margin-bottom:var(--ui-s3);display:inline-flex;align-items:center;gap:var(--ui-s2);padding:var(--ui-s2) var(--ui-s5);border-radius:var(--ui-r2);font:800 var(--ui-t4)/1.1 var(--ui-font);color:#fff;transform:rotate(-3deg);box-shadow:var(--ui-shadow2)}
 .g-flag.b{background:linear-gradient(90deg,#1d5fb8,#3f8cf0)}.g-flag.r{background:linear-gradient(90deg,#a3262a,#e8524f)}
@@ -939,6 +957,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
   <div id="cine" hidden><span class="cine-cap" id="cineCap"></span><button class="ui-btn ghost cine-skip" id="cineSkip">건너뛰기<svg class="ui-icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <button id="gold" hidden aria-label="상점"><svg class="ui-icon" aria-hidden="true"><use href="#i-coins"/></svg><span id="goldN">0</span><svg class="ui-icon cart" aria-hidden="true"><use href="#i-cart"/></svg></button>
   <div id="pads" hidden></div>
+  <div id="qBar" hidden></div>
   <div class="ui-sheet" id="shop" role="dialog" aria-label="보급소"></div>
   <button id="sk" hidden aria-label="스킬"><svg class="ring" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="43" stroke="rgba(255,255,255,.12)"/><circle id="skRing" cx="46" cy="46" r="43" stroke="#fff" stroke-dasharray="270.2" stroke-dashoffset="0"/></svg><svg class="ui-icon" aria-hidden="true"><use id="skIco" href="#i-zap"/></svg><span id="skT">가속</span></button>
   <button id="sk2" hidden aria-label="두 번째 스킬"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" stroke="rgba(255,255,255,.12)"/><circle id="sk2Ring" cx="36" cy="36" r="33" stroke="#d9c4ff" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><svg class="ui-icon" aria-hidden="true"><use id="sk2Ico" href="#i-shield"/></svg><span id="sk2T">방호</span></button>
@@ -4456,7 +4475,7 @@ function openShop(auto, tab) {
   else { const r = recItem(me); shopSay = r ? { rec: r } : { t: KEEPER.neutral }; if (r) shopTab = itemTab(r); }
   shopSig = ""; renderShop(); hideTip();
 }
-function closeShop() { shopOn = false; shopAuto = false; shopTouch = false; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; }
+function closeShop() { shopOn = false; shopAuto = false; shopTouch = false; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); }
 function shopCard(it, me) {
   const I0 = ITEM[it], isHull = it === "hull2" || it === "hull3", a = { k: "buy", it: isHull ? "hull" : it };
   const owned = isHull ? me.hull >= (it === "hull2" ? 2 : 3) : me.sec === it || (me.mods || []).includes(it);
@@ -4471,7 +4490,7 @@ function legCard(k, me) {   // v0.6 조선소 카드: 초상 · 이름 · 값 ·
   const L = LEG[k], own = me.L === k, why = own ? "own" : shopCheck(view, me, { k: "buy", it: k });
   const awayLabel = L.mk ? `<span style="opacity:.8">☠</span> 비밀 항구` : `${I("anchor")}부두`;
   const tag = own ? `${I("check")}내 배` : why === "away" ? awayLabel : `${I("coins")}${L.cost}`;
-  return `<button class="sh-card leg${L.cost >= 540 ? " top" : ""}${own ? " own" : ""}${why === "poor" ? " poor" : ""}${why === "away" ? " no" : ""}" data-it="${k}" style="--cc:${classOf(null, 0, k).c}"><span class="ic" data-lp="${k}"></span><b>${L.n} ${clsBadge(null, 0, k)}</b><span class="pr">${tag}</span><span class="ln" style="grid-column:2/4">${I(SKILL_ICON[L.sk])} ${L.skn}${SK2[k] ? ` <span class="sk2tag">${I(SKILL_ICON[SK2[k].sk] || "zap")}${SK2[k].n}</span>` : ""} · ${L.line}</span>${statHtml(shipStat(null, 0, k), true)}</button>`;
+  return `<button class="sh-card leg${L.cost >= 540 ? " top" : ""}${own ? " own" : ""}${why === "poor" ? " poor" : ""}${why === "away" ? " no" : ""}" data-it="${k}" style="--cc:${classOf(null, 0, k).c}"><span class="ic" data-lp="${k}"></span><b>${L.n} ${clsBadge(null, 0, k)}</b><span class="pr">${tag}</span><span class="ln" style="grid-column:2/4">${I(SKILL_ICON[L.sk])} ${L.skn}${SK2[k] ? ` <span class="sk2tag">${I(SKILL_ICON[SK2[k].sk] || "zap")}${SK2[k].n}</span>` : ""} · ${L.line}</span>${statHtml(shipStat(null, 0, k), true)}${me.hull > 1 ? `<span style="grid-column:2/4;font-size:11px;color:#9fd0ff;opacity:.8;margin-top:2px">🛡 장갑 Lv.${me.hull} 계승됩니다</span>` : ""}</button>`;
 }
 function mainCard(w, me) {
   const W = WEAPONS[w];
@@ -4506,7 +4525,7 @@ function renderShop() {
   inv += `<span class="sh-gold">${canShop(me) ? "" : `<small class="sh-rm">${I("ship")}+35%</small>`}${I("coins")}${me.inf ? "∞" : Math.floor(me.gold || 0)}</span>`;
   const locBadge = atMarketShop ? `<span style="font-size:10px;padding:1px 8px;border-radius:20px;background:rgba(192,132,252,.2);color:#c084fc;letter-spacing:.05em;font-weight:700;align-self:center">☠ 비밀 항구</span>` : `<span style="font-size:10px;padding:1px 8px;border-radius:20px;background:rgba(255,207,77,.15);color:#ffcf4d;letter-spacing:.05em;font-weight:700;align-self:center">⚓ 보급항</span>`;
   el.innerHTML = `<div class="sh-top">${KEEPER_FACE}${say}${locBadge}<button class="ui-btn icon sh-x" id="shX" aria-label="닫기">${I("x")}</button></div>
-  <div class="sh-tabs">${SHOP_TABS.map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${lb}</button>`).join("")}</div>
+  <div class="sh-tabs">${SHOP_TABS.map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
   <div class="sh-grid">${shopTab === "ship" ? LEG_KEYS.map(k => legCard(k, me)).join("") : its.map(it => shopCard(it, me)).join("") + mains.map(w => mainCard(w, me)).join("")}</div>
   <div class="sh-inv">${inv}</div>`;
   el.querySelectorAll("[data-lp]").forEach(sp => sp.appendChild(legImg(sp.dataset.lp)));
@@ -4537,10 +4556,71 @@ function shopTick() {   // 매 프레임: 금화 칩 · 시트 자동 열고 닫
   if (!me.dead) me._shopped = 0;
   if (shopOn && shopAuto && !me.dead) closeShop();
   const padNow = ready && !me.dead && !shopOn;   // v0.6 부두·시장 안이면 상점 패드 줄(근·중·장·특수·조선)
-  if (padNow !== padsOn) { padsOn = padNow; const pe = $("pads"); if (padNow && !pe.childElementCount) { pe.innerHTML = PAD_DEF.slice(0, 5).map(d => `<button data-pad="${d[0]}" style="--pc:${d[2]}" aria-label="${d[3]}">${I(d[1])}${d[3].slice(0, 3)}</button>`).join(""); pe.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => { audio(); SFX.click(); if (GF) GF.bump(b, 1.08); openShop(false, b.dataset.pad); }); } pe.hidden = !padNow; $("game").classList.toggle("pads", padNow); }
+  if (padNow !== padsOn) { padsOn = padNow; const pe = $("pads"); if (padNow && !pe.childElementCount) { pe.innerHTML = PAD_DEF.slice(0, 5).map(d => `<button data-pad="${d[0]}" style="--pc:${d[2]}" aria-label="${d[3]}">${I(d[1])}${d[3].slice(0, 3)}</button>`).join(""); pe.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => { audio(); SFX.click(); if (GF) GF.bump(b, 1.08); openQuickBar(b.dataset.pad, b); }); } pe.hidden = !padNow; if (!padNow) closeQuickBar(); $("game").classList.toggle("pads", padNow); }
   if (shopOn) { const sig = [g, me.L, me.sec, (me.mods || []).join(), me.hull, ready, view.t >= ECON.magicAt, view.ships.map(o => o.team === me.team ? o.sec : "").join()].join("|"); if (sig !== shopSig && !shopBusy()) { shopSig = sig; renderShop(); } }
 }
 let hudGold = -1, hudReadyShop = null, hudRec = null;
+// v1.5 빠른 구매 바
+let qBarTab = null, qBarTimer = null;
+function openQuickBar(tab, fromEl) {
+  clearTimeout(qBarTimer); qBarTimer = null;
+  const el = $("qBar"); if (!el) return;
+  if (qBarTab === tab && el.classList.contains("on")) { closeQuickBar(); return; }
+  qBarTab = tab;
+  el.hidden = false;
+  renderQuickBar();
+  requestAnimationFrame(() => el.classList.add("on"));
+  qBarTimer = setTimeout(closeQuickBar, 7000);
+}
+function closeQuickBar() {
+  clearTimeout(qBarTimer); qBarTimer = null; qBarTab = null;
+  const el = $("qBar"); if (!el) return;
+  el.classList.remove("on");
+  setTimeout(() => { if (!el.classList.contains("on")) el.hidden = true; }, 220);
+}
+function renderQuickBar() {
+  const me = meShip(); const el = $("qBar"); if (!me || !qBarTab || !el) return;
+  const tab = qBarTab;
+  let its = [];
+  if (tab === "hull") {
+    if (me.hull < 2) its = ["hull2"];
+    else if (me.hull < 3) its = ["hull3"];
+  } else if (tab === "ship") {
+    closeQuickBar(); openShop(false, "ship"); return;
+  } else {
+    its = Object.keys(ITEM).filter(k => ITEM[k].tab === tab).sort((a, b) => itemCost(a) - itemCost(b)).slice(0, 5);
+  }
+  const html = its.map(it => {
+    const isHull = it === "hull2" || it === "hull3";
+    const lv = isHull ? (it === "hull2" ? 2 : 3) : 0;
+    const I0 = isHull ? { n: `장갑 Lv.${lv}` } : ITEM[it];
+    const a = { k: "buy", it: isHull ? "hull" : it };
+    const owned = isHull ? me.hull >= lv : me.sec === it || (me.mods || []).includes(it);
+    const why = owned ? "own" : shopCheck(view, me, a);
+    const cost = isHull ? priceOf(me, HULL[lv].cost) : priceOf(me, itemCost(it));
+    const tag = owned ? `${I("check")}보유` : `${I("coins")}${cost}`;
+    const cls = ["qb-it", owned ? "own" : "", why === "poor" ? "poor" : "", !why && !owned ? "can" : ""].filter(Boolean).join(" ");
+    return `<button class="${cls}" data-qit="${it}"><span class="qic">${icItem(isHull ? "hull" : it)}</span><span><div class="qnm">${I0.n}</div><div class="qpr">${tag}</div></span></button>`;
+  }).join("") + `<button class="qb-more" data-qmore="${tab}">${I("grid")} 전체</button>`;
+  el.innerHTML = html;
+  el.querySelectorAll("[data-qit]").forEach(b => {
+    b.onclick = () => {
+      const it = b.dataset.qit, isHull = it === "hull2" || it === "hull3";
+      const a = { k: "buy", it: isHull ? "hull" : it };
+      const me2 = meShip(); if (!me2) return;
+      const why = shopCheck(view, me2, a);
+      if (why === "poor") { SFX.lose1(); if (GF) GF.bump(b, .96); return; }
+      if (why && why !== "") { SFX.click(); return; }
+      SFX.click(); if (GF) GF.bump(b, 1.08);
+      shopAct(a);
+      clearTimeout(qBarTimer); qBarTimer = setTimeout(closeQuickBar, 1500);
+      renderQuickBar();
+    };
+  });
+  el.querySelectorAll("[data-qmore]").forEach(b => {
+    b.onclick = () => { closeQuickBar(); openShop(false, b.dataset.qmore); };
+  });
+}
 $("gold").addEventListener("click", () => { audio(); const me = meShip(); if (!me) return; if (shopOn) { closeShop(); return; } if (!shopOpen(me)) return; SFX.click(); openShop(false); });
 addEventListener("keydown", e => { if ((e.key === "b" || e.key === "B") && mode === "play") $("gold").click(); });
 function onShopEv(d) {
@@ -4548,7 +4628,7 @@ function onShopEv(d) {
   if (d.i !== meIdx) return;
   if (d.d) { SFX.buy(); if (GF) GF.bump($("gold"), 1.15);
     const it = d.w, me = meShip();
-    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); } }
+    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } }
     else if (it === "hull") shopSay = { t: KEEPER.hull }; else if (SUBW[it] && SUBW[it].magic) shopSay = { t: KEEPER.magic }; else if (d.k === "sell") shopSay = { t: KEEPER.neutral }; else shopSay = { t: KEEPER.upgrade };
     if (!save.shopT2 && d.k !== "sell") { save.shopT2 = 1; persist(); setTimeout(() => { if (mode === "play" && !tipKey) showTip("shop2", `${UI.icon("cart")}부두는 제값`, 3.5); }, 4200); }
     if (me && (me.mods || []).length >= slotsOf(me) && me.hull < 3 && !save.shopT3) { save.shopT3 = 1; persist(); shopSay = { t: "보강하면 칸 +1" }; }
