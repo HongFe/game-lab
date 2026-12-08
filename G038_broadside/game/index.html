@@ -321,10 +321,12 @@ canvas#gl{pointer-events:none}
 @keyframes legSpin{to{--ang:360deg}}
 .sk2tag{display:inline-flex;align-items:center;gap:2px;margin-left:4px;padding:1px 6px 1px 4px;border-radius:999px;background:rgba(170,130,255,.22);color:#e3d4ff;font-weight:700;box-shadow:inset 0 0 0 1px rgba(170,130,255,.55)}
 .sk2tag .ui-icon{width:12px;height:12px;color:#d9c4ff}
-/* v1.1 주무기 카드 간이 능력치 막대: 사거리(파랑)·버스트피해(빨강)·연사(초록) */
-.sh-card.main .wst{grid-column:1/-1;display:flex;gap:6px;padding:4px 2px 0}
-.sh-card.main .wst .wr{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
-.sh-card.main .wst .wr b{display:block;height:100%;border-radius:3px}
+/* v1.1 주무기 카드 / v1.7 무기 카드 간이 능력치 막대: 사거리(파랑)·버스트피해(빨강)·연사(초록) */
+.sh-card .wst{grid-column:1/-1;display:flex;gap:6px;padding:4px 2px 0}
+.sh-card .wst .wr{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.sh-card .wst .wr b{display:block;height:100%;border-radius:3px}
+.sh-card .wst-lb{grid-column:1/-1;display:flex;gap:0;padding:1px 2px 0;font:600 9px/1 var(--ui-font);color:rgba(255,255,255,.35);letter-spacing:.02em}
+.sh-card .wst-lb span{flex:1;text-align:center}
 #shop .sh-inv{background:rgba(0,0,0,.18);border-top:0;border-radius:var(--ui-r2);padding:var(--ui-s1) var(--ui-s2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 #shop .sh-slot:not(.empty):not(.lock){background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.16),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 #shop .sh-gold{color:#ffe08a;text-shadow:0 0 10px rgba(255,207,77,.45)}
@@ -385,9 +387,9 @@ canvas#gl{pointer-events:none}
 #shop .sh-card:not(.leg) .ic .ui-icon,#shop .sh-card:not(.leg) .ic .g-art{width:30px;height:30px}
 #pads{position:absolute;left:var(--ui-s3);bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom)) + 56px);display:flex;gap:5px;z-index:40}
 #pads[hidden]{display:none}
-#pads button{appearance:none;border:0;width:46px;height:46px;border-radius:12px;background:linear-gradient(180deg,rgba(28,52,80,.92),rgba(10,24,40,.92));backdrop-filter:blur(6px);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 12px/1 var(--ui-font);letter-spacing:-.03em;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px color-mix(in srgb,var(--pc) 45%,transparent),0 4px 12px rgba(0,0,0,.35);touch-action:manipulation;transition:scale .08s,filter .08s}
-#pads button .ui-icon{width:20px;height:20px;color:var(--pc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--pc) 80%,transparent))}
-#pads button:active{scale:.93;filter:brightness(1.15)}
+#pads button{appearance:none;border:0;width:50px;height:54px;border-radius:16px;background:linear-gradient(165deg,rgba(32,60,92,.95) 0%,rgba(10,22,40,.95) 100%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 10px/1.1 var(--ui-font);letter-spacing:.01em;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.18),inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 55%,transparent),0 6px 16px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.25);touch-action:manipulation;transition:scale .08s,filter .08s,box-shadow .12s}
+#pads button .ui-icon{width:22px;height:22px;color:var(--pc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--pc) 90%,transparent))}
+#pads button:active{scale:.91;filter:brightness(1.18);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.18),inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 80%,transparent),0 2px 8px rgba(0,0,0,.4)}
 @media (max-height:520px){#pads{bottom:calc(max(var(--ui-s3),env(safe-area-inset-bottom)) + 52px)}#pads button{height:44px}}
 /* v1.5 빠른 구매 바 */
 #qBar{position:absolute;left:0;right:0;bottom:calc(var(--ui-s5) + 68px);display:flex;gap:8px;padding:0 12px 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:39;-webkit-overflow-scrolling:touch}
@@ -8382,7 +8384,15 @@ function shopCard(it, me) {
   const tag = owned ? `${I("check")}내 칸` : why === "early" ? `${I("lock")}${ECON.magicAt}초` : why === "magic1" ? `${I("users")}팀에 있음` : why === "full" ? `${I("lock")}칸 없음` : `${I("coins")}${cost}`;
   const cls = ["sh-card", magic ? "mg" : "", owned ? "own" : "", why === "poor" ? "poor" : "", why && why !== "poor" && !owned ? "no" : "", shopSay && shopSay.rec === it ? "glow" : ""].join(" ");
   const tier = isHull ? 2 : cost >= 230 ? 4 : cost >= 180 ? 3 : cost >= 145 ? 2 : 1;   // v1.0 등급 테두리(값 기준)
-  return `<button class="${cls}" data-it="${it}" data-tier="${tier}"><span class="ic">${icItem(it)}</span><b>${I0.n}</b><span class="ln">${I0.s}</span><span class="ft"><span class="pr">${tag}</span>${symHtml(it)}</span></button>`;
+  const SW = SUBW[it];
+  const statBar = SW ? (() => {
+    const r = Math.min(100, Math.round((SW.rng || 0) / 560 * 100));
+    const dv = SW.dmg !== undefined ? SW.dmg * (SW.nb || 1) : SW.heal || 0;
+    const d = Math.min(100, Math.round(dv / 55 * 100));
+    const f = SW.rof ? Math.min(100, Math.round((1 / SW.rof) / 2 * 100)) : 0;
+    return `<span class="wst"><span class="wr"><b style="width:${r}%;background:#5aa9ff"></b></span><span class="wr"><b style="width:${d}%;background:#ff8a7a"></b></span>${f ? `<span class="wr"><b style="width:${f}%;background:#7dff9a"></b></span>` : ""}</span><span class="wst-lb"><span>사거리</span><span>피해</span>${f ? "<span>연사</span>" : ""}</span>`;
+  })() : "";
+  return `<button class="${cls}" data-it="${it}" data-tier="${tier}"><span class="ic">${icItem(it)}</span><b>${I0.n}</b><span class="ln">${I0.s}</span><span class="ft"><span class="pr">${tag}</span>${symHtml(it)}</span>${statBar}</button>`;
 }
 function legCard(k, me) {   // v0.6 조선소 카드: 초상 · 이름 · 값 · 스킬 · 능력치 막대(가격이 오를수록 강함)
   const L = LEG[k], own = me.L === k, why = own ? "own" : shopCheck(view, me, { k: "buy", it: k });
