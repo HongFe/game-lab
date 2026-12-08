@@ -8566,7 +8566,7 @@ function onShopEv(d) {
   if (d.i !== meIdx) return;
   if (d.d) { SFX.buy(); if (GF) GF.bump($("gold"), 1.15);
     const it = d.w, me = meShip();
-    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } }
+    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } setTimeout(closeShop, 1800); }
     else if (it === "hull") shopSay = { t: KEEPER.hull }; else if (SUBW[it] && SUBW[it].magic) shopSay = { t: KEEPER.magic }; else if (d.k === "sell") shopSay = { t: KEEPER.neutral }; else shopSay = { t: KEEPER.upgrade };
     if (!save.shopT2 && d.k !== "sell") { save.shopT2 = 1; persist(); setTimeout(() => { if (mode === "play" && !tipKey) showTip("shop2", `${UI.icon("cart")}부두는 제값`, 3.5); }, 4200); }
     if (me && (me.mods || []).length >= slotsOf(me) && me.hull < 3 && !save.shopT3) { save.shopT3 = 1; persist(); shopSay = { t: "보강하면 칸 +1" }; }
