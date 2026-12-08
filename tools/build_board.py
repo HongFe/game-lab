@@ -27,6 +27,8 @@ def base_css():
 
 
 def folder(g):
+    if g.get("archived"):   # 2026-12-08 사용자 정리: _archived/ 로컬 보관(git 제외)
+        return G / g["archived"]
     return G / f"{g['id']}_{g['slug']}"
 
 
