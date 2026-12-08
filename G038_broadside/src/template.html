@@ -4762,7 +4762,7 @@ function renderShop() {
   el.innerHTML = `<div class="sh-top">${KEEPER_FACE}${say}${locBadge}<button class="ui-btn icon sh-x" id="shX" aria-label="닫기">${I("x")}</button></div>
   ${shopHeadHtml}
   <div class="sh-tabs">${(lockedTab ? SHOP_TABS.filter(([k]) => k === lockedTab) : SHOP_TABS).map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
-  <div class="sh-grid">${shopTab === "ship" ? LEG_KEYS.map(k => legCard(k, me)).join("") : its.map(it => shopCard(it, me)).join("") + mains.map(w => mainCard(w, me)).join("")}</div>
+  <div class="sh-grid">${shopTab === "ship" ? LEG_KEYS.filter(k => { const ow=me.L===k; if(ow) return true; const wy=shopCheck(view,me,{k:"buy",it:k}); return !wy||wy==="poor"; }).map(k => legCard(k, me)).join("") : its.map(it => shopCard(it, me)).join("") + mains.map(w => mainCard(w, me)).join("")}</div>
   <div class="sh-inv">${inv}</div>`;
   el.querySelectorAll("[data-lp]").forEach(sp => sp.appendChild(legImg(sp.dataset.lp)));
   el.dataset.tab = shopTab; if (keepY) { const g1 = el.querySelector(".sh-grid"); if (g1) g1.scrollTop = keepY; }
