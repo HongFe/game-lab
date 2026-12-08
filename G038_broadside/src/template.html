@@ -969,21 +969,21 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 // ── logic:start ── (규칙·전투·봇·리그·통신 규약: DOM 없음, node 단위 테스트가 이 구간만 떼어 돌린다)
 // ───────── 상수 ─────────
 const AW = 1600, AH = 2400, DT = 1 / 30;           // 넓은 바다(가로 1600 × 세로 2400 — 휴대폰 화면의 약 4배·2.5배) · 시뮬레이션 30Hz
-const MATCH_T = 450, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 3;
+const MATCH_T = 600, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 3;
 const REINFORCE = { t: 180 };   // v1.3 3분마다 강화 지원 전함 출격
 const MINION = { t: 30, n: 3, s: "ff", w: "gun", hp: 60 };   // v1.5 30초마다 초계정 웨이브
 const TOWER_POS_REL = [[500, 220], [1100, 220]];               // v1.5 기지 기준 포탑 상대좌표
 const BOSS_T = 180;   // v1.6 첫 REINFORCE와 동시, 팀당 기함 1척 (1회만)
 const BOOST = { t: 5, k: 1.6 };                    // 부활 직후 항진: 5초 동안 1.6배(쏘거나 맞으면 끝) — 넓은 바다에서 전장 복귀
 const SHIPS = {
-  dd: { n: "DD Viper", cls: "구축함", spd: 90, hp: 76, r: 11, sk: "dash", cd: 5, skn: "가속" },
-  cr: { n: "CG Sentinel", cls: "순양함", spd: 95, hp: 100, r: 13, sk: "heal", cd: 13, skn: "수리" },
-  bb: { n: "BB Ironclad", cls: "전함", spd: 98, hp: 215, r: 16, sk: "wall", cd: 9, skn: "방호" },
-  ss: { n: "SS Phantom", cls: "잠수함", spd: 104, hp: 120, r: 11, sk: "dive", cd: 7, skn: "잠항" },
-  ff: { n: "FF Arrow", cls: "호위함", spd: 114, hp: 80, r: 11, sk: "dash", cd: 5, skn: "함속 가속" },   // v1.1 새 배: 호위함(빠른 경비함) · 모니터함(느리고 단단)
-  mn: { n: "MN Monitor", cls: "모니터함", spd: 65, hp: 175, r: 15, sk: "wall", cd: 10, skn: "철갑 방호" },
-  pt: { n: "PT Hornet", cls: "어뢰정", spd: 136, hp: 55, r: 9, sk: "dash", cd: 4, skn: "함속 가속" },   // v1.3 어뢰정(극속·취약) · 초중전함(느리고 최대 HP)
-  bs: { n: "BS Yamato", cls: "초중전함", spd: 48, hp: 240, r: 17, sk: "wall", cd: 12, skn: "철갑 방호" },
+  dd: { n: "DD Viper", cls: "구축함", spd: 90, hp: 91, r: 11, sk: "dash", cd: 5, skn: "가속" },
+  cr: { n: "CG Sentinel", cls: "순양함", spd: 95, hp: 120, r: 13, sk: "heal", cd: 13, skn: "수리" },
+  bb: { n: "BB Ironclad", cls: "전함", spd: 98, hp: 258, r: 16, sk: "wall", cd: 9, skn: "방호" },
+  ss: { n: "SS Phantom", cls: "잠수함", spd: 104, hp: 144, r: 11, sk: "dive", cd: 7, skn: "잠항" },
+  ff: { n: "FF Arrow", cls: "호위함", spd: 114, hp: 96, r: 11, sk: "dash", cd: 5, skn: "함속 가속" },   // v1.1 새 배: 호위함(빠른 경비함) · 모니터함(느리고 단단)
+  mn: { n: "MN Monitor", cls: "모니터함", spd: 65, hp: 210, r: 15, sk: "wall", cd: 10, skn: "철갑 방호" },
+  pt: { n: "PT Hornet", cls: "어뢰정", spd: 136, hp: 66, r: 9, sk: "dash", cd: 4, skn: "함속 가속" },   // v1.3 어뢰정(극속·취약) · 초중전함(느리고 최대 HP)
+  bs: { n: "BS Yamato", cls: "초중전함", spd: 48, hp: 288, r: 17, sk: "wall", cd: 12, skn: "철갑 방호" },
 };
 const WEAPONS = {
   gun: { n: "127mm Naval Gun", rng: 215, rof: .57, dmg: 3.1, spd: 360, nb: 3, scat: 7, rad: 11 },   // 곡사 3발: 떨어질 자리에 원이 보이고, 그 자리를 벗어나면 피한다
@@ -4327,8 +4327,10 @@ function pickHtml() {
   const lo = save.lo, st = save.best[comboKey(lo)] || 0;
   const wn = { gun: "127mm Gun", torp: "Torpedo", msl: "ASM", mine: "Naval Mine", scatter: "산탄포", coil: "코일건" };   // 타일 한 줄(15자 안)
   const vOk = k => ownsVar(k);   // v1.0 체험 선택 없앰(테스트 빌드는 전부 열림)
+  const varOpen = !!lo.v;
   return `<p class="g-sec">배</p><div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" data-s="${k}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}</button>`).join("")}</div>
-  <div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" style="min-height:44px;padding:var(--ui-s1) 0" data-s="${k}" data-v="1" aria-pressed="${lo.s === k && !!lo.v}" ${vOk(k) ? "" : "disabled"}><span class="g-shn" style="font-size:var(--ui-t1);line-height:1.2">${VARS[k].n}</span><small>${ownsVar(k) ? "변형" : "잠김"}</small></button>`).join("")}</div>
+  <button class="ui-btn ghost" id="bVarToggle" style="width:100%;margin:4px 0 2px;font-size:var(--ui-t2)" aria-expanded="${varOpen}">${varOpen ? "▲ 변형 배 숨기기" : "▼ 변형 배 보기 (8종)"}</button>
+  <div id="varPick" class="g-pick"${varOpen ? "" : " hidden"}>${SHIP_KEYS.map(k => `<button class="g-tile" style="min-height:44px;padding:var(--ui-s1) 0" data-s="${k}" data-v="1" aria-pressed="${lo.s === k && !!lo.v}" ${vOk(k) ? "" : "disabled"}><span class="g-shn" style="font-size:var(--ui-t1);line-height:1.2">${VARS[k].n}</span><small>${ownsVar(k) ? "변형" : "잠김"}</small></button>`).join("")}</div>
   <p class="g-sec">주무기</p><div class="g-pick">${WEAP_KEYS.map(k => `<button class="g-tile" data-w="${k}" aria-pressed="${lo.w === k}">${icMain(k, "wpn")}${wn[k]}</button>`).join("")}</div>
   <div id="loInfo" style="width:100%;display:flex;flex-direction:column;gap:6px">${loInfo(lo)}</div>`;
 }
@@ -4345,6 +4347,13 @@ function bindPick(onChange) {
     if (showKey && b.dataset.s) { showKey = save.lo.s + "0"; const A = G3D.showAt; burst(A.x, A.y, 2, 14, 2, { spd: 40, up: 110, life: .9, r: 2.4, cols: WATER_C }); ring(A.x, A.y, "rgba(230,245,255,.8)", 46, .5, 2); SFX.splash(); }
     if (onChange) onChange();
   });
+  const varBtn = $("bVarToggle");
+  if (varBtn) varBtn.onclick = () => {
+    const expanded = varBtn.getAttribute("aria-expanded") === "true";
+    const vp = $("varPick"); if (vp) vp.hidden = expanded;
+    varBtn.setAttribute("aria-expanded", String(!expanded));
+    varBtn.textContent = expanded ? "▼ 변형 배 보기 (8종)" : "▲ 변형 배 숨기기";
+  };
 }
 function loadout() {
   mode = "menu";
