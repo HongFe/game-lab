@@ -332,6 +332,29 @@ canvas#gl{pointer-events:none}
 .g-inf[aria-pressed="true"]{background:linear-gradient(90deg,rgba(255,207,77,.3),rgba(255,207,77,.12));box-shadow:inset 0 0 0 1.5px rgba(255,207,77,.7)}
 .g-inf .ui-icon{color:var(--ui-accent)}
 @media (prefers-reduced-motion:reduce){#shop .sh-card::after,#shop .sh-card.leg.top::before{animation:none;display:none}}
+/* v1.5 출전 준비: 2열 함선 선택 · 무기 인벤토리 */
+.lo-pick{grid-template-columns:repeat(2,1fr)!important;gap:var(--ui-s3)!important}
+.lo-pick .g-tile{min-height:112px;padding:var(--ui-s3) var(--ui-s2);gap:var(--ui-s1)}
+.lo-pick .g-tile .g-shn{font-size:var(--ui-t3);font-weight:800}
+.lo-wpn{font-size:11px;color:var(--ui-muted);display:flex;align-items:center;gap:3px;margin-top:1px}
+.g-tile[aria-pressed="true"] .lo-wpn{color:var(--ui-accent)}
+.lo-wpn .ui-icon,.lo-wpn img{width:12px;height:12px}
+.lo-inv{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--ui-s2);width:100%}
+.lo-inv-slot{appearance:none;border:0;border-radius:var(--ui-r2);min-height:52px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 11px/1.2 var(--ui-font);color:var(--ui-muted);cursor:default;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);overflow:hidden;padding:0}
+.lo-inv-slot.has{background:var(--ui-surface2);color:var(--ui-text);cursor:pointer;transition:scale .1s ease-out}
+.lo-inv-slot.has:active{scale:.95}
+.lo-inv-slot.sel{box-shadow:inset 0 0 0 2px var(--ui-accent);color:var(--ui-accent)}
+.lo-inv-slot .ui-icon{width:22px;height:22px}
+.lo-inv-slot img{width:28px;height:28px;object-fit:contain}
+/* v1.5 상점 UI 개편: 카테고리 헤더 · 큰 아이콘 · 더 큰 슬롯 */
+#shop .sh-head{display:flex;align-items:center;gap:var(--ui-s2);padding:5px var(--ui-s3);background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 32%,transparent),transparent);border-bottom:1px solid color-mix(in srgb,var(--tc) 18%,transparent);min-height:34px;flex:none}
+#shop .sh-title{font:800 var(--ui-t3)/1 var(--ui-font);display:flex;align-items:center;gap:var(--ui-s2);color:#fff;letter-spacing:-.01em}
+#shop .sh-title .ui-icon{width:20px;height:20px;color:var(--tc);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tc) 90%,transparent))}
+#shop .sh-slot{width:52px;height:52px;border-radius:12px}
+#shop .sh-slot .ui-icon{width:26px;height:26px}
+#shop .sh-card:not(.leg) .ic{width:52px;height:52px;border-radius:12px}
+#shop .sh-card:not(.leg){grid-template-columns:52px 1fr}
+#shop .sh-card:not(.leg) .ic .ui-icon,#shop .sh-card:not(.leg) .ic .g-art{width:30px;height:30px}
 #pads{position:absolute;left:var(--ui-s3);bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom)) + 56px);display:flex;gap:5px;z-index:40}
 #pads[hidden]{display:none}
 #pads button{appearance:none;border:0;width:46px;height:46px;border-radius:12px;background:rgba(14,32,52,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 12px/1 var(--ui-font);letter-spacing:-.03em;white-space:nowrap;cursor:pointer;box-shadow:inset 0 -3px 0 var(--pc),var(--ui-shadow1);touch-action:manipulation}
@@ -4755,6 +4778,8 @@ const SHIP_CLASS = { dd: "scout", cr: "support", bb: "fight", ss: "sub", ff: "sc
   bismarck: "fight", hood: "scout", pearl: "scout", enterprise_e: "air", titan: "gunner", leviathan: "sub" };
 const classKey = (s, v, L) => SHIP_CLASS[L || s + (v ? "2" : "")];
 const classOf = (s, v, L) => CLASS[classKey(s, v, L)];
+const PICK_SHIPS = ["dd", "cr", "bb", "ss"];   // v1.5 출전 준비 4종만
+const SHIP_DEFAULT_W = { dd: "msl", cr: "gun", bb: "torp", ss: "mine", ff: "msl", mn: "torp", pt: "torp", bs: "coil" };   // v1.5 배별 기본 무기
 const skOf = sh => sh.L ? LEG[sh.L].sk : SHIPS[sh.s].sk;
 const wsOf = sh => sh.L ? LEG[sh.L].ws : 1;
 const SKILL = { dash: { t: 1.2, k: 2.2 }, heal: { hp: 20 },   // v0.9 수리 18→20(같은 조합 3척 리그 CG+기뢰 15% → 20%)
@@ -6661,6 +6686,7 @@ const AUTO = QS.has("autoplay"), TEST = QS.has("selftest");
 const store = { get() { try { return JSON.parse(localStorage.getItem("g038") || "{}"); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem("g038", JSON.stringify(v)); } catch (e) {} } };
 let save = Object.assign({ mute: 0, matches: 0, wins: 0, best: {}, lo: { s: "cr", w: "gun" }, tips: 0, tip3: 0, lite: 0, rating: {}, server: 1, name: "", shell: 0, owned: {}, sail: {}, sg: {} }, store.get());   // v0.4 필드: 조개돈·변형 배·돛 단계·배별 판 수(옛 저장은 그대로 두고 없는 칸만 채움)
 if (!save.lo || !SHIPS[save.lo.s] || !WEAPONS[save.lo.w]) save.lo = { s: "cr", w: "gun" };
+if (!save.inv) save.inv = [];   // v1.5 무기 인벤토리(출전 준비 슬롯)
 if (!save.name) save.name = "선장 " + (100 + Math.floor(Math.random() * 900));
 const persist = () => { if (!AUTO && !TEST) store.set(save); };
 // v1.0 테스트 빌드(사용자 2026-12-04): 메달(캐시) 무제한 · 변형 배 전부 열림(체험 선택 없음) · 혼자 판에서 내 크레딧 무제한(출전 준비의 ∞ 칩으로 끔). ?selftest 는 원래 규칙
@@ -8012,15 +8038,22 @@ function menu() {
   if ($("bSrv")) $("bSrv").onclick = serverSheet;
 }
 function pickHtml() {
-  const lo = save.lo, st = save.best[comboKey(lo)] || 0;
-  const wn = { gun: "127mm Gun", torp: "Torpedo", msl: "ASM", mine: "Naval Mine", scatter: "산탄포", coil: "코일건" };   // 타일 한 줄(15자 안)
-  const vOk = k => ownsVar(k);   // v1.0 체험 선택 없앰(테스트 빌드는 전부 열림)
-  const varOpen = !!lo.v;
-  return `<p class="g-sec">배</p><div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" data-s="${k}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}</button>`).join("")}</div>
-  <button class="ui-btn ghost" id="bVarToggle" style="width:100%;margin:4px 0 2px;font-size:var(--ui-t2)" aria-expanded="${varOpen}">${varOpen ? "▲ 변형 배 숨기기" : "▼ 변형 배 보기 (8종)"}</button>
-  <div id="varPick" class="g-pick"${varOpen ? "" : " hidden"}>${SHIP_KEYS.map(k => `<button class="g-tile" style="min-height:44px;padding:var(--ui-s1) 0" data-s="${k}" data-v="1" aria-pressed="${lo.s === k && !!lo.v}" ${vOk(k) ? "" : "disabled"}><span class="g-shn" style="font-size:var(--ui-t1);line-height:1.2">${VARS[k].n}</span><small>${ownsVar(k) ? "변형" : "잠김"}</small></button>`).join("")}</div>
-  <p class="g-sec">주무기</p><div class="g-pick">${WEAP_KEYS.map(k => `<button class="g-tile" data-w="${k}" aria-pressed="${lo.w === k}">${icMain(k, "wpn")}${wn[k]}</button>`).join("")}</div>
-  <div id="loInfo" style="width:100%;display:flex;flex-direction:column;gap:6px">${loInfo(lo)}</div>`;
+  // v1.5: 4종 함선만 표시, 무기 선택 제거, 인벤토리 슬롯 6개 추가
+  const lo = save.lo;
+  const WN = { gun: "127mm Gun", torp: "어뢰", msl: "ASM", mine: "기뢰", scatter: "산탄포", coil: "코일건" };
+  const shipCards = PICK_SHIPS.map(k => {
+    const dw = SHIP_DEFAULT_W[k] || "gun";
+    return `<button class="g-tile" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}<span class="lo-wpn">${icMain(dw, "ui-icon")}${WN[dw] || dw}</span></button>`;
+  }).join("");
+  const invSlots = Array(6).fill(0).map((_, i) => {
+    const wId = (save.inv || [])[i];
+    if (wId && WEAPONS[wId]) {
+      const sel = lo.w === wId;
+      return `<button class="lo-inv-slot has${sel ? " sel" : ""}" data-inv-w="${wId}" title="${WEAPONS[wId].n}">${icMain(wId, "ui-icon")}</button>`;
+    }
+    return `<span class="lo-inv-slot">${I("lock")}</span>`;
+  }).join("");
+  return `<p class="g-sec">함선</p><div class="g-pick lo-pick">${shipCards}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div><div id="loInfo" style="width:100%;display:flex;flex-direction:column;gap:6px">${loInfo(lo)}</div>`;
 }
 function clsBadge(s, v, L) { const C = classOf(s, v, L); return C ? `<span class="g-cls" style="--cc:${C.c}">${I(C.ic)}${C.n}</span>` : ""; }   // v0.8 클래스 배지(색 테마 + 선 아이콘)
 function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화력·칸·스킬) + 주무기 상성 기호(강함 ▲ / 약함 ▼) · v0.8 클래스 배지 + 함종
@@ -8029,22 +8062,27 @@ function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화�
 function bindPick(onChange) {
   document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
-    SFX.click(); if (b.dataset.s) { save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; } if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
+    SFX.click();
+    if (b.dataset.s) { save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; const dw = b.dataset.dw; if (dw && WEAPONS[dw]) save.lo.w = dw; }   // v1.5 배 클릭 시 기본 무기 자동 장착
+    if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
     document.querySelectorAll(".g-tile").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.s ? x.dataset.s === save.lo.s && !!x.dataset.v === !!save.lo.v : x.dataset.w === save.lo.w)));
+    document.querySelectorAll(".lo-inv-slot.has").forEach(x => x.classList.toggle("sel", x.dataset.invW === save.lo.w));
     $("loInfo").innerHTML = loInfo(save.lo); if (GF) GF.bump(b, 1.06);
     if (showKey && b.dataset.s) { showKey = save.lo.s + "0"; const A = G3D.showAt; burst(A.x, A.y, 2, 14, 2, { spd: 40, up: 110, life: .9, r: 2.4, cols: WATER_C }); ring(A.x, A.y, "rgba(230,245,255,.8)", 46, .5, 2); SFX.splash(); }
     if (onChange) onChange();
   });
-  const varBtn = $("bVarToggle");
-  if (varBtn) varBtn.onclick = () => {
-    const expanded = varBtn.getAttribute("aria-expanded") === "true";
-    const vp = $("varPick"); if (vp) vp.hidden = expanded;
-    varBtn.setAttribute("aria-expanded", String(!expanded));
-    varBtn.textContent = expanded ? "▼ 변형 배 보기 (8종)" : "▲ 변형 배 숨기기";
-  };
+  // v1.5 인벤토리 슬롯 클릭: 소유한 무기 선택
+  document.querySelectorAll(".lo-inv-slot.has").forEach(b => b.onclick = () => {
+    const w = b.dataset.invW; if (!w || !WEAPONS[w]) return; SFX.click(); save.lo.w = w; persist();
+    document.querySelectorAll(".lo-inv-slot").forEach(x => x.classList.toggle("sel", x.dataset.invW === w));
+    $("loInfo").innerHTML = loInfo(save.lo);
+    if (onChange) onChange();
+  });
 }
 function loadout() {
   mode = "menu";
+  // v1.5: 4종 외 배 선택 시 cr로 초기화
+  if (!PICK_SHIPS.includes(save.lo.s) || save.lo.v) { save.lo.s = "cr"; save.lo.v = 0; const dw = SHIP_DEFAULT_W.cr; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
   ${pickHtml()}
   <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`, { key: save.lo.s + "0", y: VW > VH && VH < 540 ? .55 : VW < 600 ? (VH < 720 ? .12 : .15) : .21, x: VW > VH && VH < 540 ? .22 : .5, lo: 1 });
@@ -8324,7 +8362,11 @@ function renderShop() {
     else inv += `<button class="sh-slot empty" data-go="mod" aria-label="모듈 칸"></button>`; }
   inv += `<span class="sh-gold">${canShop(me) ? "" : `<small class="sh-rm">${I("ship")}+35%</small>`}${I("coins")}${me.inf ? "∞" : Math.floor(me.gold || 0)}</span>`;
   const locBadge = atMarketShop ? `<span style="font-size:10px;padding:1px 8px;border-radius:20px;background:rgba(192,132,252,.2);color:#c084fc;letter-spacing:.05em;font-weight:700;align-self:center">☠ 비밀 항구</span>` : `<span style="font-size:10px;padding:1px 8px;border-radius:20px;background:rgba(255,207,77,.15);color:#ffcf4d;letter-spacing:.05em;font-weight:700;align-self:center">⚓ 보급항</span>`;
+  // v1.5 카테고리 헤더
+  const curTabDef = SHOP_TABS.find(([k]) => k === shopTab) || SHOP_TABS[0];
+  const shopHeadHtml = `<div class="sh-head"><span class="sh-title">${I(curTabDef[1])}${shopTab === "ship" ? (atMarketShop ? "비밀 항구 조선소" : "조선소") : curTabDef[2] + " 상점"}</span></div>`;
   el.innerHTML = `<div class="sh-top">${KEEPER_FACE}${say}${locBadge}<button class="ui-btn icon sh-x" id="shX" aria-label="닫기">${I("x")}</button></div>
+  ${shopHeadHtml}
   <div class="sh-tabs">${SHOP_TABS.map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
   <div class="sh-grid">${shopTab === "ship" ? LEG_KEYS.map(k => legCard(k, me)).join("") : its.map(it => shopCard(it, me)).join("") + mains.map(w => mainCard(w, me)).join("")}</div>
   <div class="sh-inv">${inv}</div>`;
@@ -8586,7 +8628,7 @@ function selftest() {
     shopOn = true; shopTab = "mod"; renderShop(); const shopArt = document.querySelectorAll("#shop .sh-card img.g-art").length, invArt = document.querySelectorAll("#shop .sh-slot img.g-art").length;
     closeShop(); loadout(); const pickShip = document.querySelectorAll('#box .g-tile[data-s] img.g-ship').length, pickW = document.querySelectorAll("#box .g-tile[data-w] img.g-art").length;
     yard(); const yardShip = document.querySelectorAll("#box .g-mem img.g-ship").length; menu(); const keyOn = !!document.querySelector("#ov.key .g-key");
-    const artMods = MOD_KEYS.filter(k => ART_OF[k]).length; ok(shopArt === artMods && invArt >= 1 && pickShip === 4 && pickW === 3 && yardShip === 8 && keyOn, `그림: 상점 모듈 ${artMods}장(그림 없는 새 모듈은 선 아이콘) · 인벤토리 · 배 고르기(배 4 · 주무기 3, 기뢰는 선 아이콘) · 조선소 8 · 메뉴 키아트`, `상점 ${shopArt} · 칸 ${invArt} · 배 ${pickShip} · 무기 ${pickW} · 조선소 ${yardShip} · 키아트 ${keyOn}`);
+    const artMods = MOD_KEYS.filter(k => ART_OF[k]).length; ok(shopArt === artMods && invArt >= 1 && pickShip === 4 && yardShip === 8 && keyOn, `그림: 상점 모듈 ${artMods}장 · 인벤토리 · 배 고르기(4종, v1.5 무기선택 제거) · 조선소 8 · 메뉴 키아트`, `상점 ${shopArt} · 칸 ${invArt} · 배 ${pickShip} · 조선소 ${yardShip} · 키아트 ${keyOn}`);
     closeShop(); mode = "menu";
     // v0.6 화면: 배 능력치 막대(출전 준비·조선소) · 기지 상점 패드 → 분류 목록 · 조선소 탭에서 전설 배 사기 · 레일건·레이저·핵 연출
     loadout(); const stRows = document.querySelectorAll("#loInfo .g-stat .st").length; yard(); const legRows = document.querySelectorAll("#box .g-leg .g-stat").length, yardBars = document.querySelectorAll("#box .g-mem .g-stat").length; menu();
