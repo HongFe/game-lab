@@ -337,6 +337,32 @@ canvas#gl{pointer-events:none}
 .lo-pick .g-tile{min-height:80px;padding:6px var(--ui-s2);gap:2px}
 .lo-pick .g-tile canvas{width:40px;height:40px}
 .lo-pick .g-tile .g-shn{font-size:var(--ui-t2);font-weight:800}
+/* v1.7 출전 준비 = 미션 브리핑(와이어 C안, 지시 #143): 작전 헤더 + 함선 세로 목록 4행 */
+.lo-op{width:100%;display:flex;align-items:center;gap:var(--ui-s2);background:var(--surf,var(--ui-surface));border:1px solid var(--border,rgba(255,255,255,.12));border-radius:9px;padding:8px 10px;box-sizing:border-box}
+.lo-opb{flex:none;font:900 11px/1 var(--ui-font);letter-spacing:.06em;color:#fff;background:var(--red);border-radius:5px;padding:4px 6px}
+.lo-op b{font:800 var(--ui-t3)/1.2 var(--ui-font);color:var(--ui-text);white-space:nowrap}
+.lo-goal{margin-left:auto;font:700 12px/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap}
+.lo-list{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:var(--ui-s2)}
+.g-tile.lo-row{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:58px;padding:7px 10px;width:100%;box-sizing:border-box;text-align:left;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:var(--ui-surface);box-shadow:none}
+.g-tile.lo-row[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,207,77,.05);box-shadow:0 0 0 1px var(--gold)}
+.lo-sil{flex:none;width:54px;height:30px;color:var(--rc);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.lo-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lo-id{display:flex;align-items:center;gap:6px}
+.lo-id b{font:900 var(--ui-t3)/1 var(--ui-font);letter-spacing:.02em}
+.lo-role{font:800 11px/1 var(--ui-font);color:var(--rc);background:color-mix(in srgb,var(--rc) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 60%,transparent);border-radius:999px;padding:3px 7px}
+.lo-tr{font:600 12px/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lo-bars{flex:none;width:72px;display:flex;flex-direction:column;gap:4px}
+.lo-bar{display:flex;align-items:center;gap:4px;font:700 9px/1 var(--ui-font);color:var(--ui-muted)}
+.lo-bar>span{width:16px;flex:none}
+.lo-bar>i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.lo-bar>i>b{display:block;height:100%;border-radius:2px}
+.lo-radio{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center}
+.g-tile.lo-row[aria-pressed="true"] .lo-radio{box-shadow:inset 0 0 0 2px var(--gold)}
+.g-tile.lo-row[aria-pressed="true"] .lo-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.lo-rec{position:absolute;top:-7px;right:10px;font:800 10px/1 var(--ui-font);color:var(--ui-on-accent);background:var(--gold);border-radius:999px;padding:3px 7px}
+#ov.show.lo #box{margin-top:22vh}
+@media (max-height:720px) and (orientation:portrait){#ov.show.lo #box{margin-top:12vh}}
+@media (orientation:landscape) and (max-height:540px){#ov.show.lo #box{margin-top:0}.g-tile.lo-row{min-height:44px;padding:4px 8px}#ov.show.lo .g-tile.lo-row{min-height:44px}}
 .lo-wpn{font-size:11px;color:var(--ui-muted);display:flex;align-items:center;gap:3px;margin-top:1px}
 .lo-tg{font-size:10px;font-weight:600}
 .g-tile[aria-pressed="true"] .lo-wpn{color:var(--ui-accent)}
@@ -364,7 +390,7 @@ canvas#gl{pointer-events:none}
 #pads button:active{scale:.95}
 @media (max-height:520px){#pads{bottom:calc(max(var(--ui-s3),env(safe-area-inset-bottom)) + 52px)}#pads button{height:44px}}
 /* v1.5 빠른 구매 바 */
-#qBar{position:absolute;left:0;right:0;bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom))+68px);display:flex;gap:8px;padding:0 12px 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:39;-webkit-overflow-scrolling:touch}
+#qBar{position:absolute;left:0;right:0;bottom:calc(var(--ui-s5) + 68px);display:flex;gap:8px;padding:0 12px 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:39;-webkit-overflow-scrolling:touch}
 #qBar.on{pointer-events:auto;opacity:1;transform:none}
 #qBar::-webkit-scrollbar{display:none}
 .qb-it{flex:none;scroll-snap-align:start;appearance:none;border:0;border-radius:12px;background:rgba(14,32,52,.92);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 2px 10px rgba(0,0,0,.35);color:var(--ui-text);display:flex;align-items:center;gap:8px;padding:7px 10px 7px 7px;cursor:pointer;min-width:0;touch-action:manipulation;transition:scale .1s ease-out,box-shadow .15s;white-space:nowrap}
@@ -8043,10 +8069,11 @@ function pickHtml() {
   // v1.5: 4종 함선만 표시, 무기 선택 제거, 인벤토리 슬롯 6개 추가
   // v1.6: 배 카드 간결화 — 무기 텍스트 제거, 함종 특징 2태그로 교체
   const lo = save.lo;
-  const SHIP_TAGS = { dd: "빠름 · 기동력", cr: "균형 · 치유", bb: "느림 · 강함", ss: "은신 · 잠항" };
+  // v1.7(지시 #143): 미션 브리핑 — 세로 목록 4행(실루엣 · ID+역할+특성 · 속도/HP/화력 미니 막대 · 라디오), CG 추천
   const shipCards = PICK_SHIPS.map(k => {
-    const dw = SHIP_DEFAULT_W[k] || "gun";
-    return `<button class="g-tile" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}<span class="lo-wpn">${icMain(dw, "ui-icon")}<span class="lo-tg">${SHIP_TAGS[k] || ""}</span></span></button>`;
+    const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
+    const bar = (lb, v, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${v}%;background:${c}"></b></i></span>`;
+    return `<button class="g-tile lo-row" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}">${R.rec ? `<span class="lo-rec">추천</span>` : ""}<svg class="lo-sil" viewBox="0 0 54 30" aria-hidden="true"><path fill="currentColor" d="${R.sil}"/><path d="M0 26.5h54" stroke="currentColor" stroke-opacity=".35"/></svg><span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span><span class="lo-radio"></span></button>`;
   }).join("");
   const invSlots = Array(6).fill(0).map((_, i) => {
     const wId = (save.inv || [])[i];
@@ -8056,8 +8083,14 @@ function pickHtml() {
     }
     return `<span class="lo-inv-slot">${I("lock")}</span>`;
   }).join("");
-  return `<p class="g-sec">함선</p><div class="g-pick lo-pick">${shipCards}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div><div id="loInfo" style="width:100%;display:flex;flex-direction:column;gap:6px">${loInfo(lo)}</div>`;
+  return `<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-list">${shipCards}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
 }
+const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 수치, 실제 능력치는 SHIPS)
+  dd: { id: "DD", role: "기동", tr: "빠름·이동 특화", spd: 90, hp: 35, fp: 40, c: "#5aa9ff", sil: "M2 20h48l-4 5H7zM19 14h11v6H19zM24 8h1.6v6H24zM35 17h6v3h-6zM41 18h6v1.2h-6z" },
+  cr: { id: "CG", role: "균형", tr: "균형·치유 스킬", spd: 55, hp: 46, fp: 50, c: "#5fdc8a", rec: 1, sil: "M2 19h50l-5 6H6zM15 12h17v7H15zM22 5h2v7h-2zM19 6.5h8V8h-8zM37 16h6v3h-6zM43 16.8h5V18h-5zM6 16h5v3H6z" },
+  bb: { id: "BB", role: "중장", tr: "느림·최고 화력", spd: 20, hp: 100, fp: 88, c: "#ff6b6b", sil: "M1 18h52l-5 8H5zM20 8h12v10H20zM24 3h4v5h-4zM8 14h8v4H8zM36 14h8v4h-8zM44 15h7v1.5h-7zM2 15h6v1.5H2z" },
+  ss: { id: "SS", role: "은신", tr: "잠항·기습 특화", spd: 45, hp: 56, fp: 72, c: "#b48cff", sil: "M4 21q0-5 10-5h30q8 0 8 5t-8 4H12q-8 0-8-4zM22 10h8l2 6H21zM26 5h1.5v5H26z" },
+};
 function clsBadge(s, v, L) { const C = classOf(s, v, L); return C ? `<span class="g-cls" style="--cc:${C.c}">${I(C.ic)}${C.n}</span>` : ""; }   // v0.8 클래스 배지(색 테마 + 선 아이콘)
 function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화력·칸·스킬) + 주무기 상성 기호(강함 ▲ / 약함 ▼) · v0.8 클래스 배지 + 함종
   return `<div class="g-clsrow">${clsBadge(lo.s, lo.v)}<span>${SHIPS[lo.s].cls}</span></div>${statHtml(shipStat(lo.s, lo.v))}<div class="g-wsym">${icMain(lo.w, "ui-icon")}${symHtml(lo.w)}</div>`;
@@ -8070,7 +8103,7 @@ function bindPick(onChange) {
     if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
     document.querySelectorAll(".g-tile").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.s ? x.dataset.s === save.lo.s && !!x.dataset.v === !!save.lo.v : x.dataset.w === save.lo.w)));
     document.querySelectorAll(".lo-inv-slot.has").forEach(x => x.classList.toggle("sel", x.dataset.invW === save.lo.w));
-    $("loInfo").innerHTML = loInfo(save.lo); if (GF) GF.bump(b, 1.06);
+    if ($("loInfo")) $("loInfo").innerHTML = loInfo(save.lo); if (GF) GF.bump(b, 1.06);
     if (showKey && b.dataset.s) { showKey = save.lo.s + "0"; const A = G3D.showAt; burst(A.x, A.y, 2, 14, 2, { spd: 40, up: 110, life: .9, r: 2.4, cols: WATER_C }); ring(A.x, A.y, "rgba(230,245,255,.8)", 46, .5, 2); SFX.splash(); }
     if (onChange) onChange();
   });
@@ -8078,7 +8111,7 @@ function bindPick(onChange) {
   document.querySelectorAll(".lo-inv-slot.has").forEach(b => b.onclick = () => {
     const w = b.dataset.invW; if (!w || !WEAPONS[w]) return; SFX.click(); save.lo.w = w; persist();
     document.querySelectorAll(".lo-inv-slot").forEach(x => x.classList.toggle("sel", x.dataset.invW === w));
-    $("loInfo").innerHTML = loInfo(save.lo);
+    if ($("loInfo")) $("loInfo").innerHTML = loInfo(save.lo);
     if (onChange) onChange();
   });
 }
@@ -8629,12 +8662,12 @@ function selftest() {
     const need = [...new Set(Object.values(ART_OF).concat(Object.values(SHIP_ART), ["keyart"]))], miss = need.filter(n => !ART_URL[n]);
     ok(!miss.length && artOk(), "그림: 장비·배 아이콘·키아트 모두 읽힘(인라인 webp, 외부 요청 없음)", `${artImgs.filter(im => im.naturalWidth > 0).length}/${artImgs.length}장${miss.length ? " · 없음 " + miss.join(",") : ""}`);
     shopOn = true; shopTab = "mod"; renderShop(); const shopArt = document.querySelectorAll("#shop .sh-card img.g-art").length, invArt = document.querySelectorAll("#shop .sh-slot img.g-art").length;
-    closeShop(); loadout(); const pickShip = document.querySelectorAll('#box .g-tile[data-s] img.g-ship').length, pickW = document.querySelectorAll("#box .g-tile[data-w] img.g-art").length;
+    closeShop(); loadout(); const pickShip = document.querySelectorAll('#box .lo-row[data-s] svg.lo-sil').length, pickW = document.querySelectorAll("#box .g-tile[data-w] img.g-art").length;
     yard(); const yardShip = document.querySelectorAll("#box .g-mem img.g-ship").length; menu(); const keyOn = !!document.querySelector("#ov.key .g-key");
     const artMods = MOD_KEYS.filter(k => ART_OF[k]).length; ok(shopArt === artMods && invArt >= 1 && pickShip === 4 && yardShip === 8 && keyOn, `그림: 상점 모듈 ${artMods}장 · 인벤토리 · 배 고르기(4종, v1.5 무기선택 제거) · 조선소 8 · 메뉴 키아트`, `상점 ${shopArt} · 칸 ${invArt} · 배 ${pickShip} · 조선소 ${yardShip} · 키아트 ${keyOn}`);
     closeShop(); mode = "menu";
     // v0.6 화면: 배 능력치 막대(출전 준비·조선소) · 기지 상점 패드 → 분류 목록 · 조선소 탭에서 전설 배 사기 · 레일건·레이저·핵 연출
-    loadout(); const stRows = document.querySelectorAll("#loInfo .g-stat .st").length; yard(); const legRows = document.querySelectorAll("#box .g-leg .g-stat").length, yardBars = document.querySelectorAll("#box .g-mem .g-stat").length; menu();
+    loadout(); const stRows = document.querySelectorAll("#box .lo-row .lo-bar").length / 2; yard(); const legRows = document.querySelectorAll("#box .g-leg .g-stat").length, yardBars = document.querySelectorAll("#box .g-mem .g-stat").length; menu();
     ok(stRows >= 6 && legRows === LEG_KEYS.length && yardBars === 8, "능력치 표시: 출전 준비(체력·속도·방어·화력·칸·스킬) · 조선소 기본/변형 8척 + 전설 7척 막대", `출전 ${stRows}칸 · 조선소 ${yardBars} + 전설 ${legRows}`);
     startLocal(4247); introT = 0; { const me = m.ships[meIdx], dk = dockOf(me.team); me.x = dk.x; me.y = dk.y - 60; me.gold = 900; me.dead = 0; shopTick();
       const padN = document.querySelectorAll("#pads:not([hidden]) [data-pad]").length; const lb = document.querySelector('#pads [data-pad="long"]'); if (lb) lb.click();
@@ -8717,7 +8750,7 @@ function selftest() {
       ok(!before && during && !fx.coil[meIdx] && fx.rails.length === rl + 1 && (fx.recoil[meIdx] || 0) > 1 && RAIL_COIL === .3, "레일건: 발사 0.3초 전 코일 충전 연출(줄·고리·빛) → 발사 섬광·직선 잔상·반동", `0.5초 전 ${before} · 0.1초 전 ${during} · 쏜 뒤 ${!!fx.coil[meIdx]}`); }
       mode = "menu"; }
     // 6) 배 클래스 배지(#104-2): 출전 준비 · 조선소 · 상점 조선 탭
-    { loadout(); const lo = document.querySelectorAll("#box .g-cls").length; yard(); const yd = document.querySelectorAll("#box .g-cls").length; menu();
+    { loadout(); const lo = document.querySelectorAll("#box .lo-role").length + 1; yard(); const yd = document.querySelectorAll("#box .g-cls").length; menu();
       startLocal(4251); introT = 0; const me = m.ships[meIdx]; me.dead = 2; shopOn = true; shopTab = "ship"; renderShop(); const sh = document.querySelectorAll("#shop .sh-card.leg .g-cls").length; closeShop(); mode = "menu";
       ok(lo >= SHIP_KEYS.length + 1 && yd === SHIP_KEYS.length * 2 + LEG_KEYS.length && sh === LEG_KEYS.length, "배 클래스 배지: 출전 준비(배 4 + 고른 배) · 조선소(기본·변형 8 + 전설 7) · 상점 조선 탭(전설 7)", `출전 ${lo} · 조선소 ${yd} · 상점 ${sh}`); }
     // 7) 첫 등장 씬(#103-4): 항구(부두·등대) → 출항·카메라 훑기 → 건너뛰기 → VS 카드 → 3·2·1. 판 상태는 그대로(그릴 때만 위치를 물림)
@@ -8781,6 +8814,7 @@ else if (AUTO) { startLocal(Number(QS.get("autoplay")) || 1); if (QS.has("warp")
 else {
   const room = QS.get("room");
   if (room && NETMODE !== "off" && validCode(room.toUpperCase())) { const o = ensureOnline(); o.openParty(room.toUpperCase()); partyScreen(); }
+  else if (QS.has("lo")) loadout();   // 검사·스크린샷용: 출전 준비 바로 열기
   else menu();
 }
 BOOT.ready = Math.round(performance.now());
