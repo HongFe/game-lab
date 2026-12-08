@@ -971,6 +971,8 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 const AW = 1600, AH = 2400, DT = 1 / 30;           // 넓은 바다(가로 1600 × 세로 2400 — 휴대폰 화면의 약 4배·2.5배) · 시뮬레이션 30Hz
 const MATCH_T = 450, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 3;
 const REINFORCE = { t: 180 };   // v1.3 3분마다 강화 지원 전함 출격
+const MINION = { t: 30, n: 3, s: "ff", w: "gun", hp: 60 };   // v1.5 30초마다 초계정 웨이브
+const TOWER_POS_REL = [[500, 220], [1100, 220]];               // v1.5 기지 기준 포탑 상대좌표
 const BOOST = { t: 5, k: 1.6 };                    // 부활 직후 항진: 5초 동안 1.6배(쏘거나 맞으면 끝) — 넓은 바다에서 전장 복귀
 const SHIPS = {
   dd: { n: "DD Viper", cls: "구축함", spd: 90, hp: 76, r: 11, sk: "dash", cd: 5, skn: "가속" },
@@ -1148,6 +1150,27 @@ function newMatch(seed, roster) {
       hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0, rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0, shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
     if (p.kit) { const sh = m.ships[m.ships.length - 1]; if (p.kit.L) setLegend(sh, p.kit.L); if (p.kit.hull) sh.hull = p.kit.hull; if (p.kit.sec) sh.sec = p.kit.sec; if (p.kit.mods) sh.mods = p.kit.mods.slice(); applyStats(sh); sh.hp = sh.max; if (hasMod(sh, "bubble")) sh.bub = 1; }   // 검사용: 미리 산 상태로 시작
   });
+  // v1.5 방어 포탑: 각 팀 기지 양옆 2기
+  for (let t = 0; t < 2; t++) {
+    for (let j = 0; j < 2; j++) {
+      const [rx, ry] = TOWER_POS_REL[j];
+      const tx = t === 0 ? rx : AW - rx, ty = t === 0 ? AH - ry : ry;
+      const idx = m.ships.length;
+      m.ships.push({ i: idx, id: `tw${t}_${j}`, name: t === 0 ? "아군 포탑" : "적 포탑",
+        team: t, s: "bb", w: "gun", bot: true, tower: true, noRespawn: true,
+        q: 1, k: 0, r: 22,
+        x: tx, y: ty, vx: 0, vy: 0, a: t === 0 ? -Math.PI / 2 : Math.PI / 2,
+        max: 500, hp: 500, dead: 0, inv: 0,
+        v: 0, sl: 0, hp0: 500, spd0: 0, cd0: 1.8, ch: 0,
+        cd: 1.8 + j * 0.3, cd2: 0, scd: 0, dash: 0, wall: 0, dive: 0, boost: 0, pow: 0,
+        kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0, flash: 0,
+        gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1, sec: null, mods: [],
+        hull: 2, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: null,
+        hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0,
+        rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0,
+        shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
+    }
+  }
   if (roster.noShop) m.noShop = true;
   return m;
 }
@@ -1325,6 +1348,29 @@ function mapStep(m, on) {
       m.ships.push({ i: m.ships.length, id: "rf" + m.nextId++, name: "지원 전함", team: t, s: "bb", w: "gun", v: 0, sl: 0, bot: true, r: SHIPS.bb.r, max: 320, hp: 320, x: sp.x, y: sp.y, vx: 0, vy: 0, a: t === 0 ? -Math.PI / 2 : Math.PI / 2, dead: 0, dive: 0, wall: 0, dash: 0, inv: 2, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: 500, earn: 500, spent: 0, buys: 0, sec: "atorp", mods: ["hull"], hull: 2, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0, firstBuy: -1, lastHit: -99, aaT: 0, hitBy: {}, cd: .5, cd2: .5, shb: 0, ob: 0 });
     }
     if (on) on("reinforce", {});
+  }
+  // v1.5 30초마다 양 진영 초계정 웨이브
+  if (m.t > 10 && Math.floor((m.t - DT) / MINION.t) < Math.floor(m.t / MINION.t)) {
+    for (let t = 0; t < 2; t++) {
+      for (let k = 0; k < MINION.n; k++) {
+        const sp = spawnPos(t, k);
+        const idx = m.ships.length;
+        m.ships.push({ i: idx, id: "mn" + m.nextId++, name: "초계정",
+          team: t, s: MINION.s, w: MINION.w, bot: true, minion: true, noRespawn: true,
+          q: 0.6, k, r: SHIPS[MINION.s].r,
+          x: sp.x, y: sp.y, vx: 0, vy: 0, a: t === 0 ? -Math.PI / 2 : Math.PI / 2,
+          max: MINION.hp, hp: MINION.hp, dead: 0, inv: 1.5, flash: 0,
+          v: 0, sl: 0, hp0: MINION.hp, spd0: SHIPS[MINION.s].spd, cd0: SHIPS[MINION.s].cd, ch: 0,
+          cd: 0.5 + k * 0.1, cd2: 0, scd: 0, dash: 0, wall: 0, dive: 0, boost: 1, pow: 0,
+          kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0,
+          gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1, sec: null, mods: [],
+          hull: 1, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: null,
+          hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0,
+          rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0,
+          shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
+      }
+    }
+    if (on) on("minion", {});
   }
 }
 
@@ -1624,8 +1670,10 @@ function step(m, inputs, on) {
     if (payNow) { const behind = m.score[1 - sh.team] - m.score[sh.team] >= ECON.cbGap; give(m, sh, ECON.perSec * DT * 15 * (behind ? ECON.cbK : 1)); }
     const inp0 = inputs[sh.i]; if (inp0 && inp0.buy) shopDo(m, sh, inp0.buy, on);
     if (sh.dead > 0) {
-      sh.dead -= DT;
-      if (sh.dead <= 0) { const sp = spawnPos(sh.team, sh.k); Object.assign(sh, { dead: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, hp: sh.max, inv: SPAWN_INV, boost: BOOST.t, pow: 0, cd: .5, cd2: .5, a: sh.team === 0 ? -Math.PI / 2 : Math.PI / 2, bub: hasMod(sh, "bubble") ? 1 : 0, lastHit: m.t, burn: 0, tow: 0, mark: 0, smk: 0, shb: 0, ob: 0 }); if (on) on("respawn", { i: sh.i, x: sp.x, y: sp.y }); }
+      if (!sh.noRespawn) {   // v1.5 noRespawn: 미니언·포탑은 부활 없음
+        sh.dead -= DT;
+        if (sh.dead <= 0) { const sp = spawnPos(sh.team, sh.k); Object.assign(sh, { dead: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, hp: sh.max, inv: SPAWN_INV, boost: BOOST.t, pow: 0, cd: .5, cd2: .5, a: sh.team === 0 ? -Math.PI / 2 : Math.PI / 2, bub: hasMod(sh, "bubble") ? 1 : 0, lastHit: m.t, burn: 0, tow: 0, mark: 0, smk: 0, shb: 0, ob: 0 }); if (on) on("respawn", { i: sh.i, x: sp.x, y: sp.y }); }
+      }
       continue;
     }
     sh.inv = Math.max(0, sh.inv - DT); sh.cd -= DT; sh.seen = Math.max(0, (sh.seen || 0) - DT); sh.scd = Math.max(0, sh.scd - DT); sh.scd2 = Math.max(0, (sh.scd2 || 0) - DT);
@@ -1870,6 +1918,15 @@ const BOTMEM = new WeakMap();   // v1.3 판 중간에 생기는 배(지원 전�
 function botInput(m, sh, mem) {
   if (!mem) { mem = BOTMEM.get(sh); if (!mem) BOTMEM.set(sh, mem = {}); }
   if (!mem.R) { mem.R = mulberry32(m.seed * 31 + sh.i * 977 + 5); mem.next = 0; mem.side = mem.R() < .5 ? 1 : -1; mem.flip = 2; mem.out = { mx: 0, my: 0 }; mem.lane = (sh.team === 0 ? [1, 0, 2] : [2, 0, 1])[sh.k % 3]; }
+  if (sh.tower) return { mx: 0, my: 0 };   // v1.5 포탑: 이동 없음
+  if (sh.minion) {   // v1.5 미니언: 적 기지 직진
+    if (sh.dead) return { mx: 0, my: 0 };
+    const goal = { x: AW / 2, y: sh.team === 0 ? 100 : AH - 100 };
+    let best = null, bd = 300;
+    for (const o of m.ships) { if (o.team !== sh.team && !o.dead && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; best = o; } } }
+    const tg = best || goal; const dx = tg.x - sh.x, dy = tg.y - sh.y, d = hyp(dx, dy) || 1;
+    return { mx: dx / d, my: dy / d };
+  }
   if (sh.dead) return { mx: 0, my: 0, buy: botBuy(m, sh, mem) };
   if (m.t < mem.next) return { mx: mem.out.mx, my: mem.out.my };
   const buy = botBuy(m, sh, mem);
@@ -2225,6 +2282,7 @@ function makeOnline(tp, opt) {
     const m = M.m, inp = [];
     m.ships.forEach((s, i) => {
       const p = M.roster[i];
+      if (!p) { inp[i] = botInput(m, s, M.mems[i] || (M.mems[i] = {})); return; }   // v1.5 포탑·미니언: 로스터 밖 선박은 봇 입력
       if (p.id === me.id) inp[i] = myInput;
       else if (p.bot || p.away) inp[i] = botInput(m, s, M.mems[i] || (M.mems[i] = {}));
       else { if (clock() - (M.seen[i] || 0) > NET.PEER_TIMEOUT) { p.away = 1; s.bot = true; on("peer", { i, away: 1 }); inp[i] = botInput(m, s, M.mems[i] || (M.mems[i] = {})); } else { inp[i] = M.inputs[i] || { mx: 0, my: 0 }; if (M.inputs[i]) M.inputs[i].sk = M.inputs[i].sk2 = false; } }
@@ -3390,12 +3448,12 @@ function onEv(k, d) {
       if (d.i === meIdx ? sfxGate("myrkt", 80) : near > .2 && sfxGate("rkt", 120)) SFX.rkt(d.i === meIdx ? .9 : near * .5); return; }
     if (FIRE7[d.w]) { FIRE7[d.w](s, d, near); return; }   // v0.7 새 무기: 쏘는 순간(예고·발사) 연출 + 소리
     if (SUBW[d.w]) {   // 보조 무기: 작은 포구 빛 · 소리는 묶어서
-      if (d.i === meIdx ? sfxGate("my" + d.w, 70) : near > .2 && sfxGate("fire" + d.w, 110)) SFX[d.w](d.i === meIdx ? .8 : near * .5);
+      if (d.i === meIdx ? sfxGate("my" + d.w, 70) : near > .2 && sfxGate("fire" + d.w, 110)) SFX[d.w] && SFX[d.w](d.i === meIdx ? .8 : near * .5);
       if (d.w === "shot" || d.w === "snipe") { const a = d.a || s.a, R = SHIPS[s.s].r * VS; muzzle(s.x + Math.cos(a) * R * .6, s.y + Math.sin(a) * R * .6, LOOK[s.s].hh + 4, a); }
       return; }
     const a = d.a || s.a; fx.aim[d.i] = a;
     if (JUICE && !RMOT) fx.recoil[d.i] = Math.max(fx.recoil[d.i] || 0, RECOIL_GUN);   // 1.2 반동(#124): 모든 배, 쏜 방향 반대로 약 3px → 0.1초에 제자리
-    if (d.i === meIdx) SFX[d.w](1); else if (near > .15 && sfxGate("fire" + d.w, 90)) SFX[d.w](near * .5);
+    if (d.i === meIdx) SFX[d.w] && SFX[d.w](1); else if (near > .15 && sfxGate("fire" + d.w, 90)) SFX[d.w] && SFX[d.w](near * .5);
     const L = LOOK[s.s], R = SHIPS[s.s].r * VS; muzzle(s.x + Math.cos(a) * R * .9, s.y + Math.sin(a) * R * .9, L.hh + 5, a);
     if (d.w === "msl" || d.w === "torp") part(s.x, s.y, L.hh, 1, { spd: 10, life: .8, r: 4, grow: 8, cols: ["#c9d2d8"] });
   }
@@ -3458,6 +3516,7 @@ function onEv(k, d) {
     if (JUICE) { glow(d.x, d.y, 40, 70, .4, d.d === myT ? "120,190,255" : "255,120,110"); burst(d.x, d.y, 30, 14, 4, { spd: 50, up: 220, life: .9, r: 2, g: 60, cols: ["#ffffff", TEAMC[d.d], "#ffe08a"] }); if (HOME.includes(d.by)) slowMo(.9, .35); } }
   else if (k === "neut") { ring(d.x, d.y, "#ffffff", FORT.cap, .5, 2); }
   else if (k === "reinforce") { for (let t = 0; t < 2; t++) burst(720, t === 0 ? AH - 90 : 90, 24, 10, 5, { spd: 60, up: 80, life: .6, r: 2.2, cols: [TEAMC[t], "#fff"] }); feedAdd(-1, -1, "reinforce", null); }
+  else if (k === "minion") { feedAdd(-1, -1, "minion", null); }   // v1.5
   else if (k === "shop") onShopEv(d);
   else if (k === "push") { banner(`${UI.icon("flame")}최후 돌격 · 잠김 해제`, "n", 2200); SFX.cap(); }
   else if (k === "pop") {   // Chaff Decoy: 플레어(밝은 불꽃이 위로 솟았다 떨어짐) + 은빛 채프 구름
@@ -3494,6 +3553,7 @@ function feedAdd(by, i, w, team) {
   const A = shipAt(by), B = shipAt(i), myT = view.ships[meIdx] ? view.ships[meIdx].team : 0;
   let html;
   if (w === "reinforce") html = `${I("rocket")}<span style="color:#ffcf4d">양 진영 지원 전함 출격!</span>`;
+  else if (w === "minion") html = `${I("zap")}<span style="color:#89cff0">초계정 웨이브!</span>`;
   else if (w === "cap") html = `<i class="g-dot ${team === 0 ? "b" : "r"}"></i>${I("flag")}<span>${team === myT ? "우리" : "적"} 거점 점령</span>`;
   else html = A ? `<i class="g-dot ${A.team === 0 ? "b" : "r"}"></i><span${by === meIdx ? ' class="me"' : ""}>${nm(A)}</span>${I("target")}<span${i === meIdx ? ' class="me"' : ""}>${nm(B)}</span><i class="g-dot ${B && B.team === 0 ? "b" : "r"}"></i>`
     : `${I(w === "sh" ? "triangle-alert" : "flag")}<span${i === meIdx ? ' class="me"' : ""}>${nm(B)}</span><i class="g-dot ${B && B.team === 0 ? "b" : "r"}"></i>`;
@@ -3848,7 +3908,7 @@ function drawHarbor2D(c, T) {
 function draw(T, dt) {
   const c = ctx; resetT(c);
   const me = view && mode !== "menu" ? view.ships[meIdx] : null, myTeam = me ? me.team : 0;
-  const seen = o => o.team === myTeam || spotted(view, myTeam, o) || o.mark > 0;   // v0.7 소나에 찍힌 적은 시야 밖이어도 보임
+  const seen = o => o.team === myTeam || spotted(view, myTeam, o) || o.mark > 0 || o.tower || o.minion;   // v0.7 소나에 찍힌 적은 시야 밖이어도 보임; v1.5 포탑·미니언은 항상 보임
   if (G3D_OK) { c.clearRect(0, 0, VW, VH); G3D.render(view && mode !== "menu" ? view : null, { C: CAM, T, dt: dt || 0, me: meIdx, myTeam, fx, part, seen, warm: introT > 0 ? 70 : mode === "play" ? null : 25 }); }
   else { drawSea(c, T); drawHarbor2D(c, T); }
   if (!view || mode === "menu") return;
@@ -3903,6 +3963,18 @@ function draw(T, dt) {
     else if (k === 2) drawCrate(c, o, T);
     else if (k === 3) drawWreck(c, o, T);
     else { const s = o, en = s.team !== myTeam;
+      if (s.tower) {   // v1.5 포탑: 사각형 렌더링
+        camP(CAM, s.x, s.y, 0, _a); if (!onScreen(_a.x, _a.y)) continue;
+        const k2 = _a.k, bx = _a.x, by2 = _a.y, sz = 16 * k2;
+        const hpR = Math.max(0, s.hp / s.max), tcol = TEAMC[s.team];
+        c.globalAlpha = 0.9;
+        c.fillStyle = s.team === 0 ? "rgba(50,120,200,0.45)" : "rgba(200,50,50,0.45)"; c.fillRect(bx - sz, by2 - sz, sz * 2, sz * 2);
+        c.strokeStyle = tcol; c.lineWidth = 2.8; c.strokeRect(bx - sz, by2 - sz, sz * 2, sz * 2);
+        c.fillStyle = tcol; c.fillRect(bx - sz * .28, by2 - sz * .28, sz * .56, sz * .56);
+        c.fillStyle = "#1a2630"; c.fillRect(bx - sz * 1.2, by2 + sz * 1.1, sz * 2.4, 3.5 * k2);
+        c.fillStyle = hpR > 0.5 ? "#4fc3f7" : "#ff5252"; c.fillRect(bx - sz * 1.2, by2 + sz * 1.1, sz * 2.4 * hpR, 3.5 * k2);
+        c.globalAlpha = 1; resetT(c); continue;
+      }
       if (s.dive && en) { gCircle(c, s.x, s.y, SHIPS[s.s].r * (1.2 + .3 * Math.sin(T * 5))); c.strokeStyle = "rgba(200,225,255,.3)"; c.lineWidth = 1.5 / CAM.s0; c.stroke(); resetT(c); continue; }
       if (s.dash || s.boost) { const R = SHIPS[s.s].r * VS; for (let j = 0; j < 2; j++) part(s.x - Math.cos(s.a) * R, s.y - Math.sin(s.a) * R, 2, 2, { spd: 18, up: 30, life: .35, r: 1.6, cols: WATER_C }); }
       drawShip3(c, s, T, { me: s.i === meIdx, flash: s.flash > 0 && JUICE, alpha: s.dive ? .35 : s.inv ? .55 + .3 * Math.sin(T * 20) : 1 });
