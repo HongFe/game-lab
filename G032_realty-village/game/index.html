@@ -4229,15 +4229,19 @@ function hud() {
   const rk = rankInfo();
   const lastSum = G.sumHist.length ? G.sumHist[G.sumHist.length - 1] : null;
   const nwDelta = lastSum ? lastSum.nwD : null;
-  const deltaHtml = nwDelta != null && Math.abs(nwDelta) >= 10 ? ' <small style="font-size:11px;font-weight:700;color:' + (nwDelta >= 0 ? '#2f8a57' : '#c4504c') + '">' + (nwDelta >= 0 ? '▲' : '▼') + won(Math.abs(nwDelta)) + '</small>' : '';
+  const deltaHtml = nwDelta != null && Math.abs(nwDelta) >= 10 ? ' <small style="font-size:13px;font-weight:700;color:' + (nwDelta >= 0 ? '#2f8a57' : '#c4504c') + '">' + (nwDelta >= 0 ? '▲' : '▼') + won(Math.abs(nwDelta)) + '</small>' : '';
   $("nwChip").innerHTML = I("trending-up") + '<b class="ui-num">' + won(v) + "</b>" + deltaHtml + (rk ? '<span class="g-rk">' + rk.now + "위" + (rk.d ? '<span class="' + (rk.d > 0 ? "g-up" : "g-dn") + '">' + (rk.d > 0 ? "▲" : "▼") + Math.abs(rk.d) + "</span>" : "") + "</span>" : "");
   // 솔로 라이벌 HUD 칩
   const srEl = $("srChip");
   if (srEl && G.sr) {
     const srNw = G.sr.bust ? null : nw(G.sr.g);
+    const srAhead = !G.sr.bust && srNw != null && v > srNw;
+    const wasHidden = srEl.hidden;
     srEl.hidden = false;
-    srEl.innerHTML = "👤 " + (G.sr.bust ? '<span style="color:var(--ui-muted)">파산</span>' : '<span>' + won(srNw) + '</span>');
-  } else if (srEl) { srEl.hidden = true; }
+    srEl.classList.toggle("beat", srAhead);
+    srEl.innerHTML = "👤 " + (G.sr.bust ? '<span style="color:var(--ui-muted)">파산</span>' : '<span style="color:' + (srAhead ? '#2f8a57' : 'inherit') + '">' + won(srNw) + '</span>');
+    if (wasHidden) bump(srEl);
+  } else if (srEl) { srEl.hidden = true; srEl.classList.remove("beat"); }
   const warn = G.strikes || quarterFlow(G) < 0 || (G.ten && G.ten.end - G.t <= 1 && G.ten.end >= G.t);
   $("bWallet").innerHTML = I("g-wallet") + "<span>지갑</span>" + (warn ? '<i class="g-wdot" aria-hidden="true"></i>' : "");
   $("bTogether").innerHTML = I("users");
