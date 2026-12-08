@@ -4370,6 +4370,7 @@ function menu() {
     <button class="ui-btn primary ui-enter-3" id="bGo">${I("play")}출전</button>
     ${NETMODE !== "off" ? `<button class="ui-btn ghost ui-enter-3" id="bFriend">${I("users")}친구와 함께</button>` : ""}
     <button class="ui-btn ghost ui-enter-3" id="bYard">${I("anchor")}조선소</button>
+    <button class="ui-btn ghost ui-enter-3" id="bName" style="font-size:13px;opacity:.75">${I("user")}${esc(save.name)}</button>
   </div>`, { key: save.lo.s + "0", y: key ? .5 : .3 });
   $("ov").classList.toggle("key", !!key);
   $("bYard").onclick = () => { SFX.click(); audio(); yard(); };
@@ -4378,6 +4379,21 @@ function menu() {
   $("bGo").onclick = () => { SFX.click(); audio(); loadout(); };
   if ($("bFriend")) $("bFriend").onclick = () => { SFX.click(); audio(); const o = ensureOnline(); if (!o.party) o.openParty(); partyScreen(); };
   if ($("bSrv")) $("bSrv").onclick = serverSheet;
+  $("bName").onclick = () => { SFX.click(); audio(); nameSheet(); };
+}
+function nameSheet() {
+  openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">닉네임 설정</span></div>
+  <div class="ui-center" style="gap:var(--ui-s3)">
+    <p class="ui-sub" style="margin:0">멀티에서 상대방에게 보이는 이름입니다</p>
+    <input class="g-input" id="nameIn" maxlength="12" placeholder="닉네임 입력" value="${esc(save.name)}" style="max-width:280px;letter-spacing:.05em;text-transform:none">
+    <button class="ui-btn primary" id="bNameOk">${I("check")}저장</button>
+  </div>`, { key: "name" });
+  $("bBack").onclick = () => menu();
+  const inp = $("nameIn");
+  inp.style.textAlign = "left"; inp.style.paddingLeft = "16px";
+  inp.focus(); inp.select();
+  $("bNameOk").onclick = () => { const v = inp.value.trim().slice(0, 12); if (!v) return; save.name = v; persist(); menu(); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") $("bNameOk").click(); });
 }
 function pickHtml() {
   // v1.5: 4종 함선만 표시, 무기 선택 제거, 인벤토리 슬롯 6개 추가
