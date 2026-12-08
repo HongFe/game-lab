@@ -262,6 +262,7 @@ canvas#gl{pointer-events:none}
 .g-cls{display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 5px;border-radius:999px;font:700 12px/1.2 var(--ui-font);color:var(--cc);background:rgba(10,20,32,.55);box-shadow:inset 0 0 0 1px var(--cc);white-space:nowrap;vertical-align:middle;letter-spacing:-.01em}
 .g-cls .ui-icon{width:13px;height:13px;color:var(--cc)}
 .g-tile .g-cls{margin-top:-2px}
+.g-tile .g-shn{max-width:100%;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .g-clsrow{display:flex;justify-content:center;align-items:center;gap:var(--ui-s2);font-size:var(--ui-t1);color:var(--ui-muted);width:100%}
 .g-mem[style*="--cc"],.g-leg[style*="--cc"]{box-shadow:inset 3px 0 0 var(--cc),var(--ui-shadow1)}
 .sh-card.leg{box-shadow:inset 3px 0 0 var(--cc)}
@@ -6874,6 +6875,10 @@ function resize() {
 addEventListener("resize", resize);
 
 // ───────── 입력: 끌기 = 가상 막대(손 댄 곳이 중심), 스킬 버튼 ─────────
+const IS_TOUCH = matchMedia("(hover:none) and (pointer:coarse)").matches;
+const MOVE_TIP_HTML = IS_TOUCH
+  ? `${UI.icon("pointer")}꾹 누른 채로 끌어 이동 · 포는 자동`
+  : `${UI.icon("pointer")}WASD · 방향키 이동  또는  드래그`;
 const stick = { on: false, id: -1, x0: 0, y0: 0, x: 0, y: 0, mx: 0, my: 0 };
 let keys = {}, skPress = false, sk2Press = false;
 cv.addEventListener("pointerdown", e => { audio(); if (mode !== "play") return; stick.on = true; stick.id = e.pointerId; stick.x0 = stick.x = stick.sx = e.clientX; stick.y0 = stick.y = stick.sy = e.clientY; stick.t0 = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} noteInput(); hideTip("move"); });
@@ -6884,7 +6889,7 @@ const stickEnd = e => { if (e.pointerId !== stick.id) return; stick.on = false; 
 function tapWorld(cx, cy) {
   const me = meShip(); if (!me) return; const r = cv.getBoundingClientRect(), w = camU(CAM, cx - r.left, cy - r.top); if (!w) return;
   const pd = PADS.find(q => q.t === me.team && hyp(q.x - w.x, q.y - w.y) < 34), mk = MARKETS.find(q => hyp(q[0] - w.x, q[1] - w.y) < 50);
-  if (!pd && !mk) return;
+  if (!pd && !mk) { if (!save.drag) showTip("move", MOVE_TIP_HTML, 4); return; }
   if (!shopReady(me)) { UI.toast(pd ? "부두에서 열려요" : "시장 원 안에서 열려요", 1200, "top"); return; }
   SFX.click(); openShop(false, pd ? pd.tab : "ship");
 }
@@ -7022,7 +7027,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   if (kind === "local") { m = newMatch(seed, ro); mems = m.ships.map(() => ({})); view = m; if (FREE && save.inf && !AUTO) m.ships[me].inf = 1; }
   else if (kind === "host") { m = mm; view = m; }
   else { m = null; view = viewFromRoster(ro); }
-  while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = false;
+  while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
   closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
@@ -7031,7 +7036,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   const ci = COMBOS.findIndex(c => c.s === ro[me].lo.s && c.w === ro[me].lo.w) + 1;
   emit("level_start", { level: ci, mode: kind === "local" ? "local" : "online", ship: ro[me].lo.s, weapon: ro[me].lo.w, humans: ro.filter(p => !p.bot).length, ver: VER });
   startIntro();
-  if (!save.tips && !introT) showTip("move", `${UI.icon("pointer")}누르고 끌어 이동 · 포는 자동`, 6);
+  if (!save.tips && !introT) showTip("move", MOVE_TIP_HTML, 8);
 }
 const SKILL_ICON = { dash: "zap", heal: "wrench", wall: "shield", dive: "eye-off", phase: "eye-off", volley: "flame", ram: "chevrons-up", strike: "target", jets: "jet", storm: "sparkles", nuke: "nuke" };
 
@@ -7297,7 +7302,7 @@ function firstSuccess(txt, x, y) {
   if (x != null) { ring(x, y, "#ffcf4d", 80, .7, 5); burst(x, y, 20, 18, 4, { spd: 130, up: 160, life: .8, r: 2, cols: ["#fff6c8", "#ffcf4d", "#7dff9a"] }); glow(x, y, 24, 50, .35, "255,214,110"); }
   if (GF) GF.bump($("gold"), 1.2);
 }
-let fortTipDone = false, warnTipDone = false, hudSc = [-1, -1], hudRing = "", hudReady = null, hudTrack = "", hudL2 = null, hudRing2 = "", hudReady2 = null;
+let fortTipDone = false, warnTipDone = false, moveTip2Done = false, hudSc = [-1, -1], hudRing = "", hudReady = null, hudTrack = "", hudL2 = null, hudRing2 = "", hudReady2 = null;
 function hud(dt) {
   if (!view) return;
   if (view.score[0] !== hudSc[0]) { hudSc[0] = view.score[0]; $("scB").textContent = hudSc[0]; } if (view.score[1] !== hudSc[1]) { hudSc[1] = view.score[1]; $("scR").textContent = hudSc[1]; }
@@ -7320,6 +7325,8 @@ function hud(dt) {
   guideTgt = null;
   if (!save.fs1 && !firstWin && !me.dead && view.t < 120 && view.posts) { let bd = 1e9; for (const p of view.posts) if (p.owner !== me.team) { const d = Math.hypot(p.x - me.x, p.y - me.y); if (d < bd) { bd = d; guideTgt = p; } } }
   if (guideTgt && !guideSaid && view.t > 2.5 && (!tipKey || tipKey === "move")) { guideSaid = true; showTip("guide", `${UI.icon("coins")}금색 원 거점에 3초 머물기`, 6); }
+  // 이동 미입력 10초 후 한 번 더 안내
+  if (!save.drag && !moveTip2Done && view.t > 10 && !tipKey) { moveTip2Done = true; showTip("move", MOVE_TIP_HTML, 6); }
   // 첫 판 안내(한 번에 하나): 이동 → 포대 → 스킬. 처음 보는 붉은 원은 한 번 알려 준다
   if (!save.tip3 && !fortTipDone && view.t > 7 && !tipKey && !guideTgt) { fortTipDone = true; showTip("fort", `${UI.icon("flag")}거점 원 안에서 점령`, 5); }
   if (!save.tips && view.t > 15 && !tipKey && ready) { showTip("skill", `${UI.icon(SKILL_ICON[me.L ? LEG[me.L].sk : S.sk])}${me.L ? LEG[me.L].skn : S.skn} 버튼 · 위기에 누르기`, 5); b.classList.add("pulse"); save.tips = 1; persist(); }
@@ -7886,8 +7893,8 @@ function pickHtml() {
   const lo = save.lo, st = save.best[comboKey(lo)] || 0;
   const wn = { gun: "127mm Gun", torp: "Torpedo", msl: "ASM", mine: "Naval Mine", scatter: "산탄포", coil: "코일건" };   // 타일 한 줄(15자 안)
   const vOk = k => ownsVar(k);   // v1.0 체험 선택 없앰(테스트 빌드는 전부 열림)
-  return `<p class="g-sec">배</p><div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" data-s="${k}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span>${SHIPS[k].n}${clsBadge(k)}</button>`).join("")}</div>
-  <div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" style="min-height:44px;padding:var(--ui-s1) 0" data-s="${k}" data-v="1" aria-pressed="${lo.s === k && !!lo.v}" ${vOk(k) ? "" : "disabled"}><span style="font-size:var(--ui-t1);line-height:1.2">${VARS[k].n}</span><small>${ownsVar(k) ? "변형" : "잠김"}</small></button>`).join("")}</div>
+  return `<p class="g-sec">배</p><div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" data-s="${k}" aria-pressed="${lo.s === k && !lo.v}"><span data-mc="s:${k}"></span><span class="g-shn">${SHIPS[k].n}</span>${clsBadge(k)}</button>`).join("")}</div>
+  <div class="g-pick">${SHIP_KEYS.map(k => `<button class="g-tile" style="min-height:44px;padding:var(--ui-s1) 0" data-s="${k}" data-v="1" aria-pressed="${lo.s === k && !!lo.v}" ${vOk(k) ? "" : "disabled"}><span class="g-shn" style="font-size:var(--ui-t1);line-height:1.2">${VARS[k].n}</span><small>${ownsVar(k) ? "변형" : "잠김"}</small></button>`).join("")}</div>
   <p class="g-sec">주무기</p><div class="g-pick">${WEAP_KEYS.map(k => `<button class="g-tile" data-w="${k}" aria-pressed="${lo.w === k}">${icMain(k, "wpn")}${wn[k]}</button>`).join("")}</div>
   <div id="loInfo" style="width:100%;display:flex;flex-direction:column;gap:6px">${loInfo(lo)}</div>`;
 }
@@ -7907,7 +7914,7 @@ function bindPick(onChange) {
 }
 function loadout() {
   mode = "menu";
-  openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
+  openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
   ${pickHtml()}
   <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`, { key: save.lo.s + "0", y: VW > VH && VH < 540 ? .55 : VW < 600 ? (VH < 720 ? .12 : .15) : .21, x: VW > VH && VH < 540 ? .22 : .5, lo: 1 });
   bindPick(() => { if (online) online.setLoadout(save.lo); });
@@ -8280,7 +8287,7 @@ function introTick(dt) {
   if (cineOn) { if (introT > INTRO) { cineCam(); if (JUICE && dt > 0) for (const s of view.ships) if (s.team === view.ships[meIdx].team && !s.dead && Math.random() < dt * 24 * (1 - cineU())) { const R0 = SHIPS[s.s].r * VS, bk = (1 - easeIO(clamp(cineU() / .7, 0, 1))) * CINE_SAIL * (s.team === 0 ? 1 : -1); part(s.x - Math.cos(s.a) * R0, s.y + bk - Math.sin(s.a) * R0, 2, 2, { spd: 16, up: 26, life: .45, r: 1.5, cols: WATER_C }); } return; } cineEnd(false); }
   const n = Math.ceil((introT - .1) / .55); const el = $("vsN");
   if (introT < 1.75 && n !== introN && n >= 1 && n <= 3 && el) { introN = n; el.innerHTML = `<div class="vs-n">${n}</div>`; SFX.tick(); }
-  if (introT <= 0) { cineOn = false; $("game").classList.remove("cine"); const v = $("vs"); v.classList.remove("on"); setTimeout(() => { if (!v.classList.contains("on")) v.hidden = true; }, 220); SFX.respawn(); if (!save.tips) showTip("move", `${UI.icon("pointer")}누르고 끌어 이동 · 포는 자동`, 6); handShow(!save.drag && !TEST && !AUTO); }
+  if (introT <= 0) { cineOn = false; $("game").classList.remove("cine"); const v = $("vs"); v.classList.remove("on"); setTimeout(() => { if (!v.classList.contains("on")) v.hidden = true; }, 220); SFX.respawn(); if (!save.tips) showTip("move", MOVE_TIP_HTML, 8); handShow(!save.drag && !TEST && !AUTO); }
 }
 // 등대 점화 배너
 let bannerTO = 0;
