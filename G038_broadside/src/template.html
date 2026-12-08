@@ -2195,7 +2195,7 @@ function camFollow(C, s, dt) { const tx = s.x + (s.vx || 0) * .45, ty = s.y + (s
 //   tp 구현: memHub(같은 페이지·테스트) / BroadcastChannel(탭 여러 개) / Supabase Realtime(WebSocket 직접)
 // 서버 N: 로비 채널 `${P}-s${N}`(접속 인원 = presence 수), 대기열 `${P}-s${N}-q`(presence: 파티 단위 줄서기)
 // 파티: `${P}-p-${CODE}`(presence: 멤버·배·무기) · 판: `${P}-m-${MID}`(broadcast: 입력·상태)
-const NET = { SERVERS: [1, 2], FILL_WAIT: 10, HELLO_WAIT: 3, SNAP_HZ: 10, IN_HZ: 10, PEER_TIMEOUT: 4, HOST_TIMEOUT: 5, CODE_CH: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" };
+const NET = { SERVERS: [1, 2], FILL_WAIT: 10, HELLO_WAIT: 3, SNAP_HZ: 10, IN_HZ: 10, PEER_TIMEOUT: 4, HOST_TIMEOUT: 15, CODE_CH: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" };
 function makeCode(R) { let s = ""; for (let i = 0; i < 6; i++) s += NET.CODE_CH[Math.floor(R() * NET.CODE_CH.length)]; return s; }
 function validCode(c) { return typeof c === "string" && c.length === 6 && [...c].every(ch => NET.CODE_CH.includes(ch)); }
 
