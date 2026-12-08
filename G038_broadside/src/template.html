@@ -3995,7 +3995,7 @@ function drawHarbor2D(c, T) {
 function draw(T, dt) {
   const c = ctx; resetT(c);
   const me = view && mode !== "menu" ? view.ships[meIdx] : null, myTeam = me ? me.team : 0;
-  const seen = o => o.team === myTeam || spotted(view, myTeam, o) || o.mark > 0 || o.tower || o.minion || o.boss;   // v0.7 소나에 찍힌 적은 시야 밖이어도 보임; v1.5 포탑·미니언은 항상 보임; v1.6 기함도
+  const seen = o => o.team === myTeam || spotted(view, myTeam, o) || o.mark > 0;   // v1.7 fog of war: 아군만 항상 보임, 적 포탑·미니언·기함도 시야 안에서만
   if (G3D_OK) { c.clearRect(0, 0, VW, VH); G3D.render(view && mode !== "menu" ? view : null, { C: CAM, T, dt: dt || 0, me: meIdx, myTeam, fx, part, seen, warm: introT > 0 ? 70 : mode === "play" ? null : 25 }); }
   else { drawSea(c, T); drawHarbor2D(c, T); }
   if (!view || mode === "menu") return;
