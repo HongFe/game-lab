@@ -80,6 +80,9 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 #nwChip .ui-stars .ui-icon{width:14px;height:14px}
 #nwChip small{font-weight:400;color:var(--ui-muted);font-size:12px}
 .g-chip-c b{color:var(--ui-text)}
+/* 라이벌 HUD 칩 */
+#srChip{height:36px;font-size:13px;padding:0 8px;gap:4px;cursor:default;opacity:.82;white-space:nowrap}
+#srChip.beat{opacity:1}
 .g-bump{animation:bump .35s var(--ui-in)}
 @keyframes bump{40%{transform:scale(1.14)}}
 #fc{align-self:center;max-width:100%;height:36px;font-size:14px;background:#fffaf0;border:1px solid rgba(90,69,53,.15)}
@@ -929,7 +932,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
   <canvas id="cv"></canvas>
   <div class="g-top" id="hud" hidden>
     <div class="g-row">
-      <span class="ui-chip" id="cCash" aria-label="현금"></span><button class="ui-chip" id="nwChip" aria-label="순자산 · 이웃 순위"></button><span class="ui-spacer"></span><span class="ui-chip" id="cDate"></span>
+      <span class="ui-chip" id="cCash" aria-label="현금"></span><button class="ui-chip" id="nwChip" aria-label="순자산 · 이웃 순위"></button><span class="ui-chip" id="srChip" hidden aria-label="라이벌 순자산"></span><span class="ui-spacer"></span><span class="ui-chip" id="cDate"></span>
     </div>
     <div class="g-row"><button class="ui-btn g-wal" id="bWallet" aria-label="지갑"></button><span class="ui-spacer"></span><button class="ui-btn icon" id="bTogether" aria-label="함께 · 친구 동네 · 채팅 · 랭킹"></button><button class="ui-btn icon" id="bWalk" aria-label="걸어서 동네 구경"></button><button class="ui-btn icon" id="bDex" aria-label="도감"></button><button class="ui-btn icon" id="bSet" aria-label="설정"></button></div>
     <span class="ui-chip" id="fc" hidden></span>
@@ -2094,6 +2097,32 @@ function castVote(G, me) {
 /* ---------- 이웃(라이벌) ---------- */
 function mkRivals(G) { G.rv = RIVALS.map((r, i) => ({ sid: r.sid, i, G: newGame(G.seed, { noTut: true, shadow: i, mk: G.mk, lx: G.lx || 0, r26: G.r26 || 0 }) })); }
 function stepRivals(G) { for (const R of G.rv) { const g = R.G; if (g.done) continue; botTurn(g, R.sid); endTurn(g); } }
+
+/* ---------- 단기 개선: 솔로 라이벌 NPC (매 턴 25%/50% 구매, 급매 무조건, LTV 50% 고정) ---------- */
+function mkSoloRival(G) {
+  // 플레이어와 같은 시드·시장·규칙, 다른 플레이어 난수열
+  const sg = newGame((G.seed ^ 0x9e3779b9) >>> 0, { noTut: true, mk: G.mk, lx: G.lx || 0, r26: G.r26 || 0 });
+  G.sr = { g: sg, passed: false, bust: false, bustShown: false };
+}
+function soloRivalTurn(G) {
+  const g = G.sr && G.sr.g; if (!g || g.done || G.sr.bust) return;
+  const avail = g.list.filter(L => !L.gone);
+  const hasHome = g.homes.length > 0;
+  const p = hash(g.seed, g.t, "srb") / 4294967296;
+  const urgent = avail.find(L => L.urgent);
+  const shouldBuy = !!(urgent || (p < (hasHome ? 0.25 : 0.5)));
+  if (shouldBuy) {
+    const cands = urgent ? [urgent].concat(avail.filter(L => !L.urgent)) : avail;
+    for (const L of cands) {
+      if (L.gone) continue;
+      L.acc = L.ask;
+      const v = L.v;
+      const loan = rd(Math.min(v * 0.5, loanLimit(g, LOT[L.lot].zone, v)));
+      const q = quoteBuy(g, L, "live", loan);
+      if (q.ok) { buy(g, L, "live", loan); break; }
+    }
+  }
+}
 // 저장에는 이웃을 넣지 않는다: 시드 + 선거 기록만으로 같은 이웃을 다시 만든다(결정적)
 function rebuildRivals(G) {
   mkRivals(G); const hist = {}; for (const e of G.polHist) hist[e.t] = e.camp;
@@ -4198,7 +4227,17 @@ function hud() {
   const rv = repOf(G); if (lastRep != null && rv !== lastRep) repFx(rv - lastRep); lastRep = rv;
   $("cDate").innerHTML = (G.pol && G.pol.camp ? '<i class="g-pdot" style="background:' + CAMPS[G.pol.camp].c + '"></i>' : I("calendar")) + '<span class="ui-num">' + Math.min(G.t, 24) + "/24</span><small>" + SEASONS[season(G.t)] + "</small>"; $("cDate").setAttribute("aria-label", Math.min(G.t, 24) + "턴 · " + year(G.t) + "년차 " + SEASONS[season(G.t)]);
   const rk = rankInfo();
-  $("nwChip").innerHTML = I("trending-up") + '<b class="ui-num">' + won(v) + "</b>" + (rk ? '<span class="g-rk">' + rk.now + "위" + (rk.d ? '<span class="' + (rk.d > 0 ? "g-up" : "g-dn") + '">' + (rk.d > 0 ? "▲" : "▼") + Math.abs(rk.d) + "</span>" : "") + "</span>" : "");
+  const lastSum = G.sumHist.length ? G.sumHist[G.sumHist.length - 1] : null;
+  const nwDelta = lastSum ? lastSum.nwD : null;
+  const deltaHtml = nwDelta != null && Math.abs(nwDelta) >= 10 ? ' <small style="font-size:11px;font-weight:700;color:' + (nwDelta >= 0 ? '#2f8a57' : '#c4504c') + '">' + (nwDelta >= 0 ? '▲' : '▼') + won(Math.abs(nwDelta)) + '</small>' : '';
+  $("nwChip").innerHTML = I("trending-up") + '<b class="ui-num">' + won(v) + "</b>" + deltaHtml + (rk ? '<span class="g-rk">' + rk.now + "위" + (rk.d ? '<span class="' + (rk.d > 0 ? "g-up" : "g-dn") + '">' + (rk.d > 0 ? "▲" : "▼") + Math.abs(rk.d) + "</span>" : "") + "</span>" : "");
+  // 솔로 라이벌 HUD 칩
+  const srEl = $("srChip");
+  if (srEl && G.sr) {
+    const srNw = G.sr.bust ? null : nw(G.sr.g);
+    srEl.hidden = false;
+    srEl.innerHTML = "👤 " + (G.sr.bust ? '<span style="color:var(--ui-muted)">파산</span>' : '<span>' + won(srNw) + '</span>');
+  } else if (srEl) { srEl.hidden = true; }
   const warn = G.strikes || quarterFlow(G) < 0 || (G.ten && G.ten.end - G.t <= 1 && G.ten.end >= G.t);
   $("bWallet").innerHTML = I("g-wallet") + "<span>지갑</span>" + (warn ? '<i class="g-wdot" aria-hidden="true"></i>' : "");
   $("bTogether").innerHTML = I("users");
@@ -4456,6 +4495,18 @@ function kLost() {
 let ctState = null;
 /* ---------- 2.3 돈길: 모든 돈 확인 버튼 바로 위, 같은 모양 (계산은 엔진 복사본 실행 = cfPreview) ---------- */
 function flowParts(G) { let inc = G.Y / 4 * SAVE_R + RENT_SAVE + (liveHome(G) ? 0 : homelessAid(G)); for (const h of G.homes) if (h.lease && h.lease.k === "w") inc += h.lease.rent; return { inc: rd(inc), int: rd(interestQ(G)), rent: rd(myRentQ(G)) }; }
+function nextFlowOneLiner(G) {
+  const sal = rd(G.Y / 4 * SAVE_R + RENT_SAVE);
+  const rent = G.homes.reduce((s, h) => h.lease && h.lease.k === "w" ? s + h.lease.rent : s, 0);
+  const intQ = rd(interestQ(G));
+  const qf = quarterFlow(G);
+  const parts = ['월급 ' + won(sal, 1)];
+  if (rent) parts.push('월세수입 +' + won(rent));
+  if (!liveHome(G) && myRentQ(G) > 0) parts.push('월세 −' + won(myRentQ(G)));
+  if (intQ > 0) parts.push('이자 −' + won(intQ));
+  parts.push('<b>예상 현금증감 ' + won(qf, 1) + '</b>');
+  return '<div class="g-nwf" style="font-size:12px;line-height:1.5">다음 턴 예상 수지: ' + parts.join(' / ') + '</div>';
+}
 function cfHtml(pv, o) {
   o = o || {}; const b = pv.before, a = pv.after, fc = v => v < 0 ? "g-dn" : "", arrow = !o.state && (a.flow !== b.flow);
   const l1 = `<div class="g-cf1">${I("g-wallet")}<span>분기 남는 돈</span><b class="ui-num ${fc(b.flow)}">${won(b.flow, 1)}</b>${arrow ? I("arrow-right", "sm") + `<b class="ui-num ${a.flow < b.flow ? (a.flow < 0 ? "g-dn" : "") : "g-up"}">${won(a.flow, 1)}</b>` : ""}${o.note ? noteChip(o.note, o.noteCtx) : ""}</div>`;
@@ -4820,6 +4871,21 @@ let skipAnim = false, turnMain = null, turnMainT = 0;   // 2.6: 이번 턴에 �
 async function endTurnFlow() {
   if (busy || !G || G.done) return; busy = true; handOff(); closeSheet();
   const t0 = G.t, rep = endTurn(G); syncTerms();
+  // 솔로 라이벌 한 턴 진행
+  if (!G.sr) mkSoloRival(G);
+  if (G.sr && !G.sr.bust) {
+    soloRivalTurn(G);
+    endTurn(G.sr.g);
+    if (G.sr.g.failed) { G.sr.bust = true; }
+    if (!G.sr.passed && nw(G) > nw(G.sr.g)) {
+      G.sr.passed = true;
+      notesQ.push({ ic: "trophy", txt: "🏆 라이벌을 앞질렀어요!" });
+    }
+    if (G.sr.bust && !G.sr.bustShown) {
+      G.sr.bustShown = true;
+      notesQ.push({ ic: "zap", txt: "라이벌이 파산했어요 😱" });
+    }
+  }
   await showSettle(rep);
   if (rep.failed) { busy = false; return finish(); }
   if (G.done) { busy = false; return finish(); }
@@ -5130,6 +5196,7 @@ function openMoney(tab) {
     ${b.deps ? `<div class="g-kv"><span>${I("g-key")}세입자에게 돌려줄 보증금</span><b class="ui-num ui-bad">${won(-b.deps)}</b></div>` : ""}
     <div class="g-kv"><span>${I("g-rep")}평판</span><b class="ui-num ${repOf(G) <= 1 ? "ui-bad" : ""}">${repOf(G)} / 5</b></div>
     <div class="g-need ${qf < 0 ? "bad" : ""}"><span>${I("g-wallet", "sm")} 분기마다 ${qf < 0 ? "· " + holdN + "턴 버팀" : "남는 돈"}</span><b class="ui-num">${won(qf, 1)}</b></div>
+    ${nextFlowOneLiner(G)}
     ${last ? `<span class="ui-cap">지난 분기 수입 · 지출</span>${sumHtml(last)}` : '<span class="ui-cap">첫 턴을 넘기면 분기 수입·지출이 보여요</span>'}
     ${pol}`;
   } else if (moneyTab === "home") body = homeTabHtml();
@@ -5301,7 +5368,7 @@ function startPlay(fresh) {
   $("bOffice").innerHTML = I("store") + "<span>복덕방</span>"; $("bHome").innerHTML = I("house") + "<span>내 집</span>"; $("bSide").innerHTML = I("g-brief") + "<span>부업</span>";
   $("bPhone").innerHTML = I("users") + "<span>함께</span>"; $("bChat").innerHTML = I("g-chat") + "<span>채팅</span>";
   $("bDex").innerHTML = I("book-open"); $("bSet").innerHTML = I("settings");
-  if (fresh) showChapter().then(() => { const hand = () => { if (tut === 1 && G.t === 1 && view === "map") handAt($("bOffice")); }; if (!save.coach && !BOT) startCoach(hand); else hand(); });   // 1장 카드 → (처음 한 번) 첫 안내 → 첫 손짓
+  if (fresh) showChapter().then(() => { const hand = () => { if (tut === 1 && G.t === 1 && view === "map") handAt($("bOffice")); }; if (!save.coach && !BOT) { save.coach = 1; store.set(save); setTimeout(() => UI.toast("🏪 복덕방 버튼을 눌러 집을 보세요!", 3000, "top"), 500); hand(); } else hand(); });   // 1장 카드 → 첫 안내(간단 한 줄 힌트) → 첫 손짓. 멀티스텝 코치는 설정 → 처음 안내에서
   else { if (tut === 1) setTimeout(() => handAt($("bOffice")), 700); nextFlow(); }
 }
 $("bOffice").onclick = () => { if (busy) return; handOff(); openOffice(G.list.some(L => L.b === "g" && !L.gone) ? "g" : "m"); };
