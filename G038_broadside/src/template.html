@@ -385,9 +385,9 @@ canvas#gl{pointer-events:none}
 #shop .sh-card:not(.leg) .ic .ui-icon,#shop .sh-card:not(.leg) .ic .g-art{width:30px;height:30px}
 #pads{position:absolute;left:var(--ui-s3);bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom)) + 56px);display:flex;gap:5px;z-index:40}
 #pads[hidden]{display:none}
-#pads button{appearance:none;border:0;width:46px;height:46px;border-radius:12px;background:rgba(14,32,52,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 12px/1 var(--ui-font);letter-spacing:-.03em;white-space:nowrap;cursor:pointer;box-shadow:inset 0 -3px 0 var(--pc),var(--ui-shadow1);touch-action:manipulation}
-#pads button .ui-icon{width:20px;height:20px;color:var(--pc)}
-#pads button:active{scale:.95}
+#pads button{appearance:none;border:0;width:46px;height:46px;border-radius:12px;background:linear-gradient(180deg,rgba(28,52,80,.92),rgba(10,24,40,.92));backdrop-filter:blur(6px);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 12px/1 var(--ui-font);letter-spacing:-.03em;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px color-mix(in srgb,var(--pc) 45%,transparent),0 4px 12px rgba(0,0,0,.35);touch-action:manipulation;transition:scale .08s,filter .08s}
+#pads button .ui-icon{width:20px;height:20px;color:var(--pc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--pc) 80%,transparent))}
+#pads button:active{scale:.93;filter:brightness(1.15)}
 @media (max-height:520px){#pads{bottom:calc(max(var(--ui-s3),env(safe-area-inset-bottom)) + 52px)}#pads button{height:44px}}
 /* v1.5 빠른 구매 바 */
 #qBar{position:absolute;left:0;right:0;bottom:calc(var(--ui-s5) + 68px);display:flex;gap:8px;padding:0 12px 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:39;-webkit-overflow-scrolling:touch}
@@ -1998,8 +1998,9 @@ function botInput(m, sh, mem) {
     const goal = { x: AW / 2, y: sh.team === 0 ? 100 : AH - 100 };
     let best = null, bd = 300;
     for (const o of m.ships) { if (o.team !== sh.team && !o.dead && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; best = o; } } }
-    const tg = best || goal; const dx = tg.x - sh.x, dy = tg.y - sh.y, d = hyp(dx, dy) || 1;
-    return { mx: dx / d, my: dy / d };
+    const tg = best || goal; const dx = tg.x - sh.x, dy = tg.y - sh.y, d = hyp(dx, dy);
+    if (!best && d < 80) { sh.dead = 3; return { mx: 0, my: 0 }; }   // 적 기지 도달 → 소멸
+    return { mx: dx / (d || 1), my: dy / (d || 1) };
   }
   if (sh.boss) {   // v1.6 기함: 느리게 적 기지로 전진
     if (sh.dead) return { mx: 0, my: 0 };
@@ -4695,7 +4696,7 @@ function renderShop() {
   const me = meShip(), el = $("shop"); if (!me || !shopOn) return;
   const g0 = el.querySelector(".sh-grid"), keepY = g0 && el.dataset.tab === shopTab ? g0.scrollTop : 0;
   const its = shopTab === "hull" ? ["hull2", "hull3"] : shopTab === "ship" ? [] : Object.keys(ITEM).filter(k => ITEM[k].tab === shopTab).sort((a, b) => (SUBW[a] && SUBW[b] ? itemCost(a) - itemCost(b) : 0));   // v0.7 무기 칸은 값 순서(싼 것 위)
-  const mains = WEAP_KEYS.filter(w => MAIN_TAB[w] === shopTab).sort((a, b) => (b === me.w) - (a === me.w));
+  const mains = [];   // 출전 무기 카드 상점에서 숨김 (판 중 변경 불가로 혼란 유발)
   let say;
   if (shopDetail) { const D0 = ITEM[shopDetail] || (LEG[shopDetail] ? { n: LEG[shopDetail].n, c: LEG_DESC[shopDetail] } : { n: WEAPONS[shopDetail].n, c: "출전 전에 고른 주무기. 판 중에는 바꿀 수 없다." }); say = `<div class="sh-say">${D0.n}<small>${D0.c}</small></div>`; }
   else if (shopSay && shopSay.rec) { const r = ITEM[shopSay.rec]; say = `<div class="sh-say rec" data-it="${shopSay.rec}">${icItem(shopSay.rec)}<span>${r.n} <span class="ui-cap">추천</span>${symHtml(shopSay.rec) ? "<br>" + symHtml(shopSay.rec) : ""}</span></div>`; }
