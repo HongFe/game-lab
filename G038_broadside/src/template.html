@@ -2337,7 +2337,7 @@ function makeOnline(tp, opt) {
     ch.on((ev, p) => {
       if (ev === "hi" && M.host && M.phase === "hello") M.hellos[p.id] = p;
       if (ev === "hi" && M.host && M.phase === "play") ch.send("start", { roster: M.roster, seed: M.seed });
-      if (ev === "start" && !M.host && M.phase !== "play") { M.roster = p.roster; M.seed = p.seed; M.phase = "play"; M.view = viewFromRoster(M.roster); M.lastSnap = clock(); on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: false }); }
+      if (ev === "start" && !M.host && M.phase !== "play") { M.roster = p.roster; M.seed = p.seed; M.phase = "play"; M.view = viewFromRoster(M.roster); M.lastSnap = clock(); setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: false }), 1300); }
       if (ev === "in" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) { const prev = M.inputs[i] || {}; M.inputs[i] = { mx: clamp(+p.mx || 0, -1, 1), my: clamp(+p.my || 0, -1, 1), sk: (p.k || 0) > (prev.k || 0), k: p.k || 0, sk2: (p.k2 || 0) > (prev.k2 || 0), k2: p.k2 || 0 }; M.seen[i] = clock(); if (M.roster[i].away) { M.roster[i].away = 0; M.m.ships[i].bot = false; on("peer", { i, back: 1 }); } } }
       if (ev === "buy" && M.host && M.roster && M.phase === "play") { const i = M.roster.findIndex(x => x.id === p.id && !x.bot && x.id !== me.id); if (i >= 0 && (p.k === "buy" || p.k === "sell") && typeof p.it === "string" && p.it.length < 12) { const q = M.buys[i] || (M.buys[i] = []); if (q.length < 4) q.push({ k: p.k, it: p.it }); } }   // 사기 요청: 방장이 다음 걸음에 금화·자리·칸을 확인해 반영
       if (ev === "s" && !M.host && M.phase === "play") { M.lastSnap = clock(); const v = viewFromRoster(M.roster); applySnap(v, p); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
@@ -2357,7 +2357,8 @@ function makeOnline(tp, opt) {
     M.m = newMatch(M.seed, M.roster); M.phase = "play";
     M.roster.forEach((p, i) => { M.seen[i] = clock(); if (!p.bot) M.mems[i] = {}; });
     M.ch.send("start", { roster: M.roster, seed: M.seed });
-    on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: true });
+    // 클라이언트 메시지 도달 시간 고려해 1.5초 후 호스트도 시작 → VS 화면 동시 출력
+    setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: true }), 1500);
   }
   // 방장: 판 한 걸음(30Hz)을 돌리고 초당 10번 상태를 보낸다. 입력이 4초 끊긴 사람 배는 봇이 맡는다
   O.hostStep = function (myInput, onEv) {
@@ -4632,7 +4633,7 @@ const KEEPER = {   // v0.5: 보급관(항만 보급소) 한 줄 — 짧은 작�
 };
 // 문 사장(여덟손 문어) 얼굴 — 캐릭터 그림이라 아이콘 대신 색 그림
 const KEEPER_FACE = `<svg class="sh-face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1d3a5c" stroke="#ffcf4d" stroke-width="2.5"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#ffcf4d" stroke-width="1" opacity=".55"/><g fill="none" stroke="#e9f1ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 35V17"/><path d="M15.5 26a8.5 8.5 0 0 0 17 0"/><path d="M13 26h4M31 26h4"/><circle cx="24" cy="13.5" r="3"/><path d="M19 20h10"/></g></svg>`;   // 보급관 배지(닻 휘장)
-let remoteSaid = false, shopOn = false, shopAuto = false, shopTab = "mid", shopSay = null, shopSig = "", sellArm = null, pendBuy = null, shopFirstOpen = true, magicSaid = false, lpTimer = 0, lpFired = false, shopDetail = null, atMarketShop = false;
+let remoteSaid = false, shopOn = false, shopAuto = false, shopTab = "mid", shopSay = null, shopSig = "", sellArm = null, pendBuy = null, shopFirstOpen = true, magicSaid = false, lpTimer = 0, lpFired = false, shopDetail = null, atMarketShop = false, lockedTab = null;
 const meShip = () => view && mode === "play" ? view.ships[meIdx] : null;
 const shopReady = s => !!s && canShop(s);   // 부두·시장(제값·전설 배·상점 패드)
 const shopOpen = s => !!s && !!view && !view.noShop;   // v0.9 원격 보급: 살아 있으면 어디서든 시트를 연다
@@ -4643,7 +4644,13 @@ function symHtml(it) {   // 상성 기호(글 대신): 무기 = 강한 배 ▲ /
   const S = ITEM[it] && ITEM[it].sym; return S ? `<span class="g-sym">${S.map(x => `<span class="dn">${x[0]}▼</span>`).join(" ")}</span>` : "";
 }
 function shopAct(a) {   // 방장·혼자 판: 다음 걸음에 반영 · 참가자: 방장에게 요청(방장이 확인해 반영)
-  if (matchKind === "client") { if (online) online.clientShop(a); } else pendBuy = a;
+  if (matchKind === "client") {
+    if (online) {
+      online.clientShop(a);
+      // LEG ship 구매 시 클라이언트 view 즉시 반영 — 스냅샷 도착 전 freeze 방지
+      if (a.k === "buy" && LEG[a.it]) { const ms = meShip(); if (ms) { const tr = legTrade(ms); ms.gold = Math.max(0, ms.gold - LEG[a.it].cost + tr); setLegend(ms, a.it); renderShop(); } }
+    }
+  } else pendBuy = a;
 }
 function recItem(me) {   // 추천 카드: 상대 조합을 보고 막는 품목 하나(살 수 있고 아직 없을 때만)
   const it = counterPick(view, me); return it && !shopCheck(view, me, { k: "buy", it }) ? it : null;
@@ -4654,7 +4661,7 @@ function openShop(auto, tab) {
   $("shop").dataset.mk = atMarketShop ? "1" : "";
   shopOn = true; shopAuto = !!auto; sellArm = null; shopDetail = null;
   const sheet = $("shop"); sheet.classList.add("on"); if ($("pads")) $("pads").hidden = true; padsOn = false;
-  if (tab) { shopTab = tab; const d = PAD_DEF.find(x => x[0] === tab); shopSay = { t: atMarketShop && tab === "ship" ? KEEPER.market : tab === "ship" ? KEEPER.yard : `${d ? d[3] : ""} 상점입니다.` }; shopFirstOpen = false; shopSig = ""; renderShop(); hideTip(); return; }
+  if (tab) { shopTab = tab; lockedTab = atMarketShop ? null : tab; const d = PAD_DEF.find(x => x[0] === tab); shopSay = { t: atMarketShop && tab === "ship" ? KEEPER.market : tab === "ship" ? KEEPER.yard : `${d ? d[3] : ""} 상점입니다.` }; shopFirstOpen = false; shopSig = ""; renderShop(); hideTip(); return; }
   if (shopFirstOpen) { shopFirstOpen = false; shopSay = { t: !save.shopT ? KEEPER.first : KEEPER.enter }; if (!save.shopT) { save.shopT = 1; persist(); } }
   else if (!canShop(me) && !remoteSaid) { remoteSaid = true; shopSay = { t: KEEPER.remote }; }
   else if (view.t >= ECON.magicAt && !magicSaid) { magicSaid = true; shopSay = { t: KEEPER.magic }; shopTab = "magic"; }
@@ -4662,7 +4669,7 @@ function openShop(auto, tab) {
   else { const r = recItem(me); shopSay = r ? { rec: r } : { t: KEEPER.neutral }; if (r) shopTab = itemTab(r); }
   shopSig = ""; renderShop(); hideTip();
 }
-function closeShop() { shopOn = false; shopAuto = false; shopTouch = false; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); }
+function closeShop() { shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); }
 function shopCard(it, me) {
   const I0 = ITEM[it], isHull = it === "hull2" || it === "hull3", a = { k: "buy", it: isHull ? "hull" : it };
   const owned = isHull ? me.hull >= (it === "hull2" ? 2 : 3) : me.sec === it || (me.mods || []).includes(it);
@@ -4716,7 +4723,7 @@ function renderShop() {
   const shopHeadHtml = `<div class="sh-head"><span class="sh-title">${I(curTabDef[1])}${shopTab === "ship" ? (atMarketShop ? "비밀 항구 조선소" : "조선소") : curTabDef[2] + " 상점"}</span></div>`;
   el.innerHTML = `<div class="sh-top">${KEEPER_FACE}${say}${locBadge}<button class="ui-btn icon sh-x" id="shX" aria-label="닫기">${I("x")}</button></div>
   ${shopHeadHtml}
-  <div class="sh-tabs">${SHOP_TABS.map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
+  <div class="sh-tabs">${(lockedTab ? SHOP_TABS.filter(([k]) => k === lockedTab) : SHOP_TABS).map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
   <div class="sh-grid">${shopTab === "ship" ? LEG_KEYS.map(k => legCard(k, me)).join("") : its.map(it => shopCard(it, me)).join("") + mains.map(w => mainCard(w, me)).join("")}</div>
   <div class="sh-inv">${inv}</div>`;
   el.querySelectorAll("[data-lp]").forEach(sp => sp.appendChild(legImg(sp.dataset.lp)));
@@ -4857,7 +4864,7 @@ function startIntro(force) {
   cineOn = false; cineSkipped = false; $("cine").hidden = true; $("game").classList.remove("cine");
   if (TEST && !force) { introT = 0; return; }
   introT = INTRO + CINE; introN = -1; const el = $("vs"), myT = view.ships[meIdx].team;
-  const row = t => view.ships.filter(s => s.team === t).map(s => `<div class="vs-m${s.i === meIdx ? " me" : ""}" data-pic="${s.s}${s.v ? "V" : ""}:${t === myT ? 0 : 1}"><span></span>${esc(!s.bot && matchKind !== "local" ? s.name || "" : shipName(s.s, s.v))}</div>`).join("");
+  const row = t => view.ships.filter(s => s.team === t && (!s.bot || matchKind === "local")).map(s => `<div class="vs-m${s.i === meIdx ? " me" : ""}" data-pic="${s.s}${s.v ? "V" : ""}:${t === myT ? 0 : 1}"><span></span>${esc(matchKind !== "local" ? s.name || "" : shipName(s.s, s.v))}</div>`).join("");
   el.innerHTML = `<div class="vs-row"><div class="vs-team b">${row(myT)}</div><span class="vs-x">VS</span><div class="vs-team r">${row(1 - myT)}</div></div><div id="vsN" style="height:72px"></div>`;
   el.querySelectorAll("[data-pic]").forEach(d => { const [s, t] = d.dataset.pic.split(":"); d.querySelector("span").replaceWith(shipPic(s, +t)); });
   el.hidden = true; el.classList.remove("on");
