@@ -3306,6 +3306,10 @@ function hullPath(c, s, r) {
   if (s === "dd") { c.moveTo(r * 1.5, 0); c.quadraticCurveTo(r * .5, -r * .62, -r * 1.15, -r * .46); c.lineTo(-r * 1.25, r * .46); c.quadraticCurveTo(r * .5, r * .62, r * 1.5, 0); }
   else if (s === "cr") { c.moveTo(r * 1.35, 0); c.quadraticCurveTo(r * .7, -r * .72, -r * .95, -r * .6); c.lineTo(-r * 1.15, 0); c.lineTo(-r * .95, r * .6); c.quadraticCurveTo(r * .7, r * .72, r * 1.35, 0); }
   else if (s === "bb") { c.moveTo(r * 1.3, 0); c.quadraticCurveTo(r * .9, -r * .78, -r * .8, -r * .72); c.quadraticCurveTo(-r * 1.2, -r * .5, -r * 1.2, 0); c.quadraticCurveTo(-r * 1.2, r * .5, -r * .8, r * .72); c.quadraticCurveTo(r * .9, r * .78, r * 1.3, 0); }
+  else if (s === "ff") { c.moveTo(r * 1.6, 0); c.quadraticCurveTo(r * .4, -r * .5, -r * 1.2, -r * .36); c.lineTo(-r * 1.3, r * .36); c.quadraticCurveTo(r * .4, r * .5, r * 1.6, 0); }
+  else if (s === "mn") { c.moveTo(r * 1.1, 0); c.quadraticCurveTo(r * .8, -r * .9, -r * .7, -r * .82); c.quadraticCurveTo(-r * 1.1, -r * .6, -r * 1.15, 0); c.quadraticCurveTo(-r * 1.1, r * .6, -r * .7, r * .82); c.quadraticCurveTo(r * .8, r * .9, r * 1.1, 0); }
+  else if (s === "pt") { c.moveTo(r * 1.7, 0); c.quadraticCurveTo(r * .3, -r * .4, -r * 1.3, -r * .3); c.lineTo(-r * 1.4, r * .3); c.quadraticCurveTo(r * .3, r * .4, r * 1.7, 0); }
+  else if (s === "bs") { c.moveTo(r * 1.25, 0); c.quadraticCurveTo(r * .95, -r * .84, -r * .85, -r * .78); c.quadraticCurveTo(-r * 1.25, -r * .55, -r * 1.3, 0); c.quadraticCurveTo(-r * 1.25, r * .55, -r * .85, r * .78); c.quadraticCurveTo(r * .95, r * .84, r * 1.25, 0); }
   else { c.ellipse(0, 0, r * 1.45, r * .5, 0, 0, Math.PI * 2); }
   c.closePath();
 }
@@ -4353,8 +4357,10 @@ const I = (n, c) => UI.icon(n, c);
 // v0.5.1 그림: Higgsfield 생성 이미지(사용자가 웹에서 생성 · 이미지 일부 AI 생성). build.mjs 가 art/web/*.webp 를 window.G038_ART(base64)로 넣고,
 // 여기서 한 번 blob 주소로 바꿔 쓴다(실행 중 외부 요청 없음). 그림이 없는 항목·읽기 실패는 원래 선 아이콘·3D 초상 그대로
 const ART_OF = { gun: "wpn_naval_gun", torp: "wpn_torpedo", msl: "wpn_antiship_missile", mg: "wpn_autocannon", snipe: "wpn_railgun", clam: "wpn_depth_charge",
+  mine: "wpn_mine",
   whale: "mod_reactive_armor", bubble: "wpn_smoke_chaff", dolphin: "mod_gas_turbine", wind: "mod_radar", barnacle: "mod_damage_control", aa: "wpn_ciws" };
-const SHIP_ART = { dd: "ship_destroyer", cr: "ship_cruiser", bb: "ship_battleship", ss: "ship_submarine" };
+const SHIP_ART = { dd: "ship_destroyer", cr: "ship_cruiser", bb: "ship_battleship", ss: "ship_submarine",
+  ff: "ship_ff", mn: "ship_monitor", pt: "ship_pt", bs: "ship_yamato" };
 const ART_URL = {}, artImgs = [];
 try { for (const [k, b] of Object.entries(window.G038_ART || {})) { const bin = atob(b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   ART_URL[k] = URL.createObjectURL(new Blob([u8], { type: "image/webp" })); const im = new Image(); im.src = ART_URL[k]; artImgs.push(im); } } catch (e) { }
@@ -4695,7 +4701,7 @@ function openShop(auto, tab) {
   else { const r = recItem(me); shopSay = r ? { rec: r } : { t: KEEPER.neutral }; if (r) shopTab = itemTab(r); }
   shopSig = ""; renderShop(); hideTip();
 }
-function closeShop() { shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); }
+function closeShop() { shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
 function shopCard(it, me) {
   const I0 = ITEM[it], isHull = it === "hull2" || it === "hull3", a = { k: "buy", it: isHull ? "hull" : it };
   const owned = isHull ? me.hull >= (it === "hull2" ? 2 : 3) : me.sec === it || (me.mods || []).includes(it);
