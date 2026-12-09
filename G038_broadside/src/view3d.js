@@ -681,6 +681,7 @@ G3D.render = function (v, o) {
   else v.ships.forEach((s, i) => {
     const key = (s.L || (s.v ? s.s + "V" : s.s)) + (s.team === o.myTeam ? 0 : 1); let so = shipObj[i];
     if (!so || so.key !== key) { if (so) scene.remove(so.m.g); so = shipObj[i] = { key, m: newShip(key) }; scene.add(so.m.g); }
+    if (so.id !== s.id) { so.id = s.id; so.d0 = 0; so.pa = null; so.bank = 0; }   // v2.1.6 Codex 검수: 같은 칸에 다른 배(id)가 오면 침몰 기준·회전 이력 초기화
     const md = so.m, L = D.look[s.s], en = s.team !== o.myTeam;
     if (!s.dead) so.d0 = 0; else if (!so.d0 || s.dead > so.d0) so.d0 = s.dead;   // 가라앉기 시작 = 격침된 순간(부활 대기가 4초보다 길어도 위로 떠오르지 않게)
     const sinkT = s.dead ? so.d0 - s.dead : -1;

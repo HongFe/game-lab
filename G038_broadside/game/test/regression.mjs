@@ -64,9 +64,13 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
     const run = sec => { for (let n = 0; n < sec / api4.DT && !mm.over; n++) api4.step(mm, mm.ships.map((s, i) => i < 2 ? { mx: 0, my: 0 } : api4.botInput(mm, s, mem[i] || (mem[i] = {}))), null); };
     run(41); const v1 = snap(), t1 = same(v1), mn = v1.ships.filter(s => s.minion).length;
     run(150); const v2 = snap(), t2 = same(v2), rb = v2.ships.filter(s => s.boss || /^rf/.test(s.id)).length;
+    run(400); const v4 = snap(), t4 = same(v4), late = mm.ships.length;   // Codex 검수: 10분 가까이(후반 100척 넘음)
+    const bad = api4.viewFromRoster(r2), sb = JSON.parse(JSON.stringify(api4.encodeSnap(mm, 2, []))); sb.xm.push(["evil", 0, 0, "bb", "gun", 0, 9, 9], ["evil2", 99999, 0, "bb", "gun", 0, 9, 9], [mm.ships[5].id, 6, 0, "bb", "gun", 0, 9, 9]);
+    api4.applySnap(bad, sb); const guard = bad.ships[0].id === "h" && bad.ships.length === mm.ships.length && bad.ships.every(Boolean) && bad.ships[6].id === mm.ships[6].id;
+    const vA = snap(); vA.ships[7] = { ...vA.ships[7], id: "swap", x: vA.ships[7].x + 300 }; const o2 = api4.viewFromRoster(r2); api4.lerpView(o2, vA, v4, .5); const swap = o2.ships[7].id === v4.ships[7].id && Math.abs(o2.ships[7].x - v4.ships[7].x) < 1;
     const out = api4.viewFromRoster(r2); api4.lerpView(out, v1, v2, .5); const tl = out.ships.length === v2.ships.length && out.ships.every((s, i) => s.id === v2.ships[i].id);
     const v3 = { ...v1, ships: v1.ships.slice() }; api4.lerpView(out, v1, v3, 1); const shrink = out.ships.length === v1.ships.length;
-    ok("R47", t0 && tw === 4 && t1 && mn >= 6 && t2 && rb >= 4 && tl && shrink, "온라인 참가자: 로스터 밖 배(포탑·초계정·지원 전함·기함)도 같은 id·팀·역할·위치로 생성, 보간 판도 늘고 줆", JSON.stringify({ t0, tw, t1, mn, t2, rb, tl, shrink, n: mm.ships.length, t: Math.round(mm.t) })); }
+    ok("R47", t0 && tw === 4 && t1 && mn >= 6 && t2 && rb >= 4 && tl && shrink && t4 && late > 64 && guard && swap, "온라인 참가자: 로스터 밖 배(포탑·초계정·지원 전함·기함)도 같은 id·팀·역할·위치로 생성, 보간 판도 늘고 줆", JSON.stringify({ t0, tw, t1, mn, t2, rb, tl, shrink, t4, late, guard, swap, n: mm.ships.length, t: Math.round(mm.t) })); }
   // R23 토마호크(후드함 두 번째 스킬): 600 떨어진 적에게 날아가 명중
   { const api2 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,setLegend,useSkill2,LSK,DT};")();
     const m2 = api2.newMatch(5, ro), [me, sp] = m2.ships, foe = m2.ships.find(s => s.team === 1);
@@ -244,6 +248,10 @@ async function runtime() {
         const sk=document.querySelectorAll('#box .lo-det .lo-skc').length,bars=document.querySelectorAll('#box .lo-det .lo-bar').length,nx=!!document.querySelector('#box .lo-det .lo-nx');
         const other=ts.find(t=>t.dataset.s!==save.lo.s&&!t.dataset.lock);other&&other.click();await W(100);const arrow=document.querySelectorAll('#box .lo-det .up, #box .lo-det .dn').length;menu();return {fr:Math.min(...fr).toFixed(2),txt:Math.max(...txt),sk,bars,nx,arrow}})()`);
       ok("R46", +r46.fr >= .6 && r46.txt <= 5 && r46.sk === 2 && r46.bars === 3 && r46.nx && r46.arrow >= 1, "배 고르기: 실루엣 ≥60% · 타일 글 ≤5 · 상세 스킬 카드 2 · 체력/속도/화력 · 다음 해금 · 바꾸면 ▲▼", JSON.stringify(r46)); }
+
+    // R48 Codex 검수(v2.1.6): 장갑 카드 ▲▼ = 쌓인 보너스 차이(Lv2→Lv3 체력 +6%), 회복 무기는 '회복', 없는 값은 비교 안 함
+    { await start(9148); const r48 = await ev(`(()=>{const me=meShip();me.hull=2;const h=diffLine(me,"hull3");me.hull=1;const heal=SUB_KEYS.find(k=>SUBW[k].heal&&SUBW[k].dmg==null);const st=heal?wStats(SUBW[heal]):[];return {h,heal,lb:st.map(x=>x[0]+":"+x[1]).join(",")}})()`);
+      ok("R48", /체력 ▲\+6%/.test(r48.h) && !/▼/.test(r48.h) && (!r48.heal || (/회복:/.test(r48.lb) && !/피해:/.test(r48.lb))), "상점 ▲▼: 장갑은 쌓인 보너스 차이 · 회복 무기는 회복 · 없는 값은 비교 안 함", JSON.stringify(r48)); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();

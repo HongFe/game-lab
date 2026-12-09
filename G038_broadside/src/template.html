@@ -2308,14 +2308,20 @@ function encodeSnap(m, seq, ev) {
 }
 // v2.1.5 지시 #166: 로스터 밖 배(포탑·초계정 웨이브·지원 전함·기함) — 안정된 id + 순번 + 팀 + 함종 + 역할로 참가자 화면에도 만든다
 const XROLE = ["tower", "minion", "boss"];
-function shipMeta(s) { return [s.id, s.i, s.team, s.s, s.w, XROLE.reduce((b, k, j) => b | (s[k] ? 1 << j : 0), 0), s.r, s.max, s.name]; }
-function shipFromMeta(a) { const [id, i, team, sk, w, rl, r, max, name] = a; const S = SHIPS[sk] || SHIPS.bb;
+const XMAX = 1024;   // Codex 검수: 10분 판이면 웨이브·지원으로 100척 넘게 쌓인다 — 넉넉히
+const XNAME = (rl, id, t) => rl & 1 ? (t === 0 ? "아군 포탑" : "적 포탑") : rl & 2 ? "초계정" : rl & 4 ? "기함 야마토" : /^rf/.test(id) ? "지원 전함" : "배";
+function shipMeta(s) { return [s.id, s.i, s.team, s.s, s.w, XROLE.reduce((b, k, j) => b | (s[k] ? 1 << j : 0), 0), s.r, s.max]; }   // 이름은 보내지 않음(역할로 만듦, 대역폭)
+function shipFromMeta(a) { const [id, i, team, sk, w, rl, r, max] = a, name = typeof a[8] === "string" ? a[8] : XNAME(rl, id, team); const S = SHIPS[sk] || SHIPS.bb;
   const o = { i, id, name, team, s: SHIPS[sk] ? sk : "bb", w, v: 0, sl: 0, cd0: S.cd, bot: true, noRespawn: rl ? true : false, r, max, hp: max, x: 0, y: 0, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: 0, earn: 0, buys: 0, sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 };
   XROLE.forEach((k, j) => { if (rl & 1 << j) o[k] = true; }); return o; }
 // 참가자 쪽: 받은 상태 두 개 사이를 보간한 '보이는 판'
 function applySnap(view, sn) {
-  if (sn.xm) for (const a of sn.xm) if (a && Number.isInteger(a[1]) && a[1] >= 0 && a[1] < 64 && (!view.ships[a[1]] || view.ships[a[1]].id !== a[0])) view.ships[a[1]] = shipFromMeta(a);
-  if (sn.sh && view.ships.length > sn.sh.length) view.ships.length = sn.sh.length;   // 방장 판에 없는 배는 지움
+  const nR = view.nR != null ? view.nR : 0, N = Array.isArray(sn.sh) ? Math.min(sn.sh.length, XMAX) : 0;
+  if (Array.isArray(sn.xm)) { const ids = new Set(view.ships.slice(0, nR).map(s => s.id));   // Codex 검수: 메타는 로스터 칸(0..nR-1)을 못 덮고, 순번·id·필수 필드가 맞아야만 반영
+    for (const a of sn.xm) { if (!Array.isArray(a) || typeof a[0] !== "string" || !Number.isInteger(a[1]) || a[1] < nR || a[1] >= N || (a[2] !== 0 && a[2] !== 1) || ids.has(a[0]) || !(+a[6] > 0) || !(+a[7] > 0)) continue; ids.add(a[0]);
+      if (!view.ships[a[1]] || view.ships[a[1]].id !== a[0]) view.ships[a[1]] = shipFromMeta(a); } }
+  if (view.ships.length > Math.max(N, nR)) view.ships.length = Math.max(N, nR);   // 방장 판에 없는 배는 지움
+  for (let i = nR; i < view.ships.length; i++) if (!view.ships[i]) { view.ships[i] = shipFromMeta(["gap" + i, i, 0, "bb", "gun", 0, 1, 1]); view.ships[i].dead = 1; }   // 메타가 빠진 칸은 가라앉은 자리표시(빈 칸 금지)
   view.t = sn.T / 100; view.score = sn.sc; view.ot = !!sn.ot; view.over = !!sn.ov; view.win = sn.win;
   sn.sh.forEach((a, i) => { const s = view.ships[i]; if (!s) return; s.x = a[0] / 10; s.y = a[1] / 10; s.a = a[2] / 100; s.hp = a[3] / 10; s.dead = a[4] & 1 ? Math.max(.01, a[5] / 10) : 0; s.dive = a[4] & 2 ? 1 : 0; s.wall = a[4] & 4 ? 1 : 0; s.dash = a[4] & 8 ? 1 : 0; s.inv = a[4] & 16 ? 1 : 0; s.flash = a[4] & 32 ? .1 : 0; s.pow = a[4] & 64 ? 1 : 0; s.boost = a[4] & 128 ? 1 : 0; s.scd = a[6] / 10; s.kills = a[7]; s.deaths = a[8]; s.dmg = a[9];
     if (a.length > 10) { s.gold = a[10]; s.sec = a[11] >= 0 ? SUB_KEYS[a[11]] : null; s.hull = a[12]; s.mods = MOD_KEYS.filter((k, j) => a[13] & 1 << j); s.chg = a[14] / 10; s.ctg = a[15]; s.bub = a[16] & 1; s.slow = a[16] & 2 ? .1 : 0; s.shb = a[16] & 4 ? 1 : 0; s.ob = a[16] & 8 ? 1 : 0; s.streak = a[17]; s.max = a[18] / 10; s.earn = a[19]; s.buys = a[20]; s.ch = a[21] || 0; }
@@ -2346,7 +2352,7 @@ function lerpView(out, A, B, u) { // A·B: applySnap 결과. 배·탄 위치 보
   out.crates = B.crates; out.posts.forEach((p, i) => Object.assign(p, B.posts[i])); out.cenT = B.cenT; out.cenN = B.cenN;
   out.t = A.t + (B.t - A.t) * u; out.score = B.score; out.ot = B.ot; out.over = B.over; out.win = B.win;
 }
-function viewFromRoster(roster) { return { t: 0, score: [0, 0], ships: roster.map((p, i) => ({ i, id: p.id, name: p.name, team: p.team, s: p.lo.s, w: p.lo.w, v: p.lo.v ? 1 : 0, sl: p.lo.sl | 0, cd0: p.lo.v && VARS[p.lo.s].cd || SHIPS[p.lo.s].cd, bot: !!p.bot, r: SHIPS[p.lo.s].r, max: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, hp: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, x: spawnPos(p.team, 0).x, y: spawnPos(p.team, 0).y, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: ECON.start, earn: ECON.start, buys: 0, sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 })), proj: [], forts: FORT_AT.map(([x, y], i) => { const o = i < 2 ? 0 : (i === 3 || i === 4) ? 1 : -1; return { i, x, y, owner: o, prog: o === 0 ? 1 : o === 1 ? -1 : 0, lock: 0, n: [0, 0] }; }), crates: [], posts: POSTS.map(([x, y], i) => ({ i, x, y, owner: -1, prog: 0 })), cenT: CENTER.first, cenN: 0 }; }
+function viewFromRoster(roster) { return { nR: roster.length, t: 0, score: [0, 0], ships: roster.map((p, i) => ({ i, id: p.id, name: p.name, team: p.team, s: p.lo.s, w: p.lo.w, v: p.lo.v ? 1 : 0, sl: p.lo.sl | 0, cd0: p.lo.v && VARS[p.lo.s].cd || SHIPS[p.lo.s].cd, bot: !!p.bot, r: SHIPS[p.lo.s].r, max: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, hp: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, x: spawnPos(p.team, 0).x, y: spawnPos(p.team, 0).y, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: ECON.start, earn: ECON.start, buys: 0, sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 })), proj: [], forts: FORT_AT.map(([x, y], i) => { const o = i < 2 ? 0 : (i === 3 || i === 4) ? 1 : -1; return { i, x, y, owner: o, prog: o === 0 ? 1 : o === 1 ? -1 : 0, lock: 0, n: [0, 0] }; }), crates: [], posts: POSTS.map(([x, y], i) => ({ i, x, y, owner: -1, prog: 0 })), cenT: CENTER.first, cenN: 0 }; }
 
 // ───────── 카메라 (고정 각도 쿼터뷰: 내 배를 따라가며 비스듬히 내려다본다 — 그림·자체 검사가 같이 쓴다) ─────────
 // 바다를 땅(z=0)으로 보는 원근 투영. 카메라는 늘 '내 진영 → 적 진영'을 위쪽으로 본다(빨강 팀이면 180° 돌림)
@@ -2514,7 +2520,7 @@ function makeOnline(tp, opt) {
       if (ev === "start" && !M.host && M.phase !== "play") { M.roster = p.roster; M.seed = p.seed; M.phase = "play"; M.view = viewFromRoster(M.roster); M.lastSnap = clock(); setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: false }), 1300); }
       if (ev === "in" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) { const prev = M.inputs[i] || {}; M.inputs[i] = { mx: clamp(+p.mx || 0, -1, 1), my: clamp(+p.my || 0, -1, 1), sk: (p.k || 0) > (prev.k || 0), k: p.k || 0, sk2: (p.k2 || 0) > (prev.k2 || 0), k2: p.k2 || 0 }; M.seen[i] = clock(); if (M.roster[i].away) { M.roster[i].away = 0; M.m.ships[i].bot = false; on("peer", { i, back: 1 }); } } }
       if (ev === "buy" && M.host && M.roster && M.phase === "play") { const i = M.roster.findIndex(x => x.id === p.id && !x.bot && x.id !== me.id); if (i >= 0 && (p.k === "buy" || p.k === "sell") && typeof p.it === "string" && p.it.length < 12) { const q = M.buys[i] || (M.buys[i] = []); if (q.length < 4 && (p.it !== "hull" || p.lv === 2 || p.lv === 3)) q.push({ k: p.k, it: p.it, lv: p.lv }); } }   /* 장갑은 단계 2·3 만 받음 */   // 사기 요청: 방장이 다음 걸음에 금화·자리·칸을 확인해 반영
-      if (ev === "s" && !M.host && M.phase === "play") { M.lastSnap = clock(); const v = viewFromRoster(M.roster); applySnap(v, p); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
+      if (ev === "s" && !M.host && M.phase === "play" && p && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh)) { M.lastN = p.n; M.lastSnap = clock(); const v = viewFromRoster(M.roster); applySnap(v, p); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
       if (ev === "end" && !M.host) { M.phase = "end"; M.end = p; const mine = { mid: M.mid, h: p.h, id: me.id }; ch.send("rc", mine); on("end", p); submitRank(M); }
       if (ev === "rc" && M.host) { M.confirms[p.id] = p.h; on("confirm", { n: Object.keys(M.confirms).length }); }
       if (ev === "bye" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) M.seen[i] = -1e9; }
@@ -4643,10 +4649,10 @@ function loDet(k) {
   const base = loPrev && loPrev !== k && SHIPS[loPrev] ? loPrev : k !== save.lo.s ? save.lo.s : null, B = base ? SHIPS[base] : null;
   const mx = { hp: Math.max(...PICK_SHIPS.map(x => SHIPS[x].hp)), spd: Math.max(...PICK_SHIPS.map(x => SHIPS[x].spd)) };
   const st = (lb, v, b, max, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${Math.round(v / max * 100)}%;background:${c}"></b></i><em>${v}${b != null && b !== v ? ` <span class="${v > b ? "up" : "dn"}">${v > b ? "▲" : "▼"}${Math.abs(v - b)}</span>` : ""}</em></span>`;
-  const dw = SHIP_DEFAULT_W[k], W = WEAPONS[dw], lk = !shipOpen(k), sl = sailOf(k + ""), nx = SAILS[sl + 1], games = (save.sg && save.sg[k]) || 0;
-  const next = lk ? `${I("lock")}메달 ${SHIP_PRICE[k] || 0} · 두 번 눌러 해금` : nx ? `${I("flag")}${nx[0]}까지 ${Math.max(0, nx[2] - games)}판` : `${I("flag")}최고 페넌트`;
+  const cur = k === save.lo.s && !save.lo.v, dw = cur && WEAPONS[save.lo.w] ? save.lo.w : SHIP_DEFAULT_W[k], W = WEAPONS[dw], lk = !shipOpen(k), sl = sailOf(k + ""), nx = SAILS[sl + 1], games = (save.sg && save.sg[k]) || 0;
+  const next = lk ? `${I("lock")}메달 ${SHIP_PRICE[k] || 0} · 두 번 눌러 해금` : nx ? `${I("flag")}${nx[0]}: ${!FREE && nx[2] - games > 0 ? `이 배로 ${nx[2] - games}판 더 · ` : ""}메달 ${nx[3]} · 조선소` : `${I("flag")}최고 페넌트`;
   return `<div class="lo-dh"><b>${S.n}</b><span class="lo-tr">${R.tr}</span></div>
-  <div class="lo-sk"><span class="lo-skc">${I(SKILL_ICON[S.sk] || "zap")}<b>${S.skn}</b><small>스킬 · ${S.cd}초</small></span>${W ? `<span class="lo-skc">${icMain(dw, "ui-icon")}<b>${W.n}</b><small>주무기</small></span>` : ""}</div>
+  <div class="lo-sk"><span class="lo-skc">${I(SKILL_ICON[S.sk] || "zap")}<b>${S.skn}</b><small>스킬 · ${S.cd}초</small></span>${W ? `<span class="lo-skc">${icMain(dw, "ui-icon")}<b>${W.n}</b><small>${cur && dw !== SHIP_DEFAULT_W[k] ? "장착 무기" : "기본 무기"}</small></span>` : ""}</div>
   <div class="lo-bars">${st("체력", S.hp, B && B.hp, mx.hp, "#5ee08a")}${st("속도", S.spd, B && B.spd, mx.spd, "#5aa9ff")}${st("화력", R.fp, base ? LO_ROWS[base].fp : null, 100, "#ff6b6b")}</div>
   ${B ? `<p class="lo-vs">${LO_ROWS[base].id} 대비</p>` : ""}<p class="lo-nx">${next}</p>`;
 }
@@ -4939,7 +4945,7 @@ function symHtml(it) {   // 상성 기호(글 대신): 무기 = 강한 배 ▲ /
 function cmpDetail(me, it) {
   const I0 = ITEM[it], W = SUBW[it]; if (!I0 && !W) return "";
   const cur = W && me.sec && me.sec !== it ? SUBW[me.sec] : null, a = wStats(cur), b = wStats(W);
-  const tbl = W ? `<table class="cm-tb"><tr><th></th><th>${cur ? esc(ITEM[me.sec].n) : "지금"}</th><th>${esc(I0.n)}</th></tr>${b.map((x, i) => `<tr><td>${x[0]}</td><td>${cur ? a[i][1] : "—"}</td><td>${x[1]}${cur ? " " + dTag("", x[1] - a[i][1]).replace(/<span class="(up|dn)"> /, '<span class="$1">') : ""}</td></tr>`).join("")}</table>` : "";
+  const tbl = W ? `<table class="cm-tb"><tr><th></th><th>${cur ? esc(ITEM[me.sec].n) : "지금"}</th><th>${esc(I0.n)}</th></tr>${b.map((x, i) => `<tr><td>${x[0]}</td><td>${cur && a[i][1] != null ? a[i][1] : "—"}</td><td>${x[1] != null ? x[1] : "—"}${cur && x[1] != null && a[i][1] != null && x[0] === a[i][0] ? " " + dTag("", x[1] - a[i][1]).replace(/<span class="(up|dn)"> /, '<span class="$1">') : ""}</td></tr>`).join("")}</table>` : "";
   return `<div class="cm-d"><p>${esc(I0.c || I0.s)}</p>${tbl}${symHtml(it) ? `<div class="cm-sym">${symHtml(it)}</div>` : ""}</div>`;
 }
 // v2.1.2 P1-A: 카드 → 사기 요청. 장갑 카드(hull2·hull3)는 단계(lv)를 그대로 실어 보낸다
@@ -4982,12 +4988,13 @@ function openShop(auto, tab) {
 function closeShop() { shopPick = null; buyFx = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
 // v2.1.4 지시 #169 P1-C: 목록 카드 = 아이콘 · 이름 · 한 줄 · 값/상태 · 내 장비 대비 ▲▼ · 상성 한 줄(최대 2). 전체 상성표·수치는 선택했을 때 비교 패널에만
 const wDmg = W => W ? (W.dmg != null ? W.dmg * (W.nb || 1) : W.d1 != null ? W.d1 : Array.isArray(W.d) ? W.d[0] : W.heal || 0) : 0;
-const wStats = W => W ? [["사거리", Math.round(W.rngMax || W.rng || 0)], ["피해", Math.round(wDmg(W) * 10) / 10], ["연사", W.rof ? Math.round(10 / W.rof) / 10 : 0]] : [];
+const wStats = W => W ? [["사거리", W.rngMax || W.rng ? Math.round(W.rngMax || W.rng) : null], [W.heal && W.dmg == null ? "회복" : "피해", wDmg(W) ? Math.round(wDmg(W) * 10) / 10 : null], ["연사", W.rof ? Math.round(10 / W.rof) / 10 : null]] : [];   // 없는 값 = null(비교 안 함)
+const hullSum = (lv, k) => { let t = 0; for (let j = 2; j <= lv; j++) t += HULL[j][k] || 0; return t; };   // Codex 검수: 장갑 보너스는 단계마다 쌓임
 const dTag = (lb, d, unit = "") => d ? `<span class="${d > 0 ? "up" : "dn"}">${lb} ${d > 0 ? "▲+" : "▼"}${Math.abs(Math.round(d * 10) / 10)}${unit}</span>` : "";
 function diffLine(me, it) {   // 지금 장비와 차이 2개(변화가 큰 순)
-  if (it === "hull2" || it === "hull3") { const lv = it === "hull2" ? 2 : 3, H = HULL[lv], H0 = HULL[me.hull]; return [dTag("칸", H.slots - H0.slots), dTag("체력", Math.round((H.hp - H0.hp) * 100), "%")].join(" "); }
+  if (it === "hull2" || it === "hull3") { const lv = it === "hull2" ? 2 : 3, H = HULL[lv], H0 = HULL[me.hull]; return [dTag("칸", H.slots - H0.slots), dTag("체력", Math.round((hullSum(lv, "hp") - hullSum(me.hull, "hp")) * 100), "%"), dTag("속도", Math.round((hullSum(lv, "spd") - hullSum(me.hull, "spd")) * 100), "%")].filter(Boolean).slice(0, 2).join(" "); }
   const W = SUBW[it]; if (W) { if (!me.sec || me.sec === it) return me.sec ? "" : `<span class="up">빈 칸에 장착</span>`; const a = wStats(SUBW[me.sec]), b = wStats(W);
-    return b.map((x, i) => [x[0], x[1] - a[i][1], Math.abs(x[1] - a[i][1]) / Math.max(1, a[i][1])]).filter(x => x[1]).sort((x, y) => y[2] - x[2]).slice(0, 2).map(x => dTag(x[0], x[1])).join(" "); }
+    return b.map((x, i) => [x[0], x[1] != null && a[i][1] != null && x[0] === a[i][0] ? x[1] - a[i][1] : 0, x[1] != null && a[i][1] != null ? Math.abs(x[1] - a[i][1]) / Math.max(1, a[i][1]) : 0]).filter(x => x[1]).sort((x, y) => y[2] - x[2]).slice(0, 2).map(x => dTag(x[0], x[1])).join(" "); }
   if (MODS[it]) return `<span>칸 ${(me.mods || []).length + 1}/${slotsOf(me)}</span>`;
   return "";
 }
