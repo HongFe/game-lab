@@ -5440,6 +5440,7 @@ function step(m, inputs, on) {
     if (payNow) { const behind = m.score[1 - sh.team] - m.score[sh.team] >= ECON.cbGap; give(m, sh, ECON.perSec * DT * 15 * (behind ? ECON.cbK : 1)); }
     const inp0 = inputs[sh.i]; if (inp0 && inp0.buy) shopDo(m, sh, inp0.buy, on);
     if (sh.dead > 0) {
+      if (sh.noRespawn) sh.dead = Math.max(.001, sh.dead - DT);   // v1.7 부활 없는 배(미니언·포탑·기함)도 시간이 흘러야 3D 침몰이 끝나고 사라진다(전엔 dead 가 멈춰 잔해가 판 끝까지 떠 있었음)
       if (!sh.noRespawn) {   // v1.5 noRespawn: 미니언·포탑은 부활 없음
         sh.dead -= DT;
         if (sh.dead <= 0) { const sp = spawnPos(sh.team, sh.k); Object.assign(sh, { dead: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, hp: sh.max, inv: SPAWN_INV, boost: BOOST.t, pow: 0, cd: .5, cd2: .5, a: sh.team === 0 ? -Math.PI / 2 : Math.PI / 2, bub: hasMod(sh, "bubble") ? 1 : 0, lastHit: m.t, burn: 0, tow: 0, mark: 0, smk: 0, shb: 0, ob: 0 }); if (on) on("respawn", { i: sh.i, x: sp.x, y: sp.y }); }
@@ -5696,7 +5697,11 @@ function botInput(m, sh, mem) {
     for (const o of m.ships) { if (o.team !== sh.team && !o.dead && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; best = o; } } }
     const tg = best || goal; const dx = tg.x - sh.x, dy = tg.y - sh.y, d = hyp(dx, dy);
     if (!best && d < 80) { sh.dead = 3; return { mx: 0, my: 0 }; }   // 적 기지 도달 → 소멸
-    return { mx: dx / (d || 1), my: dy / (d || 1) };
+    // v1.7 섬 피하기: 전엔 목표로 직진해 가운데 거점 섬(800,1200)에 정면으로 박혀 못 빠져나옴 → 다른 봇처럼 steer + 막히면 옆으로 비켜 가기
+    const a = steer(sh, dx / (d || 1), dy / (d || 1));
+    { const mv = hyp(sh.x - (sh._px ?? sh.x), sh.y - (sh._py ?? sh.y)); sh._px = sh.x; sh._py = sh.y; sh._stuck = mv < .4 ? (sh._stuck || 0) + DT : 0;   // 미니언은 mems 칸이 없어 배에 적는다
+      if (sh._stuck > .6) { const sd = sh.k % 2 ? 1 : -1; return { mx: a.x * .3 - a.y * sd, my: a.y * .3 + a.x * sd }; } }
+    return { mx: a.x, my: a.y };
   }
   if (sh.boss) {   // v1.6 기함: 느리게 적 기지로 전진
     if (sh.dead) return { mx: 0, my: 0 };

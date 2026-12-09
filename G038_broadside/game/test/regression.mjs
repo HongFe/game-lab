@@ -36,6 +36,25 @@ ok("R14", both(/const mains = \[\];/), "상점에서 출전 무기 카드 숨김
 ok("R15", both(/LEG\[it\] && LEG\[it\]\.mk && !inMarket\(sh\)/), "비밀 시장 전용 배는 일반 부두에서 '부두'로 잠김(93e31cb)");
 ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b828)");
 
+// ───────── 1b) 로직 시뮬: 봇 6척 판 5분 (브라우저 없이, 약 2초) ─────────
+{
+  const a = built.indexOf("// ── logic:start"), b = built.indexOf("// ── logic:end");
+  const api = new Function(built.slice(a, b) + "\nreturn {newMatch,step,botInput,DT};")();
+  const ro = []; for (let t = 0; t < 2; t++) for (let k = 0; k < 3; k++) ro.push({ id: "b" + t + k, name: "b", team: t, lo: { s: ["dd", "cr", "bb"][k], w: "gun" }, bot: true, q: .8 });
+  const m = api.newMatch(77, ro), mems = [], hist = {}, diedAt = {}; let stuck = 0, where = null, lingering = 0; const sec = Math.round(1 / api.DT);
+  for (let n = 0; n < 300 * sec && !m.over; n++) {
+    api.step(m, m.ships.map((s, i) => api.botInput(m, s, mems[i] || (mems[i] = {}))), null);
+    if (n % sec) continue;
+    for (const s of m.ships) {
+      if (s.noRespawn && s.dead > 0) { diedAt[s.id] ??= m.t; if (m.t - diedAt[s.id] > 10 && s.dead > .01) lingering++; }
+      if (!s.minion || s.dead) continue;
+      const h = hist[s.id] || (hist[s.id] = { x: s.x, y: s.y, t: 0 }); h.t = Math.hypot(s.x - h.x, s.y - h.y) < 3 ? h.t + 1 : 0; h.x = s.x; h.y = s.y;
+      if (h.t > stuck) { stuck = h.t; where = [Math.round(s.x), Math.round(s.y)]; } }
+  }
+  ok("R21", stuck <= 3, "미니언(NPC 초계정)이 섬에 3초 넘게 갇히지 않음(v1.7)", `최장 정지 ${stuck}초 @${where}`);
+  ok("R22", lingering === 0, "부활 없는 배(미니언·포탑·기함) 잔해가 10초 안에 사라짐(v1.7)", `10초 넘게 남은 잔해·초 ${lingering}`);
+}
+
 // ───────── 2) 실제 화면 검사: 헤드리스 크롬, 휴대폰 390×844, 터치로 조종 ─────────
 async function runtime() {
   const port = 9800 + Math.floor(Math.random() * 150), prof = fs.mkdtempSync(path.join(os.tmpdir(), "g038-reg-"));
