@@ -9,7 +9,7 @@
 | **PixelOE** | 그림 → 픽셀아트 (대비 기반 축소 · 외곽선 · 색 줄이기) | PyPI `pixeloe` 1.0.0 · [KohakuBlueleaf/PixelOE](https://github.com/KohakuBlueleaf/PixelOE) · Apache-2.0 | `tools/pixeloe-venv/` (Python 3.11 + torch, 약 940MB) | 설치 · 변환 확인 |
 | **pixelfx** | 코드로 그리는 픽셀 이펙트 244종 (폭발·물·번개·투사체…) | GitHub [patch-gg/pixelfx](https://github.com/patch-gg/pixelfx) 0.3.1 @5294518 · MIT | `tools/vendor/pixelfx/` (소스만) | 받아 둠 · 실행 안 해 봄 |
 | **sprite-gen** | 그림 1장 → 상태별 스프라이트 시트(atlas) / 동영상 → 투명 반복 모션 | GitHub [aldegad/sprite-gen](https://github.com/aldegad/sprite-gen) 4.4.0 @42a5a49 · Apache-2.0 | `tools/vendor/sprite-gen/` + CLI `tools/sprite-gen-venv/bin/sprite-gen` | 설치 · `--help` 확인 |
-| **2dimage2motion** | 2D 그림 → 모션 | 같은 이름의 PyPI·GitHub 도구 없음 (검색 결과는 별 0개 개인 웹앱뿐) | — | 설치 안 함 → sprite-gen 파이프라인 B로 대신 |
+| **2dimage2motion** | 2D 그림 → 모션 | 같은 이름의 PyPI·GitHub 도구 없음 (검색 결과는 별 0개 개인 웹앱뿐) | — | 설치 안 함 → **§4 Seedance + sprite-gen** 으로 대체 (테스트 완료) |
 
 설치물은 모두 `.gitignore` 에 있어 저장소에 올라가지 않습니다. 다른 기기에서는 아래 명령으로 다시 만듭니다.
 
@@ -104,3 +104,45 @@ brief의 '그림·연출' 절에 아래 한 줄을 적습니다.
 | 3D 게임 | × | × | × |
 
 ◎ 강하게 추천 · ○ 맞으면 사용 · △ 조건부 · × 안 맞음
+
+---
+
+## 4. 2dimage2motion 대안 — Higgsfield Seedance 2.0 + sprite-gen (2026-12-09 채택)
+
+### 후보 비교
+
+| 후보 | 로컬 실행 | 스프라이트 모션 적합 | 추가 설치 부담 | 판단 |
+|---|---|---|---|---|
+| **Higgsfield Seedance 2.0** (+ sprite-gen 프레임 추출) | × 클라우드(이미 쓰는 Higgsfield 명령줄 도구) | ○ 프롬프트로 '제자리 흔들림·카메라 고정' 지시 가능, 결과를 투명 반복 프레임으로 | **없음** (higgsfield 명령줄 도구 · sprite-gen 이미 설치) | **채택** — 1장 테스트 성공 |
+| AnimateDiff (guoyww, ⭐12k, Apache-2.0) | △ Mac MPS 가능하나 느림 | △ 글→영상 중심, 그림 1장 고정은 약함 | SD1.5 가중치 ~4GB + 모션 모듈 ~1.8GB + diffusers | 보류 — 2024-07 이후 갱신 없음 |
+| Stable Video Diffusion (Stability, generative-models ⭐27k) | △ diffusers 로 가능, Mac에선 매우 느리고 메모리 큼 | × 카메라가 움직이는 실사 영상용, 14~25프레임 576×1024 | 가중치 ~9GB, 비상업 조건 있는 자체 라이선스 | 제외 |
+| DragNUWA / DragAnything (⭐720 / ⭐504) | × CUDA 전제 연구 코드 | ○ 궤적으로 움직임 지정은 매력적 | SVD 기반 + 라이선스 표기 없음 | 제외 |
+| img2img 애니메이션 계열 (Deforum 등) | △ | × 프레임마다 그림이 바뀌어 스프라이트가 흔들림 | SD 가중치 | 제외 |
+| (로컬·무료) sprite-gen `breathe` · `video-sway` | ○ | △ 이미 있는 반복 프레임에 숨쉬기·흔들림 층을 얹는 후처리 | 없음 | 보조 — 생성 없이 미세 움직임만 |
+
+회사망: Seedance 는 외부(higgsfield.ai)로 그림을 올립니다. 외부 업로드가 안 되는 그림에는 쓰지 않습니다.
+
+### 사용 예 (G038 갈레온 1장, 실제로 돌린 명령)
+
+```bash
+cd ~/Desktop/NHC/ventures/game-lab/G038_broadside
+SG=../tools/sprite-gen-venv/bin/sprite-gen; M=assets/ships/v2/motion
+# 1) 투명 그림 → 초록 배경 정사각(720²)  (python 몇 줄: 그림 잘라 15% 여백, #00ff00 위에)
+# 2) 동작에 맞는 캔버스
+$SG video-canvas --still $M/galleon_still_green.png --out $M/galleon_canvas.png --shape square --key green --view front
+# 3) 그림 → 5초 영상 (Seedance 2.0 fast 480p, 소리 끔) — 5크레딧
+higgsfield generate create seedance_2_0 --start-image $M/galleon_canvas.png --aspect_ratio 1:1 --resolution 480p --mode fast \
+  --duration 5 --generate_audio false --wait --wait-timeout 15m \
+  --prompt "Top-down game sprite of a galleon gently bobbing and rocking in place, sails billowing, flags fluttering. Locked static camera directly overhead, the ship stays centered. Solid flat pure green background stays perfectly uniform, no water, no shadows, no new objects."
+# 4) 영상 → 투명 프레임(초록 키) → 이음매 없는 반복 구간
+$SG video-frames --clip $M/galleon_seedance.mp4 --out-dir $M/frames --key green        # 121프레임 → frames/keyed
+$SG video-loop --frames-dir $M/frames/keyed --out-dir $M/loop --cycle auto
+```
+
+**결과:** 121프레임에서 반복 구간 47프레임(24fps ≈ 2초, 이음매 차이 0.0016)을 찾았고 배경은 완전히 투명합니다. 돛·깃발이 펄럭이고 선체가 살짝 흔들리지만 움직임 폭은 작습니다. 보기용 GIF: `assets/ships/v2/motion/galleon_bob_preview.gif`.
+
+**막힌 곳:** `video-loop` 마지막 단계(애니메이션 webp 저장)가 libwebp 1.5 이상(`img2webp -exact`)을 요구합니다. 지금 Mac 은 더 낮은 버전이라 `loop/cycle.refused/` 에 프레임만 남고 '실패'로 끝납니다. 프레임 자체는 정상이라 미리보기 GIF는 직접 만들었습니다. 고치려면 `brew install webp`(새 패키지 — 사용자 확인 후).
+
+**게임에 넣기:** 반복 프레임을 한 줄 시트로 이어 붙여 base64 로 넣고 `drawImage` 로 프레임을 고릅니다(G038 `art/web` 방식). 프레임 수가 많으면 용량이 커지므로 12프레임 정도로 솎아 씁니다.
+
+**움직임 더 크게:** 프롬프트에 'strong rocking, waves of motion in the sails' 처럼 세게 쓰거나 `--mode std` (비용 증가). 배가 화면 밖으로 움직이면 sprite-gen 이 가장자리 닿음으로 거부하니 '카메라 고정·제자리' 문구는 남깁니다.
