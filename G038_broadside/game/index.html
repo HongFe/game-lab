@@ -5178,6 +5178,9 @@ function beamEnd(x1, y1, x2, y2) {
   for (const I of ISLES) { const fx = x1 - I[0], fy = y1 - I[1], b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - I[2] * I[2] * .8, D = b * b - 4 * L2 * c; if (D < 0) continue; const u = (-b - Math.sqrt(D)) / (2 * L2); if (u > 0 && u < best) best = u; }
   return best <= 1 ? { x: x1 + dx * best, y: y1 + dy * best } : null;
 }
+// v2.1.3 Codex 검수: 전설 배로 갈아탈 때 자동으로 되팔리는 것(보조 무기 칸 없는 배 · 넘친 모듈) — setLegend 와 같은 규칙, 상태는 안 바꿈(견적용)
+function legBack(sh, k) { const L = LEG[k], out = []; let back = 0; if (!L.ws && sh.sec) { back += Math.floor(SUBW[sh.sec].cost * ECON.sell); out.push(sh.sec); }
+  const cap = HULL[sh.hull].slots - 2 + L.slot, ms = (sh.mods || []).slice(); while (ms.length > cap) { const md = ms.pop(); back += Math.floor(MODS[md].cost * ECON.sell); out.push(md); } return { back, out }; }
 // 전설 배로 갈아타기(체력 가득 · 주무기 그대로). 보조 무기 칸이 없는 배면 보조 무기, 모듈 칸이 모자라면 넘친 모듈을 60%에 되판다
 function setLegend(sh, k) {
   const L = LEG[k]; sh.L = k; sh.s = L.c; sh.v = 0; sh.r = SHIPS[L.c].r; sh.hp0 = L.hp; sh.spd0 = L.spd; sh.cd0 = L.cd; sh.ch = 0; sh.def = L.def; sh.fk = L.fire;
@@ -5402,7 +5405,7 @@ function shopCheck(m, sh, a) {
   if (LEG[it] && LEG[it].mk && !inMarket(sh) && sh.dead <= 0) return "away";
   if (a.k === "sell") { if (it === "sec") return sh.sec ? "" : "bad"; return hasMod(sh, it) ? "" : "bad"; }
   if (LEG[it]) { if (a.k !== "buy") return "bad"; if (sh.L === it) return "dup"; return sh.gold + legTrade(sh) >= LEG[it].cost ? "" : "poor"; }
-  if (it === "hull") { if (sh.hull >= 3) return "max"; if (a.lv != null) { if (a.lv <= sh.hull) return "dup"; if (a.lv !== sh.hull + 1) return "seq"; } return sh.gold >= priceOf(sh, HULL[sh.hull + 1].cost) ? "" : "poor"; }   // v2.1.2 P1-A 회귀 R37: 카드 단계(lv)를 요청에 실어 현재+1 이 아니면 거부
+  if (it === "hull") { if (sh.hull >= 3) return "max"; if (a.lv !== sh.hull + 1) return Number.isInteger(a.lv) && a.lv <= sh.hull ? "dup" : "seq";   /* Codex 검수: lv 필수(빠지거나 이상하면 거부) */ return sh.gold >= priceOf(sh, HULL[sh.hull + 1].cost) ? "" : "poor"; }   // v2.1.2 P1-A 회귀 R37: 카드 단계(lv)를 요청에 실어 현재+1 이 아니면 거부
   if (SUBW[it]) { const W = SUBW[it]; if (sh.sec === it) return "dup"; if (!wsOf(sh)) return "full";
     if (W.magic) { if (m.t < ECON.magicAt) return "early"; if (m.ships.some(o => o !== sh && o.team === sh.team && o.sec === it)) return "magic1"; }
     const refund = sh.sec ? Math.floor(SUBW[sh.sec].cost * ECON.sell) : 0; return sh.gold + refund >= priceOf(sh, W.cost) ? "" : "poor"; }
@@ -5528,12 +5531,12 @@ function botBuy(m, sh, mem) {
   while (mem.pi < L.length) {
     let it = L[mem.pi];
     if (it === "MAGIC") { if (m.t < ECON.magicAt) { if (L.length - mem.pi > 1 && !L.slice(mem.pi + 1).includes("dolphin")) {} return null; } const free = MAGIC_KEYS.filter(k => !m.ships.some(o => o.team === sh.team && o.sec === k)); it = free.length ? free[Math.floor(mem.R() * free.length)] : "arc"; L[mem.pi] = it; }
-    const a = { k: "buy", it }, why = shopCheck(m, sh, a);
+    const a = it === "hull" ? { k: "buy", it, lv: sh.hull + 1 } : { k: "buy", it }, why = shopCheck(m, sh, a);   // v2.1.3 봇도 장갑은 단계를 실어 보냄
     if (!why) { mem.pi++; return a; }
     if (why === "early") return null;
     if (why === "poor") {   // 판 막바지엔 모으던 비싼 것 대신 지금 살 수 있는 다음 품목(남는 금화 줄이기)
       if (m.t < MATCH_T - 70) return null;
-      for (let j = mem.pi + 1; j < L.length; j++) { const b = { k: "buy", it: L[j] }; if (L[j] !== "MAGIC" && !shopCheck(m, sh, b)) { L.splice(j, 1); return b; } }
+      for (let j = mem.pi + 1; j < L.length; j++) { const b = L[j] === "hull" ? { k: "buy", it: "hull", lv: sh.hull + 1 } : { k: "buy", it: L[j] }; if (L[j] !== "MAGIC" && !shopCheck(m, sh, b)) { L.splice(j, 1); return b; } }
       return null; }
     mem.pi++;   // dup·full·max·magic1 → 다음 품목
   }
@@ -6165,7 +6168,7 @@ function makeOnline(tp, opt) {
       if (ev === "hi" && M.host && M.phase === "play") ch.send("start", { roster: M.roster, seed: M.seed });
       if (ev === "start" && !M.host && M.phase !== "play") { M.roster = p.roster; M.seed = p.seed; M.phase = "play"; M.view = viewFromRoster(M.roster); M.lastSnap = clock(); setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: false }), 1300); }
       if (ev === "in" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) { const prev = M.inputs[i] || {}; M.inputs[i] = { mx: clamp(+p.mx || 0, -1, 1), my: clamp(+p.my || 0, -1, 1), sk: (p.k || 0) > (prev.k || 0), k: p.k || 0, sk2: (p.k2 || 0) > (prev.k2 || 0), k2: p.k2 || 0 }; M.seen[i] = clock(); if (M.roster[i].away) { M.roster[i].away = 0; M.m.ships[i].bot = false; on("peer", { i, back: 1 }); } } }
-      if (ev === "buy" && M.host && M.roster && M.phase === "play") { const i = M.roster.findIndex(x => x.id === p.id && !x.bot && x.id !== me.id); if (i >= 0 && (p.k === "buy" || p.k === "sell") && typeof p.it === "string" && p.it.length < 12) { const q = M.buys[i] || (M.buys[i] = []); if (q.length < 4) q.push({ k: p.k, it: p.it, lv: p.lv === 2 || p.lv === 3 ? p.lv : undefined }); } }   // 사기 요청: 방장이 다음 걸음에 금화·자리·칸을 확인해 반영
+      if (ev === "buy" && M.host && M.roster && M.phase === "play") { const i = M.roster.findIndex(x => x.id === p.id && !x.bot && x.id !== me.id); if (i >= 0 && (p.k === "buy" || p.k === "sell") && typeof p.it === "string" && p.it.length < 12) { const q = M.buys[i] || (M.buys[i] = []); if (q.length < 4 && (p.it !== "hull" || p.lv === 2 || p.lv === 3)) q.push({ k: p.k, it: p.it, lv: p.lv }); } }   /* 장갑은 단계 2·3 만 받음 */   // 사기 요청: 방장이 다음 걸음에 금화·자리·칸을 확인해 반영
       if (ev === "s" && !M.host && M.phase === "play") { M.lastSnap = clock(); const v = viewFromRoster(M.roster); applySnap(v, p); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
       if (ev === "end" && !M.host) { M.phase = "end"; M.end = p; const mine = { mid: M.mid, h: p.h, id: me.id }; ch.send("rc", mine); on("end", p); submitRank(M); }
       if (ev === "rc" && M.host) { M.confirms[p.id] = p.h; on("confirm", { n: Object.keys(M.confirms).length }); }
@@ -6377,7 +6380,7 @@ function selftestRun(only) {
     const gs = s0.gold; ok(shopDo(m, s0, { k: "sell", it: "sec" }) === "" && s0.gold - gs === Math.floor(SUBW.shot.cost * .6) && !s0.sec, "되팔기: 산 값의 60%", `+${s0.gold - gs}`);
     shopDo(m, s0, { k: "buy", it: "whale" }); shopDo(m, s0, { k: "buy", it: "dolphin" });
     ok(shopDo(m, s0, { k: "buy", it: "whale" }) === "dup" && shopDo(m, s0, { k: "buy", it: "wind" }) === "full", "모듈: 같은 것 두 개 금지 · 기본 2칸");
-    const mx0 = s0.max; ok(shopDo(m, s0, { k: "buy", it: "hull" }) === "" && slotsOf(s0) === 3 && shopDo(m, s0, { k: "buy", it: "wind" }) === "" && shopDo(m, s0, { k: "buy", it: "hull" }) === "" && slotsOf(s0) === 4 && shopDo(m, s0, { k: "buy", it: "hull" }) === "max" && Math.abs(s0.max - SHIPS.cr.hp * 1.14) < .2 && s0.max > mx0,
+    const mx0 = s0.max; ok(shopDo(m, s0, { k: "buy", it: "hull", lv: s0.hull + 1 }) === "" && slotsOf(s0) === 3 && shopDo(m, s0, { k: "buy", it: "wind" }) === "" && shopDo(m, s0, { k: "buy", it: "hull", lv: s0.hull + 1 }) === "" && slotsOf(s0) === 4 && shopDo(m, s0, { k: "buy", it: "hull", lv: s0.hull + 1 }) === "max" && Math.abs(s0.max - SHIPS.cr.hp * 1.14) < .2 && s0.max > mx0,
       "장갑 보강: Armor Belt(칸 3·장갑 +8%) → Citadel Armor(칸 4·장갑 +14%·속도 +4%) · 3단까지", `장갑 ${mx0} → ${s0.max} · 속도 +${(s0.spdK * 100).toFixed(0)}%`);
     { const g0 = s0.gold = 500, md0 = s0.mods.slice(); s0.x = 800; s0.y = 1200; const r1 = shopDo(m, s0, { k: "buy", it: "barnacle" }), paid = g0 - s0.gold, r2 = shopDo(m, s0, { k: "buy", it: "ghost" }); m.noRemote = 1; const r3 = shopCheck(m, s0, { k: "buy", it: "wind" }); m.noRemote = 0;
       ok(r1 === "" && paid === Math.ceil(MODS.barnacle.cost * ECON.remote) && r2 === "away" && r3 === "away", `v0.9 원격 보급: 부두 밖에서도 무기·모듈은 값 ×${ECON.remote} · 전설 배는 부두·시장에서만`, `모듈 ${r1 || "됨"} ${paid} · 전설 ${r2}`); s0.mods = md0; applyStats(s0); } s0.dead = 2; s0.gold = 500; ok(shopDo(m, s0, { k: "buy", it: "barnacle" }) === "", "가라앉아 기다리는 동안은 어디서든 사기"); s0.dead = 0;
@@ -7376,7 +7379,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
   seaIdx = QS.has("sea") ? +QS.get("sea") | 0 : ((seed >>> 0) * 2654435761 >>> 0) % SEA2D.length; if (G3D_OK) G3D.setSea(seaIdx);   // v1.9 바다 테마: 판 시드로 골라 온라인도 같은 바다
-  closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
+  closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; shopPick = null; buyFx = null; goldAnim = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
   const S = SHIPS[ro[me].lo.s]; $("skT").textContent = S.skn + (ro[me].lo.v && VARS[ro[me].lo.s].ch ? "×2" : ""); $("skIco").setAttribute("href", "#i-" + SKILL_ICON[S.sk]);
   save.matches++; persist();
   const ci = COMBOS.findIndex(c => c.s === ro[me].lo.s && c.w === ro[me].lo.w) + 1;
@@ -8576,7 +8579,7 @@ const buyAct = it => it === "hull2" || it === "hull3" ? { k: "buy", it: "hull", 
 function buyQuote(me, a) {
   const it = a.it; let cost = 0, refund = 0, old = "";
   if (it === "hull") cost = priceOf(me, HULL[a.lv || me.hull + 1].cost);
-  else if (LEG[it]) { cost = LEG[it].cost; refund = legTrade(me); old = me.L ? LEG[me.L].n : ""; }
+  else if (LEG[it]) { const lb = legBack(me, it); cost = LEG[it].cost; refund = legTrade(me) + lb.back; old = [me.L ? LEG[me.L].n : "", ...lb.out.map(x => ITEM[x] ? ITEM[x].n : x)].filter(Boolean).join(" · "); }
   else if (SUBW[it]) { cost = priceOf(me, SUBW[it].cost); if (me.sec && me.sec !== it) { refund = Math.floor(SUBW[me.sec].cost * ECON.sell); old = ITEM[me.sec] ? ITEM[me.sec].n : me.sec; } }
   else if (MODS[it]) cost = priceOf(me, MODS[it].cost);
   return { cost, refund, net: cost - refund, old };
@@ -8607,7 +8610,7 @@ function openShop(auto, tab) {
   else { const r = recItem(me); shopSay = r ? { rec: r } : { t: KEEPER.neutral }; if (r) shopTab = itemTab(r); }
   shopSig = ""; renderShop(); hideTip();
 }
-function closeShop() { shopPick = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
+function closeShop() { shopPick = null; buyFx = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
 function shopCard(it, me) {
   const I0 = ITEM[it], isHull = it === "hull2" || it === "hull3", a = buyAct(it);
   const owned = isHull ? me.hull >= (it === "hull2" ? 2 : 3) : me.sec === it || (me.mods || []).includes(it);
@@ -8658,8 +8661,9 @@ function renderShop() {
   const mains = [];   // 출전 무기 카드 상점에서 숨김 (판 중 변경 불가로 혼란 유발)
   let say;
   let cmp = "";
+  if (shopPick && shopCheck(view, me, buyAct(shopPick))) shopPick = null;   // 돈 부족·이미 보유 등으로 못 사게 되면 선택 취소
   if (shopPick && !shopCheck(view, me, buyAct(shopPick))) { const a = buyAct(shopPick), q = buyQuote(me, a), N = shopPick === "hull2" || shopPick === "hull3" ? `장갑 Lv.${a.lv}` : ITEM[shopPick] ? ITEM[shopPick].n : LEG[shopPick] ? LEG[shopPick].n : shopPick;   // v2.1.2 P1-B 비교 패널
-    const line = q.refund ? `${N} ${q.cost} − ${LEG[shopPick] ? "배 보상" : "무기 매각"} ${q.refund} = ${q.net} 차감` : `${N} ${q.cost} 차감`;
+    const line = me.inf ? `${N} · 크레딧 무제한` : q.refund ? `${N} ${q.cost} − ${LEG[shopPick] ? "배·장비 보상" : "무기 매각"} ${q.refund} = ${q.net} 차감` : `${N} ${q.cost} 차감`;
     cmp = `<div class="sh-cmp">${LEG[shopPick] ? I("ship") : a.it === "hull" ? I("hull") : icItem(shopPick)}<span class="cm-t">${q.old ? `<small>${esc(q.old)} → ${esc(N)}</small>` : ""}<b>${line}</b></span><button class="ui-btn sm cm-x" data-pickx aria-label="취소">${I("x")}</button><button class="ui-btn sm pri cm-buy" data-buy>${I("cart")}구매</button></div>`; }
   if (shopDetail) { const D0 = ITEM[shopDetail] || (LEG[shopDetail] ? { n: LEG[shopDetail].n, c: LEG_DESC[shopDetail] } : { n: WEAPONS[shopDetail].n, c: "출전 전에 고른 주무기. 판 중에는 바꿀 수 없다." }); say = `<div class="sh-say">${D0.n}<small>${D0.c}</small></div>`; }
   else if (shopSay && shopSay.rec) { const r = ITEM[shopSay.rec]; say = `<div class="sh-say rec" data-it="${shopSay.rec}">${icItem(shopSay.rec)}<span>${r.n} <span class="ui-cap">추천</span>${symHtml(shopSay.rec) ? "<br>" + symHtml(shopSay.rec) : ""}</span></div>`; }
@@ -8686,7 +8690,7 @@ function renderShop() {
   el.dataset.tab = shopTab; if (keepY) { const g1 = el.querySelector(".sh-grid"); if (g1) g1.scrollTop = keepY; }
   $("shX").onclick = () => { SFX.click(); closeShop(); };
   el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.tab; shopDetail = null; shopPick = null; sellArm = null; renderShop(); });
-  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.go; sellArm = null; renderShop(); });
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.go; shopPick = null; sellArm = null; renderShop(); });
   el.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { if (sellArm === b.dataset.sell) { shopAct({ k: "sell", it: b.dataset.sell }); sellArm = null; } else { sellArm = b.dataset.sell; SFX.click(); } renderShop(); });
   el.querySelectorAll(".sh-card[data-it], .sh-say.rec").forEach(b => {   // 한 번 = 바로 사기 · 꾹 = 도감 글
     b.onpointerdown = () => { lpFired = false; clearTimeout(lpTimer); lpTimer = setTimeout(() => { lpFired = true; shopDetail = b.dataset.it; renderShop(); }, 450); };

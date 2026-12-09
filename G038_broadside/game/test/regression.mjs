@@ -213,6 +213,15 @@ async function runtime() {
       await ev("closeShop()"); await sleep(150); const sh41 = await ev(`({on:shopOn,pads:!$("pads").hidden})`), mv41 = await dragMove();
       ok("R41", !sh41.on && sh41.pads && mv41 > 5, "상점 닫은 직후 조종 복귀(패드 보임·드래그로 이동)", JSON.stringify(sh41) + " 이동 " + mv41.toFixed(0)); }
 
+    // R42~R44 Codex 검수(v2.1.3): 장갑 lv 필수 · 전설 배 견적 = 실제 차감(자동 매각 포함) · 선택/연출 상태 초기화
+    { await start(9142); const r42 = await ev(`(()=>{const me=meShip();me.inf=0;me.gold=5000;me.hull=1;return [shopCheck(view,me,{k:"buy",it:"hull"}),shopCheck(view,me,{k:"buy",it:"hull",lv:"2"}),shopCheck(view,me,{k:"buy",it:"hull",lv:1}),shopCheck(view,me,{k:"buy",it:"hull",lv:2})].join(",")})()`);
+      ok("R42", r42 === "seq,seq,dup,", "장갑 사기: 단계 없음·문자열 → 거부(seq), 지난 단계 → dup, 현재+1 만 됨", r42);
+      const r43 = await ev(`(()=>{const me=meShip();me.inf=0;me.hull=1;me.L=null;const k=LEG_KEYS.find(x=>!LEG[x].ws&&!LEG[x].mk&&LEG[x].slot<2)||LEG_KEYS.find(x=>!LEG[x].mk);me.gold=LEG[k].cost+50;me.sec="mg";me.mods=MOD_KEYS.slice(0,slotsOf(me));const a={k:"buy",it:k},q=buyQuote(me,a),g0=me.gold,why=shopDo(m,me,a);return {k,why,net:q.net,real:Math.round(g0-me.gold),old:q.old}})()`);
+      ok("R43", r43.why === "" && Math.abs(r43.net - r43.real) < 1, "전설 배 견적(배 보상 + 자동 매각 보조 무기·넘친 모듈) = 실제 차감", JSON.stringify(r43));
+      await start(9144); const r44 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec=null;openShop(false,"mid");shopTab="mid";renderShop();await W(60);document.querySelector('#shop .sh-card[data-it="mg"]').click();await W(60);const p1=shopPick;
+        const go=document.querySelector('#shop [data-go]');go&&go.click();await W(60);const p2=shopPick;goldAnim={from:900,to:800,v:850,t0:performance.now()};buyFx={it:"mg",g0:900};closeShop();startLocal(9143);introT=0;await W(100);return {p1,p2,ga:goldAnim,bf:buyFx,pk:shopPick}})()`);
+      ok("R44", r44.p1 === "mg" && r44.p2 === null && r44.ga === null && r44.bf === null && r44.pk === null, "칸 눌러 탭 이동 → 선택 취소 · 새 판 → 크레딧 연출·구매 대기 초기화", JSON.stringify(r44)); }
+
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();
   } catch (e) { rec("RT", "FAIL", "화면 검사 실행 오류", String(e && e.message || e)); }
