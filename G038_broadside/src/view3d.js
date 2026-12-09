@@ -110,6 +110,19 @@ function tiltImg(md, s) {
   t.sp.position.y = t.deckY + e * Math.sin(TILT);
 }
 // v2.0.2 사용자 신고 '그림 배가 납작함': 그림 판 한 장 → 그림 외곽선으로 선체를 세우고(나무/강철 옆면 + 팀색 흘수선 띠, 그림자 있음) 그 위 갑판에 그림을 덮는다
+// v2.1 GLB 3D 통합: 그림 배를 Higgsfield 3D 모델(models/hf_<이름>.glb, make_hfships.py 로 줄임 — 길이 1·뱃머리 +X)로 그림.
+//   모델이 없거나 읽기 실패면 아래 buildImg(외곽선 선체 + 기울인 그림 갑판) 그대로
+const hfKey = name => "hf_" + String(name || "").replace(/^v2_/, "");
+const HF_BASE = { dd: "hf_destroyer", bb: "hf_battleship" };   // 기본 배도 출전 카드 그림(v2)과 같은 3D 모델로
+function buildHf(k, team, key) {
+  const R0 = D.ships[k].r * D.vs, len = R0 * 2.9, g = new THREE.Group(), body = new THREE.Group(), m = glbScene[key].clone(true), mats = []; g.add(body); body.add(m);
+  m.scale.setScalar(len);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); o.material.roughness = Math.max(.45, o.material.roughness || 0); mats.push(o.material); } });
+  let wid = len * .4; { const bb = new THREE.Box3().setFromObject(m); wid = Math.max(R0, bb.max.z - bb.min.z); }
+  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 40), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);   // 팀 표시 고리
+  mats.push(ringM);
+  return { g, body, turs: [], mats, hullM: mats[0], sail: null, hf: 1 };
+}
 const IMG_TUR = { v2_destroyer: [[.6, .25]], v2_battleship: [[.7, .25], [.3, .25], [-.7, .25]], v2_railgun: [[.8, .35]] };   // 템플릿 IMG_TUR 와 같은 값
 const IMG_SIDE = { v2_galleon: "#5a3620", v2_drakkar: "#6b3f22", v2_trireme: "#6a4224", v2_junk: "#5e2a1c", v2_turtle: "#4f3421", v2_blackpearl: "#1c1a20" };   // 없으면 강철
 function buildImg(k, team) {
@@ -570,6 +583,7 @@ G3D.vis = () => { const f = T => { flowStep(T); return WFLOW.value.x; }, a = f(1
   return { tex: Object.keys(SHIPTEX).length, refl: refl && refl.visible && water_U.uReflOn.value === 1 ? refl.getRenderTarget().width : 0, flow: a !== b && a >= 0 && a < .15 && b >= 0 && b < .15, kinds: !!(ptsN && ptsN.geometry.attributes.kind) }; };
 G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
 G3D.imgTilt = () => { for (const x of shipObj) if (x && x.m.tilt && x.m.g.visible) { const q = new THREE.Quaternion(); x.m.tilt.sp.getWorldQuaternion(q); return Math.round(Math.acos(new THREE.Vector3(0, 0, 1).applyQuaternion(q).y) * 180 / Math.PI); } return null; };   // 회귀 R32: 그림 갑판 기울기(도)
+G3D.hfShips = () => Object.keys(D.shipImg || {}).filter(k => glbScene[hfKey(D.shipImg[k])]).concat(Object.keys(HF_BASE).filter(k => glbScene[HF_BASE[k]]));   // 회귀 R32: GLB 3D 로 그려지는 그림 배
 G3D.imgTurs = () => { for (const x of shipObj) if (x && x.m.pturs && x.m.pturs.length && x.m.g.visible) return { n: x.m.pturs.length, rz: +x.m.pturs[0].rotation.z.toFixed(2) }; return null; };   // 회귀 R35
 G3D.liveShips = n => shipObj.filter((x, i) => x && x.m.g.visible && x.m.g.parent && (n == null || i >= n)).length;   // n 주면 n번 이후(이번 판에 없는 배)만   // 회귀 R28: 화면에 보이는 배 모델 수
 G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio(), progs: R.info.programs ? R.info.programs.length : 0 } : null;
@@ -583,7 +597,9 @@ G3D.useGlb = function (map) {
     jobs.push(new Promise(ok => { try { loader.parse(bin, "", gl => { glbScene[k] = gl.scene; G3D.glb[k] = 1; ok(true); }, () => ok(false)); } catch (e) { ok(false); } })); }
   return Promise.all(jobs.concat(loadShipTex(window.G038_TEX))).then(() => {   // 1.1: 배 질감도 같이 읽고 나서 배 틀을 다시 만든다
     G3D.tex = Object.keys(SHIPTEX).length;
-    for (const s of Object.keys(D.look)) if (glbScene[s]) for (const t of [0, 1]) tmpl[s + t] = () => { const g = new THREE.Group(), body = glbScene[s].clone(true), turs = [], mats = []; let hullM = null; g.add(body);
+    for (const k of Object.keys(D.shipImg || {})) if (glbScene[hfKey(D.shipImg[k])]) for (const t of [0, 1]) tmpl[k + t] = () => buildHf(k, t, hfKey(D.shipImg[k]));   // v2.1 그림 배 → GLB 3D
+    for (const s in HF_BASE) if (glbScene[HF_BASE[s]]) for (const t of [0, 1]) tmpl[s + t] = () => buildHf(s, t, HF_BASE[s]);
+    for (const s of Object.keys(D.look)) if (glbScene[s] && !(HF_BASE[s] && glbScene[HF_BASE[s]])) for (const t of [0, 1]) tmpl[s + t] = () => { const g = new THREE.Group(), body = glbScene[s].clone(true), turs = [], mats = []; let hullM = null; g.add(body);
       body.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = rimify(o.material.clone(), t, /^hull/i.test(o.name) ? { s, k: "hull" } : /^deck/i.test(o.name) ? { s, k: "deck" } : null); o.material.flatShading = true; if (/^hull/i.test(o.name)) { o.material.color.copy(TEAM[t]); hullM = o.material; } mats.push(o.material); } if (/^tur/i.test(o.name)) turs.push(o); });
       return clsShape({ g, body, turs, mats, hullM: hullM || mats[0], sail: addSail(g, s) }, s); };
     shipObj.forEach(x => x && scene.remove(x.m.g)); shipObj.length = 0;

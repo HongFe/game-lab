@@ -1185,11 +1185,11 @@ const classOf = (s, v, L) => CLASS[classKey(s, v, L)];
 for (const w of Object.keys(MULT)) fillNew(MULT[w]); fillNew(SHIP_CLASS);   // v2.0 새 배는 기준 함종의 상성·클래스
 const VAR_KEYS = SHIP_KEYS.filter(k => VARS[k]);   // 변형 배가 있는 함종(새 배 8종은 없음)
 // v2.0.1 지시 #158 출전 준비: 시작 4척(갈레온·드래카르·거북선·유령 해적선)만 고를 수 있고 6척은 잠금 표시. 카드 그림 = v2 스프라이트(정사각), 테두리 = 황금여명(amber) / 철의황혼(보라 네온)
-const PICK_SHIPS = ["gal", "drak", "tri", "junk", "gbk", "gcor", "dd", "bb", "stlth", "rg", "cv"], PICK_OPEN = new Set(["gal", "drak", "tri", "junk"]);   // v2.0.3 사용자 요청: 시작 무료 4척 = 역사 배 갈레온·드래카르·트리림·정크
+const PICK_SHIPS = ["dd", "ff", "bb", "ss"], PICK_OPEN = new Set(["dd", "ff", "bb", "ss"]);   // v2.1 사용자 요청: 기본 4척(구축함·호위함·전함·잠수함)만 선택, 모두 무료 개방
 const SHIP_PRICE = { gbk: 300, gcor: 300, dd: 350, bb: 450, stlth: 550, rg: 600, cv: 1400 };   // 나머지는 메달로 구매(save.ships 에 기록, 새 필드)
 const shipOpen = k => PICK_OPEN.has(k) || !!(save.ships && save.ships[k]);
-const SHIP_THUMB = { gal: "v2t_galleon", drak: "v2t_drakkar", gbk: "v2t_turtle", gcor: "v2t_blackpearl", tri: "v2t_trireme", junk: "v2t_junk", dd: "v2t_destroyer", bb: "v2t_battleship", stlth: "v2t_stealth", rg: "v2t_railgun", cv: "v2t_carrier" };
-const SHIP_TONE = { gal: "gold", drak: "gold", gbk: "gold", gcor: "gold", tri: "gold", junk: "gold", dd: "iron", bb: "iron", stlth: "iron", rg: "iron", cv: "iron" };   // v1.5 출전 준비 4종만
+const SHIP_THUMB = { gal: "v2t_galleon", drak: "v2t_drakkar", gbk: "v2t_turtle", gcor: "v2t_blackpearl", tri: "v2t_trireme", junk: "v2t_junk", dd: "v2t_destroyer", bb: "v2t_battleship", stlth: "v2t_stealth", rg: "v2t_railgun", cv: "v2t_carrier", ff: "ship_ff", ss: "ship_submarine" };   // v2.1 ff·ss 썸네일 추가
+const SHIP_TONE = { gal: "gold", drak: "gold", gbk: "gold", gcor: "gold", tri: "gold", junk: "gold", dd: "iron", bb: "iron", stlth: "iron", rg: "iron", cv: "iron", ff: "iron", ss: "iron" };   // v2.1 ff·ss 추가
 const SHIP_DEFAULT_W = { dd: "msl", cr: "gun", bb: "torp", ss: "mine", ff: "msl", mn: "torp", pt: "torp", bs: "coil" };   // v1.5 배별 기본 무기
 Object.assign(SHIP_DEFAULT_W, { gal: "gun", drak: "torp", tri: "scatter", junk: "gun", stlth: "msl", rg: "coil", hov: "msl", drc: "torp", gbk: "gun", gcor: "scatter", cv: "msl" });   // v2.0
 const skOf = sh => sh.L ? LEG[sh.L].sk : SHIPS[sh.s].sk;
@@ -4622,6 +4622,7 @@ const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 �
   gcor: { id: "유령 해적선", role: "역사", tr: "유령화·기습", spd: 70, hp: 42, fp: 55, c: "#e0b04a" },
   drc: { id: "드론 모함", role: "미래", tr: "드론 떼 출격", spd: 30, hp: 68, fp: 65, c: "#7fe3ff" },
   ss: { id: "SS", role: "은신", tr: "잠항·기습 특화", spd: 45, hp: 56, fp: 72, c: "#b48cff", sil: "M4 21q0-5 10-5h30q8 0 8 5t-8 4H12q-8 0-8-4zM22 10h8l2 6H21zM26 5h1.5v5H26z" },
+  ff: { id: "FF", role: "쾌속", tr: "최고속·기습 특화", spd: 100, hp: 37, fp: 42, c: "#5aa9ff" },   // v2.1 추가
 };
 function clsBadge(s, v, L) { const C = classOf(s, v, L); return C ? `<span class="g-cls" style="--cc:${C.c}">${I(C.ic)}${C.n}</span>` : ""; }   // v0.8 클래스 배지(색 테마 + 선 아이콘)
 function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화력·칸·스킬) + 주무기 상성 기호(강함 ▲ / 약함 ▼) · v0.8 클래스 배지 + 함종

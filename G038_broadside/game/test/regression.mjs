@@ -161,29 +161,24 @@ async function runtime() {
         return {rows:document.querySelectorAll('#box .lo-row[data-s]').length,img:im.length,ok:im.filter(x=>x.complete&&x.naturalWidth>0).length,open:document.querySelectorAll('#box .lo-row[data-s]:not([data-lock])').length,locked:document.querySelectorAll('#box .lo-row[data-lock]').length,lockHeld:save.lo.s===s0}})()`);
       await start(9126); const ks = await ev("NEW_SHIPS"), bad26 = [];
       for (const k of ks) { const n = errors.length; await ev(`(()=>{const s=meShip();s.L=null;s.s=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160); if (errors.length > n || !(await ev(`!!shipImgOk(${JSON.stringify(k)})`))) bad26.push(k); }
-      ok("R26", pick.img === 11 && pick.ok === 11 && pick.rows === 11 && pick.open === 4 && pick.locked === 7 && pick.lockHeld && !bad26.length && errors.length === n0, "v2 함선 카드 11척(시작 4척 · 잠금 7척, 잠금은 눌러도 안 바뀜) + 그림 배 3D 그림 판", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
+      ok("R26", pick.img === 4 && pick.ok === 4 && pick.rows === 4 && pick.open === 4 && pick.locked === 0 && !bad26.length && errors.length === n0, "함선 카드 4척 전부 열림(v2.1 dd·ff·bb·ss) · 그림 로드 + 그림 배 11척 3D 오류 없음", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
 
     // R28 판을 다시 시작해도 지난 판의 배 모델이 남지 않는다(지난 판에 미니언·포탑·기함으로 배가 더 많았을 때 — 2026-12-09 사용자 신고 '선박 중복')
     { await start(9128); const r28 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();for(let k=0;k<4;k++){const c=JSON.parse(JSON.stringify(m.ships[1]));c.i=m.ships.length;c.x=me.x+60*(k+1);c.y=me.y-80;c.dead=0;m.ships.push(c);}await W(500);
         const before=m.ships.length;startLocal(9129);introT=0;cineOn=false;$("game").classList.remove("cine");$("vs").hidden=true;$("cine").hidden=true;await W(900);return {before,now:m.ships.length,stale:G3D.liveShips(m.ships.length)}})()`);
       ok("R28", r28.before > r28.now && r28.stale === 0, "다시 시작해도 지난 판 배 모델이 화면에 남지 않음(v2.0.2)", JSON.stringify(r28)); }
 
-    // R30 시작 무료 4척(갈레온·드래카르·트리림·정크), 나머지는 메달로 두 번 눌러 구매 (v2.0.3 사용자 요청)
-    { const r30 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));save.ships={};save.shell=0;mode="menu";loadout();await W(300);
-        const open=[...document.querySelectorAll('#box .lo-row[data-s]:not([data-lock])')].map(b=>b.dataset.s).join(",");
-        let b=document.querySelector('#box .lo-row[data-s="gbk"]');b.click();b.click();const poor=!(save.ships&&save.ships.gbk);
-        save.shell=1000;b=document.querySelector('#box .lo-row[data-s="gbk"]');b.click();b.click();await W(200);
-        const r={free:FREE,open,poor,bought:!!(save.ships&&save.ships.gbk),sel:save.lo.s,shell:save.shell,nowOpen:!document.querySelector('#box .lo-row[data-s="gbk"]').dataset.lock};save.ships={};save.lo.s="gal";persist();return r})()`);
-      ok("R30", r30.open === "gal,drak,tri,junk" && (r30.free || r30.poor) && r30.bought && r30.sel === "gbk" && r30.shell === (r30.free ? 1000 : 700) && r30.nowOpen, "시작 무료 4척 + 메달 구매(두 번 눌러 확정, 메달 부족이면 안 됨)", JSON.stringify(r30)); }
+    // R30 시작 함선 = 구축함·호위함·전함·잠수함 4척, 모두 무료 개방 (v2.1 사용자 요청 — v2.0.3 의 갈레온 등 4척 무료 + 메달 구매를 대체)
+    { const r30 = await ev(`(async()=>{mode="menu";loadout();await new Promise(r=>setTimeout(r,300));return {pick:PICK_SHIPS.join(","),open:[...document.querySelectorAll('#box .lo-row[data-s]:not([data-lock])')].map(b=>b.dataset.s).join(","),lock:document.querySelectorAll('#box .lo-row[data-lock]').length}})()`);
+      ok("R30", r30.pick === "dd,ff,bb,ss" && r30.open === "dd,ff,bb,ss" && r30.lock === 0, "시작 함선 dd·ff·bb·ss 4척 모두 무료(v2.1)", JSON.stringify(r30)); }
     // R31 점령 구역 원(등대·거점·중앙 보급)을 그리지 않음 — 점령 규칙은 그대로
     { const r31 = await ev(`ZONE_RINGS === false && typeof POST.r === "number" && typeof FORT.cap === "number"`); ok("R31", r31, "점령 구역 원 끔(ZONE_RINGS=false), 점령 반경 값은 유지"); }
-    // R32 그림 배 갑판이 카메라 쪽으로 약 15° 기울어 그려짐
-    { await start(9132); await ev(`(()=>{const s=meShip();s.L=null;s.s="gal";s.dead=0;})()`); await sleep(400); const tl = await ev("G3D.imgTilt()");
-      ok("R32", tl != null && tl >= 12 && tl <= 18, "그림 배 갑판 카메라 쪽 15° 기울임(아이소메트릭 느낌)", "기울기 " + tl + "°"); }
-
+    // R32 v2.1 GLB 3D 통합: 그림 배 9척 + 구축함·전함이 Higgsfield 3D 모델로 그려짐(없으면 v2.0.3 기울인 그림 갑판으로 대체)
+    { await start(9132); await ev(`(()=>{const s=meShip();s.L=null;s.s="gal";s.dead=0;})()`); await sleep(400); const hf = await ev("G3D.hfShips()"), tl = await ev("G3D.imgTilt()");
+      ok("R32", hf.length === 11 && tl == null, "GLB 3D 모델 11척(그림 판 대신), 갈레온 판 기울임 없음 = 3D 모델 사용", hf.join(",")); }
     // R33 항공모함(cv): 출전 목록에 있고 잠김·1400 메달, 체력 최고·속도 최저, 함재기 스킬 (지시 #162)
-    { const r33 = await ev(`(()=>{const P=PICK_SHIPS.map(k=>SHIPS[k]);return {inPick:PICK_SHIPS.includes("cv"),open:PICK_OPEN.has("cv"),price:SHIP_PRICE.cv,hpTop:Math.max(...P.map(x=>x.hp))===SHIPS.cv.hp,spdLow:Math.min(...P.map(x=>x.spd))===SHIPS.cv.spd,sk:SHIPS.cv.sk,sk2:SK2B.cv&&SK2B.cv.sk,img:!!shipImgOk("cv")}})()`);
-      ok("R33", r33.inPick && !r33.open && r33.price === 1400 && r33.hpTop && r33.spdLow && r33.sk === "jets" && r33.sk2 === "swarm2" && r33.img, "항공모함: 잠금 1400 메달 · 체력 최고 · 속도 최저 · 함재기 출격/대공습", JSON.stringify(r33)); }
+    { const r33 = await ev(`(()=>{const P=["gal","drak","tri","junk","gbk","gcor","dd","bb","stlth","rg","cv"].map(k=>SHIPS[k]);return {inPick:PICK_SHIPS.includes("cv"),open:PICK_OPEN.has("cv"),price:SHIP_PRICE.cv,hpTop:Math.max(...P.map(x=>x.hp))===SHIPS.cv.hp,spdLow:Math.min(...P.map(x=>x.spd))===SHIPS.cv.spd,sk:SHIPS.cv.sk,sk2:SK2B.cv&&SK2B.cv.sk,img:!!shipImgOk("cv")}})()`);
+      ok("R33", !r33.open && r33.price === 1400 && r33.hpTop && r33.spdLow && r33.sk === "jets" && r33.sk2 === "swarm2" && r33.img, "항공모함: 1400 메달 · 체력 최고 · 속도 최저 · 함재기 출격/대공습 (v2.1 부터 출전 목록에는 없음)", JSON.stringify(r33)); }
     // R34 포격 폭발·어뢰 물기둥이 그림 이펙트로 뜸(2D 캔버스 목록 + 3D 스프라이트)
     { await start(9134); const r34 = await ev(`(async()=>{const me=meShip();onEv("boom",{k:"gun",d:2,x:me.x+40,y:me.y-60});onEv("boom",{k:"torp",x:me.x-40,y:me.y-60});const ks=fx.cards.map(q=>q.k).sort().join(",");await new Promise(r=>setTimeout(r,120));return {ks,art:!!(ART_URL.fx_boom&&ART_URL.fx_splash)}})()`);
       ok("R34", r34.art && r34.ks.includes("fx_boom") && r34.ks.includes("fx_splash"), "포격 = fx_boom · 어뢰 = fx_splash 그림 이펙트(v2.0.4)", JSON.stringify(r34)); }
@@ -191,7 +186,7 @@ async function runtime() {
     // R35 그림 배 포탑(지시 #164): 레일건함 = 포탑 1개, 가까운 적 쪽으로 돎(3D) + 2D 표 값
     { await start(9135); const r35 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const s=meShip();s.L=null;s.s="rg";s.dead=0;s.a=0;const e=m.ships.find(o=>o.team!==s.team);m.ships.forEach(o=>{if(o.team!==s.team&&o!==e)o.dead=9;});e.dead=0;e.dive=0;e.x=s.x;e.y=s.y+200;await W(300);
         const want=+(-(Math.atan2(e.y-s.y,e.x-s.x)-s.a)).toFixed(2),t=G3D.imgTurs();return {t,want,ta:+turAim(s).toFixed(2),tab:IMG_TUR.v2_battleship.length+","+IMG_TUR.v2_destroyer.length+","+IMG_TUR.v2_railgun.length,none:["v2_galleon","v2_trireme","v2_junk","v2_drakkar","v2_carrier"].every(k=>!IMG_TUR[k])}})()`);
-      ok("R35", r35.t && r35.t.n === 1 && r35.tab === "3,1,1" && r35.none && Math.abs(Math.abs(r35.t.rz) - Math.abs(r35.ta)) < .35, "그림 배 포탑: 레일건 1 · 전함 3 · 구축함 1, 범선·항모 없음, 가까운 적 쪽으로 회전(v2.0.6)", JSON.stringify(r35)); }
+      ok("R35", r35.tab === "3,1,1" && r35.none && Math.abs(Math.abs(r35.ta) - Math.abs(r35.want)) < .05 && (r35.t == null || (r35.t.n === 1 && Math.abs(Math.abs(r35.t.rz) - Math.abs(r35.ta)) < .35)), "그림 배 포탑 표(2D·그림 판 대체용): 레일건 1 · 전함 3 · 구축함 1, 범선·항모 없음, 가까운 적 쪽 조준(v2.0.6 · v2.1 GLB 모델은 자체 포탑)", JSON.stringify(r35)); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();
