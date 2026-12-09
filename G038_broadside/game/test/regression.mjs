@@ -75,7 +75,7 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
       if (!(fired && cdOk && eff)) bad.push(`${k}(${api3.SK2B[k].n}: 발사 ${fired} 대기 ${cdOk} 효과 ${eff})`); }
     const b24 = bad.filter(t => !api3.NEW_SHIPS.includes(t.split("(")[0])), b25 = bad.filter(t => api3.NEW_SHIPS.includes(t.split("(")[0])), base = api3.SHIP_KEYS.filter(k => !api3.NEW_SHIPS.includes(k));
     ok("R24", !b24.length, "일반 배 8종 필살기 전부 발동·효과(v1.9)", b24.join(" · ") || base.map(k => api3.SK2B[k].n).join("·"));
-    ok("R25", api3.NEW_SHIPS.length === 10 && !b25.length, "v2.0 역사·미래 배 10종 필살기 전부 발동·효과", b25.join(" · ") || api3.NEW_SHIPS.map(k => api3.SK2B[k].n).join("·")); }
+    ok("R25", api3.NEW_SHIPS.length === 11 && !b25.length, "v2.0 역사·미래 배 11종(v2.0.4 항공모함 포함) 필살기 전부 발동·효과", b25.join(" · ") || api3.NEW_SHIPS.map(k => api3.SK2B[k].n).join("·")); }
   ok("R22", lingering === 0, "부활 없는 배(미니언·포탑·기함) 잔해가 10초 안에 사라짐(v1.7)", `10초 넘게 남은 잔해·초 ${lingering}`);
 }
 
@@ -161,7 +161,7 @@ async function runtime() {
         return {rows:document.querySelectorAll('#box .lo-row[data-s]').length,img:im.length,ok:im.filter(x=>x.complete&&x.naturalWidth>0).length,open:document.querySelectorAll('#box .lo-row[data-s]:not([data-lock])').length,locked:document.querySelectorAll('#box .lo-row[data-lock]').length,lockHeld:save.lo.s===s0}})()`);
       await start(9126); const ks = await ev("NEW_SHIPS"), bad26 = [];
       for (const k of ks) { const n = errors.length; await ev(`(()=>{const s=meShip();s.L=null;s.s=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160); if (errors.length > n || !(await ev(`!!shipImgOk(${JSON.stringify(k)})`))) bad26.push(k); }
-      ok("R26", pick.img === 10 && pick.ok === 10 && pick.rows === 10 && pick.open === 4 && pick.locked === 6 && pick.lockHeld && !bad26.length && errors.length === n0, "v2 함선 카드 10척(시작 4척 · 잠금 6척, 잠금은 눌러도 안 바뀜) + 그림 배 3D 그림 판", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
+      ok("R26", pick.img === 11 && pick.ok === 11 && pick.rows === 11 && pick.open === 4 && pick.locked === 7 && pick.lockHeld && !bad26.length && errors.length === n0, "v2 함선 카드 11척(시작 4척 · 잠금 7척, 잠금은 눌러도 안 바뀜) + 그림 배 3D 그림 판", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
 
     // R28 판을 다시 시작해도 지난 판의 배 모델이 남지 않는다(지난 판에 미니언·포탑·기함으로 배가 더 많았을 때 — 2026-12-09 사용자 신고 '선박 중복')
     { await start(9128); const r28 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();for(let k=0;k<4;k++){const c=JSON.parse(JSON.stringify(m.ships[1]));c.i=m.ships.length;c.x=me.x+60*(k+1);c.y=me.y-80;c.dead=0;m.ships.push(c);}await W(500);
@@ -180,6 +180,13 @@ async function runtime() {
     // R32 그림 배 갑판이 카메라 쪽으로 약 15° 기울어 그려짐
     { await start(9132); await ev(`(()=>{const s=meShip();s.L=null;s.s="gal";s.dead=0;})()`); await sleep(400); const tl = await ev("G3D.imgTilt()");
       ok("R32", tl != null && tl >= 12 && tl <= 18, "그림 배 갑판 카메라 쪽 15° 기울임(아이소메트릭 느낌)", "기울기 " + tl + "°"); }
+
+    // R33 항공모함(cv): 출전 목록에 있고 잠김·1400 메달, 체력 최고·속도 최저, 함재기 스킬 (지시 #162)
+    { const r33 = await ev(`(()=>{const P=PICK_SHIPS.map(k=>SHIPS[k]);return {inPick:PICK_SHIPS.includes("cv"),open:PICK_OPEN.has("cv"),price:SHIP_PRICE.cv,hpTop:Math.max(...P.map(x=>x.hp))===SHIPS.cv.hp,spdLow:Math.min(...P.map(x=>x.spd))===SHIPS.cv.spd,sk:SHIPS.cv.sk,sk2:SK2B.cv&&SK2B.cv.sk,img:!!shipImgOk("cv")}})()`);
+      ok("R33", r33.inPick && !r33.open && r33.price === 1400 && r33.hpTop && r33.spdLow && r33.sk === "jets" && r33.sk2 === "swarm2" && r33.img, "항공모함: 잠금 1400 메달 · 체력 최고 · 속도 최저 · 함재기 출격/대공습", JSON.stringify(r33)); }
+    // R34 포격 폭발·어뢰 물기둥이 그림 이펙트로 뜸(2D 캔버스 목록 + 3D 스프라이트)
+    { await start(9134); const r34 = await ev(`(async()=>{const me=meShip();onEv("boom",{k:"gun",d:2,x:me.x+40,y:me.y-60});onEv("boom",{k:"torp",x:me.x-40,y:me.y-60});const ks=fx.cards.map(q=>q.k).sort().join(",");await new Promise(r=>setTimeout(r,120));return {ks,art:!!(ART_URL.fx_boom&&ART_URL.fx_splash)}})()`);
+      ok("R34", r34.art && r34.ks.includes("fx_boom") && r34.ks.includes("fx_splash"), "포격 = fx_boom · 어뢰 = fx_splash 그림 이펙트(v2.0.4)", JSON.stringify(r34)); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();

@@ -98,7 +98,7 @@ let LEG_BASE = {};
 const IMGTEX = {};
 function imgTex(name) { if (IMGTEX[name]) return IMGTEX[name]; const b = (window.G038_ART || {})[name]; if (!b) return null;
   const t = new THREE.TextureLoader().load("data:image/webp;base64," + b); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return IMGTEX[name] = t; }
-const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
+const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43, v2_carrier: .53 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
 // v2.0.3 사용자 요청: 그림 갑판을 카메라 쪽으로 15° 세움(아이소메트릭 느낌). 배 방향은 그대로, 카메라 가까운 끝은 갑판 높이에 붙이고 먼 끝을 들어 올림
 const TILT = 15 * Math.PI / 180, _qF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _qY = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3(), _yA = new THREE.Vector3(0, 1, 0);
 function tiltImg(md, s) {
@@ -361,7 +361,7 @@ function buildWater() {
 function pool(make, n) { const a = []; for (let i = 0; i < n; i++) { const o = make(); o.visible = false; scene.add(o); a.push(o); } a.n = 0; return a; }
 const take = P => { if (P.n >= P.length) return null; const o = P[P.n++]; o.visible = true; return o; };
 const endPool = P => { for (let i = P.n; i < P.length; i++) P[i].visible = false; P.n = 0; };
-let shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, glowP, tracerP, zoneP, colP, jetP;
+let cardP, shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, glowP, tracerP, zoneP, colP, jetP;
 function buildPools() {
   const shellG = new THREE.SphereGeometry(1.9, 8, 6);
   shellP = pool(() => { const o = new THREE.Mesh(shellG, new THREE.MeshBasicMaterial({ color: "#fff2c8" })); o.castShadow = true; return o; }, 160);
@@ -384,6 +384,7 @@ function buildPools() {
   crateP = pool(() => { const g = new THREE.Group(), mt = [side, side, new THREE.MeshStandardMaterial({ map: topT[0] }), side, side, side], b = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 14), mt); b.castShadow = true; g.add(b);
     const halo = new THREE.Mesh(new THREE.CircleGeometry(20, 24), new THREE.MeshBasicMaterial({ map: glowTex, color: "#ffcf4d", transparent: true, opacity: .5, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = -4.5; g.add(halo);
     g.userData = { b, mt, topT }; return g; }, 8);
+  cardP = pool(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); sp.center.set(.5, .15); return sp; }, 16);   // v2.0.4 그림 이펙트
   const ringG = new THREE.RingGeometry(.86, 1, 48); ringG.rotateX(-Math.PI / 2);
   ringP = pool(() => new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 44);
   glowP = pool(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })), 34);
@@ -747,6 +748,10 @@ G3D.render = function (v, o) {
   }
   // 물기둥(격침·큰 폭발): 솟았다 가라앉는 흰 원뿔
   if (v && o.fx.cols) for (const c of o.fx.cols) { const m = take(colP); if (!m) break; const u = c.t / c.dur, h = c.h * Math.sin(Math.min(1, u * 1.6) * Math.PI * .5) * (1 - Math.max(0, u - .55) / .45); m.position.set(c.x, 0, c.y); m.scale.set(c.r * (1 + u * .5), Math.max(.1, h), c.r * (1 + u * .5)); m.material.opacity = .75 * (1 - u * u); }
+  // v2.0.4 그림 이펙트(포격 폭발·어뢰 물기둥): 카메라를 보는 그림, 커지며 사라짐
+  endPool(cardP);
+  for (const q of o.fx.cards || []) { const tx = imgTex(q.k); if (!tx) continue; const m = take(cardP); if (!m) break; const u = q.t / q.dur, S = 46 * q.sz * (.6 + .55 * u);
+    if (m.material.map !== tx) { m.material.map = tx; m.material.needsUpdate = true; } m.material.opacity = 1 - u * u; m.position.set(q.x, 1, q.y); m.scale.set(S, S, 1); }
   // 고리(충격파)
   endPool(ringP);
   for (const rg of o.fx.rings) { const m = take(ringP); if (!m) break; const u = rg.t / rg.dur, [c, a] = colC(rg.col); m.material.color.copy(c); m.material.opacity = a * (1 - u); m.position.set(rg.x, .7, rg.y); m.scale.setScalar(rg.max * (.3 + .7 * u)); }
@@ -762,7 +767,7 @@ function showShip(key) { let md = showObj[key]; if (!md) { md = showObj[key] = t
 G3D.showcase = function (o) {   // o: { key, T, dt, y(배가 놓일 화면 높이 0~1), zoom, fx, vw, vh }
   if (!G3D.ok || !tmpl[o.key]) return;
   waterT.value = o.T; flowStep(o.T);
-  shipObj.forEach(x => x && (x.m.g.visible = false)); for (const P of [shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, tracerP, zoneP, colP, jetP]) endPool(P);
+  shipObj.forEach(x => x && (x.m.g.visible = false)); for (const P of [cardP, shellP, bigShellP, mslP, torpP, mineP, crateP, ringP, tracerP, zoneP, colP, jetP]) endPool(P);
   G3D.meRing.visible = G3D.meDisc.visible = false; G3D.shield.forEach(m => m.visible = false); G3D.powR.forEach(m => m.visible = false); G3D.bubble.forEach(m => m.visible = false);
   for (const k in showObj) showObj[k].g.visible = false;
   const md = showShip(o.key), s = baseOf(o.key), r = D.ships[s].r * D.vs * 1.45 * (o.zoom || 1) * (LEG_LOOK[o.key.slice(0, -1)] ? 1.25 : 1), L = D.look[s];
