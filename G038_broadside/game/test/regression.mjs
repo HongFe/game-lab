@@ -26,6 +26,7 @@ ok("R02s", both(/setTimeout\(\(\) => \{ closeShop\(\);[^\n]{0,200}padsOn = true[
 ok("R01s", both(/k === "respawn"\) \{ if \(d\.i === meIdx\) \{ SFX\.respawn\(\); if \(!shopOn && \$\("pads"\)\)/), "다시 출항(respawn) 이벤트가 패드를 되살림(v1.6)");
 { const v3 = fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8"), m27 = v3.match(/const SEAS = \[([\s\S]*?)\n\];/), n27 = m27 ? (m27[1].match(/^\s*\["/gm) || []).length : 0;
   ok("R27", n27 >= 5 && /G3D\.setSea\(seaIdx\)/.test(src) && /SEA2D\[seaIdx\]/.test(src), "바다 테마 5종 이상 + 판 시작 때 고름(3D·2D 둘 다, v1.9)", `테마 ${n27}종`); }
+ok("R29", /IMG_HULL/.test(fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8")) && /function buildImg[\s\S]{0,1600}flatExtrude/.test(fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8")) && fs.existsSync(path.resolve(here, "../../art/topship_hulls.json")), "그림 배 3D: 그림 외곽선으로 선체를 세움(납작한 판 아님, v2.0.2)");
 ok("R17s", /legBase: Object\.fromEntries/.test(src) && /LEG_BASE\[k\]/.test(fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8")), "3D: 전용 모델 없는 전설 배는 바탕 함종 모델로(v1.6)");
 ok("R05", both(/!best && d < 80\) \{ sh\.dead = 3/), "미니언이 적 기지 80 안에서 소멸(085565f)");
 ok("R06", both(/lockedTab/), "부두 PAD 상점은 자기 탭만(lockedTab, 831dd4a)");
@@ -161,6 +162,11 @@ async function runtime() {
       await start(9126); const ks = await ev("NEW_SHIPS"), bad26 = [];
       for (const k of ks) { const n = errors.length; await ev(`(()=>{const s=meShip();s.L=null;s.s=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160); if (errors.length > n || !(await ev(`!!shipImgOk(${JSON.stringify(k)})`))) bad26.push(k); }
       ok("R26", pick.img === 10 && pick.ok === 10 && pick.rows === 10 && pick.open === 4 && pick.locked === 6 && pick.lockHeld && !bad26.length && errors.length === n0, "v2 함선 카드 10척(시작 4척 · 잠금 6척, 잠금은 눌러도 안 바뀜) + 그림 배 3D 그림 판", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
+
+    // R28 판을 다시 시작해도 지난 판의 배 모델이 남지 않는다(지난 판에 미니언·포탑·기함으로 배가 더 많았을 때 — 2026-12-09 사용자 신고 '선박 중복')
+    { await start(9128); const r28 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();for(let k=0;k<4;k++){const c=JSON.parse(JSON.stringify(m.ships[1]));c.i=m.ships.length;c.x=me.x+60*(k+1);c.y=me.y-80;c.dead=0;m.ships.push(c);}await W(500);
+        const before=m.ships.length;startLocal(9129);introT=0;cineOn=false;$("game").classList.remove("cine");$("vs").hidden=true;$("cine").hidden=true;await W(900);return {before,now:m.ships.length,stale:G3D.liveShips(m.ships.length)}})()`);
+      ok("R28", r28.before > r28.now && r28.stale === 0, "다시 시작해도 지난 판 배 모델이 화면에 남지 않음(v2.0.2)", JSON.stringify(r28)); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();

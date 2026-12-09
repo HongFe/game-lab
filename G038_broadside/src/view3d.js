@@ -5,6 +5,7 @@
 // 모델 바꿔 끼우기(Blender): G3D.useGlb({ dd, cr, bb, ss: base64 glb }) — 이름이 같은 배 틀을 glb 장면으로 바꾼다(없으면 아래 절차 모델 그대로)
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import IMG_HULL from "../art/topship_hulls.json";   // v2.0.2 그림 배 선체 외곽선(art/make_topships.py)
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";   // 1.1 바다 반사(지시 #117) — 반사 렌더 타깃만 빌려 물 셰이더가 읽는다
 
 const G3D = { ok: false, err: "" };
@@ -98,13 +99,21 @@ const IMGTEX = {};
 function imgTex(name) { if (IMGTEX[name]) return IMGTEX[name]; const b = (window.G038_ART || {})[name]; if (!b) return null;
   const t = new THREE.TextureLoader().load("data:image/webp;base64," + b); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return IMGTEX[name] = t; }
 const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
+// v2.0.2 사용자 신고 '그림 배가 납작함': 그림 판 한 장 → 그림 외곽선으로 선체를 세우고(나무/강철 옆면 + 팀색 흘수선 띠, 그림자 있음) 그 위 갑판에 그림을 덮는다
+const IMG_SIDE = { v2_galleon: "#5a3620", v2_drakkar: "#6b3f22", v2_trireme: "#6a4224", v2_junk: "#5e2a1c", v2_turtle: "#4f3421", v2_blackpearl: "#1c1a20" };   // 없으면 강철
 function buildImg(k, team) {
   const name = D.shipImg[k], R0 = D.ships[k].r * D.vs, len = R0 * 2.9, wid = len * (IMG_AR[name] || .5), g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const hullM = new THREE.MeshStandardMaterial({ map: imgTex(name), transparent: false, alphaTest: .45, roughness: .7, metalness: 0, side: THREE.DoubleSide });
-  const sp = new THREE.Mesh(new THREE.PlaneGeometry(len, wid), hullM); sp.rotation.x = -Math.PI / 2; sp.position.y = 5; body.add(sp);
-  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .56, wid * .62 + R0 * .35, 1); rg.position.y = 1.2; body.add(rg);
-  const shM = new THREE.MeshBasicMaterial({ color: "#06121c", transparent: true, opacity: .35, depthWrite: false }), shd = new THREE.Mesh(new THREE.CircleGeometry(1, 32), shM); shd.rotation.x = -Math.PI / 2; shd.scale.set(len * .5, wid * .42, 1); shd.position.set(2, .8, 3); body.add(shd);
-  return { g, body, turs: [], mats: [hullM, ringM], hullM, sail: null };
+  const hh = Math.max(5, D.look[k].hh * .9), deckY = hh + .4, pts = IMG_HULL[name];
+  const shapeAt = f => { const sh = new THREE.Shape(); if (pts) pts.forEach(([x, y], i) => i ? sh.lineTo(x * len * f, y * wid * f) : sh.moveTo(x * len * f, y * wid * f)); else sh.absellipse(0, 0, len * .45 * f, wid * .4 * f, 0, Math.PI * 2); return sh; };
+  const sideM = std(IMG_SIDE[name] || "#3b414c", { roughness: IMG_SIDE[name] ? .85 : .45, metalness: IMG_SIDE[name] ? 0 : .35 }), hullM = std(TEAM[team], { roughness: .5 });
+  const keel = new THREE.Mesh(flatExtrude(shapeAt(.9), -3, hh * .45), sideM); body.add(keel);   // 물에 잠긴 아랫부분 + 옆면
+  const band = new THREE.Mesh(flatExtrude(shapeAt(.97), hh * .45, hh * .7), hullM); body.add(band);   // 팀색 흘수선 띠(멀리서도 편이 보이게)
+  const top = new THREE.Mesh(flatExtrude(shapeAt(.95), hh * .7, hh), sideM); body.add(top);
+  const deckM = new THREE.MeshStandardMaterial({ map: imgTex(name), transparent: false, alphaTest: .45, roughness: .7, metalness: 0, side: THREE.DoubleSide });
+  const sp = new THREE.Mesh(new THREE.PlaneGeometry(len, wid), deckM); sp.rotation.x = -Math.PI / 2; sp.position.y = deckY; body.add(sp);
+  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 40), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);
+  for (const o of [keel, band, top]) { o.castShadow = true; o.receiveShadow = true; }
+  return { g, body, turs: [], mats: [deckM, sideM, hullM, ringM], hullM, sail: null };
 }
 const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || LEG_BASE[k] || k; };
 // v0.8 지시 #104-2 변형 배 실루엣: 기본 배와 스킬 하나가 달라서, 그 능력을 겉모습으로도 보이게
@@ -545,6 +554,7 @@ G3D.setLite = function (v) { if (!R) return; lite = !!v; if (refl) { refl.visibl
 G3D.vis = () => { const f = T => { flowStep(T); return WFLOW.value.x; }, a = f(1.3), b = f(2.9); f(waterT.value);   // 1.1 자체 검사: 배 질감 · 반사 · 물결 흐름 · 입자 모양
   return { tex: Object.keys(SHIPTEX).length, refl: refl && refl.visible && water_U.uReflOn.value === 1 ? refl.getRenderTarget().width : 0, flow: a !== b && a >= 0 && a < .15 && b >= 0 && b < .15, kinds: !!(ptsN && ptsN.geometry.attributes.kind) }; };
 G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
+G3D.liveShips = n => shipObj.filter((x, i) => x && x.m.g.visible && x.m.g.parent && (n == null || i >= n)).length;   // n 주면 n번 이후(이번 판에 없는 배)만   // 회귀 R28: 화면에 보이는 배 모델 수
 G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio(), progs: R.info.programs ? R.info.programs.length : 0 } : null;
 // Blender 로 만든 glb(models/make_models.py) 로 바꿔 끼우기. 하나라도 읽기에 실패하면 그 모델만 절차 모델 그대로 남는다
 //   배 dd·cr·bb·ss: 메시 이름 hull* = 팀 색, tur* = 포탑(조준 회전) · 섬 isleA·B·C: 반지름 50·높이 30 기준 → 섬마다 늘임 · fort: 포대 탑
@@ -666,6 +676,7 @@ G3D.render = function (v, o) {
     if (sp > 15 && Math.random() < (lite ? .3 : .7)) o.part(s.x - Math.cos(s.a) * r * 1.2 + (Math.random() - .5) * 4, s.y - Math.sin(s.a) * r * 1.2 + (Math.random() - .5) * 4, .3, 5, { spd: 6, life: 1.3, r: r * .35, grow: 7, cols: ["#e8f6ff"] });
     if ((s.dash || s.boost) && Math.random() < .6) o.part(s.x + Math.cos(s.a) * r * 1.3, s.y + Math.sin(s.a) * r * 1.3, 2, 2, { spd: 30, up: 55, life: .45, r: 1.8, cols: ["#ffffff", "#d8f0ff"] });
   });
+  if (v) { const n = v.ships.length; for (let j = n; j < shipObj.length; j++) { const so = shipObj[j]; if (so) { scene.remove(so.m.g); so.m.g.visible = false; (spare[so.key] || (spare[so.key] = [])).push(so.m); } } shipObj.length = n; }   // v2.0.2 회귀 R28: 지난 판(미니언·포탑·기함으로 배가 더 많던)의 배 모델이 새 판에 남지 않게
   // 상자
   endPool(crateP);
   if (v) for (const c of v.crates || []) { const g = take(crateP); if (!g) break; g.position.set(c.x, 5 + Math.sin(T * 3 + c.id) * 1.2, c.y); g.rotation.y = T * .6 + c.id; const k = c.k === "pow" ? 1 : c.k === "gold" ? 2 : c.k === "elite" ? 3 : 0; g.scale.setScalar(c.cen ? 1.5 : 1); if (g.userData.mt[2].map !== g.userData.topT[k]) { g.userData.mt[2].map = g.userData.topT[k]; g.userData.mt[2].needsUpdate = true; } }

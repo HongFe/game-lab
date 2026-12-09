@@ -9,8 +9,10 @@ v2 (assets/ships/v2/ship_*.png, 투명 배경, 뱃머리 위, 지시 #156 황금
   - 게임 판: 그림만 잘라 뱃머리 오른쪽 → v2_<이름>.webp (긴 변 320)
   - 출전 준비 카드: 뱃머리 위 그대로 정사각 여백 → v2t_<이름>.webp (160×160)
 마지막 줄에 그림 세로/가로 비율(view3d.js IMG_AR 에 옮김)을 찍는다
+v2.0.2: 3D 선체 외곽선 → art/topship_hulls.json (view3d.js IMG_HULL 에 옮김). 게임 판 그림의 알파에서 노·돛대 같은
+  가는 부분을 지우고(열기: 최소 → 최대 필터) 무게중심에서 72방향으로 가장 먼 불투명 점 → [-0.5, 0.5] 좌표(x 뱃머리 +, y 아래 +)
 """
-import os
+import os, json, math
 from collections import deque
 from PIL import Image, ImageFilter
 
@@ -49,3 +51,23 @@ for k in V2:
     g = fit(im.rotate(-90, expand=True), 320); save(g, f"v2_{k}"); AR[f"v2_{k}"] = round(g.size[1] / g.size[0], 2)
     t = fit(im, 148); sq = Image.new("RGBA", (160, 160)); sq.alpha_composite(t, ((160 - t.size[0]) // 2, (160 - t.size[1]) // 2)); save(sq, f"v2t_{k}")
 print(AR)
+HULL = {}
+for f in sorted(os.listdir(OUT)):
+    n = f[:-5]
+    if not (n.startswith("v2_") or n in ("ship_hover", "ship_drone")): continue
+    a = Image.open(os.path.join(OUT, f)).getchannel("A").point(lambda v: 255 if v > 128 else 0)
+    w, h = a.size; k = max(5, round(min(w, h) * .09) | 1)
+    a = a.filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k)); px = a.load()
+    xs = [(x, y) for y in range(h) for x in range(w) if px[x, y]]; cx = sum(p[0] for p in xs) / len(xs); cy = sum(p[1] for p in xs) / len(xs)
+    pts = []
+    for i in range(72):
+        t = i / 72 * 2 * math.pi; dx, dy = math.cos(t), math.sin(t); r = 0; best = 0
+        while True:
+            x, y = int(cx + dx * r), int(cy + dy * r)
+            if not (0 <= x < w and 0 <= y < h): break
+            if px[x, y]: best = r
+            r += 1
+        pts.append([round((cx + dx * best) / w - .5, 3), round((cy + dy * best) / h - .5, 3)])
+    HULL[n] = pts
+json.dump(HULL, open(os.path.join(HERE, "topship_hulls.json"), "w"), separators=(",", ":"))
+print("hulls", {k: len(v) for k, v in HULL.items()})
