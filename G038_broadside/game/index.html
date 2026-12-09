@@ -205,7 +205,7 @@ canvas#gl{pointer-events:none}
 #shop .cm-tb{border-collapse:collapse;width:100%;color:var(--ui-text);font-size:13px}#shop .cm-tb th,#shop .cm-tb td{padding:2px 6px;text-align:right;white-space:nowrap}#shop .cm-tb th:first-child,#shop .cm-tb td:first-child{text-align:left;color:var(--ui-muted)}
 #shop .cm-sym{margin-top:6px}
 #shop .sh-cmp .cm-more{flex:none;width:auto;min-height:44px;padding:0 6px;justify-content:center;background:transparent;box-shadow:none;color:var(--ui-muted);font-size:12px}
-#shop.picking .sh-head{display:none}#shop .sh-cmp{row-gap:6px}#shop .sh-cmp .cm-t{flex:1 1 calc(100% - 44px)}#shop .sh-cmp .cm-t small,#shop .sh-cmp .cm-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#shop .sh-cmp .cm-buy{flex:1;order:3}#shop .sh-cmp .cm-x{order:2}#shop .sh-cmp .cm-more{order:1}#shop .sh-cmp .cm-d{order:4}#shop .sh-cmp .cm-t b{font-size:14px;line-height:1.25}
+#shop.picking .sh-head{display:none}@media (max-height:760px){#shop.picking .sh-tabs{display:none}#shop.picking{max-height:70vh}#shop .sh-cmp .cm-d{max-height:8vh}}#shop .sh-cmp{row-gap:6px}#shop .sh-cmp .cm-t{flex:1 1 calc(100% - 44px)}#shop .sh-cmp .cm-t small,#shop .sh-cmp .cm-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#shop .sh-cmp .cm-buy{flex:1;order:3}#shop .sh-cmp .cm-x{order:2}#shop .sh-cmp .cm-more{order:1}#shop .sh-cmp .cm-d{order:4}#shop .sh-cmp .cm-t b{font-size:14px;line-height:1.25}
 #shop .sh-card .df{font:700 12px var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .sh-card .df .up,#shop .cm-tb .up{color:#7dff9a}#shop .sh-card .df .dn,#shop .cm-tb .dn{color:#ff8a7a}
 #shop .sh-card .mu{grid-column:2/-1;font:600 12px var(--ui-font);color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){#shop .sh-cmp{animation:none}}
@@ -6004,7 +6004,7 @@ function encodeSnap(m, seq, ev) {
     ev: ev || [] };
 }
 // v2.1.7 Codex 재검수: 참가자가 받은 상태는 보낸 이(방장 id)·순번·모양을 다 확인한 뒤에만 쓴다
-function snapOk(p, M) { return !!p && (p.hid == null || p.hid === M.hostId) && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh) && p.sh.length >= (M.roster ? M.roster.length : 0) && p.sh.length <= XMAX && p.sh.every(a => Array.isArray(a) && a.length >= 10) && Array.isArray(p.pr) && (p.xm == null || Array.isArray(p.xm)) && Number.isFinite(p.T); }
+function snapOk(p, M) { return !!p && typeof p.hid === "string" && p.hid === M.hostId && Array.isArray(p.sc) && p.sc.length === 2 && p.sc.every(Number.isFinite) && (p.ev == null || (Array.isArray(p.ev) && p.ev.every(Array.isArray))) && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh) && p.sh.length >= (M.roster ? M.roster.length : 0) && p.sh.length <= XMAX && p.sh.every(a => Array.isArray(a) && a.length >= 10) && Array.isArray(p.pr) && (p.xm == null || Array.isArray(p.xm)) && Number.isFinite(p.T); }
 // v2.1.5 지시 #166: 로스터 밖 배(포탑·초계정 웨이브·지원 전함·기함) — 안정된 id + 순번 + 팀 + 함종 + 역할로 참가자 화면에도 만든다
 const XROLE = ["tower", "minion", "boss"];
 const XMAX = 1024;   // Codex 검수: 10분 판이면 웨이브·지원으로 100척 넘게 쌓인다 — 넉넉히
@@ -7429,7 +7429,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
   seaIdx = QS.has("sea") ? +QS.get("sea") | 0 : ((seed >>> 0) * 2654435761 >>> 0) % SEA2D.length; if (G3D_OK) G3D.setSea(seaIdx);   // v1.9 바다 테마: 판 시드로 골라 온라인도 같은 바다
-  closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; shopPick = null; buyFx = null; goldAnim = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
+  closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; shopPick = null; buyFx = null; goldAnim = null; cmpOpen = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
   const S = SHIPS[ro[me].lo.s]; $("skT").textContent = S.skn + (ro[me].lo.v && VARS[ro[me].lo.s].ch ? "×2" : ""); $("skIco").setAttribute("href", "#i-" + SKILL_ICON[S.sk]);
   save.matches++; persist();
   const ci = COMBOS.findIndex(c => c.s === ro[me].lo.s && c.w === ro[me].lo.w) + 1;
@@ -8674,7 +8674,7 @@ function openShop(auto, tab) {
   const me = meShip(); if (!me || mode !== "play") return;
   atMarketShop = inMarket(me);
   $("shop").dataset.mk = atMarketShop ? "1" : "";
-  shopOn = true; shopAuto = !!auto; sellArm = null; shopDetail = null; shopPick = null;
+  shopOn = true; shopAuto = !!auto; sellArm = null; shopDetail = null; shopPick = null; cmpOpen = null;
   const sheet = $("shop"); sheet.classList.add("on"); if ($("pads")) $("pads").hidden = true; padsOn = false;
   if (tab) { shopTab = tab; lockedTab = atMarketShop ? null : tab; const d = PAD_DEF.find(x => x[0] === tab); shopSay = { t: atMarketShop && tab === "ship" ? KEEPER.market : tab === "ship" ? KEEPER.yard : `${d ? d[3] : ""} 상점입니다.` }; shopFirstOpen = false; shopSig = ""; renderShop(); hideTip(); return; }
   if (shopFirstOpen) { shopFirstOpen = false; shopSay = { t: !save.shopT ? KEEPER.first : KEEPER.enter }; if (!save.shopT) { save.shopT = 1; persist(); } }
@@ -8684,7 +8684,7 @@ function openShop(auto, tab) {
   else { const r = recItem(me); shopSay = r ? { rec: r } : { t: KEEPER.neutral }; if (r) shopTab = itemTab(r); }
   shopSig = ""; renderShop(); hideTip();
 }
-function closeShop() { shopPick = null; buyFx = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
+function closeShop() { shopPick = null; buyFx = null; cmpOpen = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
 // v2.1.4 지시 #169 P1-C: 목록 카드 = 아이콘 · 이름 · 한 줄 · 값/상태 · 내 장비 대비 ▲▼ · 상성 한 줄(최대 2). 전체 상성표·수치는 선택했을 때 비교 패널에만
 const wDmg = W => W ? (W.dmg != null ? W.dmg * (W.nb || 1) : W.d1 != null ? W.d1 : Array.isArray(W.d) ? W.d[0] : W.heal || 0) : 0;
 const wStats = W => W ? [["사거리", W.rngMax || W.rng ? Math.round(W.rngMax || W.rng) : null], [W.heal && W.dmg == null ? "회복" : "피해", wDmg(W) ? Math.round(wDmg(W) * 10) / 10 : null], ["연사", W.rof ? Math.round(10 / W.rof) / 10 : null]] : [];   // 없는 값 = null(비교 안 함)
@@ -8786,7 +8786,7 @@ function renderShop() {
       shopPick = shopPick === it ? null : it; SFX.click(); if (GF) GF.bump(b, 1.04); renderShop(); };
   });
   { const bb = el.querySelector("[data-buy]"); if (bb) bb.onclick = () => { const it = shopPick, me = meShip(); if (!it || !me) return; const a = buyAct(it); if (shopCheck(view, me, a)) { shopPick = null; renderShop(); return; } buyFx = { it: a.it, g0: Math.floor(me.gold || 0) }; shopPick = null; shopAct(a); if (GF) GF.bump(bb, 1.08); }; }
-  { const bc = el.querySelector("[data-pickx]"); if (bc) bc.onclick = () => { SFX.click(); shopPick = null; renderShop(); }; }
+  { const bc = el.querySelector("[data-pickx]"); if (bc) bc.onclick = () => { SFX.click(); shopPick = null; cmpOpen = null; renderShop(); }; }
   { const bd = el.querySelector("[data-cmpd]"); if (bd) bd.onclick = () => { SFX.click(); cmpOpen = cmpOpen === shopPick ? null : shopPick; renderShop(); }; }   // 상세 접기/펴기(375px 에서 목록이 가려지지 않게 기본은 접힘)
   el.querySelectorAll("[data-main]").forEach(b => { b.onpointerdown = () => { clearTimeout(lpTimer); lpTimer = setTimeout(() => { shopDetail = b.dataset.main; renderShop(); }, 450); }; b.onclick = () => clearTimeout(lpTimer); });
 }
