@@ -22,7 +22,7 @@ const src = fs.readFileSync(srcHtml, "utf8"), built = fs.readFileSync(gameHtml, 
 const both = re => re.test(src) && re.test(built);
 ok("R00", src.length > 0 && built.includes("<!-- g3d:start"), "빌드 산출물 존재(game/index.html 에 g3d 블록)");
 ok("R03s", both(/function closeShop\(\)[^\n]*\$\("pads"\)\.hidden = false/), "closeShop 이 pads 를 되살림(v1.4 b8ba414)");
-ok("R02s", both(/setTimeout\(\(\) => \{ closeShop\(\);[^\n]{0,200}padsOn = true[^\n]{0,80}\}, 1800\)/), "전설 배 구매 1.8초 뒤 상점 닫기 + 패드 강제 복구(v1.5 16b7986 → v1.6)");
+ok("R02s", both(/setTimeout\(\(\) => \{ if \(ss !== shopSess \|\| !shopOn\) return; closeShop\(\);[^\n]{0,200}padsOn = true[^\n]{0,80}\}, 1800\)/), "전설 배 구매 1.8초 뒤 상점 닫기 + 패드 강제 복구(v1.5 16b7986 → v1.6, v2.1.9 산 그 상점 세션만)");
 ok("R01s", both(/k === "respawn"\) \{ if \(d\.i === meIdx\) \{ SFX\.respawn\(\); if \(!shopOn && \$\("pads"\)\)/), "다시 출항(respawn) 이벤트가 패드를 되살림(v1.6)");
 { const v3 = fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8"), m27 = v3.match(/const SEAS = \[([\s\S]*?)\n\];/), n27 = m27 ? (m27[1].match(/^\s*\["/gm) || []).length : 0;
   ok("R27", n27 >= 5 && /G3D\.setSea\(seaIdx\)/.test(src) && /SEA2D\[seaIdx\]/.test(src), "바다 테마 5종 이상 + 판 시작 때 고름(3D·2D 둘 다, v1.9)", `테마 ${n27}종`); }
@@ -71,8 +71,8 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
     const out = api4.viewFromRoster(r2); api4.lerpView(out, v1, v2, .5); const tl = out.ships.length === v2.ships.length && out.ships.every((s, i) => s.id === v2.ships[i].id);
     const v3 = { ...v1, ships: v1.ships.slice() }; api4.lerpView(out, v1, v3, 1); const shrink = out.ships.length === v1.ships.length;
     const M0 = { hostId: "h", lastN: 5, roster: r2 }, good = JSON.parse(JSON.stringify(api4.encodeSnap(mm, 6, []))); good.hid = "h";
-    const r51 = !api4.snapOk ? ["없음"] : [api4.snapOk(good, M0), api4.snapOk({ ...good, hid: "x" }, M0), api4.snapOk({ ...good, n: 5 }, M0), api4.snapOk({ ...good, sh: good.sh.slice(0, 1) }, M0), api4.snapOk({ ...good, sh: [[1, 2]].concat(good.sh.slice(1)) }, M0), api4.snapOk({ ...good, pr: null }, M0), api4.snapOk({ ...good, hid: undefined }, M0), api4.snapOk({ ...good, sc: [1] }, M0), api4.snapOk({ ...good, ev: [1, 2] }, M0)];
-    ok("R51", r51.join() === "true,false,false,false,false,false,false,false,false", "참가자: 받은 상태는 보낸 이(방장)·순번·모양을 다 확인한 뒤에만 반영(Codex 재검수)", r51.join());
+    const r51 = !api4.snapOk ? ["없음"] : [api4.snapOk(good, M0), api4.snapOk({ ...good, hid: "x" }, M0), api4.snapOk({ ...good, n: 5 }, M0), api4.snapOk({ ...good, sh: good.sh.slice(0, 1) }, M0), api4.snapOk({ ...good, sh: [[1, 2]].concat(good.sh.slice(1)) }, M0), api4.snapOk({ ...good, pr: null }, M0), api4.snapOk({ ...good, hid: undefined }, M0), api4.snapOk({ ...good, sc: [1] }, M0), api4.snapOk({ ...good, ev: [1, 2] }, M0), api4.snapOk({ ...good, ev: [["hit", "x", 0, 0, 0, 0, "", 0]] }, M0), api4.snapOk({ ...good, sh: [good.sh[0].map((x, j) => j === 0 ? NaN : x)].concat(good.sh.slice(1)) }, M0)];
+    ok("R51", r51.join() === "true,false,false,false,false,false,false,false,false,false,false", "참가자: 받은 상태는 보낸 이(방장)·순번·모양을 다 확인한 뒤에만 반영(Codex 재검수)", r51.join());
     ok("R47", t0 && tw === 4 && t1 && mn >= 6 && t2 && rb >= 4 && tl && shrink && t4 && late > 64 && guard && swap, "온라인 참가자: 로스터 밖 배(포탑·초계정·지원 전함·기함)도 같은 id·팀·역할·위치로 생성, 보간 판도 늘고 줆", JSON.stringify({ t0, tw, t1, mn, t2, rb, tl, shrink, t4, late, guard, swap, n: mm.ships.length, t: Math.round(mm.t) })); }
   // R23 토마호크(후드함 두 번째 스킬): 600 떨어진 적에게 날아가 명중
   { const api2 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,setLegend,useSkill2,LSK,DT};")();
@@ -128,7 +128,7 @@ async function runtime() {
     await send("Page.navigate", { url: "file://" + gameHtml + "?online=0" }); await sleep(4000);
     const start = async seed => { await ev(`(()=>{startLocal(${seed});introT=0;save.drag=1;})()`); await sleep(1200);
       const rd = await ev(`(async()=>{const t0=view.t;for(let i=0;i<60&&view.t<=t0+.05;i++)await new Promise(r=>setTimeout(r,50));return view.t>t0+.05})()`);
-      if (!rd) ok("RS" + seed, false, "판 시작: 3초 안에 판 시계가 움직임(Codex 재검수 — 못 움직이면 그 뒤 검사는 믿을 수 없음)", "판 시계 멈춤"); return rd; };   // 판이 실제로 걸음을 시작할 때까지(부하로 프레임이 밀려도)
+      if (!rd) { ok("RS" + seed, false, "판 시작: 3초 안에 판 시계가 움직임(Codex 재검수 — 못 움직이면 그 뒤 검사는 믿을 수 없음)", "판 시계 멈춤"); throw new Error("판 시작 실패 " + seed); } return rd; };   // 판이 실제로 걸음을 시작할 때까지(부하로 프레임이 밀려도)
 
     // R01 배가 가라앉았다가 다시 나오면 조이스틱이 살아 있다
     await start(9101);
@@ -153,8 +153,11 @@ async function runtime() {
     const mv2 = await dragMove();
     ok("R02", buy.L === buy.it && buy.wt < 3000 && buy.shopAt600 && !st2.shop && mv2 > 5, "시장 전설 배 구매 → 1.8초 뒤 상점 닫힘 → 바로 조종됨(v1.5)",
       `반영 ${buy.wt}ms · 산 배 ${buy.L || "없음(" + buy.it + " · 확인 " + buy.why0 + "/" + buy.why1 + " · 선택 " + buy.pk + " · 구매버튼 " + buy.bb + " · 시장까지 " + buy.d + " · t " + buy.t + ")"} · 0.6초 상점 ${buy.shopAt600} · 2.1초 상점 ${st2.shop} · 손가락 위 ${st2.top} · 조종 거리 ${mv2.toFixed(0)}`);
-    const stale = await ev(`(async()=>{openShop(false,"short");await new Promise(r=>setTimeout(r,100));return shopOn})()`); await ev("closeShop()");
-    ok("R02b", stale === true, "다시 연 상점이 남은 1.8초 타이머에 닫히지 않음(열자마자는 열려 있음)", `${stale}`);
+    await start(9103);   // R02b: 전설 배를 사고 1.8초 닫기 타이머가 살아 있을 때 상점을 닫았다 다시 열면, 타이머 기한이 지나도 새 상점은 열려 있어야 한다(Codex 재검수 3)
+    const stale = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const s=meShip();const mk=MARKETS[1];s.x=mk[0];s.y=mk[1];s.vx=s.vy=0;s.gold=99999;s.inf=1;await W(200);openShop(false,"ship");shopTab="ship";renderShop();
+      const c=document.querySelector('#shop .sh-card.leg:not(.no)');if(!c)return "카드 없음";c.click();await W(100);const bb=document.querySelector('#shop [data-buy]');if(!bb)return "구매 버튼 없음";bb.click();const t=performance.now();while(!meShip().L&&performance.now()-t<3000)await W(30);if(!meShip().L)return "구매 안 됨";
+      await W(500);closeShop();openShop(false,"short");await W(1800);const on=shopOn;closeShop();return on})()`);
+    ok("R02b", stale === true, "전설 배 구매 뒤 1.8초 타이머가 살아 있을 때 다시 연 상점이 기한이 지나도 열려 있음", `${stale}`);
 
     // R03 상점이 열리면 pads 숨김 → 닫으면 다시 보임(부두 안, 살아 있을 때)
     await start(9103);
@@ -245,10 +248,10 @@ async function runtime() {
       ok("R44", r44.p1 === "mg" && r44.p2 === null && r44.ga === null && r44.bf === null && r44.pk === null, "칸 눌러 탭 이동 → 선택 취소 · 새 판 → 크레딧 연출·구매 대기 초기화", JSON.stringify(r44)); }
 
     // R45~R46 지시 #169 완료 기준: 상점 카드 글 요소 ≤5 · 목록에 전체 상성표 없음 · 배 타일 실루엣 ≥60% · 상세(스킬 카드 2 · 막대 3)
-    const cmpH = async () => ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec="mg";openShop(false,"long");shopTab="long";renderShop();await W(80);const c=document.querySelector('#shop .sh-card'),card=Math.round(c.getBoundingClientRect().height);c.click();await W(80);const g=()=>Math.round(document.querySelector('#shop .sh-grid').getBoundingClientRect().height);const a=g();document.querySelector('#shop [data-cmpd]').click();await W(80);const b=g();closeShop();openShop(false,"long");await W(50);document.querySelector('#shop .sh-card').click();await W(80);const re=!!document.querySelector('#shop .cm-d');closeShop();return {card,fold:a,open:b,re}})()`);
+    const cmpH = async () => ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec="mg";openShop(false,"long");shopTab="long";renderShop();await W(80);const c=document.querySelector('#shop .sh-card'),card=Math.round(c.getBoundingClientRect().height);c.click();await W(80);const g=()=>Math.round(document.querySelector('#shop .sh-grid').getBoundingClientRect().height);const a=g();document.querySelector('#shop [data-cmpd]').click();await W(80);const b=g();closeShop();openShop(false,"long");await W(50);document.querySelector('#shop .sh-card').click();await W(80);const re=!!document.querySelector('#shop .cm-d');document.querySelector('#shop [data-cmpd]').click();await W(60);const cs=document.querySelectorAll('#shop .sh-card');cs[1]&&cs[1].click();await W(60);const re2=!!document.querySelector('#shop .cm-d');closeShop();return {card,fold:a,open:b,re,re2}})()`);
     await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 667, deviceScaleFactor: 2, mobile: true }); await start(9149); const h667 = await cmpH();
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await start(9150); const h844 = await cmpH();
-    ok("R52", [h667, h844].every(h => h.fold >= h.card * 1.5 && h.open >= h.card && !h.re), "비교 패널 375×667 · 390×844: 펴도 카드 한 장 이상 보임 · 닫았다 다시 고르면 상세 접힘(Codex 재검수)", JSON.stringify({ h667, h844 }));
+    ok("R52", [h667, h844].every(h => h.fold >= h.card * 1.5 && h.open >= h.card && !h.re && !h.re2), "비교 패널 375×667 · 390×844: 펴도 카드 한 장 이상 보임 · 닫았다 다시 고르면 상세 접힘(Codex 재검수)", JSON.stringify({ h667, h844 }));
     { await start(9145); const r45 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec="mg";openShop(false,"long");shopTab="long";renderShop();await W(80);
         const cs=[...document.querySelectorAll('#shop .sh-card')];const n=cs.map(c=>[...c.querySelectorAll('b,.ln,.pr,.df,.mu,.g-sym')].filter(e=>e.textContent.trim()).length);const sym=cs.filter(c=>c.querySelector('.g-sym')).length;
         cs[0].click();await W(80);const g=()=>Math.round(document.querySelector('#shop .sh-grid').getBoundingClientRect().height);const fold=!document.querySelector('#shop .sh-cmp .cm-d'),gh0=g();

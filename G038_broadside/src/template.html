@@ -205,7 +205,7 @@ canvas#gl{pointer-events:none}
 #shop .cm-tb{border-collapse:collapse;width:100%;color:var(--ui-text);font-size:13px}#shop .cm-tb th,#shop .cm-tb td{padding:2px 6px;text-align:right;white-space:nowrap}#shop .cm-tb th:first-child,#shop .cm-tb td:first-child{text-align:left;color:var(--ui-muted)}
 #shop .cm-sym{margin-top:6px}
 #shop .sh-cmp .cm-more{flex:none;width:auto;min-height:44px;padding:0 6px;justify-content:center;background:transparent;box-shadow:none;color:var(--ui-muted);font-size:12px}
-#shop.picking .sh-head{display:none}@media (max-height:760px){#shop.picking .sh-tabs{display:none}#shop.picking{max-height:70vh}#shop .sh-cmp .cm-d{max-height:8vh}}#shop .sh-cmp{row-gap:6px}#shop .sh-cmp .cm-t{flex:1 1 calc(100% - 44px)}#shop .sh-cmp .cm-t small,#shop .sh-cmp .cm-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#shop .sh-cmp .cm-buy{flex:1;order:3}#shop .sh-cmp .cm-x{order:2}#shop .sh-cmp .cm-more{order:1}#shop .sh-cmp .cm-d{order:4}#shop .sh-cmp .cm-t b{font-size:14px;line-height:1.25}
+#shop.picking .sh-head{display:none}@media (max-height:760px){#shop.picking .sh-tabs{display:none}#shop.picking{max-height:70vh}#shop.picking .sh-cmp .cm-d{max-height:8vh}}#shop .sh-cmp{row-gap:6px}#shop .sh-cmp .cm-t{flex:1 1 calc(100% - 44px)}#shop .sh-cmp .cm-t small,#shop .sh-cmp .cm-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#shop .sh-cmp .cm-buy{flex:1;order:3}#shop .sh-cmp .cm-x{order:2}#shop .sh-cmp .cm-more{order:1}#shop .sh-cmp .cm-d{order:4}#shop .sh-cmp .cm-t b{font-size:14px;line-height:1.25}
 #shop .sh-card .df{font:700 12px var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .sh-card .df .up,#shop .cm-tb .up{color:#7dff9a}#shop .sh-card .df .dn,#shop .cm-tb .dn{color:#ff8a7a}
 #shop .sh-card .mu{grid-column:2/-1;font:600 12px var(--ui-font);color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){#shop .sh-cmp{animation:none}}
@@ -2309,7 +2309,7 @@ function encodeSnap(m, seq, ev) {
     ev: ev || [] };
 }
 // v2.1.7 Codex 재검수: 참가자가 받은 상태는 보낸 이(방장 id)·순번·모양을 다 확인한 뒤에만 쓴다
-function snapOk(p, M) { return !!p && typeof p.hid === "string" && p.hid === M.hostId && Array.isArray(p.sc) && p.sc.length === 2 && p.sc.every(Number.isFinite) && (p.ev == null || (Array.isArray(p.ev) && p.ev.every(Array.isArray))) && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh) && p.sh.length >= (M.roster ? M.roster.length : 0) && p.sh.length <= XMAX && p.sh.every(a => Array.isArray(a) && a.length >= 10) && Array.isArray(p.pr) && (p.xm == null || Array.isArray(p.xm)) && Number.isFinite(p.T); }
+function snapOk(p, M) { return !!p && typeof p.hid === "string" && p.hid === M.hostId && Array.isArray(p.sc) && p.sc.length === 2 && p.sc.every(Number.isFinite) && (p.ev == null || (Array.isArray(p.ev) && p.ev.length <= 64 && p.ev.every(a => Array.isArray(a) && a.length >= 8 && typeof a[0] === "string" && a.slice(1, 6).every(Number.isFinite)))) && p.sh.every(a => Array.isArray(a) && a.slice(0, 10).every(Number.isFinite)) && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh) && p.sh.length >= (M.roster ? M.roster.length : 0) && p.sh.length <= XMAX && p.sh.every(a => Array.isArray(a) && a.length >= 10) && Array.isArray(p.pr) && (p.xm == null || Array.isArray(p.xm)) && Number.isFinite(p.T); }
 // v2.1.5 지시 #166: 로스터 밖 배(포탑·초계정 웨이브·지원 전함·기함) — 안정된 id + 순번 + 팀 + 함종 + 역할로 참가자 화면에도 만든다
 const XROLE = ["tower", "minion", "boss"];
 const XMAX = 1024;   // Codex 검수: 10분 판이면 웨이브·지원으로 100척 넘게 쌓인다 — 넉넉히
@@ -3690,7 +3690,8 @@ const SUPA = { url: "https://uwcwcwyzeakhzyszkeyb.supabase.co", key: "sb_publish
 const ONLINE_DEFAULT = true;
 const NETMODE = QS.get("net") === "bc" ? "bc" : (QS.has("online") ? QS.get("online") !== "0" : ONLINE_DEFAULT) ? "supa" : "off";
 const NET_PREFIX = QS.get("netprefix") || "g038";
-const NET_PROTO = "v10";   // v1.0 = g038-v10(두 번째 스킬 입력 k2 · 상태 끝에 scd2 · 새 모듈 3종 비트) · 상태 모양이 다른 판끼리 섞이지 않게 채널 이름에 규약 버전(v0.3.x = g038-v3, v0.4 = g038-v4, v0.5 = g038-v5, v0.6 = g038-v6, v0.7 = g038-v7, v0.8 = g038-v8(새 모듈 6종 · 모듈 상태 비트), v0.9 = g038-v9(원격 보급·값 표 변경 — 상태 모양은 같지만 규칙이 달라 섞지 않음) → 서로 다른 방). 결과 기록(DB)과는 무관
+const NET_PROTO = "v11";   // v2.1.8 = g038-v11(상태에 방장 id hid 필수 · 로스터 밖 배 메타 xm) — hid 없는 v2.1.6 이전 판과 채널 분리
+//   // v1.0 = g038-v10(두 번째 스킬 입력 k2 · 상태 끝에 scd2 · 새 모듈 3종 비트) · 상태 모양이 다른 판끼리 섞이지 않게 채널 이름에 규약 버전(v0.3.x = g038-v3, v0.4 = g038-v4, v0.5 = g038-v5, v0.6 = g038-v6, v0.7 = g038-v7, v0.8 = g038-v8(새 모듈 6종 · 모듈 상태 비트), v0.9 = g038-v9(원격 보급·값 표 변경 — 상태 모양은 같지만 규칙이 달라 섞지 않음) → 서로 다른 방). 결과 기록(DB)과는 무관
 if (+QS.get("fillwait") > 0) NET.FILL_WAIT = Math.max(2, +QS.get("fillwait")); // 검사용: 대기열 봇 채움 시간
 let hub = null, online = null;
 const ID_TAG = /^[A-Z]{3,8}$/.test(QS.get("idtag") || "") ? QS.get("idtag") : ""; // 검사용: 판 id·사람 id 앞에 붙는 표시(정리하기 쉽게)
@@ -4934,7 +4935,7 @@ const KEEPER = {   // v0.5: 보급관(항만 보급소) 한 줄 — 짧은 작�
 };
 // 문 사장(여덟손 문어) 얼굴 — 캐릭터 그림이라 아이콘 대신 색 그림
 const KEEPER_FACE = `<svg class="sh-face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1d3a5c" stroke="#ffcf4d" stroke-width="2.5"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#ffcf4d" stroke-width="1" opacity=".55"/><g fill="none" stroke="#e9f1ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 35V17"/><path d="M15.5 26a8.5 8.5 0 0 0 17 0"/><path d="M13 26h4M31 26h4"/><circle cx="24" cy="13.5" r="3"/><path d="M19 20h10"/></g></svg>`;   // 보급관 배지(닻 휘장)
-let shopPick = null, buyFx = null, goldAnim = null, cmpOpen = null;   // cmpOpen: 상세(수치·상성)를 펼친 카드(고른 카드와 같을 때만 펼침)   // v2.1.2 P1-B: 고른 카드 · 구매 성공 연출 대기 · 크레딧 줄어드는 숫자
+let shopPick = null, buyFx = null, goldAnim = null, cmpOpen = null, shopSess = 0;   // cmpOpen: 상세(수치·상성)를 펼친 카드(고른 카드와 같을 때만 펼침)   // v2.1.2 P1-B: 고른 카드 · 구매 성공 연출 대기 · 크레딧 줄어드는 숫자
 let remoteSaid = false, shopOn = false, shopAuto = false, shopTab = "mid", shopSay = null, shopSig = "", sellArm = null, pendBuy = null, shopFirstOpen = true, magicSaid = false, lpTimer = 0, lpFired = false, shopDetail = null, atMarketShop = false, lockedTab = null;
 const meShip = () => view && mode === "play" ? view.ships[meIdx] : null;
 const shopReady = s => !!s && canShop(s);   // 부두·시장(제값·전설 배·상점 패드)
@@ -4979,7 +4980,7 @@ function openShop(auto, tab) {
   const me = meShip(); if (!me || mode !== "play") return;
   atMarketShop = inMarket(me);
   $("shop").dataset.mk = atMarketShop ? "1" : "";
-  shopOn = true; shopAuto = !!auto; sellArm = null; shopDetail = null; shopPick = null; cmpOpen = null;
+  shopOn = true; shopSess++; shopAuto = !!auto; sellArm = null; shopDetail = null; shopPick = null; cmpOpen = null;
   const sheet = $("shop"); sheet.classList.add("on"); if ($("pads")) $("pads").hidden = true; padsOn = false;
   if (tab) { shopTab = tab; lockedTab = atMarketShop ? null : tab; const d = PAD_DEF.find(x => x[0] === tab); shopSay = { t: atMarketShop && tab === "ship" ? KEEPER.market : tab === "ship" ? KEEPER.yard : `${d ? d[3] : ""} 상점입니다.` }; shopFirstOpen = false; shopSig = ""; renderShop(); hideTip(); return; }
   if (shopFirstOpen) { shopFirstOpen = false; shopSay = { t: !save.shopT ? KEEPER.first : KEEPER.enter }; if (!save.shopT) { save.shopT = 1; persist(); } }
@@ -4989,7 +4990,7 @@ function openShop(auto, tab) {
   else { const r = recItem(me); shopSay = r ? { rec: r } : { t: KEEPER.neutral }; if (r) shopTab = itemTab(r); }
   shopSig = ""; renderShop(); hideTip();
 }
-function closeShop() { shopPick = null; buyFx = null; cmpOpen = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
+function closeShop() { shopSess++; shopPick = null; buyFx = null; cmpOpen = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
 // v2.1.4 지시 #169 P1-C: 목록 카드 = 아이콘 · 이름 · 한 줄 · 값/상태 · 내 장비 대비 ▲▼ · 상성 한 줄(최대 2). 전체 상성표·수치는 선택했을 때 비교 패널에만
 const wDmg = W => W ? (W.dmg != null ? W.dmg * (W.nb || 1) : W.d1 != null ? W.d1 : Array.isArray(W.d) ? W.d[0] : W.heal || 0) : 0;
 const wStats = W => W ? [["사거리", W.rngMax || W.rng ? Math.round(W.rngMax || W.rng) : null], [W.heal && W.dmg == null ? "회복" : "피해", wDmg(W) ? Math.round(wDmg(W) * 10) / 10 : null], ["연사", W.rof ? Math.round(10 / W.rof) / 10 : null]] : [];   // 없는 값 = null(비교 안 함)
@@ -5080,15 +5081,15 @@ function renderShop() {
   el.querySelectorAll("[data-lp]").forEach(sp => sp.appendChild(legImg(sp.dataset.lp)));
   el.dataset.tab = shopTab; if (keepY) { const g1 = el.querySelector(".sh-grid"); if (g1) g1.scrollTop = keepY; }
   $("shX").onclick = () => { SFX.click(); closeShop(); };
-  el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.tab; shopDetail = null; shopPick = null; sellArm = null; renderShop(); });
-  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.go; shopPick = null; sellArm = null; renderShop(); });
+  el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.tab; shopDetail = null; shopPick = null; cmpOpen = null; sellArm = null; renderShop(); });
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { SFX.click(); shopTab = b.dataset.go; shopPick = null; cmpOpen = null; sellArm = null; renderShop(); });
   el.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { if (sellArm === b.dataset.sell) { shopAct({ k: "sell", it: b.dataset.sell }); sellArm = null; } else { sellArm = b.dataset.sell; SFX.click(); } renderShop(); });
   el.querySelectorAll(".sh-card[data-it], .sh-say.rec").forEach(b => {   // 한 번 = 바로 사기 · 꾹 = 도감 글
     b.onpointerdown = () => { lpFired = false; clearTimeout(lpTimer); lpTimer = setTimeout(() => { lpFired = true; shopDetail = b.dataset.it; renderShop(); }, 450); };
     b.onpointerleave = () => clearTimeout(lpTimer);
     b.onclick = () => { clearTimeout(lpTimer); if (lpFired) { lpFired = false; return; } const it = b.dataset.it, a = buyAct(it); shopDetail = null;   // v2.1.2 P1-B: 한 번 = 선택(비교 패널) · 구매는 패널 버튼
       const why = shopCheck(view, meShip(), a); if (why === "poor") { shopSay = { t: KEEPER.poor }; shopPick = null; SFX.lose1(); if (GF) GF.bump(b, .96); renderShop(); return; } if (why) { SFX.click(); if (why === "seq") UI.toast(`Lv.${meShip().hull + 1} 먼저`, 1200); return; }
-      shopPick = shopPick === it ? null : it; SFX.click(); if (GF) GF.bump(b, 1.04); renderShop(); };
+      shopPick = shopPick === it ? null : it; cmpOpen = null; SFX.click(); if (GF) GF.bump(b, 1.04); renderShop(); };
   });
   { const bb = el.querySelector("[data-buy]"); if (bb) bb.onclick = () => { const it = shopPick, me = meShip(); if (!it || !me) return; const a = buyAct(it); if (shopCheck(view, me, a)) { shopPick = null; renderShop(); return; } buyFx = { it: a.it, g0: Math.floor(me.gold || 0) }; shopPick = null; shopAct(a); if (GF) GF.bump(bb, 1.08); }; }
   { const bc = el.querySelector("[data-pickx]"); if (bc) bc.onclick = () => { SFX.click(); shopPick = null; cmpOpen = null; renderShop(); }; }
@@ -5191,7 +5192,7 @@ function onShopEv(d) {
     buyFx = null; SFX.buy(); if (GF) GF.bump($("gold"), 1.15);
     if (d.k !== "sell") { const sel = it === "hull" ? '.sh-tab[data-tab="hull"]' : SUBW[it] ? '[data-sell="sec"]' : MODS[it] ? `[data-sell="${it}"]` : null;   // ② 장착 슬롯 점등 ③ 장착음
       setTimeout(() => { const e = sel && document.querySelector("#shop " + sel); if (e) { e.classList.remove("lit"); void e.offsetWidth; e.classList.add("lit"); } }, 220); setTimeout(() => SFX.equip(), 420); }
-    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } setTimeout(() => { closeShop(); const me2 = meShip(); if ($("pads") && me2 && !me2.dead) { $("pads").hidden = false; padsOn = true; $("game").classList.add("pads"); } }, 1800); }   // v1.6 시장을 벗어나 있어도 패드 강제 복구
+    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } { const ss = shopSess; setTimeout(() => { if (ss !== shopSess || !shopOn) return; closeShop(); const me2 = meShip(); if ($("pads") && me2 && !me2.dead) { $("pads").hidden = false; padsOn = true; $("game").classList.add("pads"); } }, 1800); } }   // v2.1.9 Codex: 닫기 타이머는 산 그 상점 세션에만(다시 열면 무시)   // v1.6 시장을 벗어나 있어도 패드 강제 복구
     else if (it === "hull") shopSay = { t: KEEPER.hull }; else if (SUBW[it] && SUBW[it].magic) shopSay = { t: KEEPER.magic }; else if (d.k === "sell") shopSay = { t: KEEPER.neutral }; else shopSay = { t: KEEPER.upgrade };
     if (!save.shopT2 && d.k !== "sell") { save.shopT2 = 1; persist(); setTimeout(() => { if (mode === "play" && !tipKey) showTip("shop2", `${UI.icon("cart")}부두는 제값`, 3.5); }, 4200); }
     if (me && (me.mods || []).length >= slotsOf(me) && me.hull < 3 && !save.shopT3) { save.shopT3 = 1; persist(); shopSay = { t: "보강하면 칸 +1" }; }
