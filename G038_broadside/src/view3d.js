@@ -84,7 +84,11 @@ function buildShip(s, team) {
 }
 
 // v0.6 전설 배(절차 모델): 바탕 함종 크기 R0 를 기준으로 실루엣이 한눈에 갈리게 — 팀색은 선체 띠·돛 끝·깃발
-const LEG_LOOK = { ghost: "dd", pan: "cr", turtle: "bb", air: "cr", cv: "bb", black: "cr", nuke: "ss" };
+const LEG_LOOK = { ghost: "dd", pan: "cr", turtle: "bb", air: "cr", cv: "bb", black: "cr", nuke: "ss", enterprise_e: "bb" };   // v1.7 USS 엔터프라이즈 = 항공모함 모델(평평한 비행갑판·함교·함재기)
+// v1.7 함종 실루엣(사용자 플레이 피드백: 배가 다 뭉툭하게 비슷함) — 화면에 그릴 때만 [길이, 높이, 폭] 비율을 과장(부딪힘 반지름은 그대로)
+//   구축함 좁고 길게 · 순양함 중간(상부 조금 높게) · 전함 넓고 묵직 · 잠수함 길고 낮게 · 호위함 날렵 · 모니터함 짧고 넓게 · 어뢰정 작고 낮게 · 초중전함 가장 크고 높게
+const CLS_SCALE = { dd: [1.22, 1, .72], cr: [1.08, 1.12, .95], bb: [1.04, 1.25, 1.32], ss: [1.32, .62, .66], ff: [1.16, 1, .8], mn: [.86, .9, 1.36], pt: [1.1, .85, .7], bs: [1.32, 1.28, 1.08] };
+const clsShape = (md, s) => { const k = CLS_SCALE[s]; if (k) md.body.scale.set(k[0], k[1], k[2]); return md; };
 const VAR_LOOK = { ddV: "dd", crV: "cr", bbV: "bb", ssV: "ss", ffV: "ff", mnV: "mn", ptV: "pt", bsV: "bs" };   // v0.8 변형 배: 바탕 배 + 실루엣 특색 부품(클래스 색 빛)
 // v1.6 회귀 R17: 전용 3D 모델이 없는 전설 배(v1.4 시장 전용 6척 등)는 게임 데이터의 바탕 함종(LEG[k].c) 모델로 그린다
 //   (없으면 tmpl[key] 가 비어 그리기가 매 프레임 예외 → 게임 멈춤. 2026-12-09 회귀 검사에서 발견)
@@ -152,13 +156,14 @@ function buildLegend(k, team) {
     const spk = new THREE.ConeGeometry(.7, 3, 4); for (let a = 0; a < 6; a++) for (let ring = .35; ring < 1; ring += .3) { const x = Math.cos(a * 1.047 + ring) * L * .9 * ring, z = Math.sin(a * 1.047 + ring) * W * .9 * ring, y = hh + 11 * Math.sqrt(Math.max(0, 1 - ring * ring)); add(spk, gold, x - L * .05, y + 1.2, z); }
     add(box(7, 5, 4.4), std("#c9452e"), L * 1.02, hh + 3, 0); add(new THREE.ConeGeometry(2.2, 5, 5), gold, L * 1.32, hh + 3.6, 0, 0, -Math.PI / 2);   // 용머리
     for (let j = -2; j <= 2; j++) for (const sd of [-1, 1]) add(box(1, .7, 9), wood, j * L * .32, hh - 2, sd * (W + 3.5), sd * .2);
-  } else if (k === "air" || k === "cv") {   // 공중지원함(헬기 갑판 순양함) / 항공모함(긴 비행갑판 · 오른쪽 함교 · 함재기)
-    const cv = k === "cv", L = R0 * (cv ? 1.75 : 1.4), W = R0 * (cv ? .62 : .5), hh = cv ? 12 : 9, grey = std("#9aa4ad", { roughness: .6 }), deck = std("#3c4248", { roughness: .9 }), white = std("#f2f4f6");
+  } else if (k === "air" || k === "cv" || k === "enterprise_e") {   // 공중지원함(헬기 갑판 순양함) / 항공모함(긴 비행갑판 · 오른쪽 함교 · 함재기)
+    const cv = k === "cv" || k === "enterprise_e", L = R0 * (cv ? 1.75 : 1.4), W = R0 * (cv ? .62 : .5), hh = cv ? 12 : 9, grey = std("#9aa4ad", { roughness: .6 }), deck = std("#3c4248", { roughness: .9 }), white = std("#f2f4f6");
     add(flatExtrude(shape(L * .93, W * .88), -3, 1.2), dark, 0, 0, 0); add(flatExtrude(shape(L, W), 1, hh), grey, 0, 0, 0); add(box(L * 1.8, 1.1, W * 2.02), teamM, -L * .05, hh - 2, 0);
     if (cv) { const dk = add(box(L * 2.05, 1.4, W * 2.6), deck, 0, hh + .7, W * .12); dk.rotation.y = .04; add(box(L * 1.9, .3, .9), white, 0, hh + 1.5, W * .12); add(box(L * .9, .3, .7), white, -L * .1, hh + 1.5, -W * .5, .32);
       add(box(L * .32, 14, W * .45), grey, -L * .1, hh + 8, W * 1.05); add(cyl(.5, .5, 12), dark, -L * .1, hh + 21, W * 1.05); add(box(5, 1, 1.4), dark, -L * .1, hh + 25, W * 1.05);
-      const jg = new THREE.Group(), jm = std("#c5ccd3"); jg.add(new THREE.Mesh(box(9, 1.6, 1.8), jm)); const wgm = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(1, 0, 0), new THREE.Vector3(-3.5, 0, 5), new THREE.Vector3(-3.5, 0, -5)]), jm); wgm.geometry.setIndex([0, 1, 2]); wgm.geometry.computeVertexNormals(); jg.add(wgm);
-      for (const [x, z] of [[L * .6, -W * .3], [L * .3, -W * .55], [-L * .7, -W * .35]]) { const j = jg.clone(); j.position.set(x, hh + 2.4, z); j.rotation.y = .6; body.add(j); } }
+      const jg = new THREE.Group(), jm = std("#eef2f6");   // v1.7 함재기 더 크고 밝게·5대(폰 화면에서 '항공모함'으로 읽히게) jg.add(new THREE.Mesh(box(9, 1.6, 1.8), jm)); const wgm = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(1, 0, 0), new THREE.Vector3(-3.5, 0, 5), new THREE.Vector3(-3.5, 0, -5)]), jm); wgm.geometry.setIndex([0, 1, 2]); wgm.geometry.computeVertexNormals(); jg.add(wgm);
+      jg.add(new THREE.Mesh(box(2.2, 3.2, .5), teamM)).position.set(-3.6, 1.6, 0);   // 꼬리 날개 = 팀 색
+      for (const [x, z] of [[L * .72, -W * .25], [L * .45, -W * .6], [L * .18, -W * .25], [-L * .55, -W * .55], [-L * .8, -W * .2]]) { const j = jg.clone(); j.scale.setScalar(1.55); j.position.set(x, hh + 2.6, z); j.rotation.y = .6; body.add(j); } }
     else { add(box(L * .7, 10, W * 1.2), grey, L * .15, hh + 5, 0); add(cyl(.6, .6, 14), dark, L * .2, hh + 16, 0); add(box(1, 1, 9), dark, L * .2, hh + 22, 0);
       const pad = add(cyl(W * .95, W * .95, .6, 20), deck, -L * .62, hh + .4, 0); void pad; add(box(7, .3, 1.2), white, -L * .62, hh + .8, 0); add(box(1.2, .3, 5.5), white, -L * .62 - 3, hh + .8, 0); add(box(1.2, .3, 5.5), white, -L * .62 + 3, hh + .8, 0);
       const hb = add(new THREE.CapsuleGeometry(2.2, 5, 3, 6), std("#5d6a52"), -L * .62, hh + 4, 0, 0, Math.PI / 2); void hb; add(box(22, .3, 1.2), dark, -L * .62, hh + 7, 0).rotation.y = .7; }
@@ -482,7 +487,7 @@ G3D.init = function (canvas, data) {
     G3D.bubble.push(mk(new THREE.SphereGeometry(1, 8, 6), "#ffe2a0", { opacity: .85, blending: THREE.AdditiveBlending })); }
   buildPools();
   ptsN = makePoints(false); ptsA = makePoints(true);
-  for (const s of Object.keys(D.look)) for (const t of [0, 1]) tmpl[s + t] = () => buildShip(s, t);
+  for (const s of Object.keys(D.look)) for (const t of [0, 1]) tmpl[s + t] = () => clsShape(buildShip(s, t), s);
   for (const k of Object.keys(LEG_LOOK)) for (const t of [0, 1]) tmpl[k + t] = () => buildLegend(k, t);
   for (const k of Object.keys(VAR_LOOK)) for (const t of [0, 1]) tmpl[k + t] = () => varParts(tmpl[VAR_LOOK[k] + t](), VAR_LOOK[k]);   // v0.8 변형 배(바탕 모델을 부를 때 glb 로 바뀌었으면 그것)
   LEG_BASE = {}; for (const [k, c] of Object.entries(data.legBase || {})) if (!LEG_LOOK[k] && D.look[c]) { LEG_BASE[k] = c; for (const t of [0, 1]) tmpl[k + t] = () => tmpl[c + t](); }   // v1.6 R17
@@ -507,7 +512,7 @@ G3D.useGlb = function (map) {
     G3D.tex = Object.keys(SHIPTEX).length;
     for (const s of Object.keys(D.look)) if (glbScene[s]) for (const t of [0, 1]) tmpl[s + t] = () => { const g = new THREE.Group(), body = glbScene[s].clone(true), turs = [], mats = []; let hullM = null; g.add(body);
       body.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = rimify(o.material.clone(), t, /^hull/i.test(o.name) ? { s, k: "hull" } : /^deck/i.test(o.name) ? { s, k: "deck" } : null); o.material.flatShading = true; if (/^hull/i.test(o.name)) { o.material.color.copy(TEAM[t]); hullM = o.material; } mats.push(o.material); } if (/^tur/i.test(o.name)) turs.push(o); });
-      return { g, body, turs, mats, hullM: hullM || mats[0], sail: addSail(g, s) }; };
+      return clsShape({ g, body, turs, mats, hullM: hullM || mats[0], sail: addSail(g, s) }, s); };
     shipObj.forEach(x => x && scene.remove(x.m.g)); shipObj.length = 0;
     for (const k in spare) { spare[k].forEach(md => scene.remove(md.g)); delete spare[k]; } warmKey = "";
     for (const k in showObj) { scene.remove(showObj[k].g); delete showObj[k]; }
@@ -668,7 +673,7 @@ G3D.render = function (v, o) {
       if (!lite && Math.random() < .6) o.part(p.x - Math.cos(a) * 9, p.y - Math.sin(a) * 9, .5, 2, { spd: 6, up: 14, life: .5, r: 1, g: 40, cols: ["#f4fbff", "#d8f0ff"] }); continue; }   // 어뢰 뒤 기포
     // 미사일(v0.5): 순항 고도 → 표적 가까이에서 내리꽂힘(종말 급강하), 부스터 불꽃 + 흰 연기 꼬리
     const tg = p.tg != null ? v.ships[p.tg] : null, cruise = p.k === "fm" ? 26 : p.k === "cruise" ? 24 : 15, dT = tg ? Math.hypot(tg.x - p.x, tg.y - p.y) : 999, z = dT < 70 ? 3 + (cruise - 3) * dT / 70 : cruise;
-    const g = take(mslP); if (!g) continue; g.position.set(p.x, z, p.y); g.rotation.set(0, -a, 0); g.scale.setScalar(p.k === "cruise" ? 1.45 : 1); g.userData.b.rotation.z = dT < 70 ? -.5 * (1 - dT / 70) : 0; g.userData.b.material.color.copy(p.team !== o.myTeam ? C_MSL_EN : C_MSL_MY);
+    const g = take(mslP); if (!g) continue; g.position.set(p.x, z, p.y); g.rotation.set(0, -a, 0); g.scale.setScalar(p.tm ? 2.4 : p.k === "cruise" ? 1.45 : 1); g.userData.b.rotation.z = dT < 70 ? -.5 * (1 - dT / 70) : 0; g.userData.b.material.color.copy(p.team !== o.myTeam ? C_MSL_EN : C_MSL_MY);
     if (Math.random() < (lite ? .45 : .95)) o.part(p.x - Math.cos(a) * 6, p.y - Math.sin(a) * 6, z, 1, { spd: 2, up: 2, life: lite ? .6 : 1.1, r: 2.2, grow: 7, g: -2, cols: ["#f4f6f8", "#e2e7eb"] });
   }
   // 물기둥(격침·큰 폭발): 솟았다 가라앉는 흰 원뿔

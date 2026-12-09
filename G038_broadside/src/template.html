@@ -1112,11 +1112,11 @@ const LEG_KEYS = Object.keys(LEG);
 //   함재기(전투기 3대가 날아다니며 공격, CIWS 에 격추) · 검은 포화(사방 16발 + 가운데 충격) · 핵 미사일(화면 어두워짐 → 바닥 원 예고 → 큰 폭발)
 // v1.0 좋은 배(값 320 이상)는 두 번째 스킬을 가진다(사용자 2026-12-04). 기존 스킬 동작을 다시 써서 규칙이 늘지 않게
 const SK2 = { turtle: { sk: "wall", cd: 14, n: "철갑 방호" }, air: { sk: "heal", cd: 18, n: "긴급 수리" }, cv: { sk: "strike", cd: 22, n: "공중 폭격" }, black: { sk: "volley", cd: 10, n: "현측 일제포" }, nuke: { sk: "dive", cd: 9, n: "심해 잠항" },
-  hood: { sk: "heal", cd: 16, n: "긴급 수리" }, bismarck: { sk: "wall", cd: 12, n: "철갑 방호" }, enterprise_e: { sk: "heal", cd: 20, n: "함재기 귀환" }, titan: { sk: "wall", cd: 14, n: "초중 방호막" }, leviathan: { sk: "dive", cd: 8, n: "심해 잠항" } };
+  hood: { sk: "toma", cd: 18, n: "토마호크" }, bismarck: { sk: "wall", cd: 12, n: "철갑 방호" }, enterprise_e: { sk: "heal", cd: 20, n: "함재기 귀환" }, titan: { sk: "wall", cd: 14, n: "초중 방호막" }, leviathan: { sk: "dive", cd: 8, n: "심해 잠항" } };
 const SK2H = { self: 18, ally: 14, rad: 130 };   // 긴급 수리: 나 +18 · 둘레 아군 +14
 const LSK = { phase: { t: 2.5, k: 1.35 }, volley: { n: 8, dmg: 9, rad: 26, r0: 110, r1: 175, T: .8 }, ram: { t: 1, k: 2.4, dmg: 30, push: 46 },
   strike: { rng: 420, warn: 1.2, len: 190, w: 40, dmg: 28, n: 5 }, jets: { n: 3, life: 14, spd: 190, rng: 420, hit: 70, dmg: 3.6, rof: .9, orbit: 70 },
-  storm: { n: 16, spd: 380, rng: 200, dmg: 7, core: 75, coreD: 12 }, nuke: { rng: 760, warn: 2, rad: 220, dmg: 95, edge: .55, delay: 18 } };
+  storm: { n: 16, spd: 380, rng: 200, dmg: 7, core: 75, coreD: 12 }, toma: { rng: 680, spd: 240, turn: 2.8, dmg: 42, life: 4.4 }, nuke: { rng: 760, warn: 2, rad: 220, dmg: 95, edge: .55, delay: 18 } };
 const shipName = (s, v, L) => L ? LEG[L].n : v ? VARS[s].n : SHIPS[s].n;
 // v0.8 지시 #104-2 배 클래스(역할): 상성·물리 함종(SHIPS.cls 구축함·순양함·전함·잠수함)과 따로, 화면에서 역할을 한눈에 — 색 테마 · 고유 능력(배마다 스킬 1개 이상)
 const CLASS = { fight: { n: "전투함", c: "#ff8a7a", ic: "swords" }, scout: { n: "정찰함", c: "#5ad8ff", ic: "eye" }, gunner: { n: "포격함", c: "#ffb85c", ic: "target" },
@@ -1360,6 +1360,9 @@ function legSkill(m, sh, k, on) {
     sh.seen = SUB.reveal; return true; }
   if (k === "storm") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832; m.proj.push({ id: m.nextId++, k: "storm", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: Math.cos(a) * P.spd, vy: Math.sin(a) * P.spd, life: P.rng / P.spd, age: 0, dmg: P.dmg }); }
     for (const o of m.ships) if (o.team !== sh.team && !o.dead && o.dive <= 0 && hyp(o.x - sh.x, o.y - sh.y) < P.core + o.r) damage(m, sh, o, P.coreD, "storm", on);
+    sh.seen = SUB.reveal; return true; }
+  if (k === "toma") { let t = null, bd = 0; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < P.rng && d > bd) { bd = d; t = o; } } if (!t) return false;   // v1.7 토마호크: 사거리 안 가장 먼 적을 쫓는 대형 순항 미사일
+    const a = Math.atan2(t.y - sh.y, t.x - sh.x); m.proj.push({ id: m.nextId++, k: "cruise", tm: 1, team: sh.team, o: sh.i, tg: t.i, x: sh.x, y: sh.y, vx: Math.cos(a) * P.spd, vy: Math.sin(a) * P.spd, spd: P.spd, turn: P.turn, life: P.life, age: 0, dmg: P.dmg });
     sh.seen = SUB.reveal; return true; }
   if (k === "strike") { let t = null, bd = P.rng; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; t = o; } } if (!t) return false;
     const a = Math.atan2(t.y - sh.y, t.x - sh.x), tx = t.x + t.vx * P.warn * .6, ty = t.y + t.vy * P.warn * .6;
@@ -1949,7 +1952,7 @@ function step(m, inputs, on) {
     let gone = false;
     for (const o of m.ships) {
       if (o.team === p.team || o.dead || (o.dive > 0 && p.k !== "atorp")) continue;   // 잠항한 배 위로는 지나간다(음향 어뢰는 잠항한 배도 맞힘)
-      if (hyp(o.x - p.x, o.y - p.y) < o.r + (p.k === "torp" || p.k === "atorp" ? 4 : 3)) { damage(m, own, o, p.dmg, p.k, on); if (on && p.k !== "mg" && p.k !== "shot") on("boom", { x: p.x, y: p.y, k: p.k, d: 2 }); gone = true; break; }
+      if (hyp(o.x - p.x, o.y - p.y) < o.r + (p.k === "torp" || p.k === "atorp" ? 4 : 3)) { damage(m, own, o, p.dmg, p.k, on); if (on && p.k !== "mg" && p.k !== "shot") on("boom", { x: p.x, y: p.y, k: p.k, d: 2, tm: p.tm }); gone = true; break; }
     }
     if (!gone) keep.push(p);
   }
@@ -2088,6 +2091,7 @@ function botInput(m, sh, mem) {
     if ((K2 === "wall" || K2 === "dive") && (threat > 0 || sh.hp < sh.max * .6) && fd < 320) sk2 = true;
     else if (K2 === "heal" && sh.hp < sh.max * .65) sk2 = true;
     else if (K2 === "strike" && fd < LSK.strike.rng) sk2 = true;
+    else if (K2 === "toma" && fd < LSK.toma.rng) sk2 = true;
     else if (K2 === "volley" && fd < 190) sk2 = true; }
   return { mx, my, sk, sk2, buy };
 }
@@ -3281,6 +3285,7 @@ function legFx(d, near) {
   else if (d.sk === "ram") { ring(s.x, s.y, "rgba(255,170,80,.9)", 36, .35, 4); glow(s.x + Math.cos(s.a) * R, s.y + Math.sin(s.a) * R, z, 20, .3, "255,180,90"); if (mine || near > .3) SFX.skill("dash"); }
   else if (d.sk === "storm") { for (let j = 0; j < 16; j++) { const a = s.a + j / 16 * 6.283; muzzle(s.x + Math.cos(a) * R * .8, s.y + Math.sin(a) * R * .8, z, a); } glow(s.x, s.y, z, 50, .25, "255,150,60"); ring(s.x, s.y, "rgba(255,190,110,.9)", LSK.storm.core + 20, .4, 5); explode(s.x, s.y, z, 1.2);
     if (mine) { kick(6, 260); if (JUICE) fx.stop = Math.max(fx.stop, .05); } if (mine || near > .2) SFX.boom(mine ? 1 : near * .6); }
+  else if (d.sk === "toma") { if (mine || near > .2) SFX.cruise(mine ? 1 : near * .7); if (mine) banner(`${I("w-cruise")}토마호크 발사`, "b", 1200); else if (en) banner(`${I("target")}토마호크 접근 · 피하세요`, "r", 1300); const s0 = shipAt(d.i); if (s0) burst(s0.x, s0.y, LOOK[s0.s].hh + 6, 8, 1, { spd: 26, up: 60, life: 1.2, r: 4.5, grow: 10, g: -10, cols: ["#eef1f4", "#d9dee3", "#c3cad0"] }); }
   else if (d.sk === "strike") { if (mine || near > .2) SFX.air(mine ? 1 : near * .7); if (en) banner(`${I("target")}폭격 예고 · 피하세요`, "r", 1300); }
   else if (d.sk === "jets") { ring(s.x, s.y, "rgba(200,230,255,.8)", 46, .4, 3); for (let j = 0; j < 3; j++) burst(s.x, s.y, z + 4, 3, 4, { spd: 60, up: 40, life: .3, r: 1.4, cols: ["#ffd18a", "#fff"] }); if (mine || near > .2) SFX.jet(mine ? 1 : near * .7); if (mine) banner(`${I("jet")}함재기 출격`, "b", 1200); }
   else if (d.sk === "nuke") { glow(s.x, s.y, 10, 30, .4, "255,220,150"); burst(s.x, s.y, 4, 14, 1, { spd: 30, up: 40, life: 1.6, r: 5, grow: 10, g: -4, cols: ["#eef1f4", "#d9dee3"] }); splash(s.x, s.y, 2.6);
@@ -3529,7 +3534,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   startIntro();
   if (!save.tips && !introT) showTip("move", MOVE_TIP_HTML, 8);
 }
-const SKILL_ICON = { dash: "zap", heal: "wrench", wall: "shield", dive: "eye-off", phase: "eye-off", volley: "flame", ram: "chevrons-up", strike: "target", jets: "jet", storm: "sparkles", nuke: "nuke" };
+const SKILL_ICON = { dash: "zap", heal: "wrench", wall: "shield", dive: "eye-off", phase: "eye-off", volley: "flame", ram: "chevrons-up", strike: "target", jets: "jet", storm: "sparkles", nuke: "nuke", toma: "w-cruise" };
 
 function shipAt(i) { return view && i >= 0 ? view.ships[i] : null; }
 function nearMe(x, y) { const s = shipAt(meIdx); return s ? Math.max(0, 1 - Math.hypot(x - s.x, y - s.y) / 700) : .5; }
@@ -3592,6 +3597,7 @@ function onEv(k, d) {
     if (kk === "drone") { burst(d.x, d.y, 24, 3, 1, { spd: 10, up: 6, life: .8, r: 2.5, grow: 6, g: -2, cols: ["#d9dee3"] }); burst(d.x, d.y, 24, 3, 4, { spd: 70, life: .2, r: 1.2, cols: ["#ffd166"] }); return; }
     if (kk === "plasma") { const big = d.d === 2; glow(d.x, d.y, 9, big ? 30 : 18, big ? .25 : .15, "190,120,255"); glow(d.x, d.y, 9, big ? 12 : 7, .1, "255,255,255"); ring(d.x, d.y, "rgba(205,160,255,.9)", big ? 34 : 18, .35, 3); burst(d.x, d.y, 9, big ? 7 : 4, 4, { spd: 120, up: 50, life: .3, r: 1.5, cols: ["#ffffff", "#d8b8ff", "#a77bff"] }); if (big && near > .3 && sfxGate("plasmaHit", 80)) SFX.zap(Math.max(.4, near)); return; }
     if (kk === "atorp") { explode(d.x, d.y, 2, 1.2); splash(d.x, d.y, 2); if (near > .3 && sfxGate("boom", 90)) SFX.boom(near * .5); return; }
+    if (kk === "cruise" && d.tm) { explode(d.x, d.y, 4, 2.6); splash(d.x, d.y, 2.4, true); ring(d.x, d.y, "rgba(255,190,90,.95)", 70, .5, 5); glow(d.x, d.y, 12, 46, .35, "255,170,80"); SFX.boom(Math.max(.5, near)); if (near > .4) kick(6, 240); return; }   // v1.7 토마호크 명중
     if (kk === "cruise") { explode(d.x, d.y, d.d === 2 ? 6 : 14, 1.5); if (near > .2 && sfxGate("boom", 90)) SFX.boom(near * .7); if (near > .7 && d.d === 2) kick(3, 140); return; }
     if (kk === "howz") { if (d.d === 1) { explode(d.x, d.y, 8, 1.2); } else { explode(d.x, d.y, 4, d.d === 2 ? 1.8 : 1.2); splash(d.x, d.y, 2.4); ring(d.x, d.y, "rgba(255,230,180,.8)", SUBW.howz.rad * 1.6, .5, 4); } if (near > .1) SFX.boom(near * .8); if (near > .6) kick(4, 180); return; }
     if (kk === "jet") { part(d.x, d.y, 40, 1, { spd: 6, life: .8, r: 3, grow: 6, cols: ["#eef3f7"] }); return; }
@@ -3775,6 +3781,7 @@ function fxStep(dt) {
       if (p.k === "flame") { const o = shipAt(p.o != null ? p.o : -1) || p, a = p.a != null ? p.a : Math.atan2(p.vy, p.vx), n = Math.random() < dt * 70 * k ? 2 : 0, z = LOOK[(o.s || "cr")].hh + 3;
         for (let j = 0; j < n; j++) { const u = Math.pow(Math.random(), .7), aa = a + (Math.random() - .5) * 2 * F.cone * u, r = 10 + u * F.rng; part(p.x + Math.cos(aa) * r, p.y + Math.sin(aa) * r, z + u * 4, u > .75 ? 1 : 0, u > .75 ? { spd: 8, up: 18, life: .7, r: 4, grow: 8, g: -8, cols: SMOKE_C } : { spd: 14, up: 24, life: .22 + u * .2, r: 2.5 + u * 4.5, g: -30, cols: u < .25 ? ["#fff4c2", "#ffe08a"] : FIRE_C }); } }
       else if (p.k === "smoke" && Math.random() < dt * 9 * k) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * SUBW.smoke.rad * .85; part(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 6, 1, { spd: 5, up: 6, life: 1.8, r: 9, grow: 9, g: -2, cols: ["#e4e8eb", "#cfd5da", "#b9c0c6"] }); }
+      else if (p.k === "cruise" && p.tm) { const tl = p._tl || (p._tl = { x: p.x, y: p.y }); if (hyp(p.x - tl.x, p.y - tl.y) > (LITE ? 14 : 8)) { tl.x = p.x; tl.y = p.y; part(p.x, p.y, 22, 1, { spd: 3, up: 4, life: LITE ? 1.1 : 1.8, r: 3.5, grow: 9, g: -2, cols: ["#eef1f4", "#d9dee3", "#c3cad0"] }); part(p.x, p.y, 22, 0, { spd: 6, life: .18, r: 2.4, g: 0, cols: FIRE_C }); } }   // v1.7 토마호크 연기 궤적(거리 간격·가볍게면 절반)
       else if (p.k === "plasma" && Math.random() < dt * 40 * k) part(p.x, p.y, 9, 0, { spd: 10, life: .3, r: 3, g: 0, cols: ["#d8b8ff", "#a77bff", "#ffffff"] }); }
     for (const s of view.ships) { if (s.dead || !s.burn || Math.random() > dt * 14 * k) continue; const R = SHIPS[s.s].r * VS, z = LOOK[s.s].hh + 2;
       part(s.x + (Math.random() - .5) * R, s.y + (Math.random() - .5) * R, z, Math.random() < .35 ? 1 : 0, Math.random() < .35 ? { spd: 4, up: 22, life: 1, r: 3, grow: 7, g: -8, cols: SMOKE_C } : { spd: 8, up: 26, life: .35, r: 2.6, g: -20, cols: FIRE_C }); } }
@@ -4633,7 +4640,7 @@ const LEG_DESC = { ghost: "안개 속에서 나타난다는 유령선. 빠르지
   black: "전설 속 검은 해적선. 모든 능력치가 뛰어나고, 사방으로 포탄을 퍼붓는다.",
   nuke: "가장 비싼 최강의 배. 무기 칸이 적고 궁극기 대기가 아주 길지만, 핵 미사일은 넓은 바다를 한 번에 휩쓴다.",
   bismarck: "대서양의 사냥꾼. 거대한 측면 포탑으로 일제히 쏘고, 두꺼운 장갑이 적의 포탄을 튕겨낸다. 맵 중간 비밀 항구 전용.",
-  hood: "영국 고속 순양전함. 빠른 속도로 적을 압도하며, 순간 가속으로 사거리 밖으로 빠져나온다. 맵 중간 비밀 항구 전용.",
+  hood: "영국 고속 순양전함. 빠른 속도로 적을 압도하며, 순간 가속으로 사거리 밖으로 빠져나온다. 두 번째 스킬 토마호크로 멀리 있는 적을 노린다. 맵 중간 비밀 항구 전용.",
   pearl: "전설의 해적선. 사상 최고속이지만 선체가 약하고, 사방으로 포탄을 흩뿌린다. 맵 중간 비밀 항구 전용.",
   enterprise_e: "미 해군 최정예 항공모함. 직접 화력은 약하지만 전투기 편대가 멀리서 대신 싸운다. 모듈 칸 4개. 맵 중간 비밀 항구 전용.",
   titan: "미래형 초대형 전함. 느리지만 불침이고, 위성에서 유도 폭격을 내린다. 맵 중간 비밀 항구 전용.",

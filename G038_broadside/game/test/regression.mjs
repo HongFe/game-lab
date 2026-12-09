@@ -52,6 +52,13 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
       if (h.t > stuck) { stuck = h.t; where = [Math.round(s.x), Math.round(s.y)]; } }
   }
   ok("R21", stuck <= 3, "미니언(NPC 초계정)이 섬에 3초 넘게 갇히지 않음(v1.7)", `최장 정지 ${stuck}초 @${where}`);
+  // R23 토마호크(후드함 두 번째 스킬): 600 떨어진 적에게 날아가 명중
+  { const api2 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,setLegend,useSkill2,LSK,DT};")();
+    const m2 = api2.newMatch(5, ro), [me, sp] = m2.ships, foe = m2.ships.find(s => s.team === 1);
+    api2.setLegend(me, "hood"); const hold = () => m2.ships.forEach(s => { s.vx = s.vy = 0; if (s === me) { s.x = 800; s.y = 2050; } else if (s === sp) { s.x = 760; s.y = 1470; } else if (s === foe) { s.x = 800; s.y = 1450; } else { s.x = s.team ? 1500 : 100; s.y = s.team ? 100 : 2300; } s.inv = 0; });
+    hold(); foe.hp = foe.max; const hp0 = foe.hp; me.scd2 = 0; const fired = api2.useSkill2(m2, me, null); let hit = 0, evs = [];
+    for (let i = 0; i < 6 / api2.DT && !hit; i++) { api2.step(m2, m2.ships.map(() => ({})), (k, d) => { if (k === "boom" && d.tm) hit = 1; }); hold(); }
+    ok("R23", fired && hit && foe.hp < hp0, "토마호크: 600 떨어진 적에게 날아가 명중(v1.7)", `발사 ${fired} · 명중 ${!!hit} · 적 체력 ${Math.round(hp0)}→${Math.round(foe.hp)}`); }
   ok("R22", lingering === 0, "부활 없는 배(미니언·포탑·기함) 잔해가 10초 안에 사라짐(v1.7)", `10초 넘게 남은 잔해·초 ${lingering}`);
 }
 
