@@ -113,13 +113,14 @@ function tiltImg(md, s) {
 // v2.1 GLB 3D 통합: 그림 배를 Higgsfield 3D 모델(models/hf_<이름>.glb, make_hfships.py 로 줄임 — 길이 1·뱃머리 +X)로 그림.
 //   모델이 없거나 읽기 실패면 아래 buildImg(외곽선 선체 + 기울인 그림 갑판) 그대로
 const hfKey = name => "hf_" + String(name || "").replace(/^v2_/, "");
+let HF_RING = null;
 const HF_BASE = { dd: "hf_destroyer", bb: "hf_battleship" };   // 기본 배도 출전 카드 그림(v2)과 같은 3D 모델로
 function buildHf(k, team, key) {
   const R0 = D.ships[k].r * D.vs, len = R0 * 2.9, g = new THREE.Group(), body = new THREE.Group(), m = glbScene[key].clone(true), mats = []; g.add(body); body.add(m);
   m.scale.setScalar(len);
   m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); o.material.roughness = Math.max(.45, o.material.roughness || 0); mats.push(o.material); } });
   let wid = len * .4; { const bb = new THREE.Box3().setFromObject(m); wid = Math.max(R0, bb.max.z - bb.min.z); }
-  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 40), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);   // 팀 표시 고리
+  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(HF_RING || (HF_RING = new THREE.RingGeometry(.9, 1, 40)), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);   // 팀 표시 고리(도형은 한 벌 공유)
   mats.push(ringM);
   return { g, body, turs: [], mats, hullM: mats[0], sail: null, hf: 1 };
 }

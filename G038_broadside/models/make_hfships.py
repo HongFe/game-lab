@@ -9,6 +9,8 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "assets", "ships", "glb")
 FACES, TEX = 4000, 512
+# 끝 폭 판정 뒤에 원본 그림(art/web/v2_*.webp)과 눈으로 대조해 뒤집을 배 (Codex 검수 v2.1: 명시 표). 거북선 = 용머리·깃발이 반대쪽
+FLIP = {"turtle"}
 
 for f in sorted(glob.glob(os.path.join(SRC, "ship_*.glb"))):
     name = os.path.basename(f)[5:-4]
@@ -36,6 +38,7 @@ for f in sorted(glob.glob(os.path.join(SRC, "ship_*.glb"))):
         w = [v.co.y for v in vs if sel(v.co.x)]
         return (max(w) - min(w)) if w else 0
     if width(lambda x: x < -L * .35) < width(lambda x: x > L * .35): ob.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
+    if name in FLIP: ob.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
     ob.data.transform(Matrix.Scale(1 / L, 4))
     ob.data.transform(Matrix.Translation(Vector((0, 0, -.04))))
     n = len(ob.data.polygons)

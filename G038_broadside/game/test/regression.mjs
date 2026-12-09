@@ -188,6 +188,10 @@ async function runtime() {
         const want=+(-(Math.atan2(e.y-s.y,e.x-s.x)-s.a)).toFixed(2),t=G3D.imgTurs();return {t,want,ta:+turAim(s).toFixed(2),tab:IMG_TUR.v2_battleship.length+","+IMG_TUR.v2_destroyer.length+","+IMG_TUR.v2_railgun.length,none:["v2_galleon","v2_trireme","v2_junk","v2_drakkar","v2_carrier"].every(k=>!IMG_TUR[k])}})()`);
       ok("R35", r35.tab === "3,1,1" && r35.none && Math.abs(Math.abs(r35.ta) - Math.abs(r35.want)) < .05 && (r35.t == null || (r35.t.n === 1 && Math.abs(Math.abs(r35.t.rz) - Math.abs(r35.ta)) < .35)), "그림 배 포탑 표(2D·그림 판 대체용): 레일건 1 · 전함 3 · 구축함 1, 범선·항모 없음, 가까운 적 쪽 조준(v2.0.6 · v2.1 GLB 모델은 자체 포탑)", JSON.stringify(r35)); }
 
+    // R36 예전 저장값(목록에서 빠진 배 gal·구매한 gbk·변형)이 남아 있어도 출전 목록 안의 배로 옮겨지고 선택 표시가 있음 (Codex 검수 v2.1)
+    { const r36 = await ev(`(async()=>{const out=[];for(const [s,v,sh] of [["gal",0,{}],["gbk",0,{gbk:1}],["dd",1,{}]]){save.lo.s=s;save.lo.v=v;save.ships=sh;mode="menu";loadout();await new Promise(r=>setTimeout(r,200));out.push(save.lo.s+(save.lo.v?"V":"")+":"+!!document.querySelector('#box .lo-row[data-s][aria-pressed="true"]'));}save.ships={};save.lo.s="dd";save.lo.v=0;persist();return out.join(",")})()`);
+      ok("R36", r36 === "dd:true,dd:true,dd:true", "목록 밖 예전 저장 배 → 출전 목록 첫 배(dd)로 이관, 선택 표시 있음", r36); }
+
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();
   } catch (e) { rec("RT", "FAIL", "화면 검사 실행 오류", String(e && e.message || e)); }

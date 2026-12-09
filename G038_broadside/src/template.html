@@ -4657,7 +4657,7 @@ function bindPick(onChange) {
 function loadout() {
   mode = "menu";
   // v1.5: 4종 외 배 선택 시 cr로 초기화
-  if (!shipOpen(save.lo.s) || save.lo.v) { save.lo.s = "gal"; save.lo.v = 0; const dw = SHIP_DEFAULT_W.gal; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }
+  if (!PICK_SHIPS.includes(save.lo.s) || !shipOpen(save.lo.s) || save.lo.v) { const k0 = PICK_SHIPS.find(shipOpen) || PICK_SHIPS[0]; save.lo.s = k0; save.lo.v = 0; const dw = SHIP_DEFAULT_W[k0]; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }   // v2.1 회귀 R36: 목록 밖 예전 저장 배 → 목록 첫 열린 배
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
   ${pickHtml()}
   <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`, { key: save.lo.s + "0", y: VW > VH && VH < 540 ? .55 : VW < 600 ? (VH < 720 ? .12 : .15) : .21, x: VW > VH && VH < 540 ? .22 : .5, lo: 1 });
