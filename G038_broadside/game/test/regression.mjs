@@ -56,7 +56,7 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
   }
   ok("R21", stuck <= 3, "미니언(NPC 초계정)이 섬에 3초 넘게 갇히지 않음(v1.7)", `최장 정지 ${stuck}초 @${where}`);
   // R47 지시 #166: 참가자 판 = 방장 판 배 수(포탑 4 · 초계정 웨이브 · 지원 전함 · 기함) — 실제 시작 로스터(사람 2)로 상태를 주고받아 확인
-  { const api4 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,botInput,DT,encodeSnap,applySnap,viewFromRoster,lerpView};")();
+  { const api4 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,botInput,DT,encodeSnap,applySnap,viewFromRoster,lerpView,snapOk:typeof snapOk==='function'?snapOk:null};")();
     const r2 = [{ id: "h", name: "h", team: 0, lo: { s: "dd", w: "gun" } }, { id: "c", name: "c", team: 1, lo: { s: "bb", w: "gun" } }];
     const mm = api4.newMatch(31, r2), mem = [], snap = () => { const v = api4.viewFromRoster(r2); api4.applySnap(v, JSON.parse(JSON.stringify(api4.encodeSnap(mm, 1, [])))); return v; };
     const same = v => v.ships.length === mm.ships.length && mm.ships.every((s, i) => v.ships[i] && v.ships[i].id === s.id && !!v.ships[i].tower === !!s.tower && !!v.ships[i].minion === !!s.minion && !!v.ships[i].boss === !!s.boss && v.ships[i].team === s.team && Math.abs(v.ships[i].x - s.x) < 1);
@@ -70,6 +70,9 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
     const vA = snap(); vA.ships[7] = { ...vA.ships[7], id: "swap", x: vA.ships[7].x + 300 }; const o2 = api4.viewFromRoster(r2); api4.lerpView(o2, vA, v4, .5); const swap = o2.ships[7].id === v4.ships[7].id && Math.abs(o2.ships[7].x - v4.ships[7].x) < 1;
     const out = api4.viewFromRoster(r2); api4.lerpView(out, v1, v2, .5); const tl = out.ships.length === v2.ships.length && out.ships.every((s, i) => s.id === v2.ships[i].id);
     const v3 = { ...v1, ships: v1.ships.slice() }; api4.lerpView(out, v1, v3, 1); const shrink = out.ships.length === v1.ships.length;
+    const M0 = { hostId: "h", lastN: 5, roster: r2 }, good = JSON.parse(JSON.stringify(api4.encodeSnap(mm, 6, []))); good.hid = "h";
+    const r51 = !api4.snapOk ? ["없음"] : [api4.snapOk(good, M0), api4.snapOk({ ...good, hid: "x" }, M0), api4.snapOk({ ...good, n: 5 }, M0), api4.snapOk({ ...good, sh: good.sh.slice(0, 1) }, M0), api4.snapOk({ ...good, sh: [[1, 2]].concat(good.sh.slice(1)) }, M0), api4.snapOk({ ...good, pr: null }, M0)];
+    ok("R51", r51.join() === "true,false,false,false,false,false", "참가자: 받은 상태는 보낸 이(방장)·순번·모양을 다 확인한 뒤에만 반영(Codex 재검수)", r51.join());
     ok("R47", t0 && tw === 4 && t1 && mn >= 6 && t2 && rb >= 4 && tl && shrink && t4 && late > 64 && guard && swap, "온라인 참가자: 로스터 밖 배(포탑·초계정·지원 전함·기함)도 같은 id·팀·역할·위치로 생성, 보간 판도 늘고 줆", JSON.stringify({ t0, tw, t1, mn, t2, rb, tl, shrink, t4, late, guard, swap, n: mm.ships.length, t: Math.round(mm.t) })); }
   // R23 토마호크(후드함 두 번째 스킬): 600 떨어진 적에게 날아가 명중
   { const api2 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,setLegend,useSkill2,LSK,DT};")();
@@ -123,7 +126,8 @@ async function runtime() {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true });
     await send("Page.navigate", { url: "file://" + gameHtml + "?online=0" }); await sleep(4000);
-    const start = async seed => { await ev(`(()=>{startLocal(${seed});introT=0;save.drag=1;})()`); await sleep(1200); };
+    const start = async seed => { await ev(`(()=>{startLocal(${seed});introT=0;save.drag=1;})()`); await sleep(1200);
+      await ev(`(async()=>{const t0=view.t;for(let i=0;i<60&&view.t<=t0+.05;i++)await new Promise(r=>setTimeout(r,50));return view.t})()`); };   // 판이 실제로 걸음을 시작할 때까지(부하로 프레임이 밀려도)
 
     // R01 배가 가라앉았다가 다시 나오면 조이스틱이 살아 있다
     await start(9101);
@@ -140,13 +144,14 @@ async function runtime() {
     await start(9102);
     const buy = await ev(`(async()=>{const s=meShip();const mk=MARKETS[1];s.x=mk[0];s.y=mk[1];s.vx=s.vy=0;s.gold=99999;s.inf=1;await new Promise(r=>setTimeout(r,200));
       openShop(false,"ship");shopTab="ship";renderShop();const c=document.querySelector('#shop .sh-card.leg[data-it="bismarck"]:not(.no)')||document.querySelector('#shop .sh-card.leg:not(.no)');
-      const it=c&&c.dataset.it;if(c)c.click();await new Promise(r=>setTimeout(r,120));const bb=document.querySelector('#shop [data-buy]');if(bb)bb.click();await new Promise(r=>setTimeout(r,480));
-      return {it,L:meShip().L||null,shopAt600:shopOn}})()`);
-    await sleep(1500);                                                                     // 구매 뒤 약 2.1초
+      const it=c&&c.dataset.it;const why0=it?shopCheck(view,meShip(),{k:"buy",it}):"nocard";if(c)c.click();await new Promise(r=>setTimeout(r,120));const pk=shopPick,why1=it?shopCheck(view,meShip(),{k:"buy",it}):"-",bb=document.querySelector('#shop [data-buy]');if(bb)bb.click();const tb=performance.now();let wt=0;while(!meShip().L&&performance.now()-tb<3000)await new Promise(r=>setTimeout(r,30));wt=Math.round(performance.now()-tb);   // 구매가 판에 반영된 순간부터 잰다(부하로 프레임이 밀린 시간은 빼고)
+      const shopAtBuy=shopOn;await new Promise(r=>setTimeout(r,500));
+      const me=meShip();return {it,L:me.L||null,shopAt600:shopOn&&shopAtBuy,why0,why1,pk,bb:!!bb,wt,d:Math.round(Math.hypot(me.x-mk[0],me.y-mk[1])),t:view.t}})()`);
+    await sleep(1500);                                                                     // 반영 뒤 약 2.0초
     const st2 = await ev(`({shop:shopOn,pads:$("pads").hidden,top:${topAt}})`);
     const mv2 = await dragMove();
     ok("R02", !!buy.L && buy.shopAt600 && !st2.shop && mv2 > 5, "시장 전설 배 구매 → 1.8초 뒤 상점 닫힘 → 바로 조종됨(v1.5)",
-      `산 배 ${buy.L || "없음(" + buy.it + ")"} · 0.6초 상점 ${buy.shopAt600} · 2.1초 상점 ${st2.shop} · 손가락 위 ${st2.top} · 조종 거리 ${mv2.toFixed(0)}`);
+      `반영 ${buy.wt}ms · 산 배 ${buy.L || "없음(" + buy.it + " · 확인 " + buy.why0 + "/" + buy.why1 + " · 선택 " + buy.pk + " · 구매버튼 " + buy.bb + " · 시장까지 " + buy.d + " · t " + buy.t + ")"} · 0.6초 상점 ${buy.shopAt600} · 2.1초 상점 ${st2.shop} · 손가락 위 ${st2.top} · 조종 거리 ${mv2.toFixed(0)}`);
     const stale = await ev(`(async()=>{openShop(false,"short");await new Promise(r=>setTimeout(r,100));return shopOn})()`); await ev("closeShop()");
     ok("R02b", stale === true, "다시 연 상점이 남은 1.8초 타이머에 닫히지 않음(열자마자는 열려 있음)", `${stale}`);
 
@@ -241,8 +246,13 @@ async function runtime() {
     // R45~R46 지시 #169 완료 기준: 상점 카드 글 요소 ≤5 · 목록에 전체 상성표 없음 · 배 타일 실루엣 ≥60% · 상세(스킬 카드 2 · 막대 3)
     { await start(9145); const r45 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec="mg";openShop(false,"long");shopTab="long";renderShop();await W(80);
         const cs=[...document.querySelectorAll('#shop .sh-card')];const n=cs.map(c=>[...c.querySelectorAll('b,.ln,.pr,.df,.mu,.g-sym')].filter(e=>e.textContent.trim()).length);const sym=cs.filter(c=>c.querySelector('.g-sym')).length;
-        cs[0].click();await W(80);const det=!!document.querySelector('#shop .sh-cmp .cm-d .g-sym, #shop .sh-cmp .cm-d table');closeShop();return {n,max:Math.max(...n),sym,det}})()`);
-      ok("R45", r45.max <= 5 && r45.sym === 0 && r45.det, "상점 카드: 글 요소 ≤5 · 목록엔 상성표 없음 · 선택하면 상세(표·상성)", JSON.stringify(r45));
+        cs[0].click();await W(80);const g=()=>Math.round(document.querySelector('#shop .sh-grid').getBoundingClientRect().height);const fold=!document.querySelector('#shop .sh-cmp .cm-d'),gh0=g();
+        const md=document.querySelector('#shop [data-cmpd]');md&&md.click();await W(80);const det=!!document.querySelector('#shop .sh-cmp .cm-d .g-sym, #shop .sh-cmp .cm-d table'),gh1=g();
+        closeShop();return {n,max:Math.max(...n),sym,det,fold,gh0,gh1}})()`);
+      ok("R45", r45.max <= 5 && r45.sym === 0 && r45.det, "상점 카드: 글 요소 ≤5 · 목록엔 상성표 없음 · 선택 → 상세 펴면 표·상성", JSON.stringify(r45));
+      ok("R49", r45.fold && r45.gh0 >= 120 && r45.gh1 >= 60, "390px 비교 패널: 상세는 기본 접힘, 열어도 무기 목록이 남아 다른 카드 비교 가능(Codex 재검수)", `접힘 ${r45.fold} · 목록 높이 접힘 ${r45.gh0}px · 폄 ${r45.gh1}px`);
+      const r50 = await ev(`(()=>{const me=meShip();const heal=SUB_KEYS.find(k=>SUBW[k].heal&&SUBW[k].dmg==null),dmg=SUB_KEYS.find(k=>SUBW[k].dmg!=null&&!SUBW[k].heal);if(!heal||!dmg)return {skip:1};me.sec=dmg;const h=cmpDetail(me,heal),d=document.createElement('div');d.innerHTML=h;const row=[...d.querySelectorAll('.cm-tb tr')].find(r=>r.children[0].textContent==="회복");return {heal,dmg,cur:row?row.children[1].textContent:"없음"}})()`);
+      ok("R50", r50.skip || r50.cur === "—", "비교 표: 항목이 다르면(피해 → 회복) 지금 무기 칸은 —", JSON.stringify(r50));
       const r46 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));mode="menu";loadout();await W(300);const ts=[...document.querySelectorAll('#box .lo-row')];
         const fr=ts.map(t=>{const th=t.querySelector('.lo-th');return th.offsetWidth*th.offsetHeight/(t.offsetWidth*t.offsetHeight)});const txt=ts.map(t=>[...t.querySelectorAll('b,.lo-role,.lo-st,.lo-tr,.lo-bar')].length);
         const sk=document.querySelectorAll('#box .lo-det .lo-skc').length,bars=document.querySelectorAll('#box .lo-det .lo-bar').length,nx=!!document.querySelector('#box .lo-det .lo-nx');

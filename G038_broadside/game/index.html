@@ -204,10 +204,12 @@ canvas#gl{pointer-events:none}
 #shop .cm-d{flex:1 0 100%;font:500 13px/1.4 var(--ui-font);color:var(--ui-muted);max-height:28vh;overflow:auto}#shop .cm-d p{margin:2px 0 6px}
 #shop .cm-tb{border-collapse:collapse;width:100%;color:var(--ui-text);font-size:13px}#shop .cm-tb th,#shop .cm-tb td{padding:2px 6px;text-align:right;white-space:nowrap}#shop .cm-tb th:first-child,#shop .cm-tb td:first-child{text-align:left;color:var(--ui-muted)}
 #shop .cm-sym{margin-top:6px}
+#shop .sh-cmp .cm-more{flex:none;width:auto;min-height:44px;padding:0 6px;justify-content:center;background:transparent;box-shadow:none;color:var(--ui-muted);font-size:12px}
+#shop.picking .sh-head{display:none}#shop .sh-cmp{row-gap:6px}#shop .sh-cmp .cm-t{flex:1 1 calc(100% - 44px)}#shop .sh-cmp .cm-t small,#shop .sh-cmp .cm-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#shop .sh-cmp .cm-buy{flex:1;order:3}#shop .sh-cmp .cm-x{order:2}#shop .sh-cmp .cm-more{order:1}#shop .sh-cmp .cm-d{order:4}#shop .sh-cmp .cm-t b{font-size:14px;line-height:1.25}
 #shop .sh-card .df{font:700 12px var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .sh-card .df .up,#shop .cm-tb .up{color:#7dff9a}#shop .sh-card .df .dn,#shop .cm-tb .dn{color:#ff8a7a}
 #shop .sh-card .mu{grid-column:2/-1;font:600 12px var(--ui-font);color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){#shop .sh-cmp{animation:none}}
-@media (max-width:519px){#shop .sh-grid{grid-template-columns:minmax(0,1fr)!important}#shop .sh-cmp .cm-d{max-height:20vh}}
+@media (max-width:519px){#shop .sh-grid{grid-template-columns:minmax(0,1fr)!important}#shop .sh-cmp .cm-d{max-height:10vh}#shop .sh-cmp{flex:none}#shop .sh-grid{min-height:96px}}
 @keyframes slotLit{0%{box-shadow:0 0 0 0 rgba(255,207,77,.9);background:rgba(255,207,77,.55)}100%{box-shadow:0 0 0 10px rgba(255,207,77,0)}}#shop .lit{animation:slotLit .7s ease-out}
 .g-fly{position:absolute;left:50%;top:-6px;font:800 16px var(--ui-font);color:#ff8a7a;pointer-events:none;animation:gFly .9s ease-out forwards}@keyframes gFly{to{transform:translateY(-28px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#shop .lit,.g-fly{animation:none}}
@@ -6001,6 +6003,8 @@ function encodeSnap(m, seq, ev) {
     xm: m.ships.slice(m.nR == null ? m.ships.length : m.nR).map(shipMeta),   // v2.1.5 #166: 로스터 밖 배 메타(매 상태마다 — 상태 하나 잃어도 복구)
     ev: ev || [] };
 }
+// v2.1.7 Codex 재검수: 참가자가 받은 상태는 보낸 이(방장 id)·순번·모양을 다 확인한 뒤에만 쓴다
+function snapOk(p, M) { return !!p && (p.hid == null || p.hid === M.hostId) && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh) && p.sh.length >= (M.roster ? M.roster.length : 0) && p.sh.length <= XMAX && p.sh.every(a => Array.isArray(a) && a.length >= 10) && Array.isArray(p.pr) && (p.xm == null || Array.isArray(p.xm)) && Number.isFinite(p.T); }
 // v2.1.5 지시 #166: 로스터 밖 배(포탑·초계정 웨이브·지원 전함·기함) — 안정된 id + 순번 + 팀 + 함종 + 역할로 참가자 화면에도 만든다
 const XROLE = ["tower", "minion", "boss"];
 const XMAX = 1024;   // Codex 검수: 10분 판이면 웨이브·지원으로 100척 넘게 쌓인다 — 넉넉히
@@ -6215,7 +6219,7 @@ function makeOnline(tp, opt) {
       if (ev === "start" && !M.host && M.phase !== "play") { M.roster = p.roster; M.seed = p.seed; M.phase = "play"; M.view = viewFromRoster(M.roster); M.lastSnap = clock(); setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: false }), 1300); }
       if (ev === "in" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) { const prev = M.inputs[i] || {}; M.inputs[i] = { mx: clamp(+p.mx || 0, -1, 1), my: clamp(+p.my || 0, -1, 1), sk: (p.k || 0) > (prev.k || 0), k: p.k || 0, sk2: (p.k2 || 0) > (prev.k2 || 0), k2: p.k2 || 0 }; M.seen[i] = clock(); if (M.roster[i].away) { M.roster[i].away = 0; M.m.ships[i].bot = false; on("peer", { i, back: 1 }); } } }
       if (ev === "buy" && M.host && M.roster && M.phase === "play") { const i = M.roster.findIndex(x => x.id === p.id && !x.bot && x.id !== me.id); if (i >= 0 && (p.k === "buy" || p.k === "sell") && typeof p.it === "string" && p.it.length < 12) { const q = M.buys[i] || (M.buys[i] = []); if (q.length < 4 && (p.it !== "hull" || p.lv === 2 || p.lv === 3)) q.push({ k: p.k, it: p.it, lv: p.lv }); } }   /* 장갑은 단계 2·3 만 받음 */   // 사기 요청: 방장이 다음 걸음에 금화·자리·칸을 확인해 반영
-      if (ev === "s" && !M.host && M.phase === "play" && p && Number.isInteger(p.n) && p.n > (M.lastN || 0) && Array.isArray(p.sh)) { M.lastN = p.n; M.lastSnap = clock(); const v = viewFromRoster(M.roster); applySnap(v, p); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
+      if (ev === "s" && !M.host && M.phase === "play" && snapOk(p, M)) { const v = viewFromRoster(M.roster); try { applySnap(v, p); } catch (e) { return; } M.lastN = p.n; M.lastSnap = clock(); M.snaps.push({ at: clock(), v, ev: p.ev }); if (M.snaps.length > 4) M.snaps.shift(); on("snap", p); }
       if (ev === "end" && !M.host) { M.phase = "end"; M.end = p; const mine = { mid: M.mid, h: p.h, id: me.id }; ch.send("rc", mine); on("end", p); submitRank(M); }
       if (ev === "rc" && M.host) { M.confirms[p.id] = p.h; on("confirm", { n: Object.keys(M.confirms).length }); }
       if (ev === "bye" && M.host && M.roster) { const i = M.roster.findIndex(x => x.id === p.id); if (i >= 0) M.seen[i] = -1e9; }
@@ -6249,7 +6253,7 @@ function makeOnline(tp, opt) {
     });
     step(m, inp, (k, d) => { M.ev.push([k, Math.round(d.x || 0), Math.round(d.y || 0), d.i == null ? -1 : d.i, d.by == null ? -1 : d.by, d.d || 0, d.w || d.sk || d.k || "", d.strong ? 1 : d.weak ? 2 : 0]); if (onEv) onEv(k, d); });
     M.snapAcc += DT;
-    if (M.snapAcc >= 1 / NET.SNAP_HZ || m.over) { M.snapAcc = 0; M.ch.send("s", encodeSnap(m, ++M.seq, M.ev.splice(0, 40))); M.ev.length = 0; }
+    if (M.snapAcc >= 1 / NET.SNAP_HZ || m.over) { M.snapAcc = 0; { const sn = encodeSnap(m, ++M.seq, M.ev.splice(0, 40)); sn.hid = me.id; M.ch.send("s", sn); } M.ev.length = 0; }
     if (m.over && M.phase === "play") { M.phase = "end"; const h = resultHash(M.mid, m); M.end = { win: m.win, score: m.score, h, stats: m.ships.map(s => [s.kills, s.deaths, Math.round(s.dmg)]) }; M.confirms[me.id] = h; M.ch.send("end", M.end); on("end", M.end); submitRank(M); }
     for (const sh of m.ships) sh.scd2 = sh.scd2 || 12;   // v1.9 필살기는 판 시작 12초 뒤부터
    return m;
@@ -8625,7 +8629,7 @@ const KEEPER = {   // v0.5: 보급관(항만 보급소) 한 줄 — 짧은 작�
 };
 // 문 사장(여덟손 문어) 얼굴 — 캐릭터 그림이라 아이콘 대신 색 그림
 const KEEPER_FACE = `<svg class="sh-face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1d3a5c" stroke="#ffcf4d" stroke-width="2.5"/><circle cx="24" cy="24" r="16.5" fill="none" stroke="#ffcf4d" stroke-width="1" opacity=".55"/><g fill="none" stroke="#e9f1ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 35V17"/><path d="M15.5 26a8.5 8.5 0 0 0 17 0"/><path d="M13 26h4M31 26h4"/><circle cx="24" cy="13.5" r="3"/><path d="M19 20h10"/></g></svg>`;   // 보급관 배지(닻 휘장)
-let shopPick = null, buyFx = null, goldAnim = null;   // v2.1.2 P1-B: 고른 카드 · 구매 성공 연출 대기 · 크레딧 줄어드는 숫자
+let shopPick = null, buyFx = null, goldAnim = null, cmpOpen = null;   // cmpOpen: 상세(수치·상성)를 펼친 카드(고른 카드와 같을 때만 펼침)   // v2.1.2 P1-B: 고른 카드 · 구매 성공 연출 대기 · 크레딧 줄어드는 숫자
 let remoteSaid = false, shopOn = false, shopAuto = false, shopTab = "mid", shopSay = null, shopSig = "", sellArm = null, pendBuy = null, shopFirstOpen = true, magicSaid = false, lpTimer = 0, lpFired = false, shopDetail = null, atMarketShop = false, lockedTab = null;
 const meShip = () => view && mode === "play" ? view.ships[meIdx] : null;
 const shopReady = s => !!s && canShop(s);   // 부두·시장(제값·전설 배·상점 패드)
@@ -8640,7 +8644,7 @@ function symHtml(it) {   // 상성 기호(글 대신): 무기 = 강한 배 ▲ /
 function cmpDetail(me, it) {
   const I0 = ITEM[it], W = SUBW[it]; if (!I0 && !W) return "";
   const cur = W && me.sec && me.sec !== it ? SUBW[me.sec] : null, a = wStats(cur), b = wStats(W);
-  const tbl = W ? `<table class="cm-tb"><tr><th></th><th>${cur ? esc(ITEM[me.sec].n) : "지금"}</th><th>${esc(I0.n)}</th></tr>${b.map((x, i) => `<tr><td>${x[0]}</td><td>${cur && a[i][1] != null ? a[i][1] : "—"}</td><td>${x[1] != null ? x[1] : "—"}${cur && x[1] != null && a[i][1] != null && x[0] === a[i][0] ? " " + dTag("", x[1] - a[i][1]).replace(/<span class="(up|dn)"> /, '<span class="$1">') : ""}</td></tr>`).join("")}</table>` : "";
+  const tbl = W ? `<table class="cm-tb"><tr><th></th><th>${cur ? esc(ITEM[me.sec].n) : "지금"}</th><th>${esc(I0.n)}</th></tr>${b.map((x, i) => `<tr><td>${x[0]}</td><td>${cur && a[i][1] != null && a[i][0] === x[0] ? a[i][1] : "—"}</td><td>${x[1] != null ? x[1] : "—"}${cur && x[1] != null && a[i][1] != null && x[0] === a[i][0] ? " " + dTag("", x[1] - a[i][1]).replace(/<span class="(up|dn)"> /, '<span class="$1">') : ""}</td></tr>`).join("")}</table>` : "";
   return `<div class="cm-d"><p>${esc(I0.c || I0.s)}</p>${tbl}${symHtml(it) ? `<div class="cm-sym">${symHtml(it)}</div>` : ""}</div>`;
 }
 // v2.1.2 P1-A: 카드 → 사기 요청. 장갑 카드(hull2·hull3)는 단계(lv)를 그대로 실어 보낸다
@@ -8745,7 +8749,7 @@ function renderShop() {
   if (shopPick && shopCheck(view, me, buyAct(shopPick))) shopPick = null;   // 돈 부족·이미 보유 등으로 못 사게 되면 선택 취소
   if (shopPick && !shopCheck(view, me, buyAct(shopPick))) { const a = buyAct(shopPick), q = buyQuote(me, a), N = shopPick === "hull2" || shopPick === "hull3" ? `장갑 Lv.${a.lv}` : ITEM[shopPick] ? ITEM[shopPick].n : LEG[shopPick] ? LEG[shopPick].n : shopPick;   // v2.1.2 P1-B 비교 패널
     const line = me.inf ? `${N} · 크레딧 무제한` : q.refund ? `${N} ${q.cost} − ${LEG[shopPick] ? "배·장비 보상" : "무기 매각"} ${q.refund} = ${q.net} 차감` : `${N} ${q.cost} 차감`;
-    cmp = `<div class="sh-cmp">${LEG[shopPick] ? I("ship") : a.it === "hull" ? I("hull") : icItem(shopPick)}<span class="cm-t">${q.old ? `<small>${esc(q.old)} → ${esc(N)}</small>` : ""}<b>${line}</b></span><button class="ui-btn sm cm-x" data-pickx aria-label="취소">${I("x")}</button><button class="ui-btn sm pri cm-buy" data-buy>${I("cart")}구매</button>${cmpDetail(me, shopPick)}</div>`; }
+    cmp = `<div class="sh-cmp">${LEG[shopPick] ? I("ship") : a.it === "hull" ? I("hull") : icItem(shopPick)}<span class="cm-t">${q.old ? `<small>${esc(q.old)} → ${esc(N)}</small>` : ""}<b>${line}</b></span><button class="ui-btn sm cm-x" data-pickx aria-label="취소">${I("x")}</button><button class="ui-btn sm pri cm-buy" data-buy>${I("cart")}구매</button>${cmpDetail(me, shopPick) ? `<button class="ui-btn sm cm-more" data-cmpd aria-expanded="${cmpOpen === shopPick}">${I(cmpOpen === shopPick ? "chevron-up" : "chevron-down")}상세</button>${cmpOpen === shopPick ? cmpDetail(me, shopPick) : ""}` : ""}</div>`; }
   if (shopDetail) { const D0 = ITEM[shopDetail] || (LEG[shopDetail] ? { n: LEG[shopDetail].n, c: LEG_DESC[shopDetail] } : { n: WEAPONS[shopDetail].n, c: "출전 전에 고른 주무기. 판 중에는 바꿀 수 없다." }); say = `<div class="sh-say">${D0.n}<small>${D0.c}</small></div>`; }
   else if (shopSay && shopSay.rec) { const r = ITEM[shopSay.rec]; say = `<div class="sh-say rec" data-it="${shopSay.rec}">${icItem(shopSay.rec)}<span>${r.n} <span class="ui-cap">추천</span>${symHtml(shopSay.rec) ? "<br>" + symHtml(shopSay.rec) : ""}</span></div>`; }
   else say = `<div class="sh-say">${esc(shopSay ? shopSay.t : KEEPER.neutral)}</div>`;
@@ -8762,6 +8766,7 @@ function renderShop() {
   // v1.5 카테고리 헤더
   const curTabDef = SHOP_TABS.find(([k]) => k === shopTab) || SHOP_TABS[0];
   const shopHeadHtml = `<div class="sh-head"><span class="sh-title">${I(curTabDef[1])}${shopTab === "ship" ? (atMarketShop ? "비밀 항구 조선소" : "조선소") : curTabDef[2] + " 상점"}</span></div>`;
+  el.classList.toggle("picking", !!cmp);   // 비교 중엔 탭 제목 줄을 숨겨 목록 자리 확보(Codex 재검수: 375px 목록 0px)
   el.innerHTML = `<div class="sh-top">${KEEPER_FACE}${say}${locBadge}<button class="ui-btn icon sh-x" id="shX" aria-label="닫기">${I("x")}</button></div>
   ${cmp}${shopHeadHtml}
   <div class="sh-tabs">${(lockedTab ? SHOP_TABS.filter(([k]) => k === lockedTab) : SHOP_TABS).map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
@@ -8782,6 +8787,7 @@ function renderShop() {
   });
   { const bb = el.querySelector("[data-buy]"); if (bb) bb.onclick = () => { const it = shopPick, me = meShip(); if (!it || !me) return; const a = buyAct(it); if (shopCheck(view, me, a)) { shopPick = null; renderShop(); return; } buyFx = { it: a.it, g0: Math.floor(me.gold || 0) }; shopPick = null; shopAct(a); if (GF) GF.bump(bb, 1.08); }; }
   { const bc = el.querySelector("[data-pickx]"); if (bc) bc.onclick = () => { SFX.click(); shopPick = null; renderShop(); }; }
+  { const bd = el.querySelector("[data-cmpd]"); if (bd) bd.onclick = () => { SFX.click(); cmpOpen = cmpOpen === shopPick ? null : shopPick; renderShop(); }; }   // 상세 접기/펴기(375px 에서 목록이 가려지지 않게 기본은 접힘)
   el.querySelectorAll("[data-main]").forEach(b => { b.onpointerdown = () => { clearTimeout(lpTimer); lpTimer = setTimeout(() => { shopDetail = b.dataset.main; renderShop(); }, 450); }; b.onclick = () => clearTimeout(lpTimer); });
 }
 function goldFly(n) { const c = $("gold"); if (!c) return; const f = document.createElement("span"); f.className = "g-fly"; f.textContent = n; c.appendChild(f); setTimeout(() => f.remove(), 900); }
