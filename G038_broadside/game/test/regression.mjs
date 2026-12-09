@@ -55,6 +55,18 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
       if (h.t > stuck) { stuck = h.t; where = [Math.round(s.x), Math.round(s.y)]; } }
   }
   ok("R21", stuck <= 3, "미니언(NPC 초계정)이 섬에 3초 넘게 갇히지 않음(v1.7)", `최장 정지 ${stuck}초 @${where}`);
+  // R47 지시 #166: 참가자 판 = 방장 판 배 수(포탑 4 · 초계정 웨이브 · 지원 전함 · 기함) — 실제 시작 로스터(사람 2)로 상태를 주고받아 확인
+  { const api4 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,botInput,DT,encodeSnap,applySnap,viewFromRoster,lerpView};")();
+    const r2 = [{ id: "h", name: "h", team: 0, lo: { s: "dd", w: "gun" } }, { id: "c", name: "c", team: 1, lo: { s: "bb", w: "gun" } }];
+    const mm = api4.newMatch(31, r2), mem = [], snap = () => { const v = api4.viewFromRoster(r2); api4.applySnap(v, JSON.parse(JSON.stringify(api4.encodeSnap(mm, 1, [])))); return v; };
+    const same = v => v.ships.length === mm.ships.length && mm.ships.every((s, i) => v.ships[i] && v.ships[i].id === s.id && !!v.ships[i].tower === !!s.tower && !!v.ships[i].minion === !!s.minion && !!v.ships[i].boss === !!s.boss && v.ships[i].team === s.team && Math.abs(v.ships[i].x - s.x) < 1);
+    const v0 = snap(), t0 = same(v0), tw = v0.ships.filter(s => s.tower).length;
+    const run = sec => { for (let n = 0; n < sec / api4.DT && !mm.over; n++) api4.step(mm, mm.ships.map((s, i) => i < 2 ? { mx: 0, my: 0 } : api4.botInput(mm, s, mem[i] || (mem[i] = {}))), null); };
+    run(41); const v1 = snap(), t1 = same(v1), mn = v1.ships.filter(s => s.minion).length;
+    run(150); const v2 = snap(), t2 = same(v2), rb = v2.ships.filter(s => s.boss || /^rf/.test(s.id)).length;
+    const out = api4.viewFromRoster(r2); api4.lerpView(out, v1, v2, .5); const tl = out.ships.length === v2.ships.length && out.ships.every((s, i) => s.id === v2.ships[i].id);
+    const v3 = { ...v1, ships: v1.ships.slice() }; api4.lerpView(out, v1, v3, 1); const shrink = out.ships.length === v1.ships.length;
+    ok("R47", t0 && tw === 4 && t1 && mn >= 6 && t2 && rb >= 4 && tl && shrink, "온라인 참가자: 로스터 밖 배(포탑·초계정·지원 전함·기함)도 같은 id·팀·역할·위치로 생성, 보간 판도 늘고 줆", JSON.stringify({ t0, tw, t1, mn, t2, rb, tl, shrink, n: mm.ships.length, t: Math.round(mm.t) })); }
   // R23 토마호크(후드함 두 번째 스킬): 600 떨어진 적에게 날아가 명중
   { const api2 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,setLegend,useSkill2,LSK,DT};")();
     const m2 = api2.newMatch(5, ro), [me, sp] = m2.ships, foe = m2.ships.find(s => s.team === 1);
@@ -221,6 +233,17 @@ async function runtime() {
       await start(9144); const r44 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec=null;openShop(false,"mid");shopTab="mid";renderShop();await W(60);document.querySelector('#shop .sh-card[data-it="mg"]').click();await W(60);const p1=shopPick;
         const go=document.querySelector('#shop [data-go]');go&&go.click();await W(60);const p2=shopPick;goldAnim={from:900,to:800,v:850,t0:performance.now()};buyFx={it:"mg",g0:900};closeShop();startLocal(9143);introT=0;await W(100);return {p1,p2,ga:goldAnim,bf:buyFx,pk:shopPick}})()`);
       ok("R44", r44.p1 === "mg" && r44.p2 === null && r44.ga === null && r44.bf === null && r44.pk === null, "칸 눌러 탭 이동 → 선택 취소 · 새 판 → 크레딧 연출·구매 대기 초기화", JSON.stringify(r44)); }
+
+    // R45~R46 지시 #169 완료 기준: 상점 카드 글 요소 ≤5 · 목록에 전체 상성표 없음 · 배 타일 실루엣 ≥60% · 상세(스킬 카드 2 · 막대 3)
+    { await start(9145); const r45 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec="mg";openShop(false,"long");shopTab="long";renderShop();await W(80);
+        const cs=[...document.querySelectorAll('#shop .sh-card')];const n=cs.map(c=>[...c.querySelectorAll('b,.ln,.pr,.df,.mu,.g-sym')].filter(e=>e.textContent.trim()).length);const sym=cs.filter(c=>c.querySelector('.g-sym')).length;
+        cs[0].click();await W(80);const det=!!document.querySelector('#shop .sh-cmp .cm-d .g-sym, #shop .sh-cmp .cm-d table');closeShop();return {n,max:Math.max(...n),sym,det}})()`);
+      ok("R45", r45.max <= 5 && r45.sym === 0 && r45.det, "상점 카드: 글 요소 ≤5 · 목록엔 상성표 없음 · 선택하면 상세(표·상성)", JSON.stringify(r45));
+      const r46 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));mode="menu";loadout();await W(300);const ts=[...document.querySelectorAll('#box .lo-row')];
+        const fr=ts.map(t=>{const th=t.querySelector('.lo-th');return th.offsetWidth*th.offsetHeight/(t.offsetWidth*t.offsetHeight)});const txt=ts.map(t=>[...t.querySelectorAll('b,.lo-role,.lo-st,.lo-tr,.lo-bar')].length);
+        const sk=document.querySelectorAll('#box .lo-det .lo-skc').length,bars=document.querySelectorAll('#box .lo-det .lo-bar').length,nx=!!document.querySelector('#box .lo-det .lo-nx');
+        const other=ts.find(t=>t.dataset.s!==save.lo.s&&!t.dataset.lock);other&&other.click();await W(100);const arrow=document.querySelectorAll('#box .lo-det .up, #box .lo-det .dn').length;menu();return {fr:Math.min(...fr).toFixed(2),txt:Math.max(...txt),sk,bars,nx,arrow}})()`);
+      ok("R46", +r46.fr >= .6 && r46.txt <= 5 && r46.sk === 2 && r46.bars === 3 && r46.nx && r46.arrow >= 1, "배 고르기: 실루엣 ≥60% · 타일 글 ≤5 · 상세 스킬 카드 2 · 체력/속도/화력 · 다음 해금 · 바꾸면 ▲▼", JSON.stringify(r46)); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();

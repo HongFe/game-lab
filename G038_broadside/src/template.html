@@ -194,12 +194,20 @@ canvas#gl{pointer-events:none}
 .vs-n{font:900 72px/1 var(--ui-font);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);animation:vsN .5s ease-out}
 @keyframes vsN{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
 /* 덤덤항 상점 시트 */
-#shop{max-height:62vh;display:flex;flex-direction:column;gap:var(--ui-s2);padding:var(--ui-s3) var(--ui-s3) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,#183553,#122a44);z-index:60}
+#shop{max-height:56vh;display:flex;flex-direction:column;gap:var(--ui-s2);padding:var(--ui-s3) var(--ui-s3) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,#183553,#122a44);z-index:60}
 #shop .sh-top{display:flex;align-items:center;gap:var(--ui-s2);min-height:52px}
 #shop .sh-face{width:48px;height:48px;flex:none}
 #shop .sh-say{flex:1;min-width:0;font:700 var(--ui-t2)/1.35 var(--ui-font);color:var(--ui-text);background:rgba(255,255,255,.07);border-radius:var(--ui-r2);padding:var(--ui-s2) var(--ui-s3);position:relative}
 #shop .sh-cmp{display:flex;align-items:center;gap:var(--ui-s2);margin:0 0 var(--ui-s2);padding:6px 8px 6px 10px;border-radius:var(--ui-r2);border:1px solid rgba(255,207,77,.6);background:rgba(20,16,4,.72);color:var(--ui-text);font:700 var(--ui-t2)/1.3 var(--ui-font)}#shop .sh-cmp>.ui-icon,#shop .sh-cmp>img{width:28px;height:28px;flex:none}#shop .sh-cmp .cm-t{flex:1;min-width:0}#shop .sh-cmp .cm-t small{display:block;font-weight:500;color:var(--ui-muted);font-size:12px}#shop .sh-cmp .cm-t b{display:block}#shop .sh-cmp .ui-btn{min-height:44px;flex:none}#shop .sh-cmp .cm-buy{background:#ffcf4d;color:#1a1300;font-weight:800}
 #shop .sh-card.pick{outline:3px solid #ffcf4d;outline-offset:-3px}
+#shop .sh-cmp{flex-wrap:wrap;animation:cmUp .18s ease-out}@keyframes cmUp{from{transform:translateY(10px);opacity:0}}
+#shop .cm-d{flex:1 0 100%;font:500 13px/1.4 var(--ui-font);color:var(--ui-muted);max-height:28vh;overflow:auto}#shop .cm-d p{margin:2px 0 6px}
+#shop .cm-tb{border-collapse:collapse;width:100%;color:var(--ui-text);font-size:13px}#shop .cm-tb th,#shop .cm-tb td{padding:2px 6px;text-align:right;white-space:nowrap}#shop .cm-tb th:first-child,#shop .cm-tb td:first-child{text-align:left;color:var(--ui-muted)}
+#shop .cm-sym{margin-top:6px}
+#shop .sh-card .df{font:700 12px var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .sh-card .df .up,#shop .cm-tb .up{color:#7dff9a}#shop .sh-card .df .dn,#shop .cm-tb .dn{color:#ff8a7a}
+#shop .sh-card .mu{grid-column:2/-1;font:600 12px var(--ui-font);color:#cfe3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){#shop .sh-cmp{animation:none}}
+@media (max-width:519px){#shop .sh-grid{grid-template-columns:minmax(0,1fr)!important}#shop .sh-cmp .cm-d{max-height:20vh}}
 @keyframes slotLit{0%{box-shadow:0 0 0 0 rgba(255,207,77,.9);background:rgba(255,207,77,.55)}100%{box-shadow:0 0 0 10px rgba(255,207,77,0)}}#shop .lit{animation:slotLit .7s ease-out}
 .g-fly{position:absolute;left:50%;top:-6px;font:800 16px var(--ui-font);color:#ff8a7a;pointer-events:none;animation:gFly .9s ease-out forwards}@keyframes gFly{to{transform:translateY(-28px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#shop .lit,.g-fly{animation:none}}
@@ -214,7 +222,7 @@ canvas#gl{pointer-events:none}
 #shop .sh-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:max-content;gap:var(--ui-s2);overflow:auto;min-height:0;-webkit-overflow-scrolling:touch;will-change:scroll-position}
 @media (max-height:500px){#shop{max-height:88vh;gap:var(--ui-s1)}#shop .sh-top{min-height:40px}#shop .sh-face{width:36px;height:36px}#shop .sh-tab{min-height:44px}}
 /* v0.9 기준 v2: 작은 세로 화면에서 목록이 2줄 반만 보이던 것 → 시트를 조금 높이고 카드를 낮게(이름·한 줄 설명은 한 줄로 줄임) → 4줄 */
-@media (max-width:639px) and (min-height:501px){#shop{max-height:72vh}#shop .sh-top{min-height:44px}#shop .sh-face{width:40px;height:40px}#shop .sh-say{padding:6px var(--ui-s3)}
+@media (max-width:639px) and (min-height:501px){#shop{max-height:60vh}#shop .sh-top{min-height:44px}#shop .sh-face{width:40px;height:40px}#shop .sh-say{padding:6px var(--ui-s3)}
   .sh-card{padding:6px var(--ui-s2);min-height:0;row-gap:1px}.sh-card b,.sh-card .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .sh-card:not(.leg){grid-template-columns:44px minmax(0,1fr)}#shop .sh-card .ft{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:var(--ui-s2);min-width:0;overflow:hidden}#shop .sh-card .ft .pr{flex:none}#shop .sh-card .ft .g-sym{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}}
 @media (min-width:640px){#shop{left:50%;right:auto;width:560px;transform:translate(-50%,100%)}#shop.on{transform:translate(-50%,0)}#shop .sh-grid{grid-template-columns:repeat(3,1fr)}}
 .sh-card{appearance:none;border:0;border-radius:var(--ui-r2);background:var(--ui-surface2);color:var(--ui-text);padding:var(--ui-s2);display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto auto;column-gap:var(--ui-s2);text-align:left;cursor:pointer;min-height:64px;position:relative;box-shadow:var(--ui-shadow1)}
@@ -289,7 +297,7 @@ canvas#gl{pointer-events:none}
 .sh-card.leg .g-stat{grid-column:2/4;margin-top:4px}
 .sh-card.leg.top{background:linear-gradient(135deg,#2a2347,#1d2a44);box-shadow:inset 0 0 0 1.5px rgba(255,207,77,.45),var(--ui-shadow1)}
 /* ───── v1.0 상점 꾸밈(사용자 2026-12-04 '더 멋있게'): 분류 색 · 등급 테두리 · 빛나는 아이콘 · 값 알약 · 반짝 지나감 ───── */
-#shop{--tc:#4fc3f7;background:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--tc) 22%,transparent),transparent 60%),linear-gradient(180deg,#16304d,#0e2036 70%,#0b1a2c);box-shadow:0 -12px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 45%,transparent);transition:box-shadow .25s}
+#shop{--tc:#4fc3f7;background:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--tc) 22%,transparent),transparent 60%),linear-gradient(180deg,rgba(22,48,77,.9),rgba(14,32,54,.9) 70%,rgba(11,26,44,.92));backdrop-filter:blur(3px);box-shadow:0 -12px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 45%,transparent);transition:box-shadow .25s}
 #shop[data-tab="short"]{--tc:#ff9f43}#shop[data-tab="mid"]{--tc:#4fc3f7}#shop[data-tab="long"]{--tc:#7ddc8a}#shop[data-tab="magic"]{--tc:#b98cff}#shop[data-tab="mod"]{--tc:#9fd0ff}#shop[data-tab="hull"]{--tc:#cfd8dc}#shop[data-tab="ship"]{--tc:#ffcf4d}
 /* v1.4 맵 중간 비밀 항구 테마 */
 #shop[data-mk="1"]{--tc:#c084fc}
@@ -378,6 +386,28 @@ img.lo-img{object-fit:contain;width:58px;height:34px}
 .lo-bar>span{width:16px;flex:none}
 .lo-bar>i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
 .lo-bar>i>b{display:block;height:100%;border-radius:2px}
+/* v2.1.4 #169 P2-D 배 고르기: 2×2 큰 실루엣 타일 + 상세 */
+.lo-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+@media (min-width:640px){.lo-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.g-tile.lo-row{flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:6px!important;min-height:0!important}
+.g-tile.lo-row .lo-th{width:100%;height:auto;aspect-ratio:16/10;border-radius:8px}
+.g-tile.lo-row .lo-th img{width:100%;height:100%;object-fit:contain;aspect-ratio:auto}
+.g-tile.lo-row .lo-th img.rot{transform:rotate(90deg) scale(1.12)}
+.g-tile.lo-row .lo-th .lo-role{position:absolute;left:5px;top:5px}
+.g-tile.lo-row .lo-th>.ui-icon{width:26px;height:26px}
+.g-tile.lo-row .lo-id{justify-content:space-between;padding:0 2px}
+.lo-st{display:inline-flex;align-items:center;gap:3px;font:800 12px/1 var(--ui-font);color:#ffcf4d}.lo-st .ui-icon{width:14px;height:14px}.lo-st.own{color:#7dff9a}
+.g-tile.lo-row.locked .lo-id{filter:saturate(.3) brightness(.75)}
+.lo-det{width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--ui-surface);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px;animation:cmUp .18s ease-out}
+.lo-dh{display:flex;align-items:baseline;gap:8px;min-width:0}.lo-dh b{font:900 var(--ui-t3)/1.1 var(--ui-font);white-space:nowrap}
+.lo-sk{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lo-skc{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:6px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.lo-skc>.ui-icon,.lo-skc>img{grid-row:1/3;width:24px;height:24px;color:var(--ui-accent)}.lo-skc b{font:800 13px/1.2 var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lo-skc small{font:600 11px/1.2 var(--ui-font);color:var(--ui-muted)}
+.lo-det .lo-bars{width:100%;gap:5px}.lo-det .lo-bar{font-size:11px}.lo-det .lo-bar>span{width:28px}.lo-det .lo-bar>i{height:6px}.lo-det .lo-bar em{font-style:normal;width:74px;text-align:right;color:var(--ui-text)}
+.lo-det .up{color:#7dff9a}.lo-det .dn{color:#ff8a7a}
+.lo-vs{margin:-4px 0 0;font:600 11px var(--ui-font);color:var(--ui-muted);text-align:right}
+.lo-nx{margin:0;display:flex;align-items:center;gap:6px;font:700 12px var(--ui-font);color:#cfe3ff}.lo-nx .ui-icon{width:14px;height:14px}
+@media (prefers-reduced-motion:reduce){.lo-det{animation:none}}
 .lo-radio{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center}
 .g-tile.lo-row[aria-pressed="true"] .lo-radio{box-shadow:inset 0 0 0 2px var(--gold)}
 .g-tile.lo-row[aria-pressed="true"] .lo-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}
@@ -1272,7 +1302,7 @@ function newMatch(seed, roster) {
   const m = { seed, R: mulberry32(seed * 9973 + 11), t: 0, over: false, ot: false, win: -1, score: [0, 0], ships: [], proj: [], nextId: 1, ev: [],
     forts: FORT_AT.map(([x, y], i) => { const o = i < 2 ? 0 : (i === 3 || i === 4) ? 1 : -1; return { i, x, y, owner: o, prog: o === 0 ? 1 : o === 1 ? -1 : 0, lock: 0, cd: 1 + i * .35, n: [0, 0] }; }), crates: [], crateT: CRATE.first,
     posts: POSTS.map(([x, y], i) => ({ i, x, y, owner: -1, prog: 0 })), cenT: CENTER.first, cenN: 0 };
-  const slot = [0, 0];
+  const slot = [0, 0]; m.nR = roster.length;   // v2.1.5 #166: 로스터 배 수(그 뒤는 포탑·초계정·지원 전함·기함 — 참가자에게 메타로 알림)
   roster.forEach((p, i) => {
     const S = SHIPS[p.lo.s], k = slot[p.team]++, sp = spawnPos(p.team, k), V = p.lo.v ? VARS[p.lo.s] : null, hp0 = V && V.hp || S.hp;
     m.ships.push({ i, id: p.id, name: p.name, team: p.team, s: p.lo.s, w: p.lo.w, bot: !!p.bot, q: p.q == null ? .8 : p.q, k, r: S.r,
@@ -2273,10 +2303,19 @@ function encodeSnap(m, seq, ev) {
     fo: m.forts.map(f => [f.owner, Math.round(f.prog * 100), Math.ceil(f.lock || 0), f.lockMax || 0]),
     cr: m.crates.map(c => [c.id, c.x, c.y, CR_K.indexOf(c.k)]),
     po: m.posts.map(p => [p.owner, Math.round(p.prog * 100)]), cn: [Math.round(m.cenT * 10), m.cenN],
+    xm: m.ships.slice(m.nR == null ? m.ships.length : m.nR).map(shipMeta),   // v2.1.5 #166: 로스터 밖 배 메타(매 상태마다 — 상태 하나 잃어도 복구)
     ev: ev || [] };
 }
+// v2.1.5 지시 #166: 로스터 밖 배(포탑·초계정 웨이브·지원 전함·기함) — 안정된 id + 순번 + 팀 + 함종 + 역할로 참가자 화면에도 만든다
+const XROLE = ["tower", "minion", "boss"];
+function shipMeta(s) { return [s.id, s.i, s.team, s.s, s.w, XROLE.reduce((b, k, j) => b | (s[k] ? 1 << j : 0), 0), s.r, s.max, s.name]; }
+function shipFromMeta(a) { const [id, i, team, sk, w, rl, r, max, name] = a; const S = SHIPS[sk] || SHIPS.bb;
+  const o = { i, id, name, team, s: SHIPS[sk] ? sk : "bb", w, v: 0, sl: 0, cd0: S.cd, bot: true, noRespawn: rl ? true : false, r, max, hp: max, x: 0, y: 0, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: 0, earn: 0, buys: 0, sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 };
+  XROLE.forEach((k, j) => { if (rl & 1 << j) o[k] = true; }); return o; }
 // 참가자 쪽: 받은 상태 두 개 사이를 보간한 '보이는 판'
 function applySnap(view, sn) {
+  if (sn.xm) for (const a of sn.xm) if (a && Number.isInteger(a[1]) && a[1] >= 0 && a[1] < 64 && (!view.ships[a[1]] || view.ships[a[1]].id !== a[0])) view.ships[a[1]] = shipFromMeta(a);
+  if (sn.sh && view.ships.length > sn.sh.length) view.ships.length = sn.sh.length;   // 방장 판에 없는 배는 지움
   view.t = sn.T / 100; view.score = sn.sc; view.ot = !!sn.ot; view.over = !!sn.ov; view.win = sn.win;
   sn.sh.forEach((a, i) => { const s = view.ships[i]; if (!s) return; s.x = a[0] / 10; s.y = a[1] / 10; s.a = a[2] / 100; s.hp = a[3] / 10; s.dead = a[4] & 1 ? Math.max(.01, a[5] / 10) : 0; s.dive = a[4] & 2 ? 1 : 0; s.wall = a[4] & 4 ? 1 : 0; s.dash = a[4] & 8 ? 1 : 0; s.inv = a[4] & 16 ? 1 : 0; s.flash = a[4] & 32 ? .1 : 0; s.pow = a[4] & 64 ? 1 : 0; s.boost = a[4] & 128 ? 1 : 0; s.scd = a[6] / 10; s.kills = a[7]; s.deaths = a[8]; s.dmg = a[9];
     if (a.length > 10) { s.gold = a[10]; s.sec = a[11] >= 0 ? SUB_KEYS[a[11]] : null; s.hull = a[12]; s.mods = MOD_KEYS.filter((k, j) => a[13] & 1 << j); s.chg = a[14] / 10; s.ctg = a[15]; s.bub = a[16] & 1; s.slow = a[16] & 2 ? .1 : 0; s.shb = a[16] & 4 ? 1 : 0; s.ob = a[16] & 8 ? 1 : 0; s.streak = a[17]; s.max = a[18] / 10; s.earn = a[19]; s.buys = a[20]; s.ch = a[21] || 0; }
@@ -2293,8 +2332,9 @@ function applySnap(view, sn) {
   if (sn.cn) { view.cenT = sn.cn[0] / 10; view.cenN = sn.cn[1]; }
 }
 function lerpView(out, A, B, u) { // A·B: applySnap 결과. 배·탄 위치 보간
-  for (let i = 0; i < out.ships.length; i++) { const a = A.ships[i], b = B.ships[i], o = out.ships[i]; Object.assign(o, b);
-    if (!a.dead && !b.dead && hyp(b.x - a.x, b.y - a.y) < 60) { o.x = a.x + (b.x - a.x) * u; o.y = a.y + (b.y - a.y) * u; let d = b.a - a.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; o.a = a.a + d * u; } }
+  if (out.ships.length > B.ships.length) out.ships.length = B.ships.length;   // v2.1.5 #166: 방장 판 배 수에 맞춤(늘고 줆)
+  for (let i = 0; i < B.ships.length; i++) { const a = A.ships[i], b = B.ships[i]; if (!b) continue; let o = out.ships[i]; if (!o || o.id !== b.id) { for (const k in o || {}) delete o[k]; o = out.ships[i] = o || {}; } Object.assign(o, b);
+    if (a && a.id === b.id && !a.dead && !b.dead && hyp(b.x - a.x, b.y - a.y) < 60) { o.x = a.x + (b.x - a.x) * u; o.y = a.y + (b.y - a.y) * u; let d = b.a - a.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; o.a = a.a + d * u; } }
   // 탄: 프레임마다 새 객체·배열을 만들지 않는다(같은 id 는 같은 객체를 다시 씀, A 의 id 찾기는 상태마다 한 번) — 참가자 화면의 GC 멈칫 줄이기
   if (A._ixp !== A.proj) { A._ixp = A.proj; A._ix = new Map(); for (const q of A.proj) A._ix.set(q.id, q); }
   const pool = out._pp || (out._pp = new Map()), arr = out._pa || (out._pa = []); arr.length = 0;
@@ -4594,6 +4634,22 @@ function nameSheet() {
   $("bNameOk").onclick = () => { const v = inp.value.trim().slice(0, 12); if (!v) return; save.name = v; persist(); menu(); };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") $("bNameOk").click(); });
 }
+// v2.1.4 지시 #169 P2-D: 배 고르기 = 큰 실루엣 타일(3D 초상 통일 · 역할 배지 · 보유/잠김) + 선택한 배 상세(스킬 카드 2장 · 체력/속도 ▲▼ · 다음 해금 1줄)
+let loLook = null, loPrev = null;
+const loThumb = k => ART_URL[SHIP_THUMB[k]] || "";
+function loRot() { document.querySelectorAll("#box .lo-row .lo-th img").forEach(im => { const f = () => im.classList.toggle("rot", im.naturalWidth > 0 && im.naturalHeight >= im.naturalWidth); if (im.complete) f(); else im.onload = f; }); }   // 정사각 썸네일 = 위에서 본 세로 그림 → 옆으로 눕혀 4척 방향을 맞춤
+function loDet(k) {
+  const S = SHIPS[k], R = LO_ROWS[k]; if (!S || !R) return "";
+  const base = loPrev && loPrev !== k && SHIPS[loPrev] ? loPrev : k !== save.lo.s ? save.lo.s : null, B = base ? SHIPS[base] : null;
+  const mx = { hp: Math.max(...PICK_SHIPS.map(x => SHIPS[x].hp)), spd: Math.max(...PICK_SHIPS.map(x => SHIPS[x].spd)) };
+  const st = (lb, v, b, max, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${Math.round(v / max * 100)}%;background:${c}"></b></i><em>${v}${b != null && b !== v ? ` <span class="${v > b ? "up" : "dn"}">${v > b ? "▲" : "▼"}${Math.abs(v - b)}</span>` : ""}</em></span>`;
+  const dw = SHIP_DEFAULT_W[k], W = WEAPONS[dw], lk = !shipOpen(k), sl = sailOf(k + ""), nx = SAILS[sl + 1], games = (save.sg && save.sg[k]) || 0;
+  const next = lk ? `${I("lock")}메달 ${SHIP_PRICE[k] || 0} · 두 번 눌러 해금` : nx ? `${I("flag")}${nx[0]}까지 ${Math.max(0, nx[2] - games)}판` : `${I("flag")}최고 페넌트`;
+  return `<div class="lo-dh"><b>${S.n}</b><span class="lo-tr">${R.tr}</span></div>
+  <div class="lo-sk"><span class="lo-skc">${I(SKILL_ICON[S.sk] || "zap")}<b>${S.skn}</b><small>스킬 · ${S.cd}초</small></span>${W ? `<span class="lo-skc">${icMain(dw, "ui-icon")}<b>${W.n}</b><small>주무기</small></span>` : ""}</div>
+  <div class="lo-bars">${st("체력", S.hp, B && B.hp, mx.hp, "#5ee08a")}${st("속도", S.spd, B && B.spd, mx.spd, "#5aa9ff")}${st("화력", R.fp, base ? LO_ROWS[base].fp : null, 100, "#ff6b6b")}</div>
+  ${B ? `<p class="lo-vs">${LO_ROWS[base].id} 대비</p>` : ""}<p class="lo-nx">${next}</p>`;
+}
 function pickHtml() {
   // v1.5: 4종 함선만 표시, 무기 선택 제거, 인벤토리 슬롯 6개 추가
   // v1.6: 배 카드 간결화 — 무기 텍스트 제거, 함종 특징 2태그로 교체
@@ -4603,7 +4659,7 @@ function pickHtml() {
     const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
     const bar = (lb, v, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${v}%;background:${c}"></b></i></span>`;
     const lk = !shipOpen(k), pr = SHIP_PRICE[k] || 0;
-    return `<button class="g-tile lo-row t-${SHIP_TONE[k] || "gold"}${lk ? " locked" : ""}" data-s="${k}" data-dw="${dw}"${lk ? ` data-lock="1" aria-disabled="true"` : ""} aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}${lk ? " 잠김" : ""}"><span class="lo-th"><img src="${ART_URL[SHIP_THUMB[k]] || ""}" alt="" draggable="false">${lk ? I("lock") : ""}</span><span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span>${lk ? `<span class="lo-lock lo-buy">${I("lock")}<b>${pr}</b></span>` : `<span class="lo-radio"></span>`}</button>`;
+    return `<button class="g-tile lo-row t-${SHIP_TONE[k] || "gold"}${lk ? " locked" : ""}" data-s="${k}" data-dw="${dw}"${lk ? ` data-lock="1" aria-disabled="true"` : ""} aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}${lk ? " 잠김" : ""}"><span class="lo-th"><img src="${loThumb(k)}" alt="" draggable="false"><span class="lo-role">${R.role}</span>${lk ? I("lock") : ""}</span><span class="lo-id"><b>${R.id}</b>${lk ? `<span class="lo-st">${SHELL_IC}${pr}</span>` : `<span class="lo-st own">${I("check")}</span>`}</span></button>`;
   }).join("");
   const invSlots = Array(6).fill(0).map((_, i) => {
     const wId = (save.inv || [])[i];
@@ -4613,7 +4669,7 @@ function pickHtml() {
     }
     return `<span class="lo-inv-slot">${I("lock")}</span>`;
   }).join("");
-  return `<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-list">${shipCards}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
+  return `<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
 }
 const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 수치, 실제 능력치는 SHIPS)
   dd: { id: "DD", role: "기동", tr: "빠름·이동 특화", spd: 90, hp: 35, fp: 40, c: "#5aa9ff", sil: "M2 20h48l-4 5H7zM19 14h11v6H19zM24 8h1.6v6H24zM35 17h6v3h-6zM41 18h6v1.2h-6z" },
@@ -4638,20 +4694,21 @@ function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화�
   return `<div class="g-clsrow">${clsBadge(lo.s, lo.v)}<span>${SHIPS[lo.s].cls}</span></div>${statHtml(shipStat(lo.s, lo.v))}<div class="g-wsym">${icMain(lo.w, "ui-icon")}${symHtml(lo.w)}</div>`;
 }
 function bindPick(onChange) {
+  loRot();
   document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
     if (b.dataset.lock) {   // v2.0.3 잠긴 배: 한 번 = 가격 안내, 3초 안에 한 번 더 = 메달로 구매
       const k = b.dataset.s, pr = SHIP_PRICE[k] || 0;
       if (!shellOk(pr)) { SFX.click(); UI.toast(`메달 ${pr} 필요`, 1300); if (GF) GF.bump(b, .97); return; }
       if (b.dataset.arm && Date.now() - +b.dataset.arm < 3000) { shellPay(pr); save.ships = Object.assign({}, save.ships, { [k]: 1 }); save.lo.s = k; save.lo.v = 0; const dw = SHIP_DEFAULT_W[k]; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); SFX.buy(); UI.toast(`${LO_ROWS[k].id} 입항!`, 1400); loadout(); return; }
-      b.dataset.arm = Date.now(); SFX.click(); UI.toast(`메달 ${pr} · 한 번 더 누르면 구매`, 2600); if (GF) GF.bump(b, 1.03); return;
+      b.dataset.arm = Date.now(); SFX.click(); UI.toast(`메달 ${pr} · 한 번 더 누르면 구매`, 2600); if (GF) GF.bump(b, 1.03); loLook = k; loPrev = null; if ($("loDet")) $("loDet").innerHTML = loDet(k); return;
     }
     SFX.click();
-    if (b.dataset.s) { save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; const dw = b.dataset.dw; if (dw && WEAPONS[dw]) save.lo.w = dw; }   // v1.5 배 클릭 시 기본 무기 자동 장착
+    if (b.dataset.s) { if (b.dataset.s !== save.lo.s) loPrev = save.lo.s; loLook = null; save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; const dw = b.dataset.dw; if (dw && WEAPONS[dw]) save.lo.w = dw; }   // v1.5 배 클릭 시 기본 무기 자동 장착
     if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
     document.querySelectorAll(".g-tile").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.s ? x.dataset.s === save.lo.s && !!x.dataset.v === !!save.lo.v : x.dataset.w === save.lo.w)));
     document.querySelectorAll(".lo-inv-slot.has").forEach(x => x.classList.toggle("sel", x.dataset.invW === save.lo.w));
-    if ($("loInfo")) $("loInfo").innerHTML = loInfo(save.lo); if (GF) GF.bump(b, 1.06);
+    if ($("loInfo")) $("loInfo").innerHTML = loInfo(save.lo); if ($("loDet")) $("loDet").innerHTML = loDet(save.lo.s); if (GF) GF.bump(b, 1.06);
     if (showKey && b.dataset.s) { showKey = save.lo.s + "0"; const A = G3D.showAt; burst(A.x, A.y, 2, 14, 2, { spd: 40, up: 110, life: .9, r: 2.4, cols: WATER_C }); ring(A.x, A.y, "rgba(230,245,255,.8)", 46, .5, 2); SFX.splash(); }
     if (onChange) onChange();
   });
@@ -4664,7 +4721,7 @@ function bindPick(onChange) {
   });
 }
 function loadout() {
-  mode = "menu";
+  mode = "menu"; loLook = null; loPrev = null;
   // v1.5: 4종 외 배 선택 시 cr로 초기화
   if (!PICK_SHIPS.includes(save.lo.s) || !shipOpen(save.lo.s) || save.lo.v) { const k0 = PICK_SHIPS.find(shipOpen) || PICK_SHIPS[0]; save.lo.s = k0; save.lo.v = 0; const dw = SHIP_DEFAULT_W[k0]; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }   // v2.1 회귀 R36: 목록 밖 예전 저장 배 → 목록 첫 열린 배
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
@@ -4878,6 +4935,13 @@ function symHtml(it) {   // 상성 기호(글 대신): 무기 = 강한 배 ▲ /
   if (M) { const up = SHIP_KEYS.filter(k => M[k] >= 1.15).map(k => SHIPS[k].cls), dn = SHIP_KEYS.filter(k => M[k] < .9).map(k => SHIPS[k].cls); return up.length || dn.length ? `<span class="g-sym">${up.map(x => `<span class="up">${x}▲</span>`).join(" ")} ${dn.map(x => `<span class="dn">${x}▼</span>`).join(" ")}</span>` : ""; }
   const S = ITEM[it] && ITEM[it].sym; return S ? `<span class="g-sym">${S.map(x => `<span class="dn">${x[0]}▼</span>`).join(" ")}</span>` : "";
 }
+// v2.1.4 #169 상세(비교 패널 아래): 설명 · 지금 장비와 나란히 수치 · 전체 상성표
+function cmpDetail(me, it) {
+  const I0 = ITEM[it], W = SUBW[it]; if (!I0 && !W) return "";
+  const cur = W && me.sec && me.sec !== it ? SUBW[me.sec] : null, a = wStats(cur), b = wStats(W);
+  const tbl = W ? `<table class="cm-tb"><tr><th></th><th>${cur ? esc(ITEM[me.sec].n) : "지금"}</th><th>${esc(I0.n)}</th></tr>${b.map((x, i) => `<tr><td>${x[0]}</td><td>${cur ? a[i][1] : "—"}</td><td>${x[1]}${cur ? " " + dTag("", x[1] - a[i][1]).replace(/<span class="(up|dn)"> /, '<span class="$1">') : ""}</td></tr>`).join("")}</table>` : "";
+  return `<div class="cm-d"><p>${esc(I0.c || I0.s)}</p>${tbl}${symHtml(it) ? `<div class="cm-sym">${symHtml(it)}</div>` : ""}</div>`;
+}
 // v2.1.2 P1-A: 카드 → 사기 요청. 장갑 카드(hull2·hull3)는 단계(lv)를 그대로 실어 보낸다
 const buyAct = it => it === "hull2" || it === "hull3" ? { k: "buy", it: "hull", lv: it === "hull2" ? 2 : 3 } : { k: "buy", it };
 // 결제 전 견적: 값 · 교체로 돌려받는 돈(보조 무기 매각 / 배 보상) · 실제 차감
@@ -4916,6 +4980,23 @@ function openShop(auto, tab) {
   shopSig = ""; renderShop(); hideTip();
 }
 function closeShop() { shopPick = null; buyFx = null; shopOn = false; shopAuto = false; shopTouch = false; lockedTab = null; const el = $("shop"); el.classList.remove("on"); el.dataset.tab = ""; sellArm = null; closeQuickBar(); const me = meShip(); if (me && !me.dead && $("pads")) { $("pads").hidden = false; padsOn = true; } }
+// v2.1.4 지시 #169 P1-C: 목록 카드 = 아이콘 · 이름 · 한 줄 · 값/상태 · 내 장비 대비 ▲▼ · 상성 한 줄(최대 2). 전체 상성표·수치는 선택했을 때 비교 패널에만
+const wDmg = W => W ? (W.dmg != null ? W.dmg * (W.nb || 1) : W.d1 != null ? W.d1 : Array.isArray(W.d) ? W.d[0] : W.heal || 0) : 0;
+const wStats = W => W ? [["사거리", Math.round(W.rngMax || W.rng || 0)], ["피해", Math.round(wDmg(W) * 10) / 10], ["연사", W.rof ? Math.round(10 / W.rof) / 10 : 0]] : [];
+const dTag = (lb, d, unit = "") => d ? `<span class="${d > 0 ? "up" : "dn"}">${lb} ${d > 0 ? "▲+" : "▼"}${Math.abs(Math.round(d * 10) / 10)}${unit}</span>` : "";
+function diffLine(me, it) {   // 지금 장비와 차이 2개(변화가 큰 순)
+  if (it === "hull2" || it === "hull3") { const lv = it === "hull2" ? 2 : 3, H = HULL[lv], H0 = HULL[me.hull]; return [dTag("칸", H.slots - H0.slots), dTag("체력", Math.round((H.hp - H0.hp) * 100), "%")].join(" "); }
+  const W = SUBW[it]; if (W) { if (!me.sec || me.sec === it) return me.sec ? "" : `<span class="up">빈 칸에 장착</span>`; const a = wStats(SUBW[me.sec]), b = wStats(W);
+    return b.map((x, i) => [x[0], x[1] - a[i][1], Math.abs(x[1] - a[i][1]) / Math.max(1, a[i][1])]).filter(x => x[1]).sort((x, y) => y[2] - x[2]).slice(0, 2).map(x => dTag(x[0], x[1])).join(" "); }
+  if (MODS[it]) return `<span>칸 ${(me.mods || []).length + 1}/${slotsOf(me)}</span>`;
+  return "";
+}
+function matchLine(it) {   // 상성 한국어 짧은 문장 최대 2개
+  const M = MULT[it];
+  if (M) { const ks = SHIP_KEYS.filter(k => !SHIPS[k].b), up = ks.filter(k => M[k] >= 1.15).sort((a, b) => M[b] - M[a]), dn = ks.filter(k => M[k] < .9).sort((a, b) => M[a] - M[b]);
+    return [up[0] ? `${SHIPS[up[0]].cls}에 강함` : "", dn[0] ? `${SHIPS[dn[0]].cls}에 약함` : ""].filter(Boolean).join(" · "); }
+  const S = ITEM[it] && ITEM[it].sym; return S ? S.slice(0, 2).map(x => `${x[0]} 막음`).join(" · ") : "";
+}
 function shopCard(it, me) {
   const I0 = ITEM[it], isHull = it === "hull2" || it === "hull3", a = buyAct(it);
   const owned = isHull ? me.hull >= (it === "hull2" ? 2 : 3) : me.sec === it || (me.mods || []).includes(it);
@@ -4924,15 +5005,8 @@ function shopCard(it, me) {
   const tag = owned ? `${I("check")}내 칸` : why === "early" ? `${I("lock")}${ECON.magicAt}초` : why === "magic1" ? `${I("users")}팀에 있음` : why === "full" ? `${I("lock")}칸 없음` : `${I("coins")}${cost}`;
   const cls = ["sh-card", magic ? "mg" : "", owned ? "own" : "", why === "poor" ? "poor" : "", why && why !== "poor" && !owned ? "no" : "", shopSay && shopSay.rec === it ? "glow" : "", shopPick === it ? "pick" : ""].join(" ");
   const tier = isHull ? 2 : cost >= 230 ? 4 : cost >= 180 ? 3 : cost >= 145 ? 2 : 1;   // v1.0 등급 테두리(값 기준)
-  const SW = SUBW[it];
-  const statBar = SW ? (() => {
-    const r = Math.min(100, Math.round((SW.rng || 0) / 560 * 100));
-    const dv = SW.dmg !== undefined ? SW.dmg * (SW.nb || 1) : SW.heal || 0;
-    const d = Math.min(100, Math.round(dv / 55 * 100));
-    const f = SW.rof ? Math.min(100, Math.round((1 / SW.rof) / 2 * 100)) : 0;
-    return `<span class="wst"><span class="wr"><b style="width:${r}%;background:#5aa9ff"></b></span><span class="wr"><b style="width:${d}%;background:#ff8a7a"></b></span>${f ? `<span class="wr"><b style="width:${f}%;background:#7dff9a"></b></span>` : ""}</span><span class="wst-lb"><span>사거리</span><span>피해</span>${f ? "<span>연사</span>" : ""}</span>`;
-  })() : "";
-  return `<button class="${cls}" data-it="${it}" data-tier="${tier}"><span class="ic">${icItem(it)}</span><b>${I0.n}</b><span class="ln">${I0.s}</span><span class="ft"><span class="pr">${tag}</span>${symHtml(it)}</span>${statBar}</button>`;
+  const df = owned ? "" : diffLine(me, it), mu = isHull ? "" : matchLine(it);
+  return `<button class="${cls}" data-it="${it}" data-tier="${tier}"><span class="ic">${isHull ? I("hull") : icItem(it)}</span><b>${isHull ? `장갑 Lv.${it === "hull2" ? 2 : 3}` : I0.n}</b><span class="ln">${isHull ? "모듈 칸 +1 · 더 단단하게" : I0.s}</span><span class="ft"><span class="pr">${tag}</span>${df ? `<span class="df">${df}</span>` : ""}</span>${mu ? `<span class="mu">${mu}</span>` : ""}</button>`;
 }
 function legCard(k, me) {   // v0.6 조선소 카드: 초상 · 이름 · 값 · 스킬 · 능력치 막대(가격이 오를수록 강함)
   const L = LEG[k], own = me.L === k, why = own ? "own" : shopCheck(view, me, { k: "buy", it: k });
@@ -4969,7 +5043,7 @@ function renderShop() {
   if (shopPick && shopCheck(view, me, buyAct(shopPick))) shopPick = null;   // 돈 부족·이미 보유 등으로 못 사게 되면 선택 취소
   if (shopPick && !shopCheck(view, me, buyAct(shopPick))) { const a = buyAct(shopPick), q = buyQuote(me, a), N = shopPick === "hull2" || shopPick === "hull3" ? `장갑 Lv.${a.lv}` : ITEM[shopPick] ? ITEM[shopPick].n : LEG[shopPick] ? LEG[shopPick].n : shopPick;   // v2.1.2 P1-B 비교 패널
     const line = me.inf ? `${N} · 크레딧 무제한` : q.refund ? `${N} ${q.cost} − ${LEG[shopPick] ? "배·장비 보상" : "무기 매각"} ${q.refund} = ${q.net} 차감` : `${N} ${q.cost} 차감`;
-    cmp = `<div class="sh-cmp">${LEG[shopPick] ? I("ship") : a.it === "hull" ? I("hull") : icItem(shopPick)}<span class="cm-t">${q.old ? `<small>${esc(q.old)} → ${esc(N)}</small>` : ""}<b>${line}</b></span><button class="ui-btn sm cm-x" data-pickx aria-label="취소">${I("x")}</button><button class="ui-btn sm pri cm-buy" data-buy>${I("cart")}구매</button></div>`; }
+    cmp = `<div class="sh-cmp">${LEG[shopPick] ? I("ship") : a.it === "hull" ? I("hull") : icItem(shopPick)}<span class="cm-t">${q.old ? `<small>${esc(q.old)} → ${esc(N)}</small>` : ""}<b>${line}</b></span><button class="ui-btn sm cm-x" data-pickx aria-label="취소">${I("x")}</button><button class="ui-btn sm pri cm-buy" data-buy>${I("cart")}구매</button>${cmpDetail(me, shopPick)}</div>`; }
   if (shopDetail) { const D0 = ITEM[shopDetail] || (LEG[shopDetail] ? { n: LEG[shopDetail].n, c: LEG_DESC[shopDetail] } : { n: WEAPONS[shopDetail].n, c: "출전 전에 고른 주무기. 판 중에는 바꿀 수 없다." }); say = `<div class="sh-say">${D0.n}<small>${D0.c}</small></div>`; }
   else if (shopSay && shopSay.rec) { const r = ITEM[shopSay.rec]; say = `<div class="sh-say rec" data-it="${shopSay.rec}">${icItem(shopSay.rec)}<span>${r.n} <span class="ui-cap">추천</span>${symHtml(shopSay.rec) ? "<br>" + symHtml(shopSay.rec) : ""}</span></div>`; }
   else say = `<div class="sh-say">${esc(shopSay ? shopSay.t : KEEPER.neutral)}</div>`;
@@ -5266,7 +5340,7 @@ function selftest() {
     const artMods = MOD_KEYS.filter(k => ART_OF[k]).length; ok(shopArt === artMods && invArt >= 1 && pickShip === 4 && yardShip === 8 && keyOn, `그림: 상점 모듈 ${artMods}장 · 인벤토리 · 배 고르기(4종, v1.5 무기선택 제거) · 조선소 8 · 메뉴 키아트`, `상점 ${shopArt} · 칸 ${invArt} · 배 ${pickShip} · 조선소 ${yardShip} · 키아트 ${keyOn}`);
     closeShop(); mode = "menu";
     // v0.6 화면: 배 능력치 막대(출전 준비·조선소) · 기지 상점 패드 → 분류 목록 · 조선소 탭에서 전설 배 사기 · 레일건·레이저·핵 연출
-    loadout(); const stRows = document.querySelectorAll("#box .lo-row .lo-bar").length / 2; yard(); const legRows = document.querySelectorAll("#box .g-leg .g-stat").length, yardBars = document.querySelectorAll("#box .g-mem .g-stat").length; menu();
+    loadout(); const stRows = document.querySelectorAll("#box .lo-row").length + document.querySelectorAll("#box .lo-det .lo-bar").length - 1; yard(); const legRows = document.querySelectorAll("#box .g-leg .g-stat").length, yardBars = document.querySelectorAll("#box .g-mem .g-stat").length; menu();
     ok(stRows >= 6 && legRows === LEG_KEYS.length && yardBars === 8, "능력치 표시: 출전 준비(체력·속도·방어·화력·칸·스킬) · 조선소 기본/변형 8척 + 전설 7척 막대", `출전 ${stRows}칸 · 조선소 ${yardBars} + 전설 ${legRows}`);
     startLocal(4247); introT = 0; { const me = m.ships[meIdx], dk = dockOf(me.team); me.x = dk.x; me.y = dk.y - 60; me.gold = 900; me.dead = 0; shopTick();
       const padN = document.querySelectorAll("#pads:not([hidden]) [data-pad]").length; const lb = document.querySelector('#pads [data-pad="long"]'); if (lb) lb.click();
