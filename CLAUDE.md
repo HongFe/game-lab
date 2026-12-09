@@ -41,6 +41,16 @@ game-designer (아이디어·점수 → 18점 이상 승격 → brief.md)
 - 재미 판정은 사람이 한다. 에이전트는 만들고, 검수하고, 기록하고, 센다
 - 공개 배포: GitHub `HongFe/game-lab` → GitHub Pages(오락실). push는 사용자가 요청할 때만
 
+### 회귀 테스트 필수 (2026-12-09 사용자 지시)
+
+**매 커밋 전, 회귀 목록이 있는 게임은 그 목록을 반드시 통과해야 한다.**
+
+- 회귀 목록: `G###_*/REGRESSION-TESTS.md`(사람이 읽는 표) + `G###_*/game/test/regression.mjs`(자동 검사). 항목 ID(R01…)는 둘이 1:1. 현재 G038
+- 커밋 전: `node G###_*/game/test/regression.mjs` → `FAIL 0`. pre-commit 훅(`tools/git-hooks/pre-commit`, `git config core.hooksPath tools/git-hooks`)이 그 게임 파일을 커밋할 때 자동으로 돌리고, FAIL이면 커밋을 막는다
+- 버그를 고치면 **같은 커밋에서** 표에 1행, 검사에 1개를 더한다. 그 검사가 고치기 전 빌드에서 FAIL이 나는지도 확인한다. 증상(타이머·강제 표시)만 막지 말고 원인에 검사를 건다
+- 커밋 메시지에 `회귀 OK n · FAIL 0 · WARN n`. 자동 검사가 없는 '사람' 항목을 건드렸으면 `사람확인 R##`
+- 훅 건너뛰기(`SKIP_REGRESSION=1`)는 사용자 허락이 있을 때만. 사유를 커밋 메시지에 적는다
+
 ### 벤치마킹 우선 원칙 (2026-12-07, Command Center 지시 #127)
 
 **새 게임 기획 / 기존 게임 개선 시 항상 벤치마킹을 먼저 한다.**

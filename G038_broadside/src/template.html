@@ -3600,7 +3600,7 @@ function onEv(k, d) {
   else if (k === "fizz") { splash(d.x, d.y, .7); }
   else if (k === "skill" && (skillAura(shipAt(d.i), d.sk, d.i === meIdx, d.two), LSK[d.sk])) legFx(d, near);
   else if (k === "skill") { const s = shipAt(d.i); if (d.i === meIdx) SFX.skill(d.sk); if (s) { ring(s.x, s.y, d.sk === "heal" ? "#7dff9a" : d.sk === "wall" ? "#7fe3ff" : d.sk === "dive" ? "#9fb3c8" : "#ffcf4d", 34, .4); if (d.sk === "dive") splash(s.x, s.y, 1.4); } if (d.sk === "heal" && s) pop(s.x, s.y, "+" + SKILL.heal.hp, "#7dff9a", d.i === meIdx); }
-  else if (k === "respawn") { if (d.i === meIdx) SFX.respawn(); }
+  else if (k === "respawn") { if (d.i === meIdx) { SFX.respawn(); if (!shopOn && $("pads")) { $("pads").hidden = false; padsOn = true; $("game").classList.add("pads"); } } }   // v1.6 다시 출항 때 패드 복구
   else if (k === "crate") { const s = shipAt(d.i); ring(d.x, d.y, "#ffcf4d", 30, .4); burst(d.x, d.y, 6, 6, 4, { spd: 60, up: 80, life: .4, r: 1.6, cols: ["#ffe08a", "#fff"] });
     if (d.w === "gold" || d.w === "elite") { ring(d.x, d.y, "#ffcf4d", 70, .6, 4); glow(d.x, d.y, 20, 40, .3, "255,214,110"); const me = meShip(), mine2 = me && s && s.team === me.team; banner(`${I(d.w === "gold" ? "coins" : "star")}${mine2 ? "중앙 보급 확보" : "적이 중앙 보급 확보"}`, mine2 ? "b" : "r", 1500); }
     if (d.i === meIdx) { SFX.crate(); pop(d.x, d.y, d.w === "rep" ? "+" + CRATE.rep : d.w === "gold" ? "+" + CENTER.gold : d.w === "elite" ? "정예" : "연사", d.w === "rep" ? "#7dff9a" : "#ffcf4d", true); if (d.w === "gold" && GF) GF.scorePop($("gold"), "+" + CENTER.gold, { color: "#ffcf4d" }); if (GF) GF.scorePop($("gold"), "+" + ECON.crate, { color: "#ffcf4d" }); } else if (s && near > .4) SFX.ready(); }
@@ -4878,7 +4878,7 @@ function onShopEv(d) {
   if (d.i !== meIdx) return;
   if (d.d) { SFX.buy(); if (GF) GF.bump($("gold"), 1.15);
     const it = d.w, me = meShip();
-    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } setTimeout(closeShop, 1800); }
+    if (LEG[it]) { shopSay = { t: KEEPER.ship }; banner(`${I("ship")}${LEG[it].n} 출항`, "b", 1600); const s = meShip(); if (s) { ring(s.x, s.y, "#ffcf4d", 60, .6, 4); burst(s.x, s.y, 10, 14, 4, { spd: 90, up: 120, life: .6, r: 1.8, cols: ["#fff6c8", "#ffcf4d"] }); splash(s.x, s.y, 2.2); if (s.hull > 1) setTimeout(() => banner(`🛡 장갑 Lv.${s.hull} 계승`, "b", 1800), 1700); } setTimeout(() => { closeShop(); const me2 = meShip(); if ($("pads") && me2 && !me2.dead) { $("pads").hidden = false; padsOn = true; $("game").classList.add("pads"); } }, 1800); }   // v1.6 시장을 벗어나 있어도 패드 강제 복구
     else if (it === "hull") shopSay = { t: KEEPER.hull }; else if (SUBW[it] && SUBW[it].magic) shopSay = { t: KEEPER.magic }; else if (d.k === "sell") shopSay = { t: KEEPER.neutral }; else shopSay = { t: KEEPER.upgrade };
     if (!save.shopT2 && d.k !== "sell") { save.shopT2 = 1; persist(); setTimeout(() => { if (mode === "play" && !tipKey) showTip("shop2", `${UI.icon("cart")}부두는 제값`, 3.5); }, 4200); }
     if (me && (me.mods || []).length >= slotsOf(me) && me.hull < 3 && !save.shopT3) { save.shopT3 = 1; persist(); shopSay = { t: "보강하면 칸 +1" }; }
@@ -5177,7 +5177,7 @@ function selftest() {
 FAM = getComputedStyle(document.body).fontFamily || FAM;
 // 3D 화면(three.js). WebGL 이 안 되면 같은 카메라로 캔버스 2D 대체 화면을 쓴다
 const BOOT = { t0: Math.round(performance.now()) };   // v0.9 로딩 시간 기록(자체 검사·성능 표)
-if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
+if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS, legBase: Object.fromEntries(Object.keys(LEG).map(k => [k, LEG[k].c])) }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
 BOOT.init = Math.round(performance.now() - BOOT.t0);
 if (!G3D_OK) $("gl").hidden = true;
 resize(); BOOT.resize = Math.round(performance.now());

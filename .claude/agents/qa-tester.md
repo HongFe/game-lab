@@ -9,6 +9,7 @@ tools: Read, Grep, Glob, Bash, Write
 재미 판정은 사람이 한다. qa-tester는 **사람이 재미만 보면 되도록** 나머지를 미리 걸러 낸다.
 
 ## 검수 순서 (게임마다)
+0. **회귀 검사 (2026-12-09, 매 업데이트 필수)**: `G###_*/REGRESSION-TESTS.md`가 있으면 `node G###_*/game/test/regression.mjs`를 먼저 돌린다. FAIL이 하나라도 있으면 다른 검수 없이 판정은 `수정 후 재검수`. qa.md 맨 위에 `회귀 OK n · FAIL n · WARN n`과 FAIL 항목을 적는다. 이번 업데이트에서 고친 버그가 표에 없으면 "회귀 항목 누락"을 고칠 목록에 넣는다
 1. **풀림 검사**: `game/index.html?selftest`를 헤드리스 Chrome으로 열어 `<title>`이 `SELFTEST n/n`인지 확인한다. 게임에 자체 검사가 없으면 proto-builder에게 추가를 요청한다(필수 항목)
    ```
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --virtual-time-budget=60000 --dump-dom "file://<경로>/game/index.html?selftest" | grep -o "<title>[^<]*"

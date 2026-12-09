@@ -1,0 +1,14 @@
+#!/bin/sh
+# game-lab pre-commit: 회귀 검사가 있는 게임의 파일을 커밋하면 그 게임의 회귀 검사를 돌린다 (FAIL 이면 커밋 중단)
+# 설치(한 번): git config core.hooksPath tools/git-hooks
+# 급할 때 건너뛰기: SKIP_REGRESSION=1 git commit …  (커밋 메시지에 사유를 적는다)
+[ -n "$SKIP_REGRESSION" ] && { echo "pre-commit: SKIP_REGRESSION — 회귀 검사 건너뜀"; exit 0; }
+root=$(git rev-parse --show-toplevel)
+for g in $(git diff --cached --name-only | grep -oE '^G[0-9]{3}_[^/]+' | sort -u); do
+  t="$root/$g/game/test/regression.mjs"
+  [ -f "$t" ] || continue
+  echo "pre-commit: $g 회귀 검사 ($g/REGRESSION-TESTS.md)"
+  node "$t" | tail -1 | grep -q "FAIL 0" || { node "$t" --static | grep -E "FAIL"; echo "✖ $g 회귀 FAIL — 커밋 중단. node $g/game/test/regression.mjs 로 확인"; exit 1; }
+  node "$t" | tail -1
+done
+exit 0

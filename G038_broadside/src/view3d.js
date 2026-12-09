@@ -86,7 +86,10 @@ function buildShip(s, team) {
 // v0.6 전설 배(절차 모델): 바탕 함종 크기 R0 를 기준으로 실루엣이 한눈에 갈리게 — 팀색은 선체 띠·돛 끝·깃발
 const LEG_LOOK = { ghost: "dd", pan: "cr", turtle: "bb", air: "cr", cv: "bb", black: "cr", nuke: "ss" };
 const VAR_LOOK = { ddV: "dd", crV: "cr", bbV: "bb", ssV: "ss", ffV: "ff", mnV: "mn", ptV: "pt", bsV: "bs" };   // v0.8 변형 배: 바탕 배 + 실루엣 특색 부품(클래스 색 빛)
-const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || k; };
+// v1.6 회귀 R17: 전용 3D 모델이 없는 전설 배(v1.4 시장 전용 6척 등)는 게임 데이터의 바탕 함종(LEG[k].c) 모델로 그린다
+//   (없으면 tmpl[key] 가 비어 그리기가 매 프레임 예외 → 게임 멈춤. 2026-12-09 회귀 검사에서 발견)
+let LEG_BASE = {};
+const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || LEG_BASE[k] || k; };
 // v0.8 지시 #104-2 변형 배 실루엣: 기본 배와 스킬 하나가 달라서, 그 능력을 겉모습으로도 보이게
 //   DD Viper II(가속 2회) = 뒤쪽 쌍둥이 추진 노즐(하늘빛) + 등 지느러미 · CG Sentinel R(광역 수리) = 레이돔 + 초록 수리 고리
 //   BB Ironclad H(방호 연장) = 현측 덧댄 장갑판 + 뒤쪽 방호 발생기(하늘빛 돔) · SS Phantom M(잠항 기뢰) = 뒤 갑판 기뢰 받침 + 붉은 불빛
@@ -482,6 +485,7 @@ G3D.init = function (canvas, data) {
   for (const s of Object.keys(D.look)) for (const t of [0, 1]) tmpl[s + t] = () => buildShip(s, t);
   for (const k of Object.keys(LEG_LOOK)) for (const t of [0, 1]) tmpl[k + t] = () => buildLegend(k, t);
   for (const k of Object.keys(VAR_LOOK)) for (const t of [0, 1]) tmpl[k + t] = () => varParts(tmpl[VAR_LOOK[k] + t](), VAR_LOOK[k]);   // v0.8 변형 배(바탕 모델을 부를 때 glb 로 바뀌었으면 그것)
+  LEG_BASE = {}; for (const [k, c] of Object.entries(data.legBase || {})) if (!LEG_LOOK[k] && D.look[c]) { LEG_BASE[k] = c; for (const t of [0, 1]) tmpl[k + t] = () => tmpl[c + t](); }   // v1.6 R17
   buildMapBits(); buildHarbor();
   G3D.ok = true; return true;
 };
