@@ -98,7 +98,7 @@ let LEG_BASE = {};
 const IMGTEX = {};
 function imgTex(name) { if (IMGTEX[name]) return IMGTEX[name]; const b = (window.G038_ART || {})[name]; if (!b) return null;
   const t = new THREE.TextureLoader().load("data:image/webp;base64," + b); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return IMGTEX[name] = t; }
-const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43, v2_carrier: .53 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
+const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43, v2_carrier: .33 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
 // v2.0.3 사용자 요청: 그림 갑판을 카메라 쪽으로 15° 세움(아이소메트릭 느낌). 배 방향은 그대로, 카메라 가까운 끝은 갑판 높이에 붙이고 먼 끝을 들어 올림
 const TILT = 15 * Math.PI / 180, _qF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _qY = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3(), _yA = new THREE.Vector3(0, 1, 0);
 function tiltImg(md, s) {

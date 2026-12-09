@@ -50,24 +50,21 @@ for k in V2:
     im = Image.open(os.path.join(SRC2, f"ship_{k}.png")).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
     g = fit(im.rotate(-90, expand=True), 320); save(g, f"v2_{k}"); AR[f"v2_{k}"] = round(g.size[1] / g.size[0], 2)
     t = fit(im, 148); sq = Image.new("RGBA", (160, 160)); sq.alpha_composite(t, ((160 - t.size[0]) // 2, (160 - t.size[1]) // 2)); save(sq, f"v2t_{k}")
-# v2.0.4 지시 #162: 항공모함 + 착탄 이펙트 2장. 받은 파일 중 ship_carrier.png ↔ fx_torpedo_splash.png 내용이 서로 바뀌어 와서
-#   이름이 아니라 그림(가운데가 어두우면 배)으로 고른다. 항공모함은 3/4 시점(뱃머리 오른쪽 위) → 갑판 축을 PCA로 재서 수평으로 돌림
+# v2.0.4 지시 #162: 항공모함 + 착탄 이펙트 2장 / v2.0.5 지시 #163: 항공모함 그림을 탑뷰(검은 배경, 보라 글로우, 뱃머리 위)로 교체
+#   검은 배경 → 밝기로 투명도(어두운 글로우는 반투명으로 남김), 색은 알파로 나눠 가장자리가 검게 끼지 않게
 FXD = os.path.join(HERE, "..", "assets", "effects")
-cand = [os.path.join(SRC2, "ship_carrier.png"), os.path.join(FXD, "fx_torpedo_splash.png")]
-def center_lum(f): im = Image.open(f).convert("L").resize((9, 9)); return sum(im.getpixel((x, y)) for x in range(3, 6) for y in range(3, 6)) / 9
-carF, splF = sorted(cand, key=center_lum)
-im = Image.open(carF).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
-L = im.convert("L").load(); A = im.getchannel("A").load(); w, h = im.size
-pts = [(x, y) for y in range(0, h, 2) for x in range(0, w, 2) if A[x, y] > 200 and L[x, y] < 110]   # 어두운 갑판(물보라 제외)
-mx = sum(p[0] for p in pts) / len(pts); my = sum(p[1] for p in pts) / len(pts)
-sxx = sum((p[0] - mx) ** 2 for p in pts); syy = sum((p[1] - my) ** 2 for p in pts); sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
-ang = math.degrees(.5 * math.atan2(2 * sxy, sxx - syy))   # 화면 기준(y 아래) 축 각도
-g = im.rotate(ang, expand=True, resample=Image.BICUBIC)   # 축을 수평으로(뱃머리 = 오른쪽 위였으니 오른쪽)
-g = g.crop(g.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()).transpose(Image.FLIP_LEFT_RIGHT); g = fit(g, 320);   # 돌리면 뱃머리 왼쪽 → 좌우 뒤집어 오른쪽
-save(g, "v2_carrier"); AR["v2_carrier"] = round(g.size[1] / g.size[0], 2)
+splF = os.path.join(FXD, "fx_torpedo_splash.png")
+def cut_black(im):
+    im = im.convert("RGB"); w, h = im.size; src = im.load(); out = Image.new("RGBA", (w, h)); dst = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b = src[x, y]; m = max(r, g, b); a = 0 if m <= 10 else 255 if m >= 70 else int((m - 10) / 60 * 255)
+            if a: k = 255 / a; dst[x, y] = (min(255, int(r * k)), min(255, int(g * k)), min(255, int(b * k)), a)
+    return out.crop(out.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
+im = cut_black(Image.open(os.path.join(SRC2, "ship_carrier.png")).resize((1024, 1024), Image.LANCZOS))
+g = fit(im.rotate(-90, expand=True), 320); save(g, "v2_carrier"); AR["v2_carrier"] = round(g.size[1] / g.size[0], 2)
 t = fit(im, 148); sq = Image.new("RGBA", (160, 160)); sq.alpha_composite(t, ((160 - t.size[0]) // 2, (160 - t.size[1]) // 2)); save(sq, "v2t_carrier")
 for f, n in ((os.path.join(FXD, "fx_explosion.png"), "fx_boom"), (splF, "fx_splash")): save(fit(Image.open(f).convert("RGBA"), 192), n)
-print("carrier", os.path.basename(carF), "축", round(ang, 1), "splash", os.path.basename(splF))
 print(AR)
 HULL = {}
 for f in sorted(os.listdir(OUT)):
