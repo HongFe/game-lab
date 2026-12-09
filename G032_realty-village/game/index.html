@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#cdeef3">
 <title>복덕방 마을</title>
 <style>
-/* G032 복덕방 마을 2.6.0 (기준 v2: 추천만 ★3 막기·금리 급등기·이어하기·끼어듦 1개·44px·내 6년 카드 · 2.5 복덕방 매매·전세·월세 칸 · 매물 종류·크기·층·연식·주변 · 2.4.1 정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
+/* G032 복덕방 마을 2.6.1 (2.6.1 재검수 반영: 라이벌 칩 HUD 둘째 줄 · 이모지 제거 · 해금 카드 보류 1턴까지 · 중복 안내 제거 · 기준 v2: 추천만 ★3 막기·금리 급등기·이어하기·끼어듦 1개·44px·내 6년 카드 · 2.5 복덕방 매매·전세·월세 칸 · 매물 종류·크기·층·연식·주변 · 2.4.1 정산 중 알림 대기열·컷신 줄임 · 2.2 단계 열림·가구 구매 수정 · 2.1 넓은 동네·지갑·세 살기 · 2.0 G037 동네 모드·온라인 통합) — 효과음: Web Audio 합성(파일 없음) · 그림: 코드로 그린 도형 · 게임 밖 UI는 공용 키트(ui-light ui-warm), 강조색 = 살구 */
 html:root{--ui-accent:#f08d5e;--ui-on-accent:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -81,7 +81,7 @@ html,body{-webkit-touch-callout:none;margin:0;height:100%;overflow:hidden;backgr
 #nwChip small{font-weight:400;color:var(--ui-muted);font-size:12px}
 .g-chip-c b{color:var(--ui-text)}
 /* 라이벌 HUD 칩 */
-#srChip{height:36px;font-size:13px;padding:0 8px;gap:4px;cursor:default;opacity:.82;white-space:nowrap}
+#srChip{display:inline-flex;align-items:center;height:30px;font-size:12px;font-weight:700;padding:0 8px;gap:4px;margin-left:6px;border-radius:999px;background:var(--ui-surface);box-shadow:var(--ui-shadow1);opacity:.85;white-space:nowrap}#srChip[hidden]{display:none}@media (max-width:359px){#srChip{display:none!important}}#srChip .ui-icon{width:14px;height:14px}
 #srChip.beat{opacity:1}
 .g-bump{animation:bump .35s var(--ui-in)}
 @keyframes bump{40%{transform:scale(1.14)}}
@@ -932,9 +932,9 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
   <canvas id="cv"></canvas>
   <div class="g-top" id="hud" hidden>
     <div class="g-row">
-      <span class="ui-chip" id="cCash" aria-label="현금"></span><button class="ui-chip" id="nwChip" aria-label="순자산 · 이웃 순위"></button><span class="ui-chip" id="srChip" hidden aria-label="라이벌 순자산"></span><span class="ui-spacer"></span><span class="ui-chip" id="cDate"></span>
+      <span class="ui-chip" id="cCash" aria-label="현금"></span><button class="ui-chip" id="nwChip" aria-label="순자산 · 이웃 순위"></button><span class="ui-spacer"></span><span class="ui-chip" id="cDate"></span>
     </div>
-    <div class="g-row"><button class="ui-btn g-wal" id="bWallet" aria-label="지갑"></button><span class="ui-spacer"></span><button class="ui-btn icon" id="bTogether" aria-label="함께 · 친구 동네 · 채팅 · 랭킹"></button><button class="ui-btn icon" id="bWalk" aria-label="걸어서 동네 구경"></button><button class="ui-btn icon" id="bDex" aria-label="도감"></button><button class="ui-btn icon" id="bSet" aria-label="설정"></button></div>
+    <div class="g-row"><button class="ui-btn g-wal" id="bWallet" aria-label="지갑"></button><span class="g-sr" id="srChip" hidden aria-label="라이벌 순자산"></span><span class="ui-spacer"></span><button class="ui-btn icon" id="bTogether" aria-label="함께 · 친구 동네 · 채팅 · 랭킹"></button><button class="ui-btn icon" id="bWalk" aria-label="걸어서 동네 구경"></button><button class="ui-btn icon" id="bDex" aria-label="도감"></button><button class="ui-btn icon" id="bSet" aria-label="설정"></button></div>
     <span class="ui-chip" id="fc" hidden></span>
   </div>
   <div id="alertRow"></div>
@@ -4067,7 +4067,7 @@ const pct = (v, s) => (s && v > 0 ? "+" : "") + (Math.round(v * 1000) / 10) + "%
 
 /* ---------- 저장 (막혀도 동작) ---------- */
 const KEY = "g032v1";              // 저장 키는 그대로(기록을 지우지 않음). 판 데이터 형식은 G.v로 구분
-const VER = "2.6.0", BUILD = VER + " · 2026-12-02";
+const VER = "2.6.1", BUILD = VER + " · 2026-12-09";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { if (BOT) return; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
 let save = Object.assign({ best: 0, bestStars: 0, terms: {}, cut: true, snd: true, runs: 0, cur: null, rooms: {} }, BOT ? {} : store.get());
 function persist() { if (BOT || !G) return; const c = Object.assign({}, G); delete c.mk; delete c.rv; c.notes = []; save.cur = G.done ? null : c; store.set(save); }
@@ -4239,7 +4239,8 @@ function hud() {
     const wasHidden = srEl.hidden;
     srEl.hidden = false;
     srEl.classList.toggle("beat", srAhead);
-    srEl.innerHTML = "👤 " + (G.sr.bust ? '<span style="color:var(--ui-muted)">파산</span>' : '<span style="color:' + (srAhead ? '#2f8a57' : 'inherit') + '">' + won(srNw) + '</span>');
+    srEl.innerHTML = I("users") + (G.sr.bust ? '<span style="color:var(--ui-muted)">파산</span>' : (v === srNw ? '<b>=</b>' : '<b style="color:' + (srAhead ? '#2f8a57' : '#c4504c') + '">' + (srAhead ? '▲' : '▼') + '</b>'));   // 2.6.1: 375px 에서 줄이 넘치지 않게 아이콘 + 앞섬/뒤짐만(금액은 읽기용 라벨)
+    srEl.setAttribute("aria-label", "라이벌 " + (G.sr.bust ? "파산" : won(srNw) + (srAhead ? " · 내가 앞섬" : " · 라이벌이 앞섬"))); srEl.title = srEl.getAttribute("aria-label");
     if (wasHidden) bump(srEl);
   } else if (srEl) { srEl.hidden = true; srEl.classList.remove("beat"); }
   const warn = G.strikes || quarterFlow(G) < 0 || (G.ten && G.ten.end - G.t <= 1 && G.ten.end >= G.t);
@@ -4869,7 +4870,7 @@ function openBoss() {
 function setHudVisible(on) { $("hud").hidden = !on; $("dock").hidden = !on; if (!on) { $("alertRow").innerHTML = ""; $("visitBar").hidden = true; $("visitDock").hidden = true; $("doorBtn").hidden = true; } }
 function toMap() { setTimeout(pumpUnlocks, 700); view = "map"; $("office").classList.add("off"); $("scr2").classList.add("off"); $("roomTop").hidden = true; $("roomBot").hidden = true; setHudVisible(!visit); visitUi(); hud(); }
 const wait = ms => new Promise(r => setTimeout(r, skipAnim ? 0 : ms / SPEED));
-let skipAnim = false, turnMain = null, turnMainT = 0;   // 2.6: 이번 턴에 이미 화면을 막고 끼어든 것(있으면 '새로 열림' 카드·경제 노트는 알림/다음 턴으로)
+let skipAnim = false, turnMain = null, turnMainT = 0, unlHeldT = 0;   // 2.6.1 unlHeldT: 해금 카드를 처음 보류한 턴(보류는 1턴까지만)   // 2.6: 이번 턴에 이미 화면을 막고 끼어든 것(있으면 '새로 열림' 카드·경제 노트는 알림/다음 턴으로)
 
 /* ---------- 턴 끝 → 정산 롤업 → 계절 → 컷신 → 알림 ---------- */
 async function endTurnFlow() {
@@ -4883,11 +4884,11 @@ async function endTurnFlow() {
     if (G.sr.g.failed) { G.sr.bust = true; }
     if (!G.sr.passed && nw(G) > nw(G.sr.g)) {
       G.sr.passed = true;
-      notesQ.push({ ic: "trophy", txt: "🏆 라이벌을 앞질렀어요!" });
+      notesQ.push({ ic: "trophy", txt: "라이벌을 앞질렀어요!" });
     }
     if (G.sr.bust && !G.sr.bustShown) {
       G.sr.bustShown = true;
-      notesQ.push({ ic: "zap", txt: "라이벌이 파산했어요 😱" });
+      notesQ.push({ ic: "zap", txt: "라이벌이 파산했어요" });
     }
   }
   await showSettle(rep);
@@ -4903,14 +4904,14 @@ async function endTurnFlow() {
   for (const n of tn) notesQ.push(n);
   const TEN_NOTE = { fraud: e => "전세 사고 · 보증금 " + won(e.a) + " 못 받음", insured: () => "전세 사고 · 보증보험이 다 돌려줬어요", tlate: e => "역전세 · 차액 " + won(e.a) + " 2분기 뒤에", tenRenew: () => "집 계약 갱신 · 5% 안", tenReset: () => "집 계약 새로 · 그때 시세" };
   for (const e of rep.ev) if (TEN_NOTE[e.k]) notesQ.push({ ic: "g-key", txt: TEN_NOTE[e.k](e) });
-  if (G.t === EAST_T) notesQ.push({ ic: "map", txt: "동쪽 동네가 열렸어요 · 매물 +1" });
+  if (G.t === EAST_T && !G.gate) notesQ.push({ ic: "map", txt: "동쪽 동네가 열렸어요 · 매물 +1" });   // 2.6.1: 해금 카드가 있는 판은 카드 하나로(중복 안내 제거)
   for (const n of G.notes || []) notesQ.push({ ic: n.k === "done" ? "sparkles" : n.k === "sold" ? "coins" : n.k === "k" ? "g-k" : "house", txt: n.txt });
   busy = false; hud(); pumpNotes(); setTimeout(pumpUnlocks, 400 + notesQ.length * 2100);
   { const lev = rep.homes.find(x => { const h = homeOf(G, x.id); return h && h.loan > 0 && Math.abs(x.pct) >= .01; }), s2 = rep.sum;   // 2.3: 정산 뒤 노트 ③(레버리지) · ④(남는 돈 vs 순자산) 한 번씩
     const want = lev && !save.notes.n3 ? ["n3", { h: homeOf(G, lev.id), pct: lev.pct }] : (s2.cash < 0 || (s2.cash < 0) !== (s2.nwD < 0)) && !save.notes.n4 ? ["n4", { sum: s2 }] : null;
     if (want && !evs.main) setTimeout(() => { if (!busy && view === "map" && !sheetOpen() && !unlBusy) autoNote(want[0], want[1]); }, 1200 + notesQ.length * 2100); }
   if (evs.main === "boss") setTimeout(openBoss, 600 / SPEED); else nextFlow();
-  if (tutT2 && G.t === 2) { tutT2 = false; tut = 9; setTimeout(() => { handAt($("bHome")); UI.toast("방 꾸미기·대출은 내 집에서", 2400, "top"); }, 2400); }
+  if (tutT2 && G.t === 2) { tutT2 = false; tut = 9; setTimeout(() => { handAt($("bHome")); UI.toast("방 꾸미기는 내 집에서", 2400, "top"); }, 2400); }
 }
 /* ---------- 장 카드: 동네 이름 + 만석의 한마디 (1.7초, 탭하면 넘어감) ---------- */
 const ZONE_CAM = { old: [10.2, 8.6], station: [9.6, 3.2], school: [2.6, 9.6], newtown: [3, 2.6], redev: [10, 11], outer: [16.5, 3], hill: [16.5, 8.5] };
@@ -5368,11 +5369,12 @@ function newRun(seed) {
   netSync();
 }
 function startPlay(fresh) {
+  turnMain = null; turnMainT = 0; unlHeldT = 0;
   view = "map"; visit = null; townMode = !!save.walk && !tut && unl(G, "town"); setHudVisible(true); cache = null; centerOn(7.6, 7.2, true); clampCam(); makeNpcs(); if (townMode) camToMe(); hud();
   $("bOffice").innerHTML = I("store") + "<span>복덕방</span>"; $("bHome").innerHTML = I("house") + "<span>내 집</span>"; $("bSide").innerHTML = I("g-brief") + "<span>부업</span>";
   $("bPhone").innerHTML = I("users") + "<span>함께</span>"; $("bChat").innerHTML = I("g-chat") + "<span>채팅</span>";
   $("bDex").innerHTML = I("book-open"); $("bSet").innerHTML = I("settings");
-  if (fresh) showChapter().then(() => { const hand = () => { if (tut === 1 && G.t === 1 && view === "map") handAt($("bOffice")); }; if (!save.coach && !BOT) { save.coach = 1; store.set(save); setTimeout(() => UI.toast("🏪 복덕방 버튼을 눌러 집을 보세요!", 3000, "top"), 500); hand(); } else hand(); });   // 1장 카드 → 첫 안내(간단 한 줄 힌트) → 첫 손짓. 멀티스텝 코치는 설정 → 처음 안내에서
+  if (fresh) showChapter().then(() => { const hand = () => { if (tut === 1 && G.t === 1 && view === "map") handAt($("bOffice")); }; if (!save.coach && !BOT) { save.coach = 1; store.set(save); setTimeout(() => UI.toast("복덕방 버튼을 눌러 집을 보세요", 3000, "top"), 500); hand(); } else hand(); });   // 1장 카드 → 첫 안내(간단 한 줄 힌트) → 첫 손짓. 멀티스텝 코치는 설정 → 처음 안내에서
   else { if (tut === 1) setTimeout(() => handAt($("bOffice")), 700); nextFlow(); }
 }
 $("bOffice").onclick = () => { if (busy) return; handOff(); openOffice(G.list.some(L => L.b === "g" && !L.gone) ? "g" : "m"); };
@@ -5427,8 +5429,9 @@ function autoNote(id, ctx, force) { if ((BOT && !force) || !G || !id || save.not
 const UNL_EL = { shop: "bOffice", loan: "bHome", remod: "bHome", invest: "bOffice", town: "bTogether", rent: "bWallet", credit: "bWallet", sub: "bOffice", auc: "bOffice" };
 let unlBusy = false, unlCur = null;
 function pumpUnlocks(force) {
+  if (!force && G && turnMain && turnMainT === G.t && G.newUnl && G.newUnl.length && !(unlHeldT && unlHeldT < G.t)) { if (!unlHeldT) unlHeldT = G.t; return; }   // 이번 턴 주요 연출 뒤면 다음 턴으로 — 단 이미 한 턴 미룬 카드는 이번 턴 연출이 끝난 뒤 바로(2.6.1 재검수: 평균 2.1턴·최대 14턴 밀림)
   if (unlBusy || !G || !G.newUnl || !G.newUnl.length || (BOT && !force) || busy || settleOn() || coachI >= 0 || view !== "map" || cutState || sheetOpen() || document.querySelector(".g-chap")) return;
-  const k = G.newUnl.shift(), U = UNL[k]; if (!U) return pumpUnlocks(); unlBusy = true; hud();
+  const k = G.newUnl.shift(), U = UNL[k]; if (!G.newUnl.length) unlHeldT = 0; if (!U) return pumpUnlocks(); unlBusy = true; hud();
   const d = document.createElement("div"); d.className = "g-unl"; d.setAttribute("role", "status");
   d.innerHTML = `<div><span class="ui-em">${I(U.ic)}</span><span><small>새로 열림</small><b>${esc(U.t)}</b></span></div>`; document.body.appendChild(d);
   requestAnimationFrame(() => d.classList.add("on")); SFX.star(); if (k === "east" && !townMode) centerOn(16.5, 6);
