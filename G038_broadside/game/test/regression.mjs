@@ -24,6 +24,8 @@ ok("R00", src.length > 0 && built.includes("<!-- g3d:start"), "빌드 산출물 
 ok("R03s", both(/function closeShop\(\)[^\n]*\$\("pads"\)\.hidden = false/), "closeShop 이 pads 를 되살림(v1.4 b8ba414)");
 ok("R02s", both(/setTimeout\(\(\) => \{ closeShop\(\);[^\n]{0,200}padsOn = true[^\n]{0,80}\}, 1800\)/), "전설 배 구매 1.8초 뒤 상점 닫기 + 패드 강제 복구(v1.5 16b7986 → v1.6)");
 ok("R01s", both(/k === "respawn"\) \{ if \(d\.i === meIdx\) \{ SFX\.respawn\(\); if \(!shopOn && \$\("pads"\)\)/), "다시 출항(respawn) 이벤트가 패드를 되살림(v1.6)");
+{ const v3 = fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8"), m27 = v3.match(/const SEAS = \[([\s\S]*?)\n\];/), n27 = m27 ? (m27[1].match(/^\s*\["/gm) || []).length : 0;
+  ok("R27", n27 >= 5 && /G3D\.setSea\(seaIdx\)/.test(src) && /SEA2D\[seaIdx\]/.test(src), "바다 테마 5종 이상 + 판 시작 때 고름(3D·2D 둘 다, v1.9)", `테마 ${n27}종`); }
 ok("R17s", /legBase: Object\.fromEntries/.test(src) && /LEG_BASE\[k\]/.test(fs.readFileSync(path.resolve(here, "../../src/view3d.js"), "utf8")), "3D: 전용 모델 없는 전설 배는 바탕 함종 모델로(v1.6)");
 ok("R05", both(/!best && d < 80\) \{ sh\.dead = 3/), "미니언이 적 기지 80 안에서 소멸(085565f)");
 ok("R06", both(/lockedTab/), "부두 PAD 상점은 자기 탭만(lockedTab, 831dd4a)");
@@ -59,6 +61,20 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
     hold(); foe.hp = foe.max; const hp0 = foe.hp; me.scd2 = 0; const fired = api2.useSkill2(m2, me, null); let hit = 0, evs = [];
     for (let i = 0; i < 6 / api2.DT && !hit; i++) { api2.step(m2, m2.ships.map(() => ({})), (k, d) => { if (k === "boom" && d.tm) hit = 1; }); hold(); }
     ok("R23", fired && hit && foe.hp < hp0, "토마호크: 600 떨어진 적에게 날아가 명중(v1.7)", `발사 ${fired} · 명중 ${!!hit} · 적 체력 ${Math.round(hp0)}→${Math.round(foe.hp)}`); }
+  // R24 일반 배 8종 필살기(두 번째 스킬): 쓰면 대기 시작 + 실제 효과(적 피해 · 아군 회복 · 잠항)
+  { const api3 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,useSkill2,SK2B,SHIP_KEYS,NEW_SHIPS,DT};")(), bad = [], CH = ["ff", "drak", "tri", "hov"];
+    for (const k of api3.SHIP_KEYS) {
+      const r2 = [{ id: "a", name: "a", team: 0, lo: { s: k, w: "gun" }, bot: true, q: .8 }, { id: "b", name: "b", team: 0, lo: { s: "cr", w: "gun" }, bot: true, q: .8 }, { id: "c", name: "c", team: 1, lo: { s: "bb", w: "gun" }, bot: true, q: .8 }];
+      const mm = api3.newMatch(9, r2), [x, al, en] = mm.ships;
+      let moved = false; const hold = () => { if (!moved) { x.x = 800; x.y = 1200 + 500; x.a = -Math.PI / 2; x.vx = x.vy = 0; } al.x = 860; al.y = 1720; en.x = 800; en.y = 1700 - (k === "dd" || k === "pt" || k === "bs" || k === "mn" ? 170 : k === "bb" ? 150 : 70); en.vx = en.vy = 0; en.inv = 0; en.cd = al.cd = x.cd = 99; };
+      hold(); al.hp = al.max * .4; const al0 = al.hp, en0 = en.hp = en.max; x.scd2 = 0;
+      const fired = api3.useSkill2(mm, x, null); moved = CH.includes(k); const cdOk = Math.abs(x.scd2 - api3.SK2B[k].cd) < .01, dove = x.dive > 0, blind = en.blind > 0;
+      for (let i = 0; i < 3 / api3.DT; i++) { api3.step(mm, mm.ships.map((_, j) => j === 0 && moved ? { mx: 0, my: -1 } : {}), null); hold(); en.cd = al.cd = x.cd = 99; }
+      const eff = k === "cr" ? al.hp > al0 + 1 : k === "ss" ? dove : k === "stlth" ? blind : en.hp < en0 - 1;
+      if (!(fired && cdOk && eff)) bad.push(`${k}(${api3.SK2B[k].n}: 발사 ${fired} 대기 ${cdOk} 효과 ${eff})`); }
+    const b24 = bad.filter(t => !api3.NEW_SHIPS.includes(t.split("(")[0])), b25 = bad.filter(t => api3.NEW_SHIPS.includes(t.split("(")[0])), base = api3.SHIP_KEYS.filter(k => !api3.NEW_SHIPS.includes(k));
+    ok("R24", !b24.length, "일반 배 8종 필살기 전부 발동·효과(v1.9)", b24.join(" · ") || base.map(k => api3.SK2B[k].n).join("·"));
+    ok("R25", api3.NEW_SHIPS.length === 8 && !b25.length, "v2.0 역사·미래 배 8종 필살기 전부 발동·효과", b25.join(" · ") || api3.NEW_SHIPS.map(k => api3.SK2B[k].n).join("·")); }
   ok("R22", lingering === 0, "부활 없는 배(미니언·포탑·기함) 잔해가 10초 안에 사라짐(v1.7)", `10초 넘게 남은 잔해·초 ${lingering}`);
 }
 
@@ -137,6 +153,14 @@ async function runtime() {
     for (const k of legs) { const n = errors.length; await ev(`(()=>{const s=meShip();s.L=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160); if (errors.length > n) bad.push(k); }
     const alive = await dragMove();
     ok("R17", bad.length === 0 && errors.length === e0 && alive > 5, `전설 배 ${legs.length}척 전부 3D로 그려지고 조종됨`, bad.length ? "멈춤: " + bad.join(",") : `조종 거리 ${alive.toFixed(0)}`);
+
+    // R26 v2.0 그림 배 8종: 출전 준비 목록에 그림으로 보이고, 3D 화면에서 그림 판으로 예외 없이 그려진다
+    { const n0 = errors.length;
+      const pick = await ev(`(async()=>{mode="menu";loadout();await new Promise(r=>setTimeout(r,400));const im=[...document.querySelectorAll('#box .lo-row img.lo-img')];
+        return {rows:document.querySelectorAll('#box .lo-row[data-s]').length,img:im.length,ok:im.filter(x=>x.complete&&x.naturalWidth>0).length}})()`);
+      await start(9126); const ks = await ev("NEW_SHIPS"), bad26 = [];
+      for (const k of ks) { const n = errors.length; await ev(`(()=>{const s=meShip();s.L=null;s.s=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160); if (errors.length > n || !(await ev(`!!shipImgOk(${JSON.stringify(k)})`))) bad26.push(k); }
+      ok("R26", pick.img === 8 && pick.ok === 8 && pick.rows === 12 && !bad26.length && errors.length === n0, "v2.0 역사·미래 배 8종: 출전 준비 그림 + 3D 그림 판", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();

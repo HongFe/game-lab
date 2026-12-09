@@ -353,6 +353,7 @@ canvas#gl{pointer-events:none}
 .g-tile.lo-row{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:58px;padding:7px 10px;width:100%;box-sizing:border-box;text-align:left;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:var(--ui-surface);box-shadow:none}
 .g-tile.lo-row[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,207,77,.05);box-shadow:0 0 0 1px var(--gold)}
 .lo-sil{flex:none;width:54px;height:30px;color:var(--rc);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+img.lo-img{object-fit:contain;width:58px;height:34px}
 .lo-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .lo-id{display:flex;align-items:center;gap:6px}
 .lo-id b{font:900 var(--ui-t3)/1 var(--ui-font);letter-spacing:.02em}
@@ -994,6 +995,23 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 #game :is(button,.ui-btn):not(:disabled):not([data-feel=off]):active,.ui-btn:not(:disabled):not([data-feel=off]):active,#shop .sh-card:not(.main):not(.no):active{transform:none;scale:.95;transition-duration:60ms}
 @keyframes g38shine{from{translate:-130% 0}to{translate:130% 0}}
 @media (prefers-reduced-motion:reduce){.ui-btn.primary::after{animation:none!important}.ui-btn,#sk,#sk2{translate:none!important}}
+/* v1.9 필살기(두 번째 스킬) 버튼: 1번(84px)보다 크게 96px · 금→빨강 · 준비되면 불꽃 테두리가 돈다 · 대기 중엔 어둡게 + 남은 초 */
+#game #sk2{width:96px;height:96px;right:calc(var(--ui-s4) - 6px);bottom:calc(max(var(--ui-s5),env(safe-area-inset-bottom)) + 100px);font:800 12px/1 inherit;isolation:isolate}
+#game #sk2 svg.ring{width:104px;height:104px}
+#game #sk2 .ui-icon{width:32px;height:32px}
+#game #sk2:not(.ready){filter:saturate(.3) brightness(.72)}
+#game #sk2.ready{background:radial-gradient(circle at 38% 30%,#ffe08a,#ff9a3d 48%,#d8322b 92%)!important;color:#2a0d00;box-shadow:0 4px 0 rgba(90,20,0,.7),0 0 26px 6px rgba(255,140,50,.65)!important}
+#game #sk2.ready::before{content:"";position:absolute;inset:-7px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,#fff3b0,#ffb13d,#ff4d2e,#ffd36b,#ff7a2e,#fff3b0);filter:blur(1.5px);animation:ultSpin 1.1s linear infinite}
+#game #sk2.ready::after{content:"";position:absolute;inset:-12px;border-radius:50%;z-index:-2;box-shadow:0 0 0 3px rgba(255,170,60,.55);animation:ultPulse 1s ease-out infinite}
+#sk2N{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 34px/1 inherit;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none}
+#sk2N:empty{display:none}
+#game #sk2:not(.ready) .ui-icon,#game #sk2:not(.ready) #sk2T{opacity:.25}
+@keyframes ultSpin{to{transform:rotate(360deg)}}
+@keyframes ultPulse{0%{transform:scale(.92);opacity:1}100%{transform:scale(1.18);opacity:0}}
+#ultFlash{position:absolute;inset:0;pointer-events:none;z-index:40;opacity:0;box-shadow:inset 0 0 0 6px rgba(255,200,90,.95),inset 0 0 80px 24px rgba(255,120,40,.55)}
+#ultFlash.on{animation:ultFlash .7s ease-out}
+@keyframes ultFlash{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#game #sk2.ready::before,#game #sk2.ready::after{animation:none}#ultFlash.on{animation-duration:.2s}}
 </style>
 
 <!-- G038 전용 아이콘 (Lucide anchor · ship · swords, ISC — 키트에 없어 여기 둔다 · i-w-*·i-m-*·i-hull·i-cart 는 이 게임용으로 새로 그림(v0.5 실제 장비 옆모습)) -->
@@ -1019,7 +1037,8 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
   <div id="qBar" hidden></div>
   <div class="ui-sheet" id="shop" role="dialog" aria-label="보급소"></div>
   <button id="sk" hidden aria-label="스킬"><svg class="ring" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="43" stroke="rgba(255,255,255,.12)"/><circle id="skRing" cx="46" cy="46" r="43" stroke="#fff" stroke-dasharray="270.2" stroke-dashoffset="0"/></svg><svg class="ui-icon" aria-hidden="true"><use id="skIco" href="#i-zap"/></svg><span id="skT">가속</span></button>
-  <button id="sk2" hidden aria-label="두 번째 스킬"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" stroke="rgba(255,255,255,.12)"/><circle id="sk2Ring" cx="36" cy="36" r="33" stroke="#d9c4ff" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><svg class="ui-icon" aria-hidden="true"><use id="sk2Ico" href="#i-shield"/></svg><span id="sk2T">방호</span></button>
+  <button id="sk2" hidden aria-label="두 번째 스킬"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" stroke="rgba(255,255,255,.12)"/><circle id="sk2Ring" cx="36" cy="36" r="33" stroke="#d9c4ff" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><svg class="ui-icon" aria-hidden="true"><use id="sk2Ico" href="#i-shield"/></svg><span id="sk2T">방호</span><b id="sk2N" aria-hidden="true"></b></button>
+  <div id="ultFlash" aria-hidden="true"></div>
   <div class="ui-screen dim on" id="ov"><div class="ui-col" id="box"></div></div>
 </div>
 <!-- g3d -->
@@ -1043,7 +1062,18 @@ const SHIPS = {
   mn: { n: "MN Monitor", cls: "모니터함", spd: 65, hp: 210, r: 15, sk: "wall", cd: 10, skn: "철갑 방호" },
   pt: { n: "PT Hornet", cls: "어뢰정", spd: 136, hp: 66, r: 9, sk: "dash", cd: 4, skn: "함속 가속" },   // v1.3 어뢰정(극속·취약) · 초중전함(느리고 최대 HP)
   bs: { n: "BS Yamato", cls: "초중전함", spd: 48, hp: 288, r: 17, sk: "wall", cd: 12, skn: "철갑 방호" },
+  // v2.0 역사 배 4종 · 미래 배 4종 — 그림(img) 스프라이트로 그린다. b = 표(상성·외형 치수·기본 무기)를 빌려 오는 기준 함종
+  gal: { n: "갈레온", cls: "범선", spd: 72, hp: 180, r: 15, sk: "volley", cd: 11, skn: "측면 일제포", img: "ship_galleon", b: "bb", era: "역사" },
+  drak: { n: "드래카르", cls: "롱쉽", spd: 118, hp: 88, r: 10, sk: "dash", cd: 5, skn: "돌격", img: "ship_drakkar", b: "pt", era: "역사" },
+  tri: { n: "삼단갈레이", cls: "갈레이", spd: 105, hp: 112, r: 12, sk: "ram", cd: 8, skn: "충각 돌격", img: "ship_trireme", b: "ff", era: "역사" },
+  junk: { n: "정크선", cls: "전선", spd: 78, hp: 155, r: 14, sk: "heal", cd: 14, skn: "화포 수리", img: "ship_junk", b: "cr", era: "역사" },
+  stlth: { n: "스텔스함", cls: "스텔스 구축함", spd: 108, hp: 95, r: 11, sk: "dive", cd: 6, skn: "레이더 스텔스", img: "ship_stealth", b: "dd", era: "미래" },
+  rg: { n: "레일건함", cls: "레일건 전함", spd: 44, hp: 310, r: 18, sk: "wall", cd: 22, skn: "레일건 방벽", img: "ship_railgun", b: "bs", era: "미래" },
+  hov: { n: "호버크래프트", cls: "호버 전투함", spd: 125, hp: 102, r: 12, sk: "dash", cd: 4, skn: "에어부스트", img: "ship_hover", b: "pt", era: "미래" },
+  drc: { n: "드론 모함", cls: "드론 모함", spd: 60, hp: 195, r: 16, sk: "jets", cd: 24, skn: "드론 출격", img: "ship_drone", b: "mn", era: "미래" },
 };
+const NEW_SHIPS = Object.keys(SHIPS).filter(k => SHIPS[k].b);   // v2.0
+const fillNew = T => { for (const k of NEW_SHIPS) if (T[k] === undefined && T[SHIPS[k].b] !== undefined) T[k] = T[SHIPS[k].b]; return T; };
 const WEAPONS = {
   gun: { n: "127mm Naval Gun", rng: 215, rof: .57, dmg: 3.1, spd: 360, nb: 3, scat: 7, rad: 11 },   // 곡사 3발: 떨어질 자리에 원이 보이고, 그 자리를 벗어나면 피한다
   torp: { n: "Heavyweight Torpedo", rng: 245, rof: 1.6, dmg: 25, spd: 210, nb: 2, fan: .24 },   // v0.4 줄다리기 재조정(아래 brief 구현 메모)
@@ -1052,7 +1082,7 @@ const WEAPONS = {
   scatter: { n: "산탄포", rng: 120, rof: .72, dmg: 1.9, spd: 460, nb: 5, fan: .52 },   // v1.1 새 주무기: 근거리 산탄 5발 부채꼴
   coil: { n: "코일건", rng: 295, rof: 2.8, dmg: 24, spd: 560, nb: 1 },   // 초장거리 단발 고속탄
 };
-const SHIP_KEYS = ["dd", "cr", "bb", "ss", "ff", "mn", "pt", "bs"], WEAP_KEYS = ["gun", "torp", "msl", "mine", "scatter", "coil"];
+const SHIP_KEYS = ["dd", "cr", "bb", "ss", "ff", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc"], WEAP_KEYS = ["gun", "torp", "msl", "mine", "scatter", "coil"];
 const PK = ["gun", "torp", "msl", "mine", "scatter", "coil", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam", "rkt", "laser", "jet", "air", "nuke", "storm", "vol", "flame", "harp", "drone", "plasma", "atorp", "cruise", "cluster", "bomb", "howz", "smoke", "jam", "repd"];   // v0.7 새 무기 12종 탄은 뒤에 붙임(앞 번호 그대로)   // v0.6: 새 무기·전설 배 스킬 탄은 뒤에 붙임   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
 // 상성(가위바위보): 무기 × 배 피해 배수. 각 무기는 배 하나에 강하고(≥1.2) 하나에 약하다(≤0.85). 포대 탄은 모두 1
 const MULT = {
@@ -1113,10 +1143,24 @@ const LEG_KEYS = Object.keys(LEG);
 // v1.0 좋은 배(값 320 이상)는 두 번째 스킬을 가진다(사용자 2026-12-04). 기존 스킬 동작을 다시 써서 규칙이 늘지 않게
 const SK2 = { turtle: { sk: "wall", cd: 14, n: "철갑 방호" }, air: { sk: "heal", cd: 18, n: "긴급 수리" }, cv: { sk: "strike", cd: 22, n: "공중 폭격" }, black: { sk: "volley", cd: 10, n: "현측 일제포" }, nuke: { sk: "dive", cd: 9, n: "심해 잠항" },
   hood: { sk: "toma", cd: 18, n: "토마호크" }, bismarck: { sk: "wall", cd: 12, n: "철갑 방호" }, enterprise_e: { sk: "heal", cd: 20, n: "함재기 귀환" }, titan: { sk: "wall", cd: 14, n: "초중 방호막" }, leviathan: { sk: "dive", cd: 8, n: "심해 잠항" } };
-const SK2H = { self: 18, ally: 14, rad: 130 };   // 긴급 수리: 나 +18 · 둘레 아군 +14
+const SK2H = { self: 18, ally: 14, rad: 130 };
+// v1.9 일반 배(변형 포함) 필살기 — 전설 배는 위 SK2(전설 배가 우선)
+const SK2B = { dd: { sk: "torp3", cd: 18, n: "어뢰 연사" }, cr: { sk: "fleet", cd: 25, n: "함대 수리" }, bb: { sk: "ring8", cd: 20, n: "함포 일제포" }, ss: { sk: "depth", cd: 22, n: "어뢰 폭뢰" },
+  ff: { sk: "zig", cd: 15, n: "지그재그 돌격" }, mn: { sk: "bigshot", cd: 28, n: "거포 집중포화" }, pt: { sk: "torp5", cd: 14, n: "어뢰 폭풍" }, bs: { sk: "yamato", cd: 35, n: "야마토 포" },
+  gal: { sk: "fire2", cd: 20, n: "방화선 발사" }, drak: { sk: "dash2", cd: 16, n: "바이킹 돌격" }, tri: { sk: "ram2", cd: 18, n: "노 연속추진" }, junk: { sk: "burn2", cd: 22, n: "용선 화공" },   // v2.0
+  stlth: { sk: "jam2", cd: 20, n: "전자방해" }, rg: { sk: "beam2", cd: 35, n: "과충전포" }, hov: { sk: "rush2", cd: 15, n: "수면 질주" }, drc: { sk: "swarm2", cd: 30, n: "드론 폭격대" } };
+const sk2Of = sh => sh.L ? SK2[sh.L] : SK2B[sh.s];   // 긴급 수리: 나 +18 · 둘레 아군 +14
 const LSK = { phase: { t: 2.5, k: 1.35 }, volley: { n: 8, dmg: 9, rad: 26, r0: 110, r1: 175, T: .8 }, ram: { t: 1, k: 2.4, dmg: 30, push: 46 },
   strike: { rng: 420, warn: 1.2, len: 190, w: 40, dmg: 28, n: 5 }, jets: { n: 3, life: 14, spd: 190, rng: 420, hit: 70, dmg: 3.6, rof: .9, orbit: 70 },
-  storm: { n: 16, spd: 380, rng: 200, dmg: 7, core: 75, coreD: 12 }, toma: { rng: 680, spd: 240, turn: 2.8, dmg: 42, life: 4.4 }, nuke: { rng: 760, warn: 2, rad: 220, dmg: 95, edge: .55, delay: 18 } };
+  storm: { n: 16, spd: 380, rng: 200, dmg: 7, core: 75, coreD: 12 }, toma: { rng: 680, spd: 240, turn: 2.8, dmg: 42, life: 4.4 },
+  // v1.9 일반 배 필살기(두 번째 스킬) 8종
+  torp3: { n: 3, fan: .26, spdK: 1.2, dmgK: 1.25 }, torp5: { n: 5, fan: .55, spdK: 1.15, dmgK: 1 }, fleet: { rad: 150, k: .35 },
+  ring8: { n: 8, r: 150, dmg: 14, rad: 30, T: .9 }, depth: { n: 8, r0: 55, r1: 125, dmg: 16, rad: 34 }, zig: { t: 1.6, sw: .2, turn: .55 },
+  bigshot: { rng: 430, dmg: 70, rad: 36, T: 1.1 }, yamato: { len: 720, w: 26, dmg: 60, life: .9 },
+  // v2.0 새 배 필살기
+  fire2: { n: 9, fan: 1, r0: 100, r1: 200, dmg: 12, rad: 34, T: .75 }, dash2: { t: 2 }, ram2: { t: 2.6 }, burn2: { n: 12, r: 115, dmg: 11, rad: 32 },
+  jam2: { rad: 260, t: 4 }, beam2: { len: 940, w: 16, dmg: 75, life: .8 }, rush2: { t: 1.8 }, swarm2: { n: 10 },
+  nuke: { rng: 760, warn: 2, rad: 220, dmg: 95, edge: .55, delay: 18 } };
 const shipName = (s, v, L) => L ? LEG[L].n : v ? VARS[s].n : SHIPS[s].n;
 // v0.8 지시 #104-2 배 클래스(역할): 상성·물리 함종(SHIPS.cls 구축함·순양함·전함·잠수함)과 따로, 화면에서 역할을 한눈에 — 색 테마 · 고유 능력(배마다 스킬 1개 이상)
 const CLASS = { fight: { n: "전투함", c: "#ff8a7a", ic: "swords" }, scout: { n: "정찰함", c: "#5ad8ff", ic: "eye" }, gunner: { n: "포격함", c: "#ffb85c", ic: "target" },
@@ -1126,8 +1170,11 @@ const SHIP_CLASS = { dd: "scout", cr: "support", bb: "fight", ss: "sub", ff: "sc
   bismarck: "fight", hood: "scout", pearl: "scout", enterprise_e: "air", titan: "gunner", leviathan: "sub" };
 const classKey = (s, v, L) => SHIP_CLASS[L || s + (v ? "2" : "")];
 const classOf = (s, v, L) => CLASS[classKey(s, v, L)];
-const PICK_SHIPS = ["dd", "cr", "bb", "ss"];   // v1.5 출전 준비 4종만
+for (const w of Object.keys(MULT)) fillNew(MULT[w]); fillNew(SHIP_CLASS);   // v2.0 새 배는 기준 함종의 상성·클래스
+const VAR_KEYS = SHIP_KEYS.filter(k => VARS[k]);   // 변형 배가 있는 함종(새 배 8종은 없음)
+const PICK_SHIPS = ["dd", "cr", "bb", "ss", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc"];   // v1.5 출전 준비 4종만
 const SHIP_DEFAULT_W = { dd: "msl", cr: "gun", bb: "torp", ss: "mine", ff: "msl", mn: "torp", pt: "torp", bs: "coil" };   // v1.5 배별 기본 무기
+Object.assign(SHIP_DEFAULT_W, { gal: "gun", drak: "torp", tri: "scatter", junk: "gun", stlth: "msl", rg: "coil", hov: "msl", drc: "torp" });   // v2.0
 const skOf = sh => sh.L ? LEG[sh.L].sk : SHIPS[sh.s].sk;
 const wsOf = sh => sh.L ? LEG[sh.L].ws : 1;
 const SKILL = { dash: { t: 1.2, k: 2.2 }, heal: { hp: 20 },   // v0.9 수리 18→20(같은 조합 3척 리그 CG+기뢰 15% → 20%)
@@ -1136,7 +1183,8 @@ const SKILL = { dash: { t: 1.2, k: 2.2 }, heal: { hp: 20 },   // v0.9 수리 18�
 const SUB = { far: 165, reveal: 1.6 };
 // v0.7: 연막 안의 배는 SMOKE_NEAR 보다 먼 적에게 안 보인다(자동 조준이 못 잡음) · 소나에 찍힌 배(mark)는 숨지 못한다
 const SMOKE_NEAR = 60;
-const hidden = (o, from) => { if (o.mark > 0) return false; const bu = !!from.mods && from.mods.includes("buoy");   // v0.8 소나 부표: 더 멀리서 꿰뚫어 봄
+const hidden = (o, from) => { if (from.blind > 0 && hyp(o.x - from.x, o.y - from.y) > 70) return true;   // v2.0 전자방해: 눈먼 배는 코앞 말고 못 잡는다
+  if (o.mark > 0) return false; const bu = !!from.mods && from.mods.includes("buoy");   // v0.8 소나 부표: 더 멀리서 꿰뚫어 봄
   return (o.s === "ss" && !(o.seen > 0) && hyp(o.x - from.x, o.y - from.y) > (bu ? MODS.buoy.far : SUB.far)) || (o.smk > 0 && hyp(o.x - from.x, o.y - from.y) > (bu ? MODS.buoy.smoke : SMOKE_NEAR)); };
 const MINE = { lead: .7, fly: .45, arm: 1.2, life: 5, trig: 30, rad: 40, max: 1, teamMax: 2 };   // v0.4 줄다리기: 등대 원을 도는 배에 기뢰가 너무 잘 맞아 작동 0.35→1.2초·수명 8→5초·배 2→1개·팀 4→2개
 const PREF = { gun: 150, torp: 200, msl: 190, mine: 135 };     // 봇이 지키는 거리
@@ -1330,13 +1378,14 @@ function useSkill(m, sh, on) {
   else if (S.sk === "dive") { sh.dive = SKILL.dive.t;
     if (V) { for (let j = m.proj.length - 1; j >= 0; j--) if (m.proj[j].smine && m.proj[j].o === sh.i) m.proj.splice(j, 1);   // 그림자호: 잠항하며 뒤에 기뢰 1개(주무기 기뢰와 따로, 한 배 1개)
       m.proj.push({ id: m.nextId++, k: "mine", smine: 1, team: sh.team, o: sh.i, x: sh.x - Math.cos(sh.a) * sh.r * 1.5, y: sh.y - Math.sin(sh.a) * sh.r * 1.5, fly: 0, arm: .4, life: 7, age: 0, dmg: V.mine, trig: V.trig }); } }
+  else if (LSK[S.sk]) { if (!legSkill(m, sh, S.sk, on)) return false; }   // v2.0 갈레온 일제포 · 삼단갈레이 충각 · 드론 모함 드론
   if (V && V.ch) { sh.ch--; if (sh.scd <= 0) sh.scd = cd; } else sh.scd = cd;
   if (on) on("skill", { i: sh.i, sk: S.sk, x: sh.x, y: sh.y });
   return true;
 }
 
 function useSkill2(m, sh, on) {
-  const Q = sh.L && SK2[sh.L]; if (!Q || sh.dead || (sh.scd2 || 0) > 0) return false;
+  const Q = sk2Of(sh); if (!Q || sh.dead || (sh.scd2 || 0) > 0) return false;
   const k = Q.sk;
   if (LSK[k]) { if (!legSkill(m, sh, k, on)) return false; }
   else if (k === "wall") sh.wall = SKILL.wall.t * 1.2;
@@ -1360,6 +1409,36 @@ function legSkill(m, sh, k, on) {
     sh.seen = SUB.reveal; return true; }
   if (k === "storm") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832; m.proj.push({ id: m.nextId++, k: "storm", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: Math.cos(a) * P.spd, vy: Math.sin(a) * P.spd, life: P.rng / P.spd, age: 0, dmg: P.dmg }); }
     for (const o of m.ships) if (o.team !== sh.team && !o.dead && o.dive <= 0 && hyp(o.x - sh.x, o.y - sh.y) < P.core + o.r) damage(m, sh, o, P.coreD, "storm", on);
+    sh.seen = SUB.reveal; return true; }
+  if (k === "torp3" || k === "torp5") { const W = WEAPONS.torp, ta = sh.a; for (let j = 0; j < P.n; j++) { const aj = ta + (j - (P.n - 1) / 2) * P.fan, sp = W.spd * P.spdK;   // v1.9 어뢰 연사(3)·어뢰 폭풍(5): 전방 부채꼴
+      m.proj.push({ id: m.nextId++, k: "torp", team: sh.team, o: sh.i, x: sh.x + Math.cos(aj) * sh.r, y: sh.y + Math.sin(aj) * sh.r, vx: Math.cos(aj) * sp, vy: Math.sin(aj) * sp, life: W.rng * 1.25 / sp, age: 0, dmg: W.dmg * P.dmgK }); }
+    sh.seen = SUB.reveal; return true; }
+  if (k === "fleet") { let n = 0; for (const o of m.ships) if (o.team === sh.team && !o.dead && !o.tower && hyp(o.x - sh.x, o.y - sh.y) < P.rad) { if (o.hp < o.max) n++; o.hp = Math.min(o.max, o.hp + o.max * P.k); }   // v1.9 함대 수리: 둘레 150 아군 전체 +35%
+    return n > 0; }
+  if (k === "ring8") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832; lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + Math.cos(a) * P.r, sh.y + Math.sin(a) * P.r, P.T, P.dmg, P.rad, 80); }   // v1.9 전방위 8발
+    sh.seen = SUB.reveal; return true; }
+  if (k === "depth") { sh.dive = Math.max(sh.dive, SKILL.dive.t); for (let j = 0; j < P.n; j++) { const a = j / P.n * 6.2832 + m.R() * .4, r = P.r0 + (P.r1 - P.r0) * (j % 2); lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r, .45 + j * .12, P.dmg, P.rad, 14); }   // v1.9 잠항 + 둘레 연쇄 폭뢰
+    return true; }
+  if (k === "fire2") { for (let j = 0; j < P.n; j++) { const a = sh.a + (j / (P.n - 1) - .5) * P.fan, r = P.r0 + (P.r1 - P.r0) * ((j * 7) % P.n) / P.n;   // v2.0 갈레온 방화선: 전방 부채꼴 화염탄
+      lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r, P.T + j * .05, P.dmg, P.rad, 60).fire = 1; } sh.seen = SUB.reveal; return true; }
+  if (k === "burn2") { for (let j = 0; j < P.n; j++) { const a = j / P.n * 6.2832, r = P.r * (j % 2 ? 1 : .6);   // v2.0 정크선 용선 화공: 둘레 두 겹 화염
+      lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r, .55 + (j % 4) * .12, P.dmg, P.rad, 50).fire = 1; } sh.seen = SUB.reveal; return true; }
+  if (k === "dash2" || k === "ram2") { sh.ram = P.t; sh.rammed = []; if (k === "ram2") { sh.dash = .7; sh.inv = .5; } return true; }   // v2.0 바이킹 돌격 · 노 연속추진(충각 + 가속)
+  if (k === "rush2") { let t = null, bd = 260; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; t = o; } } sh.ram = sh.zig = P.t; sh.inv = P.t; sh.zigT = t ? t.i : -1; sh.rammed = []; return true; }   // v2.0 수면 질주: 무적 지그재그 돌격
+  if (k === "jam2") { let n = 0; for (const o of m.ships) if (o.team !== sh.team && !o.dead && hyp(o.x - sh.x, o.y - sh.y) < P.rad) { o.blind = P.t; n++; }   // v2.0 전자방해: 둘레 적 조준 무력화 + 적 유도탄·드론 표적 잃음
+    for (const q of m.proj) if (q.team !== sh.team && hyp(q.x - sh.x, q.y - sh.y) < P.rad) { if (q.k === "drone" || q.k === "jet") { q.jam = P.t; q.jt = -1; } else if (q.tg != null) q.tg = -1; }
+    return n > 0; }
+  if (k === "swarm2") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832, J = LSK.jets;   // v2.0 드론 폭격대: 전방위 10기
+      m.proj.push({ id: m.nextId++, k: "jet", team: sh.team, o: sh.i, jt: -1, x: sh.x + Math.cos(a) * sh.r, y: sh.y + Math.sin(a) * sh.r, vx: Math.cos(a) * J.spd, vy: Math.sin(a) * J.spd, life: J.life * .8, age: 0, cd: .5 + j * .12 }); }
+    return true; }
+  if (k === "zig") { let t = null, bd = 260; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; t = o; } } sh.ram = sh.zig = P.t; sh.zigT = t ? t.i : -1; sh.rammed = []; return true; }   // v1.9 지그재그 돌격: 충각(고정 피해) + 좌우로 꺾으며 돌진
+  if (k === "bigshot") { let t = null, bd = P.rng; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; t = o; } } if (!t) return false;   // v1.9 거포: 가장 가까운 적에게 초대형 포탄 1발
+    lob(m, "vol", sh.team, sh.i, sh.x, sh.y, t.x + t.vx * P.T * .7, t.y + t.vy * P.T * .7, P.T, P.dmg, P.rad, 150).big = 1; sh.seen = SUB.reveal; return true; }
+  if (k === "yamato" || k === "beam2") { let t = null, bd = P.len; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; t = o; } }   // v1.9 야마토 포: 표적(없으면 뱃머리) 방향 720 광선 — 섬에서 멈춤, 줄 위 적 전부 피해
+    const a = t ? Math.atan2(t.y - sh.y, t.x - sh.x) : sh.a; let ex = sh.x + Math.cos(a) * P.len, ey = sh.y + Math.sin(a) * P.len; const be = beamEnd(sh.x, sh.y, ex, ey); if (be) { ex = be.x; ey = be.y; }
+    const dx = ex - sh.x, dy = ey - sh.y, L2 = dx * dx + dy * dy || 1;
+    for (const o of m.ships) { if (o.team === sh.team || o.dead || o.dive > 0) continue; const u = clamp(((o.x - sh.x) * dx + (o.y - sh.y) * dy) / L2, 0, 1); if (hyp(sh.x + dx * u - o.x, sh.y + dy * u - o.y) < P.w + o.r) damage(m, sh, o, P.dmg, "laser", on); }
+    m.proj.push({ id: m.nextId++, k: "laser", ym: k === "beam2" ? 2 : 1, team: sh.team, o: sh.i, lt: -1, x: sh.x, y: sh.y, tx: ex, ty: ey, vx: dx, vy: dy, life: P.life, tick: 99, age: 0, dmg: 0 });
     sh.seen = SUB.reveal; return true; }
   if (k === "toma") { let t = null, bd = 0; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < P.rng && d > bd) { bd = d; t = o; } } if (!t) return false;   // v1.7 토마호크: 사거리 안 가장 먼 적을 쫓는 대형 순항 미사일
     const a = Math.atan2(t.y - sh.y, t.x - sh.x); m.proj.push({ id: m.nextId++, k: "cruise", tm: 1, team: sh.team, o: sh.i, tg: t.i, x: sh.x, y: sh.y, vx: Math.cos(a) * P.spd, vy: Math.sin(a) * P.spd, spd: P.spd, turn: P.turn, life: P.life, age: 0, dmg: P.dmg });
@@ -1762,7 +1841,7 @@ function step(m, inputs, on) {
       }
       continue;
     }
-    sh.inv = Math.max(0, sh.inv - DT); sh.cd -= DT; sh.seen = Math.max(0, (sh.seen || 0) - DT); sh.scd = Math.max(0, sh.scd - DT); sh.scd2 = Math.max(0, (sh.scd2 || 0) - DT);
+    sh.inv = Math.max(0, sh.inv - DT); if (sh.blind > 0) sh.blind -= DT; sh.cd -= DT; sh.seen = Math.max(0, (sh.seen || 0) - DT); sh.scd = Math.max(0, sh.scd - DT); sh.scd2 = Math.max(0, (sh.scd2 || 0) - DT);
     if (sh.inf && sh.gold < 50000) sh.gold = 99999;   // v1.0 테스트: 내 크레딧 무제한(혼자 판)
     if (sh.dive > 0) sh.hp = Math.min(sh.max, sh.hp + SKILL.dive.regen * DT);
     sh.dash = Math.max(0, sh.dash - DT); sh.wall = Math.max(0, sh.wall - DT); sh.dive = Math.max(0, sh.dive - DT); sh.boost = Math.max(0, sh.boost - DT); sh.pow = Math.max(0, sh.pow - DT);
@@ -1784,6 +1863,7 @@ function step(m, inputs, on) {
     let mx = inp.mx || 0, my = inp.my || 0; const ml = hyp(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     const reefK = (sh.s === "cr" || sh.s === "bb") && inReef(sh.x, sh.y) ? .55 : 1;   // 암초: 큰 배만 느려짐
     const spd = (sh.spd0 || S.spd) * reefK * (1 + (sh.spdK || 0)) * (sh.slow > 0 ? SUBW.fish.slowK : 1) * (sh.dash > 0 ? SKILL.dash.k : 1) * (sh.ram > 0 ? LSK.ram.k : 1) * (sh.ph > 0 ? LSK.phase.k : sh.dive > 0 ? SKILL.dive.k : 1) * (sh.boost > 0 ? BOOST.k : 1) * (sh.ob > 0 ? MODS.afterb.k : 1);
+    if (sh.zig > 0) { sh.zig -= DT; const zt = sh.zigT >= 0 ? m.ships[sh.zigT] : null, za0 = zt && !zt.dead ? Math.atan2(zt.y - sh.y, zt.x - sh.x) : (mx || my) ? Math.atan2(my, mx) : sh.a, za = za0 + (Math.floor(sh.zig / LSK.zig.sw) % 2 ? LSK.zig.turn : -LSK.zig.turn); mx = Math.cos(za); my = Math.sin(za); }   // v1.9
     const k = Math.min(1, DT * 4);                       // 관성 0.25초
     sh.vx += (mx * spd - sh.vx) * k; sh.vy += (my * spd - sh.vy) * k;
     sh.x += sh.vx * DT; sh.y += sh.vy * DT;
@@ -1908,6 +1988,7 @@ function step(m, inputs, on) {
       keep.push(p); continue; }
     if (p.k === "laser") {   // v0.6 레이저: 빔은 쏜 배에 붙어 있고, 표적이 사거리·시야 안이면 0.1초마다 피해. 섬이 가리면 거기서 멈춤
       const L0 = SUBW.laser; p.life -= DT; if (!own || own.dead || p.life <= 0) continue;
+      if (p.ym) { keep.push(p); continue; }   // v1.9 야마토 포: 쏜 순간 피해를 다 줬고, 빛줄기만 잠깐 남는다
       p.x = own.x; p.y = own.y; const t = m.ships[p.lt]; let okT = !!t && !t.dead && t.dive <= 0 && hyp(t.x - own.x, t.y - own.y) < L0.rng * 1.15;
       if (okT) { p.tx = t.x; p.ty = t.y; } const be = beamEnd(p.x, p.y, p.tx, p.ty); if (be) { p.tx = be.x; p.ty = be.y; okT = false; } p.vx = p.tx - p.x; p.vy = p.ty - p.y;
       p.tick -= DT; if (p.tick <= 1e-6) { p.tick += L0.tickT; if (okT) damage(m, own, t, p.dmg, "laser", on); }
@@ -2043,7 +2124,7 @@ function botInput(m, sh, mem) {
     mx += ux * rad + -uy * mem.side * str; my += uy * rad + ux * mem.side * str;
     if (SK === "dash" && d > pref + 90 && sh.scd <= 0 && R() < q) sk = true;
     if (SK === "dive" && d < pref * .8 && sh.hp < sh.max * .5 && sh.scd <= 0 && R() < q) sk = true;
-    if (sh.L && sh.scd <= 0 && R() < q) {   // v0.6 전설 배 스킬: 가까우면 광역·돌진, 보이면 폭격·함재기·핵
+    if ((sh.L || LSK[SK]) && sh.scd <= 0 && R() < q) {   // v0.6 전설 배 스킬 · v2.0 새 배 기본 스킬: 가까우면 광역·돌진, 보이면 폭격·함재기·핵
       if ((SK === "volley" || SK === "storm") && d < 170) sk = true; else if (SK === "ram" && d < 150) { sk = true; mx += ux * 1.5; my += uy * 1.5; }
       else if (SK === "strike" && d < LSK.strike.rng) sk = true; else if (SK === "jets" && d < LSK.jets.rng) sk = true; else if (SK === "nuke" && d < LSK.nuke.rng) sk = true;
       else if (SK === "phase" && sh.hp < sh.max * .45) sk = true; }
@@ -2086,12 +2167,23 @@ function botInput(m, sh, mem) {
   const n = (1 - q) * .5; mx += (R() - .5) * n; my += (R() - .5) * n;
   const l = hyp(mx, my); if (l > 1) { mx /= l; my /= l; }
   mem.out = { mx, my };
-  let sk2 = false; const Q2 = sh.L && SK2[sh.L];
+  let sk2 = false; const Q2 = sk2Of(sh);
   if (Q2 && (sh.scd2 || 0) <= 0 && R() < q * .8) { const fd = tgt ? hyp(tgt.x - sh.x, tgt.y - sh.y) : 1e9, K2 = Q2.sk;
     if ((K2 === "wall" || K2 === "dive") && (threat > 0 || sh.hp < sh.max * .6) && fd < 320) sk2 = true;
     else if (K2 === "heal" && sh.hp < sh.max * .65) sk2 = true;
     else if (K2 === "strike" && fd < LSK.strike.rng) sk2 = true;
     else if (K2 === "toma" && fd < LSK.toma.rng) sk2 = true;
+    else if ((K2 === "torp3" || K2 === "torp5") && fd < 230) sk2 = true;
+    else if (K2 === "fleet" && m.ships.some(o => o.team === sh.team && !o.dead && o.hp < o.max * .6 && hyp(o.x - sh.x, o.y - sh.y) < LSK.fleet.rad)) sk2 = true;
+    else if ((K2 === "ring8" || K2 === "depth") && fd < 150) sk2 = true;
+    else if (K2 === "zig" && fd < 160) sk2 = true;
+    else if (K2 === "bigshot" && fd < LSK.bigshot.rng) sk2 = true;
+    else if (K2 === "yamato" && fd < LSK.yamato.len * .8) sk2 = true;
+    else if ((K2 === "fire2" || K2 === "burn2") && fd < 190) sk2 = true;   // v2.0
+    else if ((K2 === "dash2" || K2 === "ram2" || K2 === "rush2") && fd < 170) sk2 = true;
+    else if (K2 === "jam2" && fd < LSK.jam2.rad * .8) sk2 = true;
+    else if (K2 === "beam2" && fd < LSK.beam2.len * .8) sk2 = true;
+    else if (K2 === "swarm2" && fd < 420) sk2 = true;
     else if (K2 === "volley" && fd < 190) sk2 = true; }
   return { mx, my, sk, sk2, buy };
 }
@@ -2393,7 +2485,8 @@ function makeOnline(tp, opt) {
     M.snapAcc += DT;
     if (M.snapAcc >= 1 / NET.SNAP_HZ || m.over) { M.snapAcc = 0; M.ch.send("s", encodeSnap(m, ++M.seq, M.ev.splice(0, 40))); M.ev.length = 0; }
     if (m.over && M.phase === "play") { M.phase = "end"; const h = resultHash(M.mid, m); M.end = { win: m.win, score: m.score, h, stats: m.ships.map(s => [s.kills, s.deaths, Math.round(s.dmg)]) }; M.confirms[me.id] = h; M.ch.send("end", M.end); on("end", M.end); submitRank(M); }
-    return m;
+    for (const sh of m.ships) sh.scd2 = sh.scd2 || 12;   // v1.9 필살기는 판 시작 12초 뒤부터
+   return m;
   };
   // 참가자: 내 입력을 초당 10번(스킬은 누른 횟수로) 보낸다
   O.clientShop = function (a) { const M = O.match; if (!M || M.host || M.phase !== "play") return false; M.ch.send("buy", { id: me.id, k: a.k, it: a.it }); return true; };
@@ -2705,7 +2798,7 @@ function selftestRun(only) {
       { const bad = LEG_KEYS.filter(k => SK2[k]).filter(L => { const mm = mk({ s: LEG[L].c, w: "gun" }, { s: "cr", w: "gun" }, { L }), x = mm.ships[0], y = mm.ships[1]; hold(mm); x.x = 800; x.y = 2200; x.a = -Math.PI / 2; y.x = 800; y.y = 2080; y.inv = 0; x.scd2 = 0; x.hp = x.max * .5;
           const u = useSkill2(mm, x), again = useSkill2(mm, x); return !(u && !again && Math.abs(x.scd2 - SK2[L].cd) < .01); });
         const mb = mk({ s: "bb", w: "gun" }, { s: "cr", w: "gun" }), b0 = mb.ships[0]; b0.scd2 = 0;
-        ok(!bad.length && !useSkill2(mb, b0) && LEG_KEYS.filter(k => SK2[k]).every(k => LEG[k].cost >= 320), "두 번째 스킬: 값 320 이상 전설 배만 · 쓰면 대기 시작 · 연타 불가 · 기본 배 없음", bad.join(",") || LEG_KEYS.filter(k => SK2[k]).map(k => SK2[k].n).join("·")); }
+        ok(!bad.length && useSkill2(mb, b0) && SHIP_KEYS.every(k => SK2B[k]) && LEG_KEYS.filter(k => SK2[k]).every(k => LEG[k].cost >= 320), "두 번째 스킬: 전설 배는 값 320 이상만 · 쓰면 대기 시작 · 연타 불가 · v1.9 일반 배 8종 필살기", bad.join(",") || LEG_KEYS.filter(k => SK2[k]).map(k => SK2[k].n).join("·")); }
       { const m0 = mk({ s: "bb", w: "gun" }, { s: "bb", w: "gun" }), m1 = mk({ s: "bb", w: "gun" }, { s: "bb", w: "gun" }, { mods: ["plate", "fcs"] }), p0 = m0.ships[0], p1 = m1.ships[0];
         m0.ships[1].inv = m1.ships[1].inv = 0; const d0 = damage(m0, p0, m0.ships[1], 10, "gun"), d1 = damage(m1, p1, m1.ships[1], 10, "gun");
         const m2 = mk({ s: "bb", w: "gun" }, { s: "dd", w: "gun" }, { mods: ["salvage"] }), q = m2.ships[0], t = m2.ships[1]; t.inv = 0; t.hp = 1; const g0 = q.gold; damage(m2, q, t, 5, "gun");
@@ -2852,7 +2945,7 @@ function selftestRun(only) {
       if (why) lBad.push(k + ":" + why); }
     ok(!lBad.length, `전설 배 ${LEG_KEYS.length}척 전부(목록 순회): 사기 · 스킬 실제로 나감 · 4초 판 오류 없음`, lBad.length ? lBad.join(", ") : LEG_KEYS.length + "척");
     // 4) 배 클래스(#104-2): 기본·변형·전설 배마다 역할 태그·색·고유 능력(스킬)이 있다
-    const allShips = SHIP_KEYS.concat(SHIP_KEYS.map(s => s + "2"), LEG_KEYS), noCls = allShips.filter(k => { const C = CLASS[SHIP_CLASS[k]]; const sk = LEG[k] ? LEG[k].skn : k.endsWith("2") ? VARS[k[0] + k[1]].sk : SHIPS[k].skn; return !C || !C.n || !/^#[0-9a-f]{6}$/i.test(C.c) || !sk; });
+    const allShips = SHIP_KEYS.concat(VAR_KEYS.map(s => s + "2"), LEG_KEYS), noCls = allShips.filter(k => { const C = CLASS[SHIP_CLASS[k]]; const sk = LEG[k] ? LEG[k].skn : k.endsWith("2") ? VARS[k[0] + k[1]].sk : SHIPS[k].skn; return !C || !C.n || !/^#[0-9a-f]{6}$/i.test(C.c) || !sk; });
     const used = new Set(allShips.map(k => SHIP_CLASS[k]));
     ok(!noCls.length && used.size >= 5, `배 클래스: ${allShips.length}척 모두 역할 태그·색·고유 능력 · 역할 ${used.size}종`, noCls.length ? "빠짐 " + noCls.join(",") : [...used].map(c => CLASS[c].n).join("·"));
   }
@@ -3262,6 +3355,8 @@ function magFx(s, d) {   // 탄피 두 개가 옆으로 튀어 물에 떨어짐(
   if (d.i === meIdx && sfxGate("magk", 160)) SFX.magk(.7); }
 // v0.7 새 무기 연출 — 이펙트 기준 3단계(예고·모임 → 터짐 → 사라짐) · 겹(흰 심 + 색 + 빛번짐 + 입자 + 바닥 표시). 모두 기존 입자 풀 안, ?nojuice 면 입자·빛·흔들림 없음(정보 표시인 줄·원은 남음)
 function sfx7(k, s, d, near, gap) { if (d.i === meIdx ? sfxGate("my" + k, gap || 80) : near > .2 && sfxGate("fire" + k, (gap || 80) + 50)) SFX[k](d.i === meIdx ? .9 : near * .5); }
+// v1.9 내 필살기를 쓴 순간: 화면 테두리 금빛 번쩍 + 진동 + 강조음
+function ultFlash() { const el = $("ultFlash"); if (el) { el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); } buzz([20, 30, 40]); tone(196, .25, "sawtooth", .05); tone(392, .35, "triangle", .06, .05); tone(784, .3, "sine", .04, .12); return true; }
 const bowOf = (s, a, f) => { const R = SHIPS[s.s].r * VS * (f || .8); return { x: s.x + Math.cos(a) * R, y: s.y + Math.sin(a) * R, z: LOOK[s.s].hh + 5 }; };
 const FIRE7 = {
   flame(s, d, near) { const a = d.a || s.a, b = bowOf(s, a); glow(b.x, b.y, b.z, 18, .2, "255,170,70"); glow(b.x, b.y, b.z, 7, .1, "255,250,220"); burst(b.x, b.y, b.z, 4, 4, { spd: 60, up: 30, life: .25, r: 1.4, cols: ["#fff4c2", "#ffd166"] }); sfx7("flame", s, d, near, 300); },
@@ -3285,6 +3380,26 @@ function legFx(d, near) {
   else if (d.sk === "ram") { ring(s.x, s.y, "rgba(255,170,80,.9)", 36, .35, 4); glow(s.x + Math.cos(s.a) * R, s.y + Math.sin(s.a) * R, z, 20, .3, "255,180,90"); if (mine || near > .3) SFX.skill("dash"); }
   else if (d.sk === "storm") { for (let j = 0; j < 16; j++) { const a = s.a + j / 16 * 6.283; muzzle(s.x + Math.cos(a) * R * .8, s.y + Math.sin(a) * R * .8, z, a); } glow(s.x, s.y, z, 50, .25, "255,150,60"); ring(s.x, s.y, "rgba(255,190,110,.9)", LSK.storm.core + 20, .4, 5); explode(s.x, s.y, z, 1.2);
     if (mine) { kick(6, 260); if (JUICE) fx.stop = Math.max(fx.stop, .05); } if (mine || near > .2) SFX.boom(mine ? 1 : near * .6); }
+  else if (d.sk === "torp3" || d.sk === "torp5") { const b = bowOf(s, s.a, .9); for (let j = 0; j < (d.sk === "torp5" ? 5 : 3); j++) splash(b.x + (Math.random() - .5) * 14, b.y + (Math.random() - .5) * 14, 1.6, true); ring(s.x, s.y, "rgba(120,220,255,.95)", 60, .45, 4); burst(b.x, b.y, z, 16, 4, { spd: 120, up: 40, life: .35, r: 1.6, cols: ["#ffffff", "#bff0ff", "#7fd7ff"] }); if (mine || near > .3) SFX.boom(mine ? .7 : near * .5); }
+  else if (d.sk === "fleet") { ring(s.x, s.y, "rgba(125,255,154,.95)", LSK.fleet.rad, .7, 6); ring(s.x, s.y, "rgba(220,255,230,.8)", LSK.fleet.rad * .6, .5, 3); glow(s.x, s.y, z, 60, .4, "125,255,154");
+    for (const o of view.ships) if (o.team === s.team && !o.dead && Math.hypot(o.x - s.x, o.y - s.y) < LSK.fleet.rad) { burst(o.x, o.y, LOOK[o.s].hh + 4, 10, 1, { spd: 20, up: 70, life: .9, r: 2.4, g: -30, cols: ["#7dff9a", "#d7ffe2", "#ffffff"] }); pop(o.x, o.y, "+35%", "#7dff9a", o.i === meIdx); } if (mine || near > .3) SFX.skill("heal"); }
+  else if (d.sk === "ring8") { for (let j = 0; j < 8; j++) { const a = s.a + j / 8 * 6.2832; muzzle(s.x + Math.cos(a) * R * .5, s.y + Math.sin(a) * R * .5, z, a); } ring(s.x, s.y, "rgba(255,180,80,.95)", 90, .5, 5); glow(s.x, s.y, z, 50, .3, "255,170,80"); if (near > .5) kick(5, 220); if (mine || near > .3) SFX.boom(mine ? .9 : near * .6); }
+  else if (d.sk === "depth") { ring(s.x, s.y, "rgba(90,140,200,.9)", LSK.depth.r1, .8, 5); splash(s.x, s.y, 2.2, true); burst(s.x, s.y, 4, 14, 1, { spd: 40, up: 30, life: 1, r: 3, grow: 6, cols: ["#cfe6ff", "#9fc6ee"] }); if (mine || near > .3) SFX.skill("dive"); }
+  else if (d.sk === "zig") { ring(s.x, s.y, "rgba(120,240,255,.95)", 54, .35, 4); burst(s.x, s.y, z, 18, 4, { spd: 150, up: 30, life: .3, r: 1.4, cols: ["#ffffff", "#9ff3ff", "#4fd8ff"] }); if (mine || near > .3) SFX.ram(); }
+  else if (d.sk === "bigshot") { muzzle(s.x + Math.cos(s.a) * R, s.y + Math.sin(s.a) * R, z + 2, s.a); glow(s.x, s.y, z + 4, 70, .35, "255,200,120"); burst(s.x, s.y, z, 20, 1, { spd: 50, up: 40, life: 1.2, r: 4.5, grow: 10, g: -8, cols: ["#e9edf1", "#cfd5da", "#b4bcc3"] }); if (near > .4) kick(8, 300); if (mine || near > .3) SFX.boom(1); }
+  else if (d.sk === "yamato") { glow(s.x, s.y, z + 6, 90, .6, "255,200,90"); ring(s.x, s.y, "rgba(255,210,110,.95)", 80, .4, 6); const lp = view.proj.find(p => p.ym && p.o === d.i);
+    if (lp) for (let j = 1; j <= 12; j++) { const u = j / 12; burst(s.x + (lp.tx - s.x) * u, s.y + (lp.ty - s.y) * u, 8, 3, 4, { spd: 60, up: 60, life: .45, r: 1.8, cols: ["#ffffff", "#ffe08a", "#ff9f3d"] }); }
+    if (near > .2) kick(10, 420); if (mine || near > .2) { SFX.boom(1); SFX.cruise(1); } }
+  else if (d.sk === "fire2" || d.sk === "burn2") { const ring2 = d.sk === "burn2"; ring(s.x, s.y, "rgba(255,140,40,.95)", ring2 ? LSK.burn2.r : 90, .55, 6); glow(s.x, s.y, z + 4, 70, .45, "255,130,40");   // v2.0
+    burst(s.x, s.y, z, 26, 0, { spd: 120, up: 60, life: .6, r: 3, grow: 4, cols: ["#fff3b0", "#ffb13d", "#ff5a2e"] }); if (near > .4) kick(6, 260); if (mine || near > .3) SFX.boom(mine ? .9 : near * .6); }
+  else if (d.sk === "dash2" || d.sk === "ram2" || d.sk === "rush2") { ring(s.x, s.y, d.sk === "rush2" ? "rgba(120,240,255,.95)" : "rgba(255,210,120,.95)", 60, .4, 5); splash(s.x, s.y, 1.8, true);
+    burst(s.x, s.y, z, 22, 4, { spd: 160, up: 40, life: .35, r: 1.6, cols: ["#ffffff", "#ffe08a", "#9ff3ff"] }); if (mine || near > .3) SFX.ram(); }
+  else if (d.sk === "jam2") { ring(s.x, s.y, "rgba(170,120,255,.95)", LSK.jam2.rad, .8, 5); ring(s.x, s.y, "rgba(220,200,255,.7)", LSK.jam2.rad * .55, .6, 3); glow(s.x, s.y, z + 4, 80, .5, "170,120,255");
+    for (const o of view.ships) if (o.team !== s.team && !o.dead && Math.hypot(o.x - s.x, o.y - s.y) < LSK.jam2.rad) burst(o.x, o.y, 10, 8, 4, { spd: 50, up: 40, life: .6, r: 1.6, cols: ["#d9c4ff", "#ffffff"] }); if (mine || near > .3) SFX.skill("dive"); }
+  else if (d.sk === "beam2") { glow(s.x, s.y, z + 6, 90, .6, "120,200,255"); ring(s.x, s.y, "rgba(140,220,255,.95)", 80, .4, 6); const lp = view.proj.find(p => p.ym && p.o === d.i);
+    if (lp) for (let j = 1; j <= 14; j++) { const u = j / 14; burst(s.x + (lp.tx - s.x) * u, s.y + (lp.ty - s.y) * u, 8, 3, 4, { spd: 60, up: 60, life: .45, r: 1.8, cols: ["#ffffff", "#bff0ff", "#5fc8ff"] }); }
+    if (near > .2) kick(10, 420); if (mine || near > .2) { SFX.boom(1); SFX.cruise(1); } }
+  else if (d.sk === "swarm2") { ring(s.x, s.y, "rgba(230,240,255,.9)", 70, .5, 4); burst(s.x, s.y, z + 6, 20, 4, { spd: 140, up: 50, life: .4, r: 1.5, cols: ["#ffffff", "#cfe6ff"] }); if (mine || near > .3) SFX.cruise(.8); }
   else if (d.sk === "toma") { if (mine || near > .2) SFX.cruise(mine ? 1 : near * .7); if (mine) banner(`${I("w-cruise")}토마호크 발사`, "b", 1200); else if (en) banner(`${I("target")}토마호크 접근 · 피하세요`, "r", 1300); const s0 = shipAt(d.i); if (s0) burst(s0.x, s0.y, LOOK[s0.s].hh + 6, 8, 1, { spd: 26, up: 60, life: 1.2, r: 4.5, grow: 10, g: -10, cols: ["#eef1f4", "#d9dee3", "#c3cad0"] }); }
   else if (d.sk === "strike") { if (mine || near > .2) SFX.air(mine ? 1 : near * .7); if (en) banner(`${I("target")}폭격 예고 · 피하세요`, "r", 1300); }
   else if (d.sk === "jets") { ring(s.x, s.y, "rgba(200,230,255,.8)", 46, .4, 3); for (let j = 0; j < 3; j++) burst(s.x, s.y, z + 4, 3, 4, { spd: 60, up: 40, life: .3, r: 1.4, cols: ["#ffd18a", "#fff"] }); if (mine || near > .2) SFX.jet(mine ? 1 : near * .7); if (mine) banner(`${I("jet")}함재기 출격`, "b", 1200); }
@@ -3323,10 +3438,17 @@ function hullPath(c, s, r) {
   else { c.ellipse(0, 0, r * 1.45, r * .5, 0, 0, Math.PI * 2); }
   c.closePath();
 }
+// v2.0 SHIP_IMGS: 그림 배(역사·미래 8종) 스프라이트 — 흰 배경은 art/make_topships.py 가 미리 투명으로 지움(알파 webp). 그림이 준비 안 됐으면 기존 도형
+let SHIP_IMGS = {};
+const shipImgOk = k => { const im = SHIP_IMGS[k]; return im && im.complete && im.naturalWidth > 0 ? im : null; };
+function drawImgShip(c, im, r, col, me) { const L = r * 2.9, W = L * im.naturalHeight / im.naturalWidth;
+  c.fillStyle = "rgba(0,10,20,.35)"; c.beginPath(); c.ellipse(2, 3, L * .5, W * .42, 0, 0, 6.283); c.fill();
+  c.strokeStyle = col; c.lineWidth = me ? 3 : 2; c.beginPath(); c.ellipse(0, 0, L * .56, W * .62 + r * .35, 0, 0, 6.283); c.stroke(); c.drawImage(im, -L / 2, -W / 2, L, W); }
 function drawShip(c, s, x, y, a, r, team, o = {}) {
   c.save(); c.translate(x, y); c.rotate(a);
   const col = o.col || TEAMC[team], dk = o.dk || TEAMD[team];
   c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+  { const im = shipImgOk(s); if (im) { drawImgShip(c, im, r, col, o.me); c.restore(); return; } }
   // 그림자
   c.save(); c.translate(2, 3); hullPath(c, s, r); c.fillStyle = "rgba(0,10,20,.35)"; c.fill(); c.restore();
   hullPath(c, s, r);
@@ -3526,6 +3648,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
+  seaIdx = QS.has("sea") ? +QS.get("sea") | 0 : ((seed >>> 0) * 2654435761 >>> 0) % SEA2D.length; if (G3D_OK) G3D.setSea(seaIdx);   // v1.9 바다 테마: 판 시드로 골라 온라인도 같은 바다
   closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
   const S = SHIPS[ro[me].lo.s]; $("skT").textContent = S.skn + (ro[me].lo.v && VARS[ro[me].lo.s].ch ? "×2" : ""); $("skIco").setAttribute("href", "#i-" + SKILL_ICON[S.sk]);
   save.matches++; persist();
@@ -3534,7 +3657,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   startIntro();
   if (!save.tips && !introT) showTip("move", MOVE_TIP_HTML, 8);
 }
-const SKILL_ICON = { dash: "zap", heal: "wrench", wall: "shield", dive: "eye-off", phase: "eye-off", volley: "flame", ram: "chevrons-up", strike: "target", jets: "jet", storm: "sparkles", nuke: "nuke", toma: "w-cruise" };
+const SKILL_ICON = { dash: "zap", heal: "wrench", wall: "shield", dive: "eye-off", phase: "eye-off", volley: "flame", ram: "chevrons-up", strike: "target", jets: "jet", storm: "sparkles", nuke: "nuke", toma: "w-cruise", torp3: "w-torp", torp5: "w-torp", fleet: "wrench", ring8: "flame", depth: "w-mine", zig: "chevrons-up", bigshot: "target", yamato: "zap", fire2: "flame", burn2: "flame", dash2: "chevrons-up", ram2: "chevrons-up", rush2: "zap", jam2: "w-jam", beam2: "zap", swarm2: "jet" };
 
 function shipAt(i) { return view && i >= 0 ? view.ships[i] : null; }
 function nearMe(x, y) { const s = shipAt(meIdx); return s ? Math.max(0, 1 - Math.hypot(x - s.x, y - s.y) / 700) : .5; }
@@ -3609,7 +3732,7 @@ function onEv(k, d) {
   }
   else if (k === "splash") { splash(d.x, d.y, 1); if (near > .7) SFX.splash(); }
   else if (k === "fizz") { splash(d.x, d.y, .7); }
-  else if (k === "skill" && (skillAura(shipAt(d.i), d.sk, d.i === meIdx, d.two), LSK[d.sk])) legFx(d, near);
+  else if (k === "skill" && (d.two && d.i === meIdx && ultFlash(), skillAura(shipAt(d.i), d.sk, d.i === meIdx, d.two), LSK[d.sk])) legFx(d, near);   // v1.9 내 필살기: 화면 테두리 번쩍
   else if (k === "skill") { const s = shipAt(d.i); if (d.i === meIdx) SFX.skill(d.sk); if (s) { ring(s.x, s.y, d.sk === "heal" ? "#7dff9a" : d.sk === "wall" ? "#7fe3ff" : d.sk === "dive" ? "#9fb3c8" : "#ffcf4d", 34, .4); if (d.sk === "dive") splash(s.x, s.y, 1.4); } if (d.sk === "heal" && s) pop(s.x, s.y, "+" + SKILL.heal.hp, "#7dff9a", d.i === meIdx); }
   else if (k === "respawn") { if (d.i === meIdx) { SFX.respawn(); if (!shopOn && $("pads")) { $("pads").hidden = false; padsOn = true; $("game").classList.add("pads"); } } }   // v1.6 다시 출항 때 패드 복구
   else if (k === "crate") { const s = shipAt(d.i); ring(d.x, d.y, "#ffcf4d", 30, .4); burst(d.x, d.y, 6, 6, 4, { spd: 60, up: 80, life: .4, r: 1.6, cols: ["#ffe08a", "#fff"] });
@@ -3793,7 +3916,7 @@ function fxStep(dt) {
     for (const p of view.proj) if (p.k === "clam" && !(p.fly > 0) && Math.random() < dt * 3.5 * k) { const a = Math.random() * 6.283, r = Math.random() * SUBW.clam.rad * .8; splash(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, .7, true); } }
 }
 
-let hudL = null, padsOn = null;
+let hudL = null, padsOn = null, hudLeft2 = null;
 // v0.9 기준 v2 첫 경험: 첫 성공(거점 점령·격침)을 아직 못 해 본 사람에게 가장 가까운 남의 금화 거점을 금색 원·화살표로 안내 → 해내면 큰 칭찬
 let dragT = 0, guideSaid = false, firstWin = false, guideTgt = null;
 function dragTick(dt) { dragT += dt; if (dragT > 1) { save.drag = 1; persist(); handShow(false); } }   // v0.9 손짓: 1초쯤 누르고 끌면 다 배움
@@ -3819,10 +3942,11 @@ function hud(dt) {
   const b = $("sk"); if (ready !== hudReady) { hudReady = ready; b.classList.toggle("ready", ready); }
   if (ready && !lastSkReady) { SFX.ready(); if (GF) GF.bump(b, 1.1); }
   lastSkReady = ready;
-  { const Q = me.L && SK2[me.L], b2 = $("sk2");   // v1.0 두 번째 스킬 버튼: 좋은 전설 배일 때만
-    if ((Q ? me.L : "") !== hudL2) { hudL2 = Q ? me.L : ""; b2.hidden = !Q; hudReady2 = null; if (Q) { $("sk2T").textContent = Q.n; $("sk2Ico").setAttribute("href", "#i-" + (SKILL_ICON[Q.sk] || "zap")); if (!save.sk2Tip && !TEST) { save.sk2Tip = 1; persist(); showTip("skill2", `${UI.icon("sparkles")}두 번째 스킬 열림`, 3); } } }
+  { const Q = sk2Of(me), b2 = $("sk2"), qk = Q ? (me.L || me.s) : "";   // v1.0 두 번째 스킬 버튼 → v1.9 일반 배도 필살기
+    if (qk !== hudL2) { hudL2 = qk; b2.hidden = !Q; hudReady2 = null; if (Q) { $("sk2T").textContent = Q.n; $("sk2Ico").setAttribute("href", "#i-" + (SKILL_ICON[Q.sk] || "zap")); if (!save.sk2Tip && !TEST) { save.sk2Tip = 1; persist(); showTip("skill2", `${UI.icon("sparkles")}두 번째 스킬 열림`, 3); } } }
     if (Q) { const f2 = me.dead ? 1 : Math.min(1, (me.scd2 || 0) / Q.cd), r2 = !me.dead && f2 <= 0, ro2 = (207.3 * f2).toFixed(1);
       if (ro2 !== hudRing2) { hudRing2 = ro2; $("sk2Ring").setAttribute("stroke-dashoffset", ro2); }
+      const left2 = r2 || me.dead ? "" : String(Math.ceil(me.scd2 || 0)); if (left2 !== hudLeft2) { hudLeft2 = left2; $("sk2N").textContent = left2; }   // v1.9 남은 초
       if (r2 !== hudReady2) { const was = hudReady2; hudReady2 = r2; b2.classList.toggle("ready", r2); if (r2 && was === false) { SFX.ready(); if (GF) GF.bump(b2, 1.12); } } } }
   guideTgt = null;
   if (!save.fs1 && !firstWin && !me.dead && view.t < 120 && view.posts) { let bd = 1e9; for (const p of view.posts) if (p.owner !== me.team) { const d = Math.hypot(p.x - me.x, p.y - me.y); if (d < bd) { bd = d; guideTgt = p; } } }
@@ -3850,6 +3974,7 @@ const LOOK = {
   pt: { hh: 5, sup: [[-.05, .45, .28, 5, "#d0dae0"]], tur: [[.82, .13]], fun: [[-.38, .09, 11]] },   // v1.3 어뢰정: 초슬림·단일 함수포
   bs: { hh: 13, sup: [[-.05, .92, .68, 15, "#c5d0d8"], [.1, .42, .4, 30, "#dbe0e4"]], tur: [[.78, .32], [.32, .3], [-.78, .3]], fun: [[-.38, .18, 24], [-.55, .18, 24]] },   // 초중전함: 최대 크기·3포탑·2연돌
 };
+fillNew(LOOK);   // v2.0 새 배: 3D 높이·2D 대체 그림은 기준 함종 치수
 const SUN = { x: .55, y: .85 };   // 그림자 방향(세계)
 // 섬 모양: 들쭉날쭉한 둘레(부딪힘은 원) · 위 나무/바위
 const ISL = ISLES.map((I, idx) => { const R = mulberry32(idx * 131 + 7), n = 22, v = [];
@@ -3868,9 +3993,13 @@ const resetT = c => c.setTransform(DPR, 0, 0, DPR, 0, 0);
 function gCircle(c, x, y, r) { const b = basis(x, y); setB(c, b, 0); c.beginPath(); c.arc(0, 0, r, 0, 6.2832); return b; }
 const onScreen = (x, y, m = 60) => x > -m && x < VW + m && y > -m && y < VH + m;
 
+// v1.9 바다 테마 10종(3D 물 셰이더는 view3d.js SEAS) — 3D 를 못 쓰는 기기의 2D 대체 화면 색(위·가운데·아래)
+const SEA2D = [["#22597c", "#174a6a", "#0c2d49"], ["#2a3f78", "#1c2d5e", "#0f1a3c"], ["#1f8c88", "#15706f", "#0b4a52"], ["#4f6670", "#3b4f58", "#273840"], ["#173f78", "#0e2c5c", "#061a3a"],
+  ["#4b5f8c", "#3a4a78", "#2a2f5a"], ["#3a8ea0", "#2c7488", "#1d566c"], ["#1f6c9c", "#185a86", "#0f3f66"], ["#1e6a98", "#175682", "#0e3c62"], ["#1d6496", "#155080", "#0d3860"]];
+let seaIdx = 0;
 function drawSea(c, T) {
   resetT(c);
-  const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, "#22597c"); g.addColorStop(.4, "#174a6a"); g.addColorStop(1, "#0c2d49"); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+  const SC = SEA2D[seaIdx] || SEA2D[0], g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, SC[0]); g.addColorStop(.4, SC[1]); g.addColorStop(1, SC[2]); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
   // 물결 반짝임(세계에 붙어 있어 배가 움직이면 바다가 흘러간다)
   const cs = [camU(CAM, 0, 0), camU(CAM, VW, 0), camU(CAM, 0, VH), camU(CAM, VW, VH)].filter(Boolean);
   if (cs.length) {
@@ -3959,6 +4088,7 @@ function drawShip3(c, s, T, o) {
   const L = LOOK[s.s], R = SHIPS[s.s].r * VS, b = basis(s.x, s.y), team = s.team;
   const zl = Math.hypot(b.zx, b.zy), bob = Math.sin(T * 2.2 + s.i) * .5 + (o.sink || 0), roll = o.roll || 0;
   c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+  { const im = shipImgOk(s.s); if (im) { if (4 + bob > -.5) { setB(c, b, 4 + bob); c.rotate(s.a); drawImgShip(c, im, R, TEAMC[team], o.me); } c.globalAlpha = 1; resetT(c); return; } }   // v2.0
   const n = LITE ? 2 : Math.max(2, Math.min(7, Math.round(L.hh * zl / 1.4)));
   const side = TEAMD[team], top = TEAMC[team], rec = (fx.recoil[s.i] || 0) * 5, ra = fx.aim[s.i] != null ? fx.aim[s.i] : s.a;   // 1.2 반동은 쏜 방향 반대로
   const lay = (h, fn) => { if (h + bob < -.5) return; setB(c, b, h + bob); c.translate(-Math.cos(ra) * rec + roll * h * Math.cos(s.a + 1.57), -Math.sin(ra) * rec + roll * h * Math.sin(s.a + 1.57)); c.rotate(s.a); fn(); };
@@ -4206,7 +4336,7 @@ function drawV6Air(c, T, me, myTeam) {
   }
   c.globalCompositeOperation = "lighter";
   for (const p of view.proj) if (p.k === "laser" && p.tx != null) {   // 레이저: 색 외곽 2겹 + 흰 심, 굵기가 떨리고 끝에 빛
-    const en = p.team !== myTeam, col = en ? "255,80,70" : "90,210,255"; camP(CAM, p.x, p.y, 12, _a); camP(CAM, p.tx, p.ty, 7, _b); const k = Math.max(.85, (_a.k + _b.k) / 2), w = (10 + 3 * Math.sin(T * 63 + p.id)) * k;
+    const en = p.team !== myTeam, col = p.ym === 2 ? (en ? "255,90,120" : "120,210,255") : p.ym ? (en ? "255,70,60" : "255,190,70") : en ? "255,80,70" : "90,210,255"; camP(CAM, p.x, p.y, 12, _a); camP(CAM, p.tx, p.ty, 7, _b); const k = Math.max(.85, (_a.k + _b.k) / 2), w = (10 + 3 * Math.sin(T * 63 + p.id)) * k * (p.ym ? 3.4 * Math.min(1, (p.life || 0) / .35 + .25) : 1);   // v1.9 야마토 포: 3배 굵기·금빛, 사라지며 가늘어짐
     const mx = (_a.x + _b.x) / 2 + (Math.random() - .5) * 2, my = (_a.y + _b.y) / 2 + (Math.random() - .5) * 2;
     c.lineCap = "round"; for (const [ww, al, cc] of [[w * 2.3, .16, col], [w * 1.15, .5, col], [w * .45, 1, "255,255,255"]]) { c.strokeStyle = `rgba(${cc},${al})`; c.lineWidth = ww; c.beginPath(); c.moveTo(_a.x, _a.y); c.lineTo(mx, my); c.lineTo(_b.x, _b.y); c.stroke(); }
     for (const [P0, r0] of [[_a, 10], [_b, 15]]) { const g = c.createRadialGradient(P0.x, P0.y, 0, P0.x, P0.y, r0 * k); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.35, `rgba(${col},.6)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(P0.x, P0.y, r0 * k, 0, 6.283); c.fill(); } }
@@ -4373,9 +4503,11 @@ const ART_OF = { gun: "wpn_naval_gun", torp: "wpn_torpedo", msl: "wpn_antiship_m
   whale: "mod_reactive_armor", bubble: "wpn_smoke_chaff", dolphin: "mod_gas_turbine", wind: "mod_radar", barnacle: "mod_damage_control", aa: "wpn_ciws" };
 const SHIP_ART = { dd: "ship_destroyer", cr: "ship_cruiser", bb: "ship_battleship", ss: "ship_submarine",
   ff: "ship_ff", mn: "ship_monitor", pt: "ship_pt", bs: "ship_yamato" };
+for (const k of NEW_SHIPS) SHIP_ART[k] = SHIPS[k].img;   // v2.0 위에서 본 그림(뱃머리 오른쪽)
 const ART_URL = {}, artImgs = [];
 try { for (const [k, b] of Object.entries(window.G038_ART || {})) { const bin = atob(b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   ART_URL[k] = URL.createObjectURL(new Blob([u8], { type: "image/webp" })); const im = new Image(); im.src = ART_URL[k]; artImgs.push(im); } } catch (e) { }
+for (const k of NEW_SHIPS) if (ART_URL[SHIPS[k].img]) { const im = new Image(); im.src = ART_URL[SHIPS[k].img]; SHIP_IMGS[k] = im; }   // v2.0 그림 배 미리 읽기
 const artOk = () => artImgs.length > 0 && artImgs.every(im => im.complete && im.naturalWidth > 0);
 const artTag = (n, cls) => ART_URL[n] ? `<img class="g-art${cls ? " " + cls : ""}" src="${ART_URL[n]}" alt="" draggable="false">` : "";
 const icItem = (it, cls) => artTag(ART_OF[it], cls) || I(ITEM[it].ic, cls);
@@ -4431,7 +4563,7 @@ function pickHtml() {
   const shipCards = PICK_SHIPS.map(k => {
     const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
     const bar = (lb, v, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${v}%;background:${c}"></b></i></span>`;
-    return `<button class="g-tile lo-row" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}">${R.rec ? `<span class="lo-rec">추천</span>` : ""}<svg class="lo-sil" viewBox="0 0 54 30" aria-hidden="true"><path fill="currentColor" d="${R.sil}"/><path d="M0 26.5h54" stroke="currentColor" stroke-opacity=".35"/></svg><span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span><span class="lo-radio"></span></button>`;
+    return `<button class="g-tile lo-row" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}">${R.rec ? `<span class="lo-rec">추천</span>` : ""}${R.sil ? `<svg class="lo-sil" viewBox="0 0 54 30" aria-hidden="true"><path fill="currentColor" d="${R.sil}"/><path d="M0 26.5h54" stroke="currentColor" stroke-opacity=".35"/></svg>` : `<img class="lo-sil lo-img" src="${ART_URL[SHIPS[k].img] || ""}" alt="" draggable="false">`}<span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span><span class="lo-radio"></span></button>`;
   }).join("");
   const invSlots = Array(6).fill(0).map((_, i) => {
     const wId = (save.inv || [])[i];
@@ -4447,6 +4579,14 @@ const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 �
   dd: { id: "DD", role: "기동", tr: "빠름·이동 특화", spd: 90, hp: 35, fp: 40, c: "#5aa9ff", sil: "M2 20h48l-4 5H7zM19 14h11v6H19zM24 8h1.6v6H24zM35 17h6v3h-6zM41 18h6v1.2h-6z" },
   cr: { id: "CG", role: "균형", tr: "균형·치유 스킬", spd: 55, hp: 46, fp: 50, c: "#5fdc8a", rec: 1, sil: "M2 19h50l-5 6H6zM15 12h17v7H15zM22 5h2v7h-2zM19 6.5h8V8h-8zM37 16h6v3h-6zM43 16.8h5V18h-5zM6 16h5v3H6z" },
   bb: { id: "BB", role: "중장", tr: "느림·최고 화력", spd: 20, hp: 100, fp: 88, c: "#ff6b6b", sil: "M1 18h52l-5 8H5zM20 8h12v10H20zM24 3h4v5h-4zM8 14h8v4H8zM36 14h8v4h-8zM44 15h7v1.5h-7zM2 15h6v1.5H2z" },
+  gal: { id: "갈레온", role: "역사", tr: "측면 일제포·튼튼함", spd: 40, hp: 62, fp: 70, c: "#e0b04a" },   // v2.0 새 배: 그림(img)으로 표시
+  drak: { id: "드래카르", role: "역사", tr: "빠른 돌격선", spd: 85, hp: 30, fp: 45, c: "#e0b04a" },
+  tri: { id: "삼단갈레이", role: "역사", tr: "충각 돌격", spd: 75, hp: 39, fp: 50, c: "#e0b04a" },
+  junk: { id: "정크선", role: "역사", tr: "화포 수리·버팀", spd: 45, hp: 54, fp: 55, c: "#e0b04a" },
+  stlth: { id: "스텔스함", role: "미래", tr: "레이더 스텔스", spd: 78, hp: 33, fp: 55, c: "#7fe3ff" },
+  rg: { id: "레일건함", role: "미래", tr: "느림·초장거리", spd: 15, hp: 100, fp: 95, c: "#7fe3ff" },
+  hov: { id: "호버크래프트", role: "미래", tr: "최고 속도", spd: 95, hp: 35, fp: 45, c: "#7fe3ff" },
+  drc: { id: "드론 모함", role: "미래", tr: "드론 떼 출격", spd: 30, hp: 68, fp: 65, c: "#7fe3ff" },
   ss: { id: "SS", role: "은신", tr: "잠항·기습 특화", spd: 45, hp: 56, fp: 72, c: "#b48cff", sil: "M4 21q0-5 10-5h30q8 0 8 5t-8 4H12q-8 0-8-4zM22 10h8l2 6H21zM26 5h1.5v5H26z" },
 };
 function clsBadge(s, v, L) { const C = classOf(s, v, L); return C ? `<span class="g-cls" style="--cc:${C.c}">${I(C.ic)}${C.n}</span>` : ""; }   // v0.8 클래스 배지(색 테마 + 선 아이콘)
@@ -4952,7 +5092,8 @@ function banner(html, cls, ms = 1600) { const b = $("banner"); b.className = cls
 const SHELL = { win: 30, lose: 20, draw: 25, kill: 3, killMax: 15, first: 60, day: 300, aiK: .5 };
 const VAR_COST = { dd: 400, cr: 500, bb: 500, ss: 600, ff: 420, mn: 460, pt: 380, bs: 580 };
 const SAILS = [["페넌트 I", "#f4f6f8", 0, 0], ["페넌트 II", "#8fd3ff", 5, 60], ["페넌트 III", "#c9d2dc", 12, 120], ["페넌트 IV", "#ffcf4d", 25, 200], ["페넌트 V", "rainbow", 40, 300]];   // 이름 · 색 · 그 배로 판 수 · 값
-const SHIP_LINE = { dd: "빠른 호위 구축함", cr: "수리 가능한 순양함", bb: "두꺼운 장갑 전함", ss: "숨어서 기습", ff: "빠른 경비 호위함", mn: "느리고 단단한 모니터함", pt: "초고속 어뢰정", bs: "최고 화력 초중전함" };
+const SHIP_LINE = { dd: "빠른 호위 구축함", cr: "수리 가능한 순양함", bb: "두꺼운 장갑 전함", ss: "숨어서 기습", ff: "빠른 경비 호위함", mn: "느리고 단단한 모니터함", pt: "초고속 어뢰정", bs: "최고 화력 초중전함",
+  gal: "측면 일제포 범선", drak: "빠른 바이킹 돌격선", tri: "충각으로 들이받는 갈레이", junk: "화포·수리 중국 전선", stlth: "레이더에 안 잡히는 구축함", rg: "초장거리 레일건 전함", hov: "수면 위를 나는 고속함", drc: "드론 떼를 띄우는 모함" };
 const shipKey = lo => lo.s + (lo.v ? "2" : "");
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function shellReward(won, draw, kills, humans) {
@@ -4978,7 +5119,7 @@ function yard(keep) {   // keep: 여기서 사고 다시 그릴 때 스크롤 �
   const legRow = k => `<div class="ui-card g-leg" style="--cc:${classOf(null, 0, k).c}"><span class="pic" data-lg="${k}"></span><div class="nm">${LEG[k].n} ${clsBadge(null, 0, k)}<small>${I(SKILL_ICON[LEG[k].sk])} ${LEG[k].skn}${SK2[k] ? ` <span class="sk2tag">${I(SKILL_ICON[SK2[k].sk] || "zap")}${SK2[k].n}</span>` : ""} · ${LEG[k].line}</small></div><span class="pr">${I("coins")}${LEG[k].cost}</span>${statHtml(shipStat(null, 0, k), true)}</div>`;
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">조선소</span><span class="ui-spacer"></span>${shellChip()}</div>
   <p class="g-sec">기본 배</p>${SHIP_KEYS.map(s => row(s, 0)).join("")}
-  <p class="g-sec">변형 배</p>${SHIP_KEYS.map(s => row(s, 1)).join("")}
+  <p class="g-sec">변형 배</p>${VAR_KEYS.map(s => row(s, 1)).join("")}
   <p class="g-sec">전설 배 · 판 중 조선소에서 크레딧으로</p>${LEG_KEYS.map(legRow).join("")}
   ${Object.keys(ART_URL).length ? `<p class="g-ai">이미지 일부 AI 생성</p>` : ""}`);
   document.querySelectorAll("[data-pp]").forEach(el => el.replaceWith(shipArt(el.dataset.pp)));
@@ -5189,7 +5330,7 @@ function selftest() {
 FAM = getComputedStyle(document.body).fontFamily || FAM;
 // 3D 화면(three.js). WebGL 이 안 되면 같은 카메라로 캔버스 2D 대체 화면을 쓴다
 const BOOT = { t0: Math.round(performance.now()) };   // v0.9 로딩 시간 기록(자체 검사·성능 표)
-if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS, legBase: Object.fromEntries(Object.keys(LEG).map(k => [k, LEG[k].c])) }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
+if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS, legBase: Object.fromEntries(Object.keys(LEG).map(k => [k, LEG[k].c])), shipImg: Object.fromEntries(NEW_SHIPS.map(k => [k, SHIPS[k].img])) }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
 BOOT.init = Math.round(performance.now() - BOOT.t0);
 if (!G3D_OK) $("gl").hidden = true;
 resize(); BOOT.resize = Math.round(performance.now());
