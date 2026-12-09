@@ -99,6 +99,16 @@ const IMGTEX = {};
 function imgTex(name) { if (IMGTEX[name]) return IMGTEX[name]; const b = (window.G038_ART || {})[name]; if (!b) return null;
   const t = new THREE.TextureLoader().load("data:image/webp;base64," + b); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return IMGTEX[name] = t; }
 const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
+// v2.0.3 사용자 요청: 그림 갑판을 카메라 쪽으로 15° 세움(아이소메트릭 느낌). 배 방향은 그대로, 카메라 가까운 끝은 갑판 높이에 붙이고 먼 끝을 들어 올림
+const TILT = 15 * Math.PI / 180, _qF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _qY = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3(), _yA = new THREE.Vector3(0, 1, 0);
+function tiltImg(md, s) {
+  const t = md.tilt, dx = cam.position.x - s.x, dz = cam.position.z - s.y, dl = Math.hypot(dx, dz) || 1, hx = dx / dl, hz = dz / dl;
+  _n.set(hx * Math.sin(TILT), Math.cos(TILT), hz * Math.sin(TILT)); _qT.setFromUnitVectors(_up, _n); _qY.setFromAxisAngle(_yA, -s.a);
+  const w = _qT.multiply(_qY).multiply(_qF);   // 세계 기준 원하는 방향
+  _qI.copy(md.g.quaternion).multiply(md.body.quaternion).invert(); t.sp.quaternion.copy(_qI.multiply(w));
+  const c = Math.abs(Math.cos(s.a) * hx + Math.sin(s.a) * hz), e = .5 * (t.len * c + t.wid * Math.sqrt(Math.max(0, 1 - c * c)));
+  t.sp.position.y = t.deckY + e * Math.sin(TILT);
+}
 // v2.0.2 사용자 신고 '그림 배가 납작함': 그림 판 한 장 → 그림 외곽선으로 선체를 세우고(나무/강철 옆면 + 팀색 흘수선 띠, 그림자 있음) 그 위 갑판에 그림을 덮는다
 const IMG_SIDE = { v2_galleon: "#5a3620", v2_drakkar: "#6b3f22", v2_trireme: "#6a4224", v2_junk: "#5e2a1c", v2_turtle: "#4f3421", v2_blackpearl: "#1c1a20" };   // 없으면 강철
 function buildImg(k, team) {
@@ -113,7 +123,7 @@ function buildImg(k, team) {
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(len, wid), deckM); sp.rotation.x = -Math.PI / 2; sp.position.y = deckY; body.add(sp);
   const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 40), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);
   for (const o of [keel, band, top]) { o.castShadow = true; o.receiveShadow = true; }
-  return { g, body, turs: [], mats: [deckM, sideM, hullM, ringM], hullM, sail: null };
+  return { g, body, turs: [], mats: [deckM, sideM, hullM, ringM], hullM, sail: null, tilt: { sp, len, wid, deckY } };
 }
 const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || LEG_BASE[k] || k; };
 // v0.8 지시 #104-2 변형 배 실루엣: 기본 배와 스킬 하나가 달라서, 그 능력을 겉모습으로도 보이게
@@ -554,6 +564,7 @@ G3D.setLite = function (v) { if (!R) return; lite = !!v; if (refl) { refl.visibl
 G3D.vis = () => { const f = T => { flowStep(T); return WFLOW.value.x; }, a = f(1.3), b = f(2.9); f(waterT.value);   // 1.1 자체 검사: 배 질감 · 반사 · 물결 흐름 · 입자 모양
   return { tex: Object.keys(SHIPTEX).length, refl: refl && refl.visible && water_U.uReflOn.value === 1 ? refl.getRenderTarget().width : 0, flow: a !== b && a >= 0 && a < .15 && b >= 0 && b < .15, kinds: !!(ptsN && ptsN.geometry.attributes.kind) }; };
 G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
+G3D.imgTilt = () => { for (const x of shipObj) if (x && x.m.tilt && x.m.g.visible) { const q = new THREE.Quaternion(); x.m.tilt.sp.getWorldQuaternion(q); return Math.round(Math.acos(new THREE.Vector3(0, 0, 1).applyQuaternion(q).y) * 180 / Math.PI); } return null; };   // 회귀 R32: 그림 갑판 기울기(도)
 G3D.liveShips = n => shipObj.filter((x, i) => x && x.m.g.visible && x.m.g.parent && (n == null || i >= n)).length;   // n 주면 n번 이후(이번 판에 없는 배)만   // 회귀 R28: 화면에 보이는 배 모델 수
 G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio(), progs: R.info.programs ? R.info.programs.length : 0 } : null;
 // Blender 로 만든 glb(models/make_models.py) 로 바꿔 끼우기. 하나라도 읽기에 실패하면 그 모델만 절차 모델 그대로 남는다
@@ -659,6 +670,7 @@ G3D.render = function (v, o) {
     md.g.position.set(s.x - Math.cos(ra) * rec, bob + (s.dive && !s.ph ? -L.hh - 1 : 0), s.y - Math.sin(ra) * rec);   // 1.2 반동은 쏜 방향(포탑 조준) 반대로(#124)
     if (md.glow) for (const sp of md.glow) sp.material.opacity = .6 + .4 * Math.sin(T * 7 + sp.position.x); md.g.rotation.set(0, -s.a, 0);
     md.body.rotation.set(Math.sin(T * 1.7 + i) * .03 + so.bank, 0, Math.sin(T * 1.3 + i * 2) * .025 + (s.dash || s.boost ? .06 : 0));
+    if (md.tilt && !s.dead) tiltImg(md, s);
     let alpha = s.ph ? .32 + .1 * Math.sin(T * 9) : s.dive ? .4 : s.inv ? .55 + .3 * Math.sin(T * 20) : 1;
     if (s.dead) { const u = sinkT / 2.4; md.g.position.y = -u * (L.hh + 16); md.body.rotation.set(u * .5, 0, u * .9); alpha = Math.max(0, 1 - Math.max(0, u - .55) / .45); }
     for (const m of md.mats) { m.transparent = alpha < 1; m.opacity = alpha; }

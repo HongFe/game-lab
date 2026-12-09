@@ -362,7 +362,7 @@ img.lo-img{object-fit:contain;width:58px;height:34px}
 .g-tile.lo-row.t-gold[aria-pressed="true"],.g-tile.lo-row.t-iron[aria-pressed="true"]{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 9%,transparent);box-shadow:0 0 0 1px var(--tc),0 0 18px 2px color-mix(in srgb,var(--tc) 55%,transparent)}
 .g-tile.lo-row[aria-pressed="true"] .lo-th{box-shadow:inset 0 0 0 1px var(--tc),0 0 12px color-mix(in srgb,var(--tc) 60%,transparent)}
 .g-tile.lo-row.locked{cursor:not-allowed}.g-tile.lo-row.locked .lo-th img,.g-tile.lo-row.locked .lo-mid,.g-tile.lo-row.locked .lo-bars{filter:saturate(.3) brightness(.6)}
-.lo-lock{flex:none;width:18px;height:18px;color:var(--ui-muted)}.lo-lock .ui-icon{width:18px;height:18px}
+.lo-lock{flex:none;width:18px;height:18px;color:var(--ui-muted)}.lo-buy{width:auto;height:auto;display:flex;flex-direction:column;align-items:center;gap:2px}.lo-buy b{font-size:12px;color:#ffcf4d;white-space:nowrap}.lo-lock .ui-icon{width:18px;height:18px}
 .lo-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .lo-id{display:flex;align-items:center;gap:6px}
 .lo-id b{font:900 var(--ui-t3)/1 var(--ui-font);letter-spacing:.02em}
@@ -1184,7 +1184,9 @@ const classOf = (s, v, L) => CLASS[classKey(s, v, L)];
 for (const w of Object.keys(MULT)) fillNew(MULT[w]); fillNew(SHIP_CLASS);   // v2.0 새 배는 기준 함종의 상성·클래스
 const VAR_KEYS = SHIP_KEYS.filter(k => VARS[k]);   // 변형 배가 있는 함종(새 배 8종은 없음)
 // v2.0.1 지시 #158 출전 준비: 시작 4척(갈레온·드래카르·거북선·유령 해적선)만 고를 수 있고 6척은 잠금 표시. 카드 그림 = v2 스프라이트(정사각), 테두리 = 황금여명(amber) / 철의황혼(보라 네온)
-const PICK_SHIPS = ["gal", "drak", "gbk", "gcor", "tri", "junk", "dd", "bb", "stlth", "rg"], PICK_OPEN = new Set(["gal", "drak", "gbk", "gcor"]);
+const PICK_SHIPS = ["gal", "drak", "tri", "junk", "gbk", "gcor", "dd", "bb", "stlth", "rg"], PICK_OPEN = new Set(["gal", "drak", "tri", "junk"]);   // v2.0.3 사용자 요청: 시작 무료 4척 = 역사 배 갈레온·드래카르·트리림·정크
+const SHIP_PRICE = { gbk: 300, gcor: 300, dd: 350, bb: 450, stlth: 550, rg: 600 };   // 나머지는 메달로 구매(save.ships 에 기록, 새 필드)
+const shipOpen = k => PICK_OPEN.has(k) || !!(save.ships && save.ships[k]);
 const SHIP_THUMB = { gal: "v2t_galleon", drak: "v2t_drakkar", gbk: "v2t_turtle", gcor: "v2t_blackpearl", tri: "v2t_trireme", junk: "v2t_junk", dd: "v2t_destroyer", bb: "v2t_battleship", stlth: "v2t_stealth", rg: "v2t_railgun" };
 const SHIP_TONE = { gal: "gold", drak: "gold", gbk: "gold", gcor: "gold", tri: "gold", junk: "gold", dd: "iron", bb: "iron", stlth: "iron", rg: "iron" };   // v1.5 출전 준비 4종만
 const SHIP_DEFAULT_W = { dd: "msl", cr: "gun", bb: "torp", ss: "mine", ff: "msl", mn: "torp", pt: "torp", bs: "coil" };   // v1.5 배별 기본 무기
@@ -4086,12 +4088,14 @@ function drawFort(c, I, f, T) {   // 섬 위 포탑: 팔각 기둥 + 깃발(주�
   // 포구 불빛: 중립이면 붉게 깜빡(포격 중)
   if (f.owner < 0) { c.fillStyle = `rgba(255,90,70,${.5 + .5 * Math.sin(T * 7)})`; c.beginPath(); c.arc(bx, by, 3 * _a.k, 0, 6.283); c.fill(); }
 }
+const ZONE_RINGS = false;   // v2.0.3 사용자 요청: 등대·거점·중앙 보급 점령 구역 원을 화면·미니맵에 그리지 않음(점령·보급 규칙은 그대로). 진행 고리(점령 중에만)는 남김
+const zoneOn = (x, y, r) => { camP(CAM, x, y, 0, _a); return onScreen(_a.x, _a.y, r * _a.k + 40); };   // 원 없이 '화면 안인가'만
 function drawFortZone(c, f, T, myTeam, me) {   // 바다 위 점령 원(채운 원 + 진행 고리) · 중립 포대 포격 범위는 내가 가까이 있을 때만 얇은 붉은 테
   const col = f.owner >= 0 ? TEAMC[f.owner] : "#ffffff";
-  if (f.owner < 0 && me && !me.dead && hyp(me.x - f.x, me.y - f.y) < FORT.nz + 80) { gCircle(c, f.x, f.y, FORT.nz); c.fillStyle = "rgba(255,70,60,.05)"; c.fill(); c.lineWidth = 1.5 / CAM.s0; c.strokeStyle = "rgba(255,110,90,.45)"; c.stroke(); }
-  gCircle(c, f.x, f.y, FORT.cap); c.fillStyle = f.owner >= 0 ? (f.owner === myTeam ? "rgba(77,155,255,.08)" : "rgba(255,93,93,.08)") : "rgba(255,255,255,.05)"; c.fill(); c.lineWidth = 2 / CAM.s0; c.strokeStyle = f.owner >= 0 ? (f.owner === myTeam ? "rgba(77,155,255,.5)" : "rgba(255,93,93,.5)") : "rgba(255,255,255,.35)"; c.stroke();
+  if (ZONE_RINGS && f.owner < 0 && me && !me.dead && hyp(me.x - f.x, me.y - f.y) < FORT.nz + 80) { gCircle(c, f.x, f.y, FORT.nz); c.fillStyle = "rgba(255,70,60,.05)"; c.fill(); c.lineWidth = 1.5 / CAM.s0; c.strokeStyle = "rgba(255,110,90,.45)"; c.stroke(); }
+  gCircle(c, f.x, f.y, FORT.cap); if (ZONE_RINGS) { c.fillStyle = f.owner >= 0 ? (f.owner === myTeam ? "rgba(77,155,255,.08)" : "rgba(255,93,93,.08)") : "rgba(255,255,255,.05)"; c.fill(); c.lineWidth = 2 / CAM.s0; c.strokeStyle = f.owner >= 0 ? (f.owner === myTeam ? "rgba(77,155,255,.5)" : "rgba(255,93,93,.5)") : "rgba(255,255,255,.35)"; c.stroke(); }
   if (f.lock > 0) { c.beginPath(); c.arc(0, 0, FORT.cap + 10, -Math.PI / 2, -Math.PI / 2 + f.lock / (f.lockMax || FORT.lock) * 6.283); c.lineWidth = 4 / CAM.s0; c.strokeStyle = "rgba(255,255,255,.75)"; c.stroke(); }   // 잠김 남은 시간(60초)
-  else if (canAttack(view, myTeam, f.i) && frontOf(view, myTeam) === f.i) { c.beginPath(); c.arc(0, 0, FORT.cap + 10, 0, 6.283); c.lineWidth = (2 + Math.sin(T * 5)) / CAM.s0; c.strokeStyle = "rgba(255,207,77,.6)"; c.stroke(); }   // 지금 공격할 등대
+  else if (ZONE_RINGS && canAttack(view, myTeam, f.i) && frontOf(view, myTeam) === f.i) { c.beginPath(); c.arc(0, 0, FORT.cap + 10, 0, 6.283); c.lineWidth = (2 + Math.sin(T * 5)) / CAM.s0; c.strokeStyle = "rgba(255,207,77,.6)"; c.stroke(); }   // 지금 공격할 등대
   if (Math.abs(f.prog) > .01 && Math.abs(f.prog) < .999 || (f.owner < 0 && Math.abs(f.prog) > .01)) { c.beginPath(); c.arc(0, 0, FORT.cap, -Math.PI / 2, -Math.PI / 2 + Math.abs(f.prog) * 6.283); c.lineWidth = 7 / CAM.s0; c.strokeStyle = f.prog > 0 ? TEAMC[0] : TEAMC[1]; c.stroke(); }
   void col; resetT(c);
 }
@@ -4315,13 +4319,13 @@ function groundFill(c, x, y, r, fill, stroke, lw) { camP(CAM, x, y, 0, _a); if (
 function drawV6Ground(c, T, me, myTeam) {
   REPAIR.at.forEach((R0, t) => { if (groundFill(c, R0[0], R0[1], REPAIR.r, t === myTeam ? `rgba(125,255,154,${.1 + .05 * Math.sin(T * 3)})` : "rgba(255,120,120,.06)", t === myTeam ? "rgba(125,255,154,.6)" : "rgba(255,120,120,.3)")) badge(c, R0[0], R0[1], 30, "wrench", t === myTeam ? "#7dff9a" : "#ff8a8a"); });
   for (const p of view.posts || []) { const own = p.owner < 0 ? null : p.owner === myTeam, col = own == null ? "233,238,242" : own ? "77,155,255" : "255,93,93";
-    if (!groundFill(c, p.x, p.y, POST.r, `rgba(${col},.1)`, `rgba(${col},.55)`)) continue;
+    if (!(ZONE_RINGS ? groundFill(c, p.x, p.y, POST.r, `rgba(${col},.1)`, `rgba(${col},.55)`) : zoneOn(p.x, p.y, POST.r))) continue;
     const pr = Math.abs(p.prog); if (pr > .02 && pr < .99) { gCircle(c, p.x, p.y, POST.r - 4); c.beginPath(); c.arc(0, 0, POST.r - 4, -Math.PI / 2, -Math.PI / 2 + pr * 6.283); c.lineWidth = 5 / CAM.s0; c.strokeStyle = p.prog > 0 === (myTeam === 0) ? "rgba(77,155,255,.9)" : "rgba(255,93,93,.9)"; c.stroke(); resetT(c); }
     badge(c, p.x, p.y, 34, "coins", own == null ? "#ffe08a" : own ? "#8fc6ff" : "#ff9a9a"); }
   for (const q of MARKETS) if (groundFill(c, q[0], q[1], MARKET.r, "rgba(180,100,255,.09)", "rgba(185,140,255,.55)")) badge(c, q[0], q[1], 36, "swords", "#c084fc", 1.15);
   if (me) for (const pd of PADS) if (pd.t === myTeam) { if (groundFill(c, pd.x, pd.y, 14, "rgba(255,255,255,.06)", pd.c, 2)) badge(c, pd.x, pd.y, 26, pd.ic, pd.c, .9); }
   const ca = CENTER.at[(view.cenN || 0) % 2];
-  if (view.cenT != null && view.cenT < CENTER.warn && !view.over) { const u = 1 - view.cenT / CENTER.warn; groundFill(c, ca[0], ca[1], 26 + 30 * (1 - u), `rgba(255,207,77,${.1 + .15 * u})`, `rgba(255,207,77,${.5 + .4 * Math.sin(T * 10)})`, 3);
+  if (view.cenT != null && view.cenT < CENTER.warn && !view.over) { const u = 1 - view.cenT / CENTER.warn; if (ZONE_RINGS) groundFill(c, ca[0], ca[1], 26 + 30 * (1 - u), `rgba(255,207,77,${.1 + .15 * u})`, `rgba(255,207,77,${.5 + .4 * Math.sin(T * 10)})`, 3);
     camP(CAM, ca[0], ca[1], 40, _a); if (onScreen(_a.x, _a.y)) { c.font = `900 18px ${FAM}`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.6)"; c.strokeText(Math.ceil(view.cenT), _a.x, _a.y); c.fillStyle = "#ffe08a"; c.fillText(Math.ceil(view.cenT), _a.x, _a.y); } }
   for (const cr of view.crates || []) if (cr.cen) { camP(CAM, cr.x, cr.y, 0, _a); camP(CAM, cr.x, cr.y, 170, _b); if (!onScreen(_a.x, _a.y, 60)) continue; const w = 16 * _a.k, gr = c.createLinearGradient(_a.x, _a.y, _b.x, _b.y);
     gr.addColorStop(0, cr.k === "elite" ? "rgba(200,160,255,.55)" : "rgba(255,214,110,.6)"); gr.addColorStop(1, "rgba(255,240,200,0)"); c.globalCompositeOperation = "lighter"; c.fillStyle = gr; c.beginPath(); c.moveTo(_a.x - w, _a.y); c.lineTo(_b.x - w * .4, _b.y); c.lineTo(_b.x + w * .4, _b.y); c.lineTo(_a.x + w, _a.y); c.closePath(); c.fill(); c.globalCompositeOperation = "source-over";
@@ -4397,7 +4401,7 @@ function drawArrows(c, T, me, myTeam) {
 // v0.9 첫 성공 안내: 금색 원(바닥) + 위아래로 뛰는 화살표, 화면 밖이면 가장자리 금색 화살
 function drawGuide(c, T, p) {
   const pu = .5 + .5 * Math.sin(T * 5);
-  if (groundFill(c, p.x, p.y, POST.r, `rgba(255,207,77,${.1 + .08 * pu})`, `rgba(255,214,110,${.65 + .3 * pu})`, 3)) {
+  if (ZONE_RINGS ? groundFill(c, p.x, p.y, POST.r, `rgba(255,207,77,${.1 + .08 * pu})`, `rgba(255,214,110,${.65 + .3 * pu})`, 3) : zoneOn(p.x, p.y, POST.r)) {
     camP(CAM, p.x, p.y, 40 + 8 * Math.sin(T * 6), _a); const x = _a.x, y = _a.y, k = 1.1;
     if (!(x > 20 && x < VW - 20 && y > hudB + 20 && y < VH - 20)) return drawGuideEdge(c, p, pu);   // 원은 걸쳐 보여도 가운데가 화면 밖이면 가장자리 화살
     c.fillStyle = "#ffcf4d"; c.strokeStyle = "rgba(40,24,0,.65)"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y + 12 * k); c.lineTo(x - 11 * k, y - 2 * k); c.lineTo(x - 4 * k, y - 2 * k); c.lineTo(x - 4 * k, y - 14 * k); c.lineTo(x + 4 * k, y - 14 * k); c.lineTo(x + 4 * k, y - 2 * k); c.lineTo(x + 11 * k, y - 2 * k); c.closePath(); c.stroke(); c.fill(); return; }
@@ -4427,14 +4431,14 @@ function drawMini(c, myTeam) {
   c.drawImage(miniCache.cc, r.x, r.y, r.w, r.h);
   const tgtI = frontOf(view, myTeam), tP = .5 + .5 * Math.sin(performance.now() / 180);
   for (const f of view.forts) { const [x, y] = miniXY(r, f.x, f.y), home = HOME.includes(f.i), hs = home ? 4.5 : 3.5;
-    if (f.i === tgtI && canAttack(view, myTeam, f.i)) { c.strokeStyle = `rgba(255,207,77,${.5 + .5 * tP})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7 + tP * 2, 0, 6.283); c.stroke(); }
+    if (ZONE_RINGS && f.i === tgtI && canAttack(view, myTeam, f.i)) { c.strokeStyle = `rgba(255,207,77,${.5 + .5 * tP})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7 + tP * 2, 0, 6.283); c.stroke(); }
     c.fillStyle = f.owner < 0 ? "#e9eef2" : f.owner === myTeam ? TEAMC[0] : TEAMC[1]; c.beginPath(); c.arc(x, y, hs, 0, 6.283); c.fill(); c.strokeStyle = "#0a1a2c"; c.lineWidth = 1; c.stroke();
     if (f.lock > 0) { c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, hs + 2.5, -Math.PI / 2, -Math.PI / 2 + f.lock / (f.lockMax || FORT.lock) * 6.283); c.stroke(); } }
   for (const cr of view.crates || []) { const [x, y] = miniXY(r, cr.x, cr.y); if (cr.cen) { c.fillStyle = `rgba(255,207,77,${.6 + .4 * tP})`; c.beginPath(); c.arc(x, y, 4 + tP * 1.5, 0, 6.283); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1; c.stroke(); } else { c.fillStyle = "#ffcf4d"; c.fillRect(x - 2, y - 2, 4, 4); } }
   for (const p of view.posts || []) { const [x, y] = miniXY(r, p.x, p.y); c.fillStyle = p.owner < 0 ? "#e9eef2" : p.owner === myTeam ? TEAMC[0] : TEAMC[1]; c.fillRect(x - 2.5, y - 2.5, 5, 5); c.strokeStyle = "#ffcf4d"; c.lineWidth = 1; c.strokeRect(x - 2.5, y - 2.5, 5, 5); }
   for (const q of MARKETS) { const [x, y] = miniXY(r, q[0], q[1]); c.fillStyle = "#c084fc"; c.beginPath(); c.moveTo(x, y - 3.5); c.lineTo(x + 3.5, y); c.lineTo(x, y + 3.5); c.lineTo(x - 3.5, y); c.closePath(); c.fill(); }
   { const R0 = REPAIR.at[myTeam], [x, y] = miniXY(r, R0[0], R0[1]); c.fillStyle = "#7dff9a"; c.fillRect(x - 3, y - 1, 6, 2); c.fillRect(x - 1, y - 3, 2, 6); }
-  if (view.cenT != null && view.cenT < CENTER.warn) { const ca = CENTER.at[(view.cenN || 0) % 2], [x, y] = miniXY(r, ca[0], ca[1]); c.strokeStyle = `rgba(255,207,77,${.5 + .5 * tP})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 5 + tP * 2, 0, 6.283); c.stroke(); }
+  if (ZONE_RINGS && view.cenT != null && view.cenT < CENTER.warn) { const ca = CENTER.at[(view.cenN || 0) % 2], [x, y] = miniXY(r, ca[0], ca[1]); c.strokeStyle = `rgba(255,207,77,${.5 + .5 * tP})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 5 + tP * 2, 0, 6.283); c.stroke(); }
   for (const p of view.proj) if (p.k === "nuke") { const [x, y] = miniXY(r, p.x, p.y); c.strokeStyle = p.team === myTeam ? "#ffcf4d" : "#ff3b3b"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, LSK.nuke.rad / AW * r.w, 0, 6.283); c.stroke(); }
   // 지금 보는 곳
   const cs = [camU(CAM, 0, hudB), camU(CAM, VW, hudB), camU(CAM, VW, VH), camU(CAM, 0, VH)];
@@ -4577,8 +4581,8 @@ function pickHtml() {
   const shipCards = PICK_SHIPS.map(k => {
     const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
     const bar = (lb, v, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${v}%;background:${c}"></b></i></span>`;
-    const lk = !PICK_OPEN.has(k);
-    return `<button class="g-tile lo-row t-${SHIP_TONE[k] || "gold"}${lk ? " locked" : ""}" data-s="${k}" data-dw="${dw}"${lk ? ` data-lock="1" aria-disabled="true"` : ""} aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}${lk ? " 잠김" : ""}"><span class="lo-th"><img src="${ART_URL[SHIP_THUMB[k]] || ""}" alt="" draggable="false">${lk ? I("lock") : ""}</span><span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span>${lk ? `<span class="lo-lock">${I("lock")}</span>` : `<span class="lo-radio"></span>`}</button>`;
+    const lk = !shipOpen(k), pr = SHIP_PRICE[k] || 0;
+    return `<button class="g-tile lo-row t-${SHIP_TONE[k] || "gold"}${lk ? " locked" : ""}" data-s="${k}" data-dw="${dw}"${lk ? ` data-lock="1" aria-disabled="true"` : ""} aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}${lk ? " 잠김" : ""}"><span class="lo-th"><img src="${ART_URL[SHIP_THUMB[k]] || ""}" alt="" draggable="false">${lk ? I("lock") : ""}</span><span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span>${lk ? `<span class="lo-lock lo-buy">${I("lock")}<b>${pr}</b></span>` : `<span class="lo-radio"></span>`}</button>`;
   }).join("");
   const invSlots = Array(6).fill(0).map((_, i) => {
     const wId = (save.inv || [])[i];
@@ -4613,7 +4617,12 @@ function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화�
 function bindPick(onChange) {
   document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
-    if (b.dataset.lock) { SFX.click(); UI.toast("잠긴 함선", 1100); if (GF) GF.bump(b, .97); return; }   // v2.0.1 지시 #158
+    if (b.dataset.lock) {   // v2.0.3 잠긴 배: 한 번 = 가격 안내, 3초 안에 한 번 더 = 메달로 구매
+      const k = b.dataset.s, pr = SHIP_PRICE[k] || 0;
+      if (!shellOk(pr)) { SFX.click(); UI.toast(`메달 ${pr} 필요`, 1300); if (GF) GF.bump(b, .97); return; }
+      if (b.dataset.arm && Date.now() - +b.dataset.arm < 3000) { shellPay(pr); save.ships = Object.assign({}, save.ships, { [k]: 1 }); save.lo.s = k; save.lo.v = 0; const dw = SHIP_DEFAULT_W[k]; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); SFX.buy(); UI.toast(`${LO_ROWS[k].id} 입항!`, 1400); loadout(); return; }
+      b.dataset.arm = Date.now(); SFX.click(); UI.toast(`메달 ${pr} · 한 번 더 누르면 구매`, 2600); if (GF) GF.bump(b, 1.03); return;
+    }
     SFX.click();
     if (b.dataset.s) { save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; const dw = b.dataset.dw; if (dw && WEAPONS[dw]) save.lo.w = dw; }   // v1.5 배 클릭 시 기본 무기 자동 장착
     if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
@@ -4634,7 +4643,7 @@ function bindPick(onChange) {
 function loadout() {
   mode = "menu";
   // v1.5: 4종 외 배 선택 시 cr로 초기화
-  if (!PICK_OPEN.has(save.lo.s) || save.lo.v) { save.lo.s = "gal"; save.lo.v = 0; const dw = SHIP_DEFAULT_W.gal; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }
+  if (!shipOpen(save.lo.s) || save.lo.v) { save.lo.s = "gal"; save.lo.v = 0; const dw = SHIP_DEFAULT_W.gal; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
   ${pickHtml()}
   <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`, { key: save.lo.s + "0", y: VW > VH && VH < 540 ? .55 : VW < 600 ? (VH < 720 ? .12 : .15) : .21, x: VW > VH && VH < 540 ? .22 : .5, lo: 1 });

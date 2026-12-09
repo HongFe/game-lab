@@ -168,6 +168,19 @@ async function runtime() {
         const before=m.ships.length;startLocal(9129);introT=0;cineOn=false;$("game").classList.remove("cine");$("vs").hidden=true;$("cine").hidden=true;await W(900);return {before,now:m.ships.length,stale:G3D.liveShips(m.ships.length)}})()`);
       ok("R28", r28.before > r28.now && r28.stale === 0, "다시 시작해도 지난 판 배 모델이 화면에 남지 않음(v2.0.2)", JSON.stringify(r28)); }
 
+    // R30 시작 무료 4척(갈레온·드래카르·트리림·정크), 나머지는 메달로 두 번 눌러 구매 (v2.0.3 사용자 요청)
+    { const r30 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));save.ships={};save.shell=0;mode="menu";loadout();await W(300);
+        const open=[...document.querySelectorAll('#box .lo-row[data-s]:not([data-lock])')].map(b=>b.dataset.s).join(",");
+        let b=document.querySelector('#box .lo-row[data-s="gbk"]');b.click();b.click();const poor=!(save.ships&&save.ships.gbk);
+        save.shell=1000;b=document.querySelector('#box .lo-row[data-s="gbk"]');b.click();b.click();await W(200);
+        const r={free:FREE,open,poor,bought:!!(save.ships&&save.ships.gbk),sel:save.lo.s,shell:save.shell,nowOpen:!document.querySelector('#box .lo-row[data-s="gbk"]').dataset.lock};save.ships={};save.lo.s="gal";persist();return r})()`);
+      ok("R30", r30.open === "gal,drak,tri,junk" && (r30.free || r30.poor) && r30.bought && r30.sel === "gbk" && r30.shell === (r30.free ? 1000 : 700) && r30.nowOpen, "시작 무료 4척 + 메달 구매(두 번 눌러 확정, 메달 부족이면 안 됨)", JSON.stringify(r30)); }
+    // R31 점령 구역 원(등대·거점·중앙 보급)을 그리지 않음 — 점령 규칙은 그대로
+    { const r31 = await ev(`ZONE_RINGS === false && typeof POST.r === "number" && typeof FORT.cap === "number"`); ok("R31", r31, "점령 구역 원 끔(ZONE_RINGS=false), 점령 반경 값은 유지"); }
+    // R32 그림 배 갑판이 카메라 쪽으로 약 15° 기울어 그려짐
+    { await start(9132); await ev(`(()=>{const s=meShip();s.L=null;s.s="gal";s.dead=0;})()`); await sleep(400); const tl = await ev("G3D.imgTilt()");
+      ok("R32", tl != null && tl >= 12 && tl <= 18, "그림 배 갑판 카메라 쪽 15° 기울임(아이소메트릭 느낌)", "기울기 " + tl + "°"); }
+
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();
   } catch (e) { rec("RT", "FAIL", "화면 검사 실행 오류", String(e && e.message || e)); }
