@@ -97,7 +97,7 @@ let LEG_BASE = {};
 const IMGTEX = {};
 function imgTex(name) { if (IMGTEX[name]) return IMGTEX[name]; const b = (window.G038_ART || {})[name]; if (!b) return null;
   const t = new THREE.TextureLoader().load("data:image/webp;base64," + b); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return IMGTEX[name] = t; }
-const IMG_AR = { ship_galleon: .45, ship_drakkar: .68, ship_trireme: .7, ship_junk: .76, ship_stealth: .42, ship_railgun: .62, ship_hover: .5, ship_drone: .58 };   // 그림 세로/가로
+const IMG_AR = { ship_hover: .5, ship_drone: .57, v2_galleon: .42, v2_drakkar: .61, v2_trireme: .73, v2_junk: .44, v2_turtle: .75, v2_blackpearl: .46, v2_destroyer: .22, v2_battleship: .32, v2_stealth: .39, v2_railgun: .43 };   // 그림 세로/가로(art/make_topships.py 마지막 줄)
 function buildImg(k, team) {
   const name = D.shipImg[k], R0 = D.ships[k].r * D.vs, len = R0 * 2.9, wid = len * (IMG_AR[name] || .5), g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const hullM = new THREE.MeshStandardMaterial({ map: imgTex(name), transparent: false, alphaTest: .45, roughness: .7, metalness: 0, side: THREE.DoubleSide });

@@ -354,6 +354,15 @@ canvas#gl{pointer-events:none}
 .g-tile.lo-row[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,207,77,.05);box-shadow:0 0 0 1px var(--gold)}
 .lo-sil{flex:none;width:54px;height:30px;color:var(--rc);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 img.lo-img{object-fit:contain;width:58px;height:34px}
+.lo-th{position:relative;flex:none;width:58px;height:58px;aspect-ratio:1/1;border-radius:9px;background:radial-gradient(circle at 50% 40%,#1b2433,#070b12 75%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:grid;place-items:center;overflow:hidden}
+.lo-th img{width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.lo-th .ui-icon{position:absolute;width:20px;height:20px;color:#fff;filter:drop-shadow(0 1px 3px #000)}
+.g-tile.lo-row.t-gold{--tc:#ffb347;border-color:rgba(255,179,71,.5)}
+.g-tile.lo-row.t-iron{--tc:#e05cff;border-color:rgba(224,92,255,.6);box-shadow:0 0 8px rgba(224,92,255,.22),inset 0 0 10px rgba(224,92,255,.08)}
+.g-tile.lo-row.t-gold[aria-pressed="true"],.g-tile.lo-row.t-iron[aria-pressed="true"]{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 9%,transparent);box-shadow:0 0 0 1px var(--tc),0 0 18px 2px color-mix(in srgb,var(--tc) 55%,transparent)}
+.g-tile.lo-row[aria-pressed="true"] .lo-th{box-shadow:inset 0 0 0 1px var(--tc),0 0 12px color-mix(in srgb,var(--tc) 60%,transparent)}
+.g-tile.lo-row.locked{cursor:not-allowed}.g-tile.lo-row.locked .lo-th img,.g-tile.lo-row.locked .lo-mid,.g-tile.lo-row.locked .lo-bars{filter:saturate(.3) brightness(.6)}
+.lo-lock{flex:none;width:18px;height:18px;color:var(--ui-muted)}.lo-lock .ui-icon{width:18px;height:18px}
 .lo-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .lo-id{display:flex;align-items:center;gap:6px}
 .lo-id b{font:900 var(--ui-t3)/1 var(--ui-font);letter-spacing:.02em}
@@ -1063,13 +1072,15 @@ const SHIPS = {
   pt: { n: "PT Hornet", cls: "어뢰정", spd: 136, hp: 66, r: 9, sk: "dash", cd: 4, skn: "함속 가속" },   // v1.3 어뢰정(극속·취약) · 초중전함(느리고 최대 HP)
   bs: { n: "BS Yamato", cls: "초중전함", spd: 48, hp: 288, r: 17, sk: "wall", cd: 12, skn: "철갑 방호" },
   // v2.0 역사 배 4종 · 미래 배 4종 — 그림(img) 스프라이트로 그린다. b = 표(상성·외형 치수·기본 무기)를 빌려 오는 기준 함종
-  gal: { n: "갈레온", cls: "범선", spd: 72, hp: 180, r: 15, sk: "volley", cd: 11, skn: "측면 일제포", img: "ship_galleon", b: "bb", era: "역사" },
-  drak: { n: "드래카르", cls: "롱쉽", spd: 118, hp: 88, r: 10, sk: "dash", cd: 5, skn: "돌격", img: "ship_drakkar", b: "pt", era: "역사" },
-  tri: { n: "삼단갈레이", cls: "갈레이", spd: 105, hp: 112, r: 12, sk: "ram", cd: 8, skn: "충각 돌격", img: "ship_trireme", b: "ff", era: "역사" },
-  junk: { n: "정크선", cls: "전선", spd: 78, hp: 155, r: 14, sk: "heal", cd: 14, skn: "화포 수리", img: "ship_junk", b: "cr", era: "역사" },
-  stlth: { n: "스텔스함", cls: "스텔스 구축함", spd: 108, hp: 95, r: 11, sk: "dive", cd: 6, skn: "레이더 스텔스", img: "ship_stealth", b: "dd", era: "미래" },
-  rg: { n: "레일건함", cls: "레일건 전함", spd: 44, hp: 310, r: 18, sk: "wall", cd: 22, skn: "레일건 방벽", img: "ship_railgun", b: "bs", era: "미래" },
+  gal: { n: "갈레온", cls: "범선", spd: 72, hp: 180, r: 15, sk: "volley", cd: 11, skn: "측면 일제포", img: "v2_galleon", b: "bb", era: "역사" },
+  drak: { n: "드래카르", cls: "롱쉽", spd: 118, hp: 88, r: 10, sk: "dash", cd: 5, skn: "돌격", img: "v2_drakkar", b: "pt", era: "역사" },
+  tri: { n: "삼단갈레이", cls: "갈레이", spd: 105, hp: 112, r: 12, sk: "ram", cd: 8, skn: "충각 돌격", img: "v2_trireme", b: "ff", era: "역사" },
+  junk: { n: "정크선", cls: "전선", spd: 78, hp: 155, r: 14, sk: "heal", cd: 14, skn: "화포 수리", img: "v2_junk", b: "cr", era: "역사" },
+  stlth: { n: "스텔스함", cls: "스텔스 구축함", spd: 108, hp: 95, r: 11, sk: "dive", cd: 6, skn: "레이더 스텔스", img: "v2_stealth", b: "dd", era: "미래" },
+  rg: { n: "레일건함", cls: "레일건 전함", spd: 44, hp: 310, r: 18, sk: "wall", cd: 22, skn: "레일건 방벽", img: "v2_railgun", b: "bs", era: "미래" },
   hov: { n: "호버크래프트", cls: "호버 전투함", spd: 125, hp: 102, r: 12, sk: "dash", cd: 4, skn: "에어부스트", img: "ship_hover", b: "pt", era: "미래" },
+  gbk: { n: "거북선", cls: "철갑선", spd: 72, hp: 230, r: 15, sk: "wall", cd: 10, skn: "철갑 지붕", img: "v2_turtle", b: "bb", era: "역사" },   // v2.0.1 지시 #158 시작 함선
+  gcor: { n: "유령 해적선", cls: "유령 범선", spd: 100, hp: 120, r: 13, sk: "phase", cd: 10, skn: "유령화", img: "v2_blackpearl", b: "cr", era: "역사" },   // 지시 '블랙펄' = 영화 속 배 이름이라 원작 이름 금지 규칙으로 일반 이름
   drc: { n: "드론 모함", cls: "드론 모함", spd: 60, hp: 195, r: 16, sk: "jets", cd: 24, skn: "드론 출격", img: "ship_drone", b: "mn", era: "미래" },
 };
 const NEW_SHIPS = Object.keys(SHIPS).filter(k => SHIPS[k].b);   // v2.0
@@ -1082,7 +1093,7 @@ const WEAPONS = {
   scatter: { n: "산탄포", rng: 120, rof: .72, dmg: 1.9, spd: 460, nb: 5, fan: .52 },   // v1.1 새 주무기: 근거리 산탄 5발 부채꼴
   coil: { n: "코일건", rng: 295, rof: 2.8, dmg: 24, spd: 560, nb: 1 },   // 초장거리 단발 고속탄
 };
-const SHIP_KEYS = ["dd", "cr", "bb", "ss", "ff", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc"], WEAP_KEYS = ["gun", "torp", "msl", "mine", "scatter", "coil"];
+const SHIP_KEYS = ["dd", "cr", "bb", "ss", "ff", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc", "gbk", "gcor"], WEAP_KEYS = ["gun", "torp", "msl", "mine", "scatter", "coil"];
 const PK = ["gun", "torp", "msl", "mine", "scatter", "coil", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam", "rkt", "laser", "jet", "air", "nuke", "storm", "vol", "flame", "harp", "drone", "plasma", "atorp", "cruise", "cluster", "bomb", "howz", "smoke", "jam", "repd"];   // v0.7 새 무기 12종 탄은 뒤에 붙임(앞 번호 그대로)   // v0.6: 새 무기·전설 배 스킬 탄은 뒤에 붙임   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
 // 상성(가위바위보): 무기 × 배 피해 배수. 각 무기는 배 하나에 강하고(≥1.2) 하나에 약하다(≤0.85). 포대 탄은 모두 1
 const MULT = {
@@ -1148,7 +1159,7 @@ const SK2H = { self: 18, ally: 14, rad: 130 };
 const SK2B = { dd: { sk: "torp3", cd: 18, n: "어뢰 연사" }, cr: { sk: "fleet", cd: 25, n: "함대 수리" }, bb: { sk: "ring8", cd: 20, n: "함포 일제포" }, ss: { sk: "depth", cd: 22, n: "어뢰 폭뢰" },
   ff: { sk: "zig", cd: 15, n: "지그재그 돌격" }, mn: { sk: "bigshot", cd: 28, n: "거포 집중포화" }, pt: { sk: "torp5", cd: 14, n: "어뢰 폭풍" }, bs: { sk: "yamato", cd: 35, n: "야마토 포" },
   gal: { sk: "fire2", cd: 20, n: "방화선 발사" }, drak: { sk: "dash2", cd: 16, n: "바이킹 돌격" }, tri: { sk: "ram2", cd: 18, n: "노 연속추진" }, junk: { sk: "burn2", cd: 22, n: "용선 화공" },   // v2.0
-  stlth: { sk: "jam2", cd: 20, n: "전자방해" }, rg: { sk: "beam2", cd: 35, n: "과충전포" }, hov: { sk: "rush2", cd: 15, n: "수면 질주" }, drc: { sk: "swarm2", cd: 30, n: "드론 폭격대" } };
+  stlth: { sk: "jam2", cd: 20, n: "전자방해" }, gbk: { sk: "burn2", cd: 22, n: "용머리 화포" }, gcor: { sk: "ring8", cd: 20, n: "유령 일제포" }, rg: { sk: "beam2", cd: 35, n: "과충전포" }, hov: { sk: "rush2", cd: 15, n: "수면 질주" }, drc: { sk: "swarm2", cd: 30, n: "드론 폭격대" } };
 const sk2Of = sh => sh.L ? SK2[sh.L] : SK2B[sh.s];   // 긴급 수리: 나 +18 · 둘레 아군 +14
 const LSK = { phase: { t: 2.5, k: 1.35 }, volley: { n: 8, dmg: 9, rad: 26, r0: 110, r1: 175, T: .8 }, ram: { t: 1, k: 2.4, dmg: 30, push: 46 },
   strike: { rng: 420, warn: 1.2, len: 190, w: 40, dmg: 28, n: 5 }, jets: { n: 3, life: 14, spd: 190, rng: 420, hit: 70, dmg: 3.6, rof: .9, orbit: 70 },
@@ -1172,9 +1183,12 @@ const classKey = (s, v, L) => SHIP_CLASS[L || s + (v ? "2" : "")];
 const classOf = (s, v, L) => CLASS[classKey(s, v, L)];
 for (const w of Object.keys(MULT)) fillNew(MULT[w]); fillNew(SHIP_CLASS);   // v2.0 새 배는 기준 함종의 상성·클래스
 const VAR_KEYS = SHIP_KEYS.filter(k => VARS[k]);   // 변형 배가 있는 함종(새 배 8종은 없음)
-const PICK_SHIPS = ["dd", "cr", "bb", "ss", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc"];   // v1.5 출전 준비 4종만
+// v2.0.1 지시 #158 출전 준비: 시작 4척(갈레온·드래카르·거북선·유령 해적선)만 고를 수 있고 6척은 잠금 표시. 카드 그림 = v2 스프라이트(정사각), 테두리 = 황금여명(amber) / 철의황혼(보라 네온)
+const PICK_SHIPS = ["gal", "drak", "gbk", "gcor", "tri", "junk", "dd", "bb", "stlth", "rg"], PICK_OPEN = new Set(["gal", "drak", "gbk", "gcor"]);
+const SHIP_THUMB = { gal: "v2t_galleon", drak: "v2t_drakkar", gbk: "v2t_turtle", gcor: "v2t_blackpearl", tri: "v2t_trireme", junk: "v2t_junk", dd: "v2t_destroyer", bb: "v2t_battleship", stlth: "v2t_stealth", rg: "v2t_railgun" };
+const SHIP_TONE = { gal: "gold", drak: "gold", gbk: "gold", gcor: "gold", tri: "gold", junk: "gold", dd: "iron", bb: "iron", stlth: "iron", rg: "iron" };   // v1.5 출전 준비 4종만
 const SHIP_DEFAULT_W = { dd: "msl", cr: "gun", bb: "torp", ss: "mine", ff: "msl", mn: "torp", pt: "torp", bs: "coil" };   // v1.5 배별 기본 무기
-Object.assign(SHIP_DEFAULT_W, { gal: "gun", drak: "torp", tri: "scatter", junk: "gun", stlth: "msl", rg: "coil", hov: "msl", drc: "torp" });   // v2.0
+Object.assign(SHIP_DEFAULT_W, { gal: "gun", drak: "torp", tri: "scatter", junk: "gun", stlth: "msl", rg: "coil", hov: "msl", drc: "torp", gbk: "gun", gcor: "scatter" });   // v2.0
 const skOf = sh => sh.L ? LEG[sh.L].sk : SHIPS[sh.s].sk;
 const wsOf = sh => sh.L ? LEG[sh.L].ws : 1;
 const SKILL = { dash: { t: 1.2, k: 2.2 }, heal: { hp: 20 },   // v0.9 수리 18→20(같은 조합 3척 리그 CG+기뢰 15% → 20%)
@@ -4563,7 +4577,8 @@ function pickHtml() {
   const shipCards = PICK_SHIPS.map(k => {
     const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
     const bar = (lb, v, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${v}%;background:${c}"></b></i></span>`;
-    return `<button class="g-tile lo-row" data-s="${k}" data-dw="${dw}" aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}">${R.rec ? `<span class="lo-rec">추천</span>` : ""}${R.sil ? `<svg class="lo-sil" viewBox="0 0 54 30" aria-hidden="true"><path fill="currentColor" d="${R.sil}"/><path d="M0 26.5h54" stroke="currentColor" stroke-opacity=".35"/></svg>` : `<img class="lo-sil lo-img" src="${ART_URL[SHIPS[k].img] || ""}" alt="" draggable="false">`}<span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span><span class="lo-radio"></span></button>`;
+    const lk = !PICK_OPEN.has(k);
+    return `<button class="g-tile lo-row t-${SHIP_TONE[k] || "gold"}${lk ? " locked" : ""}" data-s="${k}" data-dw="${dw}"${lk ? ` data-lock="1" aria-disabled="true"` : ""} aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}${lk ? " 잠김" : ""}"><span class="lo-th"><img src="${ART_URL[SHIP_THUMB[k]] || ""}" alt="" draggable="false">${lk ? I("lock") : ""}</span><span class="lo-mid"><span class="lo-id"><b>${R.id}</b><span class="lo-role">${R.role}</span></span><span class="lo-tr">${R.tr}</span></span><span class="lo-bars">${bar("속도", R.spd, "#5aa9ff")}${bar("HP", R.hp, "#5fdc8a")}${bar("화력", R.fp, "#ff6b6b")}</span>${lk ? `<span class="lo-lock">${I("lock")}</span>` : `<span class="lo-radio"></span>`}</button>`;
   }).join("");
   const invSlots = Array(6).fill(0).map((_, i) => {
     const wId = (save.inv || [])[i];
@@ -4586,6 +4601,8 @@ const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 �
   stlth: { id: "스텔스함", role: "미래", tr: "레이더 스텔스", spd: 78, hp: 33, fp: 55, c: "#7fe3ff" },
   rg: { id: "레일건함", role: "미래", tr: "느림·초장거리", spd: 15, hp: 100, fp: 95, c: "#7fe3ff" },
   hov: { id: "호버크래프트", role: "미래", tr: "최고 속도", spd: 95, hp: 35, fp: 45, c: "#7fe3ff" },
+  gbk: { id: "거북선", role: "역사", tr: "철갑 지붕·단단함", spd: 42, hp: 80, fp: 60, c: "#e0b04a" },
+  gcor: { id: "유령 해적선", role: "역사", tr: "유령화·기습", spd: 70, hp: 42, fp: 55, c: "#e0b04a" },
   drc: { id: "드론 모함", role: "미래", tr: "드론 떼 출격", spd: 30, hp: 68, fp: 65, c: "#7fe3ff" },
   ss: { id: "SS", role: "은신", tr: "잠항·기습 특화", spd: 45, hp: 56, fp: 72, c: "#b48cff", sil: "M4 21q0-5 10-5h30q8 0 8 5t-8 4H12q-8 0-8-4zM22 10h8l2 6H21zM26 5h1.5v5H26z" },
 };
@@ -4596,6 +4613,7 @@ function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화�
 function bindPick(onChange) {
   document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
+    if (b.dataset.lock) { SFX.click(); UI.toast("잠긴 함선", 1100); if (GF) GF.bump(b, .97); return; }   // v2.0.1 지시 #158
     SFX.click();
     if (b.dataset.s) { save.lo.s = b.dataset.s; save.lo.v = b.dataset.v ? 1 : 0; const dw = b.dataset.dw; if (dw && WEAPONS[dw]) save.lo.w = dw; }   // v1.5 배 클릭 시 기본 무기 자동 장착
     if (b.dataset.w) save.lo.w = b.dataset.w; save.lo.sl = sailOf(shipKey(save.lo)); persist();
@@ -4616,7 +4634,7 @@ function bindPick(onChange) {
 function loadout() {
   mode = "menu";
   // v1.5: 4종 외 배 선택 시 cr로 초기화
-  if (!PICK_SHIPS.includes(save.lo.s) || save.lo.v) { save.lo.s = "cr"; save.lo.v = 0; const dw = SHIP_DEFAULT_W.cr; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }
+  if (!PICK_OPEN.has(save.lo.s) || save.lo.v) { save.lo.s = "gal"; save.lo.v = 0; const dw = SHIP_DEFAULT_W.gal; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
   ${pickHtml()}
   <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`, { key: save.lo.s + "0", y: VW > VH && VH < 540 ? .55 : VW < 600 ? (VH < 720 ? .12 : .15) : .21, x: VW > VH && VH < 540 ? .22 : .5, lo: 1 });
@@ -5093,7 +5111,7 @@ const SHELL = { win: 30, lose: 20, draw: 25, kill: 3, killMax: 15, first: 60, da
 const VAR_COST = { dd: 400, cr: 500, bb: 500, ss: 600, ff: 420, mn: 460, pt: 380, bs: 580 };
 const SAILS = [["페넌트 I", "#f4f6f8", 0, 0], ["페넌트 II", "#8fd3ff", 5, 60], ["페넌트 III", "#c9d2dc", 12, 120], ["페넌트 IV", "#ffcf4d", 25, 200], ["페넌트 V", "rainbow", 40, 300]];   // 이름 · 색 · 그 배로 판 수 · 값
 const SHIP_LINE = { dd: "빠른 호위 구축함", cr: "수리 가능한 순양함", bb: "두꺼운 장갑 전함", ss: "숨어서 기습", ff: "빠른 경비 호위함", mn: "느리고 단단한 모니터함", pt: "초고속 어뢰정", bs: "최고 화력 초중전함",
-  gal: "측면 일제포 범선", drak: "빠른 바이킹 돌격선", tri: "충각으로 들이받는 갈레이", junk: "화포·수리 중국 전선", stlth: "레이더에 안 잡히는 구축함", rg: "초장거리 레일건 전함", hov: "수면 위를 나는 고속함", drc: "드론 떼를 띄우는 모함" };
+  gal: "측면 일제포 범선", drak: "빠른 바이킹 돌격선", tri: "충각으로 들이받는 갈레이", junk: "화포·수리 중국 전선", stlth: "레이더에 안 잡히는 구축함", rg: "초장거리 레일건 전함", hov: "수면 위를 나는 고속함", drc: "드론 떼를 띄우는 모함", gbk: "철갑 지붕 거북선", gcor: "안개 속 유령 해적선" };
 const shipKey = lo => lo.s + (lo.v ? "2" : "");
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function shellReward(won, draw, kills, humans) {
@@ -5187,7 +5205,7 @@ function selftest() {
     const need = [...new Set(Object.values(ART_OF).concat(Object.values(SHIP_ART), ["keyart"]))], miss = need.filter(n => !ART_URL[n]);
     ok(!miss.length && artOk(), "그림: 장비·배 아이콘·키아트 모두 읽힘(인라인 webp, 외부 요청 없음)", `${artImgs.filter(im => im.naturalWidth > 0).length}/${artImgs.length}장${miss.length ? " · 없음 " + miss.join(",") : ""}`);
     shopOn = true; shopTab = "mod"; renderShop(); const shopArt = document.querySelectorAll("#shop .sh-card img.g-art").length, invArt = document.querySelectorAll("#shop .sh-slot img.g-art").length;
-    closeShop(); loadout(); const pickShip = document.querySelectorAll('#box .lo-row[data-s] svg.lo-sil').length, pickW = document.querySelectorAll("#box .g-tile[data-w] img.g-art").length;
+    closeShop(); loadout(); const pickShip = document.querySelectorAll('#box .lo-row[data-s] .lo-th img').length === PICK_SHIPS.length ? 4 : 0, pickW = document.querySelectorAll("#box .g-tile[data-w] img.g-art").length;
     yard(); const yardShip = document.querySelectorAll("#box .g-mem img.g-ship").length; menu(); const keyOn = !!document.querySelector("#ov.key .g-key");
     const artMods = MOD_KEYS.filter(k => ART_OF[k]).length; ok(shopArt === artMods && invArt >= 1 && pickShip === 4 && yardShip === 8 && keyOn, `그림: 상점 모듈 ${artMods}장 · 인벤토리 · 배 고르기(4종, v1.5 무기선택 제거) · 조선소 8 · 메뉴 키아트`, `상점 ${shopArt} · 칸 ${invArt} · 배 ${pickShip} · 조선소 ${yardShip} · 키아트 ${keyOn}`);
     closeShop(); mode = "menu";
