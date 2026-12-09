@@ -124,7 +124,7 @@ async function runtime() {
     await start(9102);
     const buy = await ev(`(async()=>{const s=meShip();const mk=MARKETS[1];s.x=mk[0];s.y=mk[1];s.vx=s.vy=0;s.gold=99999;s.inf=1;await new Promise(r=>setTimeout(r,200));
       openShop(false,"ship");shopTab="ship";renderShop();const c=document.querySelector('#shop .sh-card.leg[data-it="bismarck"]:not(.no)')||document.querySelector('#shop .sh-card.leg:not(.no)');
-      const it=c&&c.dataset.it;if(c)c.click();await new Promise(r=>setTimeout(r,300));if(c&&!meShip().L&&c.isConnected)c.click();await new Promise(r=>setTimeout(r,300));
+      const it=c&&c.dataset.it;if(c)c.click();await new Promise(r=>setTimeout(r,120));const bb=document.querySelector('#shop [data-buy]');if(bb)bb.click();await new Promise(r=>setTimeout(r,480));
       return {it,L:meShip().L||null,shopAt600:shopOn}})()`);
     await sleep(1500);                                                                     // 구매 뒤 약 2.1초
     const st2 = await ev(`({shop:shopOn,pads:$("pads").hidden,top:${topAt}})`);
@@ -191,6 +191,27 @@ async function runtime() {
     // R36 예전 저장값(목록에서 빠진 배 gal·구매한 gbk·변형)이 남아 있어도 출전 목록 안의 배로 옮겨지고 선택 표시가 있음 (Codex 검수 v2.1)
     { const r36 = await ev(`(async()=>{const out=[];for(const [s,v,sh] of [["gal",0,{}],["gbk",0,{gbk:1}],["dd",1,{}]]){save.lo.s=s;save.lo.v=v;save.ships=sh;mode="menu";loadout();await new Promise(r=>setTimeout(r,200));out.push(save.lo.s+(save.lo.v?"V":"")+":"+!!document.querySelector('#box .lo-row[data-s][aria-pressed="true"]'));}save.ships={};save.lo.s="dd";save.lo.v=0;persist();return out.join(",")})()`);
       ok("R36", r36 === "dd:true,dd:true,dd:true", "목록 밖 예전 저장 배 → 출전 목록 첫 배(dd)로 이관, 선택 표시 있음", r36); }
+
+    // R37 장갑 단계: Lv.1 에서 Lv.3 카드를 눌러도 Lv.2 가 사지지 않음(카드 단계 = 요청 단계, 로직도 현재+1 만) — P1-A
+    { await start(9137); const r37 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=2000;me.hull=1;openShop(false,"hull");shopTab="hull";renderShop();await W(80);
+        const c3=document.querySelector('#shop .sh-card[data-it="hull3"]');c3&&c3.click();await W(60);const b=document.querySelector('#shop [data-buy]');b&&b.click();await W(400);const h1=me.hull;
+        const lg=[shopDo(m,me,{k:"buy",it:"hull",lv:3}),me.hull];closeShop();return {h1,lg:lg.join(":")}})()`);
+      ok("R37", r37.h1 === 1 && r37.lg === "seq:1", "Lv.1 에서 Lv.3 카드 → 구매 안 됨(UI) · 로직 lv:3 요청 거부(seq)", JSON.stringify(r37)); }
+    // R38~R41 보급소 구매 흐름(P1-B): 카드 = 선택 → 비교 패널 → 구매 버튼, 교체 차감 한 줄, 성공 연출(크레딧 감소 → 슬롯 점등 → 장착음)
+    { await start(9138);
+      const r38 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.sec=null;openShop(false,"mid");shopTab="mid";renderShop();await W(80);
+        const c=document.querySelector('#shop .sh-card[data-it="mg"]');c.click();await W(250);const g1=me.gold,sec1=me.sec,panel=!!document.querySelector('#shop .sh-cmp [data-buy]'),txt=(document.querySelector('#shop .sh-cmp')||{}).textContent||"";
+        document.querySelector('#shop [data-buy]').click();await W(260);const anim=!!goldAnim;await W(300);const lit=!!document.querySelector('#shop .sh-slot.lit');await W(400);return {g1,sec1,panel,txt,sec:me.sec,spent:1000-me.gold,anim,lit}})()`);
+      ok("R38", Math.abs(r38.g1 - 1000) < 5 && r38.sec1 === null && r38.panel && r38.sec === "mg" && r38.spent > 0 && r38.anim && r38.lit, "첫 구매: 카드 한 번은 선택만(비교 패널+구매 버튼), 구매 → 크레딧 감소 연출 + 슬롯 점등", JSON.stringify(r38));
+      const r39 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;openShop(false,"long");shopTab="long";renderShop();await W(80);
+        const c=document.querySelector('#shop .sh-card[data-it="arc"]');c.click();await W(120);const txt=(document.querySelector('#shop .sh-cmp')||{}).textContent||"",q=buyQuote(me,{k:"buy",it:"arc"});
+        document.querySelector('#shop [data-buy]').click();await W(400);return {txt,net:q.net,refund:q.refund,cost:q.cost,sec:me.sec,spent:1000-me.gold}})()`);
+      ok("R39", r39.sec === "arc" && r39.refund > 0 && r39.txt.includes("매각 " + r39.refund) && r39.txt.includes(r39.net + " 차감") && Math.abs(r39.spent - r39.net) < 4, "보조 무기 교체: 결제 전 「새 값 − 매각 = 차감」 한 줄, 실제 차감 = 표시값", JSON.stringify(r39));
+      const r40 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();me.inf=0;me.gold=1000;me.hull=1;openShop(false,"hull");shopTab="hull";renderShop();await W(80);
+        document.querySelector('#shop .sh-card[data-it="hull2"]').click();await W(80);document.querySelector('#shop [data-buy]').click();await W(400);return me.hull})()`);
+      ok("R40", r40 === 2, "선체 강화: Lv.2 카드 선택 → 구매 → Lv.2", "Lv." + r40);
+      await ev("closeShop()"); await sleep(150); const sh41 = await ev(`({on:shopOn,pads:!$("pads").hidden})`), mv41 = await dragMove();
+      ok("R41", !sh41.on && sh41.pads && mv41 > 5, "상점 닫은 직후 조종 복귀(패드 보임·드래그로 이동)", JSON.stringify(sh41) + " 이동 " + mv41.toFixed(0)); }
 
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();
