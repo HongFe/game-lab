@@ -188,6 +188,11 @@ async function runtime() {
     { await start(9134); const r34 = await ev(`(async()=>{const me=meShip();onEv("boom",{k:"gun",d:2,x:me.x+40,y:me.y-60});onEv("boom",{k:"torp",x:me.x-40,y:me.y-60});const ks=fx.cards.map(q=>q.k).sort().join(",");await new Promise(r=>setTimeout(r,120));return {ks,art:!!(ART_URL.fx_boom&&ART_URL.fx_splash)}})()`);
       ok("R34", r34.art && r34.ks.includes("fx_boom") && r34.ks.includes("fx_splash"), "포격 = fx_boom · 어뢰 = fx_splash 그림 이펙트(v2.0.4)", JSON.stringify(r34)); }
 
+    // R35 그림 배 포탑(지시 #164): 레일건함 = 포탑 1개, 가까운 적 쪽으로 돎(3D) + 2D 표 값
+    { await start(9135); const r35 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const s=meShip();s.L=null;s.s="rg";s.dead=0;s.a=0;const e=m.ships.find(o=>o.team!==s.team);m.ships.forEach(o=>{if(o.team!==s.team&&o!==e)o.dead=9;});e.dead=0;e.dive=0;e.x=s.x;e.y=s.y+200;await W(300);
+        const want=+(-(Math.atan2(e.y-s.y,e.x-s.x)-s.a)).toFixed(2),t=G3D.imgTurs();return {t,want,ta:+turAim(s).toFixed(2),tab:IMG_TUR.v2_battleship.length+","+IMG_TUR.v2_destroyer.length+","+IMG_TUR.v2_railgun.length,none:["v2_galleon","v2_trireme","v2_junk","v2_drakkar","v2_carrier"].every(k=>!IMG_TUR[k])}})()`);
+      ok("R35", r35.t && r35.t.n === 1 && r35.tab === "3,1,1" && r35.none && Math.abs(Math.abs(r35.t.rz) - Math.abs(r35.ta)) < .35, "그림 배 포탑: 레일건 1 · 전함 3 · 구축함 1, 범선·항모 없음, 가까운 적 쪽으로 회전(v2.0.6)", JSON.stringify(r35)); }
+
     ok("R99", errors.length === 0, "회귀 검사 중 콘솔 예외 0", errors.slice(0, 3).join(" | "));
     ws.close();
   } catch (e) { rec("RT", "FAIL", "화면 검사 실행 오류", String(e && e.message || e)); }

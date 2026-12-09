@@ -110,6 +110,7 @@ function tiltImg(md, s) {
   t.sp.position.y = t.deckY + e * Math.sin(TILT);
 }
 // v2.0.2 사용자 신고 '그림 배가 납작함': 그림 판 한 장 → 그림 외곽선으로 선체를 세우고(나무/강철 옆면 + 팀색 흘수선 띠, 그림자 있음) 그 위 갑판에 그림을 덮는다
+const IMG_TUR = { v2_destroyer: [[.6, .25]], v2_battleship: [[.7, .25], [.3, .25], [-.7, .25]], v2_railgun: [[.8, .35]] };   // 템플릿 IMG_TUR 와 같은 값
 const IMG_SIDE = { v2_galleon: "#5a3620", v2_drakkar: "#6b3f22", v2_trireme: "#6a4224", v2_junk: "#5e2a1c", v2_turtle: "#4f3421", v2_blackpearl: "#1c1a20" };   // 없으면 강철
 function buildImg(k, team) {
   const name = D.shipImg[k], R0 = D.ships[k].r * D.vs, len = R0 * 2.9, wid = len * (IMG_AR[name] || .5), g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -123,7 +124,10 @@ function buildImg(k, team) {
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(len, wid), deckM); sp.rotation.x = -Math.PI / 2; sp.position.y = deckY; body.add(sp);
   const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 40), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);
   for (const o of [keel, band, top]) { o.castShadow = true; o.receiveShadow = true; }
-  return { g, body, turs: [], mats: [deckM, sideM, hullM, ringM], hullM, sail: null, tilt: { sp, len, wid, deckY } };
+  const pturs = [], turM = std("#2c333b", { roughness: .45, metalness: .4 });   // v2.0.6 지시 #164: 그림 갑판(기울어진 판) 위 포탑 — 판 기준 z축으로 돎
+  for (const [f, z] of IMG_TUR[name] || []) { const t = new THREE.Group(), q = z * R0, base = new THREE.Mesh(new THREE.CylinderGeometry(q, q * 1.1, q * .7, 14), turM); base.rotation.x = Math.PI / 2; base.position.z = q * .35;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(q * 1.7, q * .32, q * .32), turM); bar.position.set(q * 1.1, 0, q * .5); t.add(base, bar); t.position.set(f * R0, 0, .2); t.castShadow = true; sp.add(t); pturs.push(t); }
+  return { g, body, turs: [], pturs, mats: [deckM, sideM, hullM, ringM, turM], hullM, sail: null, tilt: { sp, len, wid, deckY } };
 }
 const baseOf = key => { const k = key.slice(0, -1); return LEG_LOOK[k] || VAR_LOOK[k] || LEG_BASE[k] || k; };
 // v0.8 지시 #104-2 변형 배 실루엣: 기본 배와 스킬 하나가 달라서, 그 능력을 겉모습으로도 보이게
@@ -566,6 +570,7 @@ G3D.vis = () => { const f = T => { flowStep(T); return WFLOW.value.x; }, a = f(1
   return { tex: Object.keys(SHIPTEX).length, refl: refl && refl.visible && water_U.uReflOn.value === 1 ? refl.getRenderTarget().width : 0, flow: a !== b && a >= 0 && a < .15 && b >= 0 && b < .15, kinds: !!(ptsN && ptsN.geometry.attributes.kind) }; };
 G3D.harbor = () => ({ lamps: harbor.lamps.length, beams: harbor.beams.length });   // v0.8 자체 검사: 항구(등대 2 × 2팀)
 G3D.imgTilt = () => { for (const x of shipObj) if (x && x.m.tilt && x.m.g.visible) { const q = new THREE.Quaternion(); x.m.tilt.sp.getWorldQuaternion(q); return Math.round(Math.acos(new THREE.Vector3(0, 0, 1).applyQuaternion(q).y) * 180 / Math.PI); } return null; };   // 회귀 R32: 그림 갑판 기울기(도)
+G3D.imgTurs = () => { for (const x of shipObj) if (x && x.m.pturs && x.m.pturs.length && x.m.g.visible) return { n: x.m.pturs.length, rz: +x.m.pturs[0].rotation.z.toFixed(2) }; return null; };   // 회귀 R35
 G3D.liveShips = n => shipObj.filter((x, i) => x && x.m.g.visible && x.m.g.parent && (n == null || i >= n)).length;   // n 주면 n번 이후(이번 판에 없는 배)만   // 회귀 R28: 화면에 보이는 배 모델 수
 G3D.info = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, shadows: R.shadowMap.enabled, pr: R.getPixelRatio(), progs: R.info.programs ? R.info.programs.length : 0 } : null;
 // Blender 로 만든 glb(models/make_models.py) 로 바꿔 끼우기. 하나라도 읽기에 실패하면 그 모델만 절차 모델 그대로 남는다
@@ -677,6 +682,7 @@ G3D.render = function (v, o) {
     for (const m of md.mats) { m.transparent = alpha < 1; m.opacity = alpha; }
     md.hullM.emissive && md.hullM.emissive.setRGB(s.flash > 0 ? .8 : s.dash || s.ram ? .35 : 0, s.flash > 0 ? .8 : s.ph ? .5 : s.dash ? .18 : s.ram ? .1 : 0, s.flash > 0 ? .8 : s.ph ? .3 : 0);
     const aim = o.fx.aim[i] != null ? o.fx.aim[i] : s.a; for (const t of md.turs) t.rotation.y = -(aim - s.a);
+    if (md.pturs && md.pturs.length) { const ta = o.tAim ? o.tAim(s) : aim - s.a; for (const t of md.pturs) t.rotation.z = -ta; }   // v2.0.6 그림 배 포탑: 가까운 적 쪽
     if (md.sail) { const sl = s.sl | 0; if (sl >= 4) md.sail.material.color.setHSL((T * .3) % 1, .8, .62); else md.sail.material.color.copy(SAIL_C[sl]); md.sail.rotation.y = Math.sin(T * 4 + i) * .25; }
     if (s.dead) return;
     const r = D.ships[s.s].r * D.vs;
