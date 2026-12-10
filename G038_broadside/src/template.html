@@ -1310,7 +1310,7 @@ function newMatch(seed, roster) {
     m.ships.push({ i, id: p.id, name: p.name, team: p.team, s: p.lo.s, w: p.lo.w, bot: !!p.bot, q: p.q == null ? .8 : p.q, k, r: S.r,
       x: sp.x, y: sp.y, vx: 0, vy: 0, a: p.team === 0 ? -Math.PI / 2 : Math.PI / 2, hp: hp0, max: hp0, dead: 0, inv: SPAWN_INV,
       v: V ? 1 : 0, sl: p.lo.sl | 0, hp0, spd0: V && V.spd || S.spd, cd0: V && V.cd || S.cd, ch: V && V.ch ? V.ch : 0,
-      cd: .6 + m.R() * .4, scd: 1.5, dash: 0, wall: 0, dive: 0, boost: BOOST.t, pow: 0, kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0, flash: 0,
+      cd: .6 + m.R() * .4, scd: 1.5, scd2: 12, dash: 0, wall: 0, dive: 0, boost: BOOST.t, pow: 0, kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0, flash: 0,
       gold: ECON.start, earn: ECON.start, spent: 0, buys: 0, firstBuy: -1, sec: null, mods: [], hull: 1, cd2: 0, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: p.plan || null,
       hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0, rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0, shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
     if (p.kit) { const sh = m.ships[m.ships.length - 1]; if (p.kit.L) setLegend(sh, p.kit.L); if (p.kit.hull) sh.hull = p.kit.hull; if (p.kit.sec) sh.sec = p.kit.sec; if (p.kit.mods) sh.mods = p.kit.mods.slice(); applyStats(sh); sh.hp = sh.max; if (hasMod(sh, "bubble")) sh.bub = 1; }   // 검사용: 미리 산 상태로 시작
@@ -2560,7 +2560,6 @@ function makeOnline(tp, opt) {
     M.snapAcc += DT;
     if (M.snapAcc >= 1 / NET.SNAP_HZ || m.over) { M.snapAcc = 0; { const sn = encodeSnap(m, ++M.seq, M.ev.splice(0, 40)); sn.hid = me.id; M.ch.send("s", sn); } M.ev.length = 0; }
     if (m.over && M.phase === "play") { M.phase = "end"; const h = resultHash(M.mid, m); M.end = { win: m.win, score: m.score, h, stats: m.ships.map(s => [s.kills, s.deaths, Math.round(s.dmg)]) }; M.confirms[me.id] = h; M.ch.send("end", M.end); on("end", M.end); submitRank(M); }
-    for (const sh of m.ships) sh.scd2 = sh.scd2 || 12;   // v1.9 필살기는 판 시작 12초 뒤부터
    return m;
   };
   // 참가자: 내 입력을 초당 10번(스킬은 누른 횟수로) 보낸다
@@ -3614,8 +3613,9 @@ function myInput() {
 
 // v0.6: 핵·폭격·함재기는 표적이 없으면 쓰지 않는다 → 버튼을 누르면 한 줄 안내 + 버튼 흔들림
 function noTargetHint() {
-  const me = meShip(); if (!me || me.dead || !me.L || (me.scd || 0) > 0) return; const k = LEG[me.L].sk, P = LSK[k]; if (k !== "nuke" && k !== "strike" && k !== "jets") return;
-  const rng = k === "jets" ? P.rng + 120 : P.rng, any = view.ships.some(o => o.team !== me.team && !o.dead && !o.dive && spotted(view, me.team, o) && Math.hypot(o.x - me.x, o.y - me.y) < rng);
+  const me = meShip(); if (!me || me.dead || (me.scd || 0) > 0) return;
+  const k = me.L ? LEG[me.L].sk : SHIPS[me.s].sk, P = LSK[k]; if (!P || (k !== "nuke" && k !== "strike" && k !== "jets" && k !== "volley" && k !== "bigshot" && k !== "storm" && k !== "fleet" && k !== "jam2")) return;   // v2.1.10: 사거리·표적 기반 스킬 전부(전설 배 + 일반 배)
+  const rng = k === "jets" ? P.rng + 120 : k === "fleet" || k === "jam2" ? P.rad : P.rng || 300, any = k === "fleet" ? view.ships.some(o => o.team === me.team && !o.dead && o.hp < o.max && Math.hypot(o.x - me.x, o.y - me.y) < rng) : view.ships.some(o => o.team !== me.team && !o.dead && o.dive <= 0 && spotted(view, me.team, o) && Math.hypot(o.x - me.x, o.y - me.y) < rng);
   if (any) return; UI.toast("사거리 안 적 없음", 1100, "top"); SFX.lose1(); if (GF) GF.bump($("sk"), .92);
 }
 // ───────── 한 줄 안내 (동시에 하나) ─────────
