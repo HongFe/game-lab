@@ -241,19 +241,85 @@ function addSail(body, s) { const R0 = D.ships[s].r * D.vs, L = D.look[s], g = n
   const m = new THREE.Mesh(sailG, new THREE.MeshBasicMaterial({ color: "#f4f6f8", side: THREE.DoubleSide })); m.position.y = 10; g.add(m); body.add(g); return m; }
 // ───────── 섬·포대 ─────────
 const glowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+// v2.2 섬 재질: 높이·법선으로 풀/바위/모래 자연 블렌딩 + 색 변화
+function isleMat(baseCol, altCol, rough) {
+  const m = new THREE.MeshStandardMaterial({ color: baseCol, roughness: rough, metalness: .02, flatShading: false });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = "varying vec3 vWPos; varying vec3 vWNorm;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvWPos = (modelMatrix * vec4(position, 1.0)).xyz; vWNorm = normalize((modelMatrix * vec4(normal, 0.0)).xyz);");
+    sh.fragmentShader = `varying vec3 vWPos; varying vec3 vWNorm;
+float ihash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float inoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ihash(i),ihash(i+vec2(1,0)),f.x),mix(ihash(i+vec2(0,1)),ihash(i+vec2(1,1)),f.x),f.y);}
+\n` + sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+\tfloat hN = vWNorm.y;
+\tfloat n1 = inoise(vWPos.xz * .08);
+\tfloat n2 = inoise(vWPos.xz * .22 + 50.);
+\tvec3 grassC = mix(vec3(.22,.42,.18), vec3(.32,.52,.22), n1);
+\tvec3 rockC = mix(vec3(.42,.38,.32), vec3(.52,.48,.38), n2);
+\tvec3 dirtC = mix(vec3(.55,.48,.35), vec3(.62,.55,.4), n1 * .5 + n2 * .5);
+\tfloat grassF = smoothstep(.55,.85, hN) * smoothstep(1., 12., vWPos.y);
+\tfloat rockF = 1. - smoothstep(.3,.7, hN);
+\tvec3 tCol = mix(dirtC, grassC, grassF);
+\ttCol = mix(tCol, rockC, rockF * .7);
+\ttCol *= .85 + .3 * n1;
+\tdiffuseColor.rgb = tCol;`);
+  };
+  m.customProgramCacheKey = () => "g038isle";
+  return m;
+}
+// v2.2 야자수: 줄기(가늘고 약간 휜 원기둥) + 잎사귀(부채꼴 여러 장)
+function buildPalmTree() {
+  const g = new THREE.Group();
+  // 줄기: 갈색 원기둥, 약간 기울임
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.6, 1.0, 14, 6), std("#6b4a2a", { flatShading: false, roughness: .95 }));
+  trunk.position.y = 7; g.add(trunk);
+  // 잎사귀: 얇은 콘 여러 개를 방사형으로
+  const leafG = new THREE.ConeGeometry(1.8, 10, 4); leafG.translate(0, -4, 0); leafG.rotateX(-Math.PI * .35);
+  const leafM = std("#2d7a28", { flatShading: false, roughness: .85, side: THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) {
+    const leaf = new THREE.Mesh(leafG, leafM);
+    leaf.position.y = 14; leaf.rotation.y = i * Math.PI * 2 / 7;
+    leaf.rotation.z = (Math.random() - .5) * .15;
+    g.add(leaf);
+  }
+  // 코코넛 2~3개
+  const cocoG = new THREE.SphereGeometry(.7, 6, 4), cocoM = std("#5a4020", { roughness: .9 });
+  for (let i = 0; i < 2; i++) {
+    const c = new THREE.Mesh(cocoG, cocoM);
+    c.position.set(Math.cos(i * 2.5) * 1.2, 13.2, Math.sin(i * 2.5) * 1.2); g.add(c);
+  }
+  return g;
+}
+let palmProto = null;
 function buildIsle(I) {
   const g = new THREE.Group(); g.position.set(I.x, 0, I.y);
   const shp = sc => { const s = new THREE.Shape(); I.v.forEach((v, j) => j ? s.lineTo(v[0] * sc, v[1] * sc) : s.moveTo(v[0] * sc, v[1] * sc)); s.closePath(); return s; };
   const halo = new THREE.Mesh(new THREE.CircleGeometry(I.r + 55, 40), new THREE.MeshBasicMaterial({ map: glowTex, color: "#7fe0e6", transparent: true, opacity: .45, depthWrite: false }));
   halo.rotation.x = -Math.PI / 2; halo.position.y = .25; g.add(halo);
-  const beach = new THREE.Mesh(flatExtrude(shp(1.12), -2, 1.2), std("#d9c48f", { roughness: 1 })); beach.receiveShadow = true; g.add(beach);
-  const foam = new THREE.Mesh(new THREE.RingGeometry(I.r * 1.12, I.r * 1.2, 40), new THREE.MeshBasicMaterial({ color: "#eaf7ff", transparent: true, opacity: .35, depthWrite: false })); foam.rotation.x = -Math.PI / 2; foam.position.y = .35; g.add(foam); g.userData.foam = foam;
-  const rock = new THREE.Mesh(flatExtrude(shp(.92), 0, I.h, 3), [std("#5e8f48", { roughness: .95 }), std("#8a7c66", { roughness: .95 })]);
+  // v2.2 해변: 부드러운 모래색 + 약간의 셸/웨이브 패턴
+  const beachM = new THREE.MeshStandardMaterial({ color: "#c8b080", roughness: 1, metalness: 0, flatShading: false });
+  const beach = new THREE.Mesh(flatExtrude(shp(1.12), -2, 1.2), beachM); beach.receiveShadow = true; g.add(beach);
+  const foam = new THREE.Mesh(new THREE.RingGeometry(I.r * 1.12, I.r * 1.25, 48), new THREE.MeshBasicMaterial({ color: "#daf2ff", transparent: true, opacity: .4, depthWrite: false })); foam.rotation.x = -Math.PI / 2; foam.position.y = .35; g.add(foam); g.userData.foam = foam;
+  // v2.2 지형: 높이/법선 기반 풀/바위/흙 블렌딩 셰이더
+  const rockGeo = flatExtrude(shp(.92), 0, I.h, 3);
+  rockGeo.computeVertexNormals();
+  const rock = new THREE.Mesh(rockGeo, isleMat("#5e8f48", "#8a7c66", .9));
   rock.castShadow = rock.receiveShadow = true; g.add(rock); g.userData.rock = rock; g.userData.beach = beach;
+  // v2.2 나무: 야자수로 교체
   const trees = I.trees.filter(t => !(I.fort >= 0 && Math.hypot(t[0], t[1]) < 24));
-  if (trees.length) { const tg = new THREE.ConeGeometry(4.5, 11, 6), tm = new THREE.InstancedMesh(tg, std("#2f6a33"), trees.length), M = new THREE.Matrix4();
-    trees.forEach((t, j) => { const s = t[3] ? .7 : 1 + (t[2] - 5) * .1; M.compose(new THREE.Vector3(t[0], I.h + 5 * s + 2, t[1]), new THREE.Quaternion(), new THREE.Vector3(s, s, s)); tm.setMatrixAt(j, M); });
-    tm.castShadow = true; g.add(tm); g.userData.trees = tm; }
+  if (trees.length) {
+    if (!palmProto) palmProto = buildPalmTree();
+    const treeGroup = new THREE.Group();
+    trees.forEach(t => {
+      const s = t[3] ? .6 : .75 + (t[2] - 5) * .08;
+      const p = palmProto.clone(); p.position.set(t[0], I.h, t[1]);
+      p.scale.setScalar(s); p.rotation.y = t[0] * .7 + t[1] * .3;
+      // 살짝 기울기
+      p.rotation.z = Math.sin(t[0] * .5) * .12; p.rotation.x = Math.cos(t[1] * .5) * .08;
+      p.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      treeGroup.add(p);
+    });
+    g.add(treeGroup); g.userData.trees = treeGroup;
+  }
   if (I.fort >= 0) {
     const f = new THREE.Group(); f.position.y = I.h + 2; g.add(f);
     const tw = new THREE.Mesh(new THREE.CylinderGeometry(14, 17, 22, 8), std("#a6adb3", { roughness: .9 })); tw.position.y = 11; f.add(tw);
@@ -292,23 +358,84 @@ const WFLOW = { value: new THREE.Vector3(0, .075, .075) }; let water_U = null, r
 // v1.9 바다 테마 10종(사용자: 물결이 너무 반복적) — 판마다 하나(판 시드로 골라 온라인도 같은 바다). 색 · 바람 · 물결 크기·세기 · 빛 그물 · 백파 · 너울 · 줄 물결 · 심해 빛줄기 · 햇빛 반짝임 · 하늘·안개·조명
 //   [이름, 얕은, 깊은, 먼, 거품, 하늘, 안개, 해색, 해세기, 반구 위, 반구 아래, 반구 세기, 바람 x,y, 물결 반복, 물결 세기, 빛그물, 백파, 너울, 줄, 빛줄기, 반짝임 색, 반짝임 세기]
 const SEAS = [
-  ["맑은 바다", "#3fd6cf", "#1f86c9", "#185f9c", "#f2fbff", "#93d6f7", "#a4dcf6", "#fff1d8", 1.75, "#f2faff", "#2f9aa6", 1.05, .7, .45, 7, .16, .55, 0, 0, 0, 0, "#ffffff", .28],
-  ["새벽 남색", "#3c86b8", "#163a78", "#0e2452", "#e3ebff", "#7d8cc4", "#8a93c2", "#ffcfae", 1.35, "#cdd5f7", "#22406f", .95, .35, .8, 6, .2, .22, .1, 0, 0, .25, "#ffd6b8", .45],
-  ["열대 에메랄드", "#63f2d2", "#16b3a3", "#0e7f8c", "#f4fffb", "#a9ecf0", "#b8f0ee", "#fff7de", 1.8, "#f6fffd", "#2fb3a6", 1.1, .5, .3, 5, .13, .95, 0, 0, 0, 0, "#ffffff", .32],
-  ["폭풍 회색", "#6f9aa3", "#3d5a67", "#2b3e48", "#eef3f5", "#8b9ba4", "#9aa7ae", "#dfe6ea", 1.0, "#cad4da", "#3a4a52", 1.15, 1, -.25, 9, .34, .08, .9, 0, 0, 0, "#e8eef2", .12],
-  ["심해", "#2b83bd", "#0b3f7a", "#06244e", "#dceaff", "#5f91ca", "#6f9bcf", "#e8f2ff", 1.45, "#cfe2ff", "#123a6a", 1.0, .45, .55, 8, .18, .3, 0, 0, 0, 1, "#cfe6ff", .35],
-  ["석양", "#4fb4c2", "#2b5f9c", "#3a3f7a", "#fff1e0", "#f3a978", "#f0b78f", "#ffb070", 1.6, "#ffdcc0", "#5a4a7a", .95, .6, .5, 7, .17, .3, 0, 0, 0, 0, "#ffb05a", .75],
-  ["잔잔한 호수", "#72dcc4", "#2f9cbc", "#22789a", "#f6fffc", "#a6e2f2", "#b4e6f2", "#fff4e0", 1.7, "#f4fcff", "#3aa8a6", 1.1, .15, .1, 4, .06, .45, 0, 0, 0, 0, "#ffffff", .5],
-  ["대각 물결", "#46cfd8", "#1c7fc4", "#155c98", "#f2fbff", "#93d3f2", "#a2d8f2", "#fff0d6", 1.7, "#f0f8ff", "#2f98a8", 1.05, .75, .75, 10, .2, .45, 0, 0, 1, 0, "#ffffff", .3],
-  ["원형 너울", "#45cbd2", "#1a7bbf", "#145a96", "#f2fbff", "#90d0f0", "#9fd5f0", "#fff0d6", 1.7, "#eef7ff", "#2d94a6", 1.05, .5, .5, 7, .17, .4, 0, 1, 0, 0, "#ffffff", .3],
-  ["백파 바다", "#4ac6d4", "#176fb0", "#11508a", "#ffffff", "#8fcbea", "#9fd2ec", "#fff3dc", 1.65, "#eef7ff", "#2b8aa0", 1.1, .9, .6, 8, .26, .3, .75, 0, 0, 0, "#ffffff", .25],
+  ["맑은 바다", "#2a9fb8", "#1a6fa5", "#0f4a7c", "#e8f4f8", "#7cbfd8", "#8cc8dc", "#fff1d8", 1.75, "#e8f4f8", "#1f7a8a", 1.05, .7, .45, 7, .16, .55, 0, 0, 0, 0, "#ffffff", .28],
+  ["새벽 남색", "#2a6a9a", "#122e68", "#0a1c42", "#dae2f0", "#6878aa", "#7880b0", "#ffcfae", 1.35, "#c0cadf", "#1a3560", .95, .35, .8, 6, .2, .22, .1, 0, 0, .25, "#ffd6b8", .45],
+  ["열대 에메랄드", "#38c8a8", "#0e8f80", "#086a68", "#e8f8f4", "#78c8c0", "#88cec8", "#fff7de", 1.8, "#ecfaf6", "#1a8a7c", 1.1, .5, .3, 5, .13, .95, 0, 0, 0, 0, "#ffffff", .32],
+  ["폭풍 회색", "#5a8890", "#344e56", "#223438", "#dce2e5", "#728690", "#828e96", "#dfe6ea", 1.0, "#b8c2c8", "#2e3e46", 1.15, 1, -.25, 9, .34, .08, .9, 0, 0, 0, "#e8eef2", .12],
+  ["심해", "#1e6ca0", "#083060", "#041a3c", "#c8d8ee", "#4878a8", "#5882b0", "#e8f2ff", 1.45, "#b8ccee", "#0e2e58", 1.0, .45, .55, 8, .18, .3, 0, 0, 0, 1, "#cfe6ff", .35],
+  ["석양", "#3898a0", "#1e4a80", "#2e3268", "#fce8d0", "#d88a60", "#dca078", "#ffb070", 1.6, "#f0ccaa", "#484068", .95, .6, .5, 7, .17, .3, 0, 0, 0, 0, "#ffb05a", .75],
+  ["잔잔한 호수", "#4cb8a0", "#208898", "#186880", "#ecf8f4", "#7ec0cc", "#8ecad0", "#fff4e0", 1.7, "#e8f6f8", "#2a8890", 1.1, .15, .1, 4, .06, .45, 0, 0, 0, 0, "#ffffff", .5],
+  ["대각 물결", "#30a8b0", "#146898", "#0e4878", "#e8f4f8", "#70b0cc", "#80b8d0", "#fff0d6", 1.7, "#e0f0f8", "#208890", 1.05, .75, .75, 10, .2, .45, 0, 0, 1, 0, "#ffffff", .3],
+  ["원형 너울", "#2ea4ac", "#1464a0", "#0e4674", "#e8f4f8", "#6cacc8", "#7cb4cc", "#fff0d6", 1.7, "#deeef8", "#1e8488", 1.05, .5, .5, 7, .17, .4, 0, 1, 0, 0, "#ffffff", .3],
+  ["백파 바다", "#32a0aa", "#125a90", "#0c406c", "#f0f4f8", "#68a4bc", "#78aec4", "#fff3dc", 1.65, "#deeef8", "#1a7a88", 1.1, .9, .6, 8, .26, .3, .75, 0, 0, 0, "#ffffff", .25],
 ];
+// v2.2 스카이 돔: 테마별 [상단색, 하단색, 구름 밝기, 구름 밀도, 해 광채색]
+const SEAS_SKY = [
+  ["#1a6dcf", "#93d6f7", .85, .45, "#fff8e0"],   // 맑은 바다
+  ["#0c1a4a", "#7d8cc4", .4, .3, "#ffcfae"],      // 새벽 남색
+  ["#0e88a0", "#a9ecf0", .7, .35, "#fff7de"],      // 열대 에메랄드
+  ["#2b3540", "#8b9ba4", 1, .7, "#dfe6ea"],        // 폭풍 회색
+  ["#061a4e", "#5f91ca", .6, .4, "#e8f2ff"],       // 심해
+  ["#2a1a5e", "#f3a978", .5, .3, "#ffb070"],       // 석양
+  ["#1a7caa", "#a6e2f2", .65, .3, "#fff4e0"],      // 잔잔한 호수
+  ["#1468a8", "#93d3f2", .75, .4, "#fff0d6"],      // 대각 물결
+  ["#1264a4", "#90d0f0", .7, .38, "#fff0d6"],      // 원형 너울
+  ["#0e5890", "#8fcbea", .8, .5, "#fff3dc"],       // 백파 바다
+];
+let skyDome = null, skyU = null;
+function buildSkyDome() {
+  const vs = `varying vec3 vWP;void main(){vWP=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+  const fs = `
+uniform vec3 uTop,uBot,uSun;uniform float uCloud,uDens,uT;
+varying vec3 vWP;
+// value noise with smooth interpolation
+float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float vnoise(vec3 p){
+  vec3 i=floor(p),f=fract(p);
+  f=f*f*f*(f*(f*6.-15.)+10.);
+  float a=hash(i),b=hash(i+vec3(1,0,0)),c=hash(i+vec3(0,1,0)),d=hash(i+vec3(1,1,0)),
+        e=hash(i+vec3(0,0,1)),g=hash(i+vec3(1,0,1)),h=hash(i+vec3(0,1,1)),k=hash(i+vec3(1,1,1));
+  return mix(mix(mix(a,b,f.x),mix(c,d,f.x),f.y),mix(mix(e,g,f.x),mix(h,k,f.x),f.y),f.z);}
+float fbm(vec3 p){float v=0.,a=.6;for(int i=0;i<5;i++){v+=a*vnoise(p);p=p*2.05+vec3(.1);a*=.45;}return v;}
+void main(){
+  vec3 dir=normalize(vWP);
+  float h=dir.y*.5+.5;
+  vec3 grad=mix(uBot,uTop,smoothstep(0.,.65,h));
+  // 큰 뭉글 구름: 낮은 주파수, xz 평면에 넓게 펼침
+  float cht=smoothstep(.18,.5,h)*smoothstep(.85,.65,h);
+  vec3 cp=dir*vec3(.6,.15,.6)+vec3(uT*.006,0.,uT*.004);
+  float c1=fbm(cp*.8);
+  float c2=fbm(cp*1.6+vec3(3.3,1.7,2.1));
+  float c=mix(c1,c2,.35)*cht;
+  c=smoothstep(.32-uDens*.12,.58,c)*uCloud;
+  // 구름 가장자리 부드럽게 + 밝기 변화
+  vec3 cBright=mix(vec3(1.),uSun,.2);
+  vec3 cDark=mix(uBot,vec3(.85),.5);
+  vec3 cCol=mix(cDark,cBright,smoothstep(.1,.6,c));
+  grad=mix(grad,cCol,c*.82);
+  // 수평선 헤이즈: 안개와 자연스럽게 연결
+  float haze=1.-smoothstep(0.,.15,abs(h-.48));
+  grad=mix(grad,mix(uBot,vec3(1.),.3),haze*.4);
+  gl_FragColor=vec4(grad,1.);}`;
+  const u = {
+    uTop: { value: new THREE.Color("#1a6dcf") },
+    uBot: { value: new THREE.Color("#93d6f7") },
+    uSun: { value: new THREE.Color("#fff8e0") },
+    uCloud: { value: .85 }, uDens: { value: .45 }, uT: waterT
+  };
+  const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5500, 32, 24), m);
+  dome.renderOrder = -100;
+  skyU = u; skyDome = dome;
+  return dome;
+}
 let seaNow = 0, waterMat = null;
 G3D.seaNames = SEAS.map(q => q[0]);
 G3D.setSea = function (i) {
   if (!water_U) return -1; const q = SEAS[((i | 0) % SEAS.length + SEAS.length) % SEAS.length]; seaNow = SEAS.indexOf(q); const U = water_U, C = v => new THREE.Color(v);
   U.uShallow.value.set(q[1]); U.uDeep.value.set(q[2]); U.uFar.value.set(q[3]); U.uFoam.value.set(q[4]); U.uSky.value.set(q[5]);
-  scene.background = C(q[5]); scene.fog.color.set(q[6]); sun.color.set(q[7]); sun.intensity = q[8]; hemi.color.set(q[9]); hemi.groundColor.set(q[10]); hemi.intensity = q[11];
+  if (skyU) { const sk = SEAS_SKY[seaNow] || SEAS_SKY[0]; skyU.uTop.value.set(sk[0]); skyU.uBot.value.set(sk[1]); skyU.uCloud.value = sk[2]; skyU.uDens.value = sk[3]; skyU.uSun.value.set(sk[4]); }
+  scene.background = null; scene.fog.color.set(q[6]); sun.color.set(q[7]); sun.intensity = q[8]; hemi.color.set(q[9]); hemi.groundColor.set(q[10]); hemi.intensity = q[11];
   U.uWind.value.set(q[12], q[13]); if (waterMat) { waterMat.normalMap.repeat.set(q[14], q[14]); waterMat.normalScale.set(q[15], q[15]); }
   U.uCaus.value = q[16]; U.uCap.value = q[17]; U.uSwell.value = q[18]; U.uStripe.value = q[19]; U.uRay.value = q[20]; U.uGlint.value.set(q[21]); U.uGl.value = q[22];
   return seaNow; };
@@ -535,8 +662,9 @@ G3D.init = function (canvas, data) {
   if (!R.getContext()) { G3D.err = "no webgl"; return false; }
   // 색 (v0.4): ACES 대신 톤매핑 없음 + 밝은 하늘·청록 반구광·따뜻한 해 → 탁한 청회색 대신 맑은 원색
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
-  scene = new THREE.Scene(); scene.background = new THREE.Color("#93d6f7"); scene.fog = new THREE.Fog("#a4dcf6", 1700, 4200);
+  scene = new THREE.Scene(); scene.fog = new THREE.Fog("#a4dcf6", 1700, 4200);
   cam = new THREE.PerspectiveCamera(40, 1, 20, 6000);
+  scene.add(buildSkyDome());
   hemi = new THREE.HemisphereLight("#f2faff", "#2f9aa6", 1.05); scene.add(hemi);
   sun = new THREE.DirectionalLight("#fff1d8", 1.75); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.near = 10; sc.far = 2400; sun.shadow.bias = -.0006; sun.shadow.normalBias = 1.2; scene.add(sun); scene.add(sun.target);
   water = buildWater(); water.position.set(D.AW / 2, 0, D.AH / 2); scene.add(water);
@@ -667,6 +795,7 @@ const C_ARC = new THREE.Color("#4a5058"), C_TRACER = new THREE.Color("#ffb347"),
 G3D.render = function (v, o) {
   if (!G3D.ok) return;
   const C = o.C, T = o.T; waterT.value = T; flowStep(T); setCam(C); warmUp(C, o.warm);
+  if (skyDome) skyDome.position.copy(cam.position);
   for (const w of whirls) w.rotation.y = -T * 1.3;
   // 섬 거품·포대
   for (let gi = 0; gi < isles.length; gi++) { const g = isles[gi], f = g.userData.foam; f.material.opacity = .28 + .12 * Math.sin(T * 1.6 + g.position.x); const ud = g.userData.fort; if (!ud) continue;
