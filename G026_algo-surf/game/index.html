@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>알고리즘 서핑</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}
+:root{--sab:env(safe-area-inset-bottom,0px)}
+canvas{display:block;width:100%}
+@media(prefers-reduced-motion:reduce){canvas{--reduce-motion:1}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+const C=document.getElementById('c'),X=C.getContext('2d');
+let W,H,dpr,safeBottom=0;
+const reduceMotion=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  C.width=W*dpr;C.height=H*dpr;
+  X.setTransform(dpr,0,0,dpr,0,0);
+  try{safeBottom=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0}catch(e){safeBottom=0}
+  initStars();
+}
+resize();
+window.addEventListener('resize',resize);
+
+// roundRect polyfill
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    if(typeof r==='number')r=[r,r,r,r];
+    this.moveTo(x+r[0],y);
+    this.lineTo(x+w-r[1],y);this.arcTo(x+w,y,x+w,y+r[1],r[1]);
+    this.lineTo(x+w,y+h-r[2]);this.arcTo(x+w,y+h,x+w-r[2],y+h,r[2]);
+    this.lineTo(x+r[3],y+h);this.arcTo(x,y+h,x,y+h-r[3],r[3]);
+    this.lineTo(x,y+r[0]);this.arcTo(x,y,x+r[0],y,r[0]);
+    this.closePath();
+  };
+}
+
+// --- Audio (lazy init) ---
+let AC=null;
+function ensureAudio(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}
+function playTone(freq,dur,type='sine',vol=0.15){
+  if(!AC)return;
+  try{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}catch(e){}
+}
+function sfxPop(){playTone(880,0.08,'sine',0.12)}
+function sfxBoom(){playTone(120,0.3,'sawtooth',0.2)}
+function sfxTick(){playTone(600,0.04,'square',0.06)}
+function sfxWin(){playTone(523,0.1);setTimeout(()=>playTone(659,0.1),100);setTimeout(()=>playTone(784,0.15),200)}
+function sfxFail(){playTone(200,0.3,'sawtooth',0.2);setTimeout(()=>playTone(150,0.4,'sawtooth',0.2),200)}
+function sfxHeartbeat(){playTone(80,0.12,'sine',0.2);setTimeout(()=>playTone(80,0.1,'sine',0.15),150)}
+function vibrate(pattern){try{navigator.vibrate&&navigator.vibrate(pattern)}catch(e){}}
+
+// --- State ---
+const ST={TITLE:0,PLAY:1,APOLOGY:2,RESULT:3,PAUSE:4};
+let state=ST.TITLE,prevState=ST.TITLE;
+let views=0,subs=0,totalSubs=0,round=1;
+let controversy=0;
+let aggroOn=false,aggroTime=0;
+let speed=1,waveOffset=0;
+let playerY=0,playerVy=0;
+let screenShake=0,flashAlpha=0,flashColor='#fff';
+let particles=[];
+const PARTICLE_CAP=150;
+let milestones=[1000,10000,100000,1000000];
+let milestoneIdx=0;
+let gameTime=0,roundDuration=40; // v2: 40s from 60s
+let firstTouch=false,firstAggro=false;
+let tutorialAlpha=1;
+let comboMultiplier=1,comboTimer=0;
+let dangerPulse=0;
+let bgStars=[];
+let resultTimer=0;
+let apologyFrame=0;
+let holdStartTime=0;
+let shownReleaseTip=false;
+let dangerZoneActive=false,dangerZoneTimer=0;
+
+// Events system (v2)
+let nextEventTime=0;
+let activeEvent=null,eventTimer=0;
+const EVENT_TYPES=[
+  {id:'algo_boost',label:'알고리즘 간택!',desc:'조회수 x3',dur:5,color:'#44ff88'},
+  {id:'hater_raid',label:'악플 폭주!',desc:'논란 +30',dur:0,color:'#ff4444'},
+  {id:'sponsor',label:'협찬 제안!',desc:'조회수 보너스',dur:4,color:'#ffcc44'},
+  {id:'실검1위',label:'실검 1위!',desc:'조회수 x2',dur:4,color:'#ff88ff'},
+];
+let flavorTexts=[];
+const FLAVOR_POOL=['실검 1위','단톡방 캡처 유출','악플 폭주','00 저격 의혹','해명 요구 쇄도','팬카페 탈퇴 러시','뉴스 보도','밈 대량 생산','패러디 영상 등장','광고 표기 논란','나무위키 문서 생성','댓글 500개 돌파','트위터 실트','뒷광고 의혹','국감 소환 예정','커뮤니티 반응 폭발','기자 취재 요청','우회 광고 적발','팬미팅 취소 공지','구독 취소 릴레이','편집자 폭로','자막 오역 논란','과거 영상 발굴','해외 반응 화제'];
+
+// Persistent
+let bestViews=0;
+try{const s=localStorage.getItem('algo_surf');if(s){const d=JSON.parse(s);bestViews=d.bv||0;totalSubs=d.ts||0;round=d.r||1}}catch(e){}
+function save(){try{localStorage.setItem('algo_surf',JSON.stringify({bv:bestViews,ts:totalSubs,r:round}))}catch(e){}}
+
+function initStars(){
+  bgStars=[];
+  for(let i=0;i<80;i++)bgStars.push({x:Math.random()*W,y:Math.random()*H*0.5,s:Math.random()*1.5+0.5,b:Math.random()});
+}
+
+function resetRound(){
+  views=0;controversy=0;aggroOn=false;aggroTime=0;
+  speed=1;waveOffset=0;playerY=H*0.45;playerVy=0;
+  screenShake=0;flashAlpha=0;particles=[];
+  milestoneIdx=0;gameTime=0;
+  firstTouch=false;firstAggro=false;tutorialAlpha=1;
+  comboMultiplier=1;comboTimer=0;dangerPulse=0;
+  resultTimer=0;apologyFrame=0;holdStartTime=0;
+  shownReleaseTip=false;dangerZoneActive=false;dangerZoneTimer=0;
+  nextEventTime=8+Math.random()*4;activeEvent=null;eventTimer=0;
+  flavorTexts=[];
+  state=ST.PLAY;
+}
+
+function startGame(){
+  round=1;totalSubs=0;
+  resetRound();
+}
+
+initStars();
+
+// --- Pause on visibility change ---
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&state===ST.PLAY){prevState=ST.PLAY;state=ST.PAUSE;pressing=false}
+});
+
+// --- Input ---
+let pressing=false;
+function onDown(e){
+  e.preventDefault();
+  ensureAudio();
+  pressing=true;
+  if(state===ST.TITLE){startGame();return}
+  if(state===ST.PAUSE){state=prevState;return}
+  if(state===ST.RESULT){if(resultTimer>1){round++;resetRound()}return}
+  if(state===ST.APOLOGY){if(apologyFrame>2.5){state=ST.RESULT;resultTimer=0}return}
+  if(state===ST.PLAY&&!firstTouch){firstTouch=true;sfxPop()}
+}
+function onUp(e){e.preventDefault();pressing=false}
+C.addEventListener('touchstart',onDown,{passive:false});
+C.addEventListener('touchend',onUp,{passive:false});
+C.addEventListener('touchcancel',onUp,{passive:false});
+C.addEventListener('mousedown',onDown);
+C.addEventListener('mouseup',onUp);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// --- Particles ---
+function spawnParticle(x,y,color,count=5){
+  for(let i=0;i<count;i++){
+    if(particles.length>=PARTICLE_CAP)return;
+    const angle=Math.random()*Math.PI*2,spd=2+Math.random()*4;
+    particles.push({x,y,vx:Math.cos(angle)*spd,vy:Math.sin(angle)*spd-2,life:1,decay:0.02+Math.random()*0.02,size:3+Math.random()*4,color});
+  }
+}
+function spawnViewNumber(x,y,text){
+  if(particles.length>=PARTICLE_CAP)return;
+  particles.push({x,y,vx:0,vy:-2,life:1,decay:0.015,size:0,color:'#fff',text,isText:true});
+}
+function spawnFlavor(text){
+  if(particles.length>=PARTICLE_CAP)return;
+  flavorTexts.push({x:W*0.5+(Math.random()-0.5)*W*0.4,y:H*0.3+Math.random()*H*0.15,text,life:1.5,maxLife:1.5});
+}
+
+// --- Update ---
+function getWaveY(wx,t){
+  let y=H*0.55;
+  for(let i=0;i<3;i++){y+=Math.sin(wx*(0.003*(i+1))+t*(0.5+i*0.3)+i*2)*(25-i*5)}
+  if(aggroOn)y+=Math.sin(wx*0.01+t*2)*15;
+  return y;
+}
+
+function update(dt){
+  if(state===ST.PLAY){
+    if(!firstTouch){tutorialAlpha=0.7+Math.sin(Date.now()*0.004)*0.3;return}
+
+    gameTime+=dt;
+    waveOffset+=speed*120*dt;
+
+    // Difficulty escalation (v2): controversy drain slows, base rise increases per round+time
+    const roundScale=1+round*0.15;
+    const timeScale=1+gameTime/roundDuration*0.5;
+    const drainRate=Math.max(5,12-round*1.5-gameTime*0.05);
+
+    // Minimum hold time before aggro activates (v2.1: anti tap-spam)
+    const MIN_HOLD=0.25;
+    if(pressing){
+      if(!aggroOn){
+        aggroOn=true;
+        if(!firstAggro){
+          firstAggro=true;
+          flashAlpha=reduceMotion?0.2:0.6;flashColor='#ff4444';
+          screenShake=reduceMotion?0:12;sfxBoom();
+          vibrate([50]);
+          if(!reduceMotion)spawnParticle(W*0.5,playerY,'#ff6644',15);
+        }
+        holdStartTime=gameTime;
+      }
+      aggroTime+=dt;
+
+      const holdDur=gameTime-holdStartTime;
+      const riseRate=(15+holdDur*8)*roundScale;
+      controversy=Math.min(100,controversy+riseRate*dt);
+      speed=Math.min(4,speed+2*dt);
+
+      // Views only grow after minimum hold (anti tap-spam)
+      let viewMult=1;
+      if(activeEvent&&(activeEvent.id==='algo_boost'||activeEvent.id==='실검1위'))viewMult=activeEvent.id==='algo_boost'?3:2;
+      const viewGain=holdDur>=MIN_HOLD?Math.floor((500+views*0.2)*comboMultiplier*speed*viewMult*dt):0;
+      views+=viewGain;
+
+      // Combo only builds after min hold (anti tap-spam)
+      if(holdDur>=MIN_HOLD){comboTimer+=dt;
+      if(comboTimer>0.5){comboMultiplier=Math.min(8,comboMultiplier+0.5);comboTimer=0;sfxTick()}}
+
+      // Aggro particles + flavor text
+      if(Math.random()<0.3&&particles.length<PARTICLE_CAP)spawnParticle(W*0.5+Math.random()*40-20,playerY,'#ff4444',2);
+      if(Math.random()<0.03*dt*60)spawnFlavor(FLAVOR_POOL[Math.floor(Math.random()*FLAVOR_POOL.length)]);
+      dangerPulse+=dt*4;
+    }else{
+      if(aggroOn){aggroOn=false;holdStartTime=0}
+      controversy=Math.max(0,controversy-drainRate*dt);
+      speed=Math.max(1,speed-1.5*dt);
+
+      // v2.1: safe growth low but not zero — strategic cooldown
+      let safeBonus=0;
+      if(activeEvent&&activeEvent.id==='sponsor')safeBonus=300;
+      views+=Math.floor((50+totalSubs*0.1+safeBonus)*dt);
+
+      comboMultiplier=Math.max(1,comboMultiplier-1*dt);
+      comboTimer=0;
+      dangerPulse=Math.max(0,dangerPulse-dt*2);
+    }
+
+    // Danger zone slow-mo effect at 85%+ (v2)
+    if(controversy>=85&&!dangerZoneActive){
+      dangerZoneActive=true;dangerZoneTimer=0;
+      sfxHeartbeat();vibrate([30,50,30]);
+    }
+    if(controversy<80)dangerZoneActive=false;
+    if(dangerZoneActive)dangerZoneTimer+=dt;
+
+    // Release tip (v2)
+    if(!shownReleaseTip&&controversy>=30&&firstAggro){shownReleaseTip=true}
+
+    // Events (v2)
+    if(gameTime>=nextEventTime&&!activeEvent){
+      const ev=EVENT_TYPES[Math.floor(Math.random()*EVENT_TYPES.length)];
+      if(ev.id==='hater_raid'){
+        const raidDmg=Math.min(30*roundScale,Math.max(0,92-controversy));
+        controversy=Math.min(100,controversy+raidDmg);
+        flashAlpha=reduceMotion?0.1:0.3;flashColor='#ff4444';screenShake=reduceMotion?0:6;
+        spawnFlavor('악플 폭주!');
+        vibrate([100]);
+      }else{
+        activeEvent={...ev};eventTimer=0;
+      }
+      nextEventTime=gameTime+8+Math.random()*6;
+    }
+    if(activeEvent){
+      eventTimer+=dt;
+      if(eventTimer>=activeEvent.dur)activeEvent=null;
+    }
+
+    // Player wave riding
+    const targetY=getWaveY(W*0.5+waveOffset,gameTime)-40;
+    playerVy+=(targetY-playerY)*8*dt;
+    playerVy*=0.85;
+    playerY+=playerVy;
+
+    // Milestone effects
+    if(milestoneIdx<milestones.length&&views>=milestones[milestoneIdx]){
+      flashAlpha=reduceMotion?0.1:0.4;flashColor='#44ff88';screenShake=reduceMotion?0:8;sfxWin();
+      vibrate([50,30,50]);
+      spawnViewNumber(W*0.5,playerY-60,'+'+formatNum(milestones[milestoneIdx]));
+      if(!reduceMotion)spawnParticle(W*0.5,playerY,'#44ff88',12);
+      milestoneIdx++;
+    }
+
+    // Controversy check
+    if(controversy>=100){
+      subs=Math.floor(views*0.0002);
+      totalSubs+=subs;
+      if(views>bestViews)bestViews=views;
+      save();
+      state=ST.APOLOGY;apologyFrame=0;
+      sfxFail();screenShake=reduceMotion?0:20;flashAlpha=reduceMotion?0.15:0.8;flashColor='#ff0000';
+      vibrate([100,50,200]);
+      if(!reduceMotion)spawnParticle(W*0.5,playerY,'#ff0000',25);
+    }
+
+    // Time up = success
+    if(gameTime>=roundDuration){
+      subs=Math.floor(views*0.001*(1+round*0.1));
+      totalSubs+=subs;
+      if(views>bestViews)bestViews=views;
+      save();
+      state=ST.RESULT;resultTimer=0;sfxWin();
+      vibrate([50,30,50,30,100]);
+      flashAlpha=0.5;flashColor='#4488ff';
+    }
+
+    screenShake*=0.9;if(screenShake<0.5)screenShake=0;
+    flashAlpha=Math.max(0,flashAlpha-2*dt);
+
+    // Particles
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];p.x+=p.vx;p.y+=p.vy;
+      if(!p.isText)p.vy+=0.1;
+      p.life-=p.decay;
+      if(p.life<=0)particles.splice(i,1);
+    }
+    // Flavor texts
+    for(let i=flavorTexts.length-1;i>=0;i--){
+      flavorTexts[i].life-=dt;
+      flavorTexts[i].y-=15*dt;
+      if(flavorTexts[i].life<=0)flavorTexts.splice(i,1);
+    }
+  }
+
+  if(state===ST.APOLOGY){apologyFrame+=dt;screenShake*=0.95;flashAlpha=Math.max(0,flashAlpha-0.5*dt)}
+  if(state===ST.RESULT){resultTimer+=dt}
+}
+
+// --- Draw ---
+function formatNum(n){
+  if(n>=1000000)return(n/1000000).toFixed(1)+'M';
+  if(n>=1000)return(n/1000).toFixed(1)+'K';
+  return n.toString();
+}
+function formatNumKR(n){
+  if(n>=10000)return(n/10000).toFixed(1)+'만';
+  if(n>=1000)return(n/1000).toFixed(1)+'천';
+  return n.toString();
+}
+
+function drawBg(){
+  const grad=X.createLinearGradient(0,0,0,H);
+  if(aggroOn&&state===ST.PLAY){
+    const f=Math.min(1,controversy/100);
+    grad.addColorStop(0,`rgb(${30+f*40},${10+f*5},${40-f*20})`);
+    grad.addColorStop(1,`rgb(${15+f*30},${10},${30-f*15})`);
+  }else{grad.addColorStop(0,'#0f0f2a');grad.addColorStop(1,'#0a0a1a')}
+  X.fillStyle=grad;X.fillRect(0,0,W,H);
+  for(const s of bgStars){
+    X.globalAlpha=(0.3+0.7*((Math.sin(Date.now()*0.001+s.b*10)+1)/2))*0.6;
+    X.fillStyle='#fff';X.beginPath();X.arc(s.x,s.y,s.s,0,Math.PI*2);X.fill();
+  }
+  X.globalAlpha=1;
+}
+
+function drawWave(){
+  const t=gameTime;
+  X.beginPath();
+  for(let wx=0;wx<=W+20;wx+=4){
+    const wy=getWaveY(wx+waveOffset,t);
+    wx===0?X.moveTo(wx,wy):X.lineTo(wx,wy);
+  }
+  X.lineTo(W,H);X.lineTo(0,H);X.closePath();
+  const wGrad=X.createLinearGradient(0,H*0.4,0,H);
+  if(aggroOn){
+    const f=controversy/100;
+    wGrad.addColorStop(0,`rgba(${200+f*55},${80-f*60},${60-f*40},0.9)`);
+    wGrad.addColorStop(0.5,`rgba(${120+f*80},${40-f*30},${80-f*40},0.7)`);
+    wGrad.addColorStop(1,`rgba(${60+f*40},${20},${40},0.5)`);
+  }else{
+    wGrad.addColorStop(0,'rgba(60,120,220,0.9)');
+    wGrad.addColorStop(0.5,'rgba(30,80,180,0.7)');
+    wGrad.addColorStop(1,'rgba(15,40,100,0.5)');
+  }
+  X.fillStyle=wGrad;X.fill();
+  X.beginPath();
+  for(let wx=0;wx<=W+20;wx+=4){
+    const wy=getWaveY(wx+waveOffset,t);
+    wx===0?X.moveTo(wx,wy):X.lineTo(wx,wy);
+  }
+  X.strokeStyle=aggroOn?`rgba(255,${100-controversy},50,0.8)`:'rgba(100,180,255,0.6)';
+  X.lineWidth=2;X.stroke();
+}
+
+function drawPlayer(){
+  const px=W*0.5,py=playerY;
+  const glowR=aggroOn?50:30;
+  const glowC=aggroOn?'rgba(255,80,40,0.3)':'rgba(80,160,255,0.2)';
+  const grd=X.createRadialGradient(px,py,0,px,py,glowR);
+  grd.addColorStop(0,glowC);grd.addColorStop(1,'transparent');
+  X.fillStyle=grd;X.fillRect(px-glowR,py-glowR,glowR*2,glowR*2);
+
+  X.save();
+  X.translate(px,py);
+  X.rotate(Math.sin(gameTime*2)*0.1+(aggroOn?-0.15:0.05));
+
+  // Board (v2: larger)
+  X.fillStyle=aggroOn?'#ff6644':'#4488ff';
+  X.beginPath();X.ellipse(0,10,28,7,0,0,Math.PI*2);X.fill();
+
+  // Character (v2: larger)
+  X.fillStyle='#fff';X.beginPath();X.arc(0,-8,14,0,Math.PI*2);X.fill();
+
+  if(aggroOn){
+    X.fillStyle='#ff4444';
+    X.beginPath();X.arc(-4,-11,3,0,Math.PI*2);X.fill();
+    X.beginPath();X.arc(4,-11,3,0,Math.PI*2);X.fill();
+    X.strokeStyle='#ff4444';X.lineWidth=2;
+    X.beginPath();X.arc(0,-4,5,0,Math.PI);X.stroke();
+    if(Math.random()<0.5){
+      X.fillStyle=`rgba(255,${100+Math.random()*100},0,${0.5+Math.random()*0.5})`;
+      X.beginPath();X.arc(Math.random()*24-12,-20-Math.random()*12,4+Math.random()*4,0,Math.PI*2);X.fill();
+    }
+  }else{
+    X.fillStyle='#333';
+    X.beginPath();X.arc(-4,-11,2,0,Math.PI*2);X.fill();
+    X.beginPath();X.arc(4,-11,2,0,Math.PI*2);X.fill();
+    X.strokeStyle='#333';X.lineWidth=1.5;
+    X.beginPath();X.arc(0,-5,4,0.1*Math.PI,0.9*Math.PI);X.stroke();
+  }
+  X.restore();
+}
+
+function drawHUD(){
+  const viewStr=formatNum(Math.floor(views));
+  X.textAlign='center';
+  let viewSize=30;
+  if(flashAlpha>0&&flashColor==='#44ff88')viewSize=30+flashAlpha*20;
+  X.font=`bold ${viewSize}px -apple-system,sans-serif`;
+  X.fillStyle='#fff';
+  X.fillText(viewStr+' views',W/2,48);
+
+  X.font='15px -apple-system,sans-serif';
+  X.fillStyle='rgba(255,255,255,0.6)';
+  X.fillText('▶ '+formatNumKR(Math.floor(views)),W/2,68);
+
+  // Controversy gauge (v2: larger, safe-area aware)
+  const gaugeW=W*0.75,gaugeH=16;
+  const gaugeX=(W-gaugeW)/2;
+  const gaugeY=H-70-safeBottom;
+
+  X.fillStyle='rgba(255,255,255,0.12)';
+  X.beginPath();X.roundRect(gaugeX,gaugeY,gaugeW,gaugeH,8);X.fill();
+
+  const fill=controversy/100;
+  if(fill>0){
+    let gc;
+    if(fill<0.4)gc='#44cc66';else if(fill<0.7)gc='#ffaa22';else gc='#ff4444';
+    if(fill>0.7){X.globalAlpha=0.85+Math.sin(dangerPulse)*0.15}
+    X.fillStyle=gc;X.beginPath();X.roundRect(gaugeX,gaugeY,gaugeW*fill,gaugeH,8);X.fill();
+    X.globalAlpha=1;
+  }
+
+  // Gauge label (v2: larger text)
+  X.font='bold 14px -apple-system,sans-serif';
+  X.fillStyle=controversy>70?'#ff6666':'rgba(255,255,255,0.7)';
+  X.textAlign='center';
+  X.fillText(controversy>85?'논란 폭발 직전!!':controversy>70?'논란 위험!':'논란 게이지',W/2,gaugeY-8);
+  // First-round fail-state hint (v2.1)
+  if(round===1&&controversy<30&&gameTime<15){
+    X.font='12px -apple-system,sans-serif';X.fillStyle='rgba(255,100,100,0.5)';
+    X.fillText('100% = 사과 영상!',W/2,gaugeY+gaugeH+14);
+  }
+
+  // Danger zone heartbeat overlay (v2)
+  if(dangerZoneActive){
+    const pulse=Math.sin(dangerZoneTimer*8)*0.1;
+    X.fillStyle=`rgba(255,0,0,${0.05+pulse})`;
+    X.fillRect(0,0,W,H);
+  }
+
+  // Combo
+  if(comboMultiplier>1.5){
+    X.font='bold 20px -apple-system,sans-serif';
+    X.fillStyle=`rgba(255,200,50,${0.7+Math.sin(Date.now()*0.005)*0.3})`;
+    X.textAlign='right';
+    X.fillText('x'+comboMultiplier.toFixed(1),W-20,48);
+  }
+
+  // Round & Subs (v2: larger)
+  X.textAlign='left';
+  X.font='14px -apple-system,sans-serif';
+  X.fillStyle='rgba(255,255,255,0.65)';
+  X.fillText('EP.'+round,15,32);
+  if(totalSubs>0)X.fillText('구독 '+formatNumKR(totalSubs),15,52);
+
+  // Timer (v2: larger, brighter)
+  const timeLeft=Math.max(0,roundDuration-gameTime);
+  X.textAlign='right';
+  X.font='bold 15px -apple-system,sans-serif';
+  X.fillStyle=timeLeft<10?'#ff6666':'rgba(255,255,255,0.65)';
+  X.fillText(Math.ceil(timeLeft)+'s',W-15,32);
+  if(timeLeft<=5&&timeLeft>0){
+    X.textAlign='center';X.font='bold 40px -apple-system,sans-serif';
+    X.fillStyle=`rgba(255,255,255,${0.3+Math.sin(Date.now()*0.01)*0.2})`;
+    X.fillText(Math.ceil(timeLeft)+'!',W/2,H*0.4);
+  }
+
+  if(speed>1.5){
+    X.font='bold 13px -apple-system,sans-serif';
+    X.fillStyle='rgba(255,150,50,0.8)';
+    X.fillText('x'+speed.toFixed(1)+' 속도',W-15,52);
+  }
+
+  // Active event banner (v2)
+  if(activeEvent){
+    const a=0.7+Math.sin(Date.now()*0.006)*0.3;
+    X.globalAlpha=a;
+    X.font='bold 16px -apple-system,sans-serif';
+    X.fillStyle=activeEvent.color;
+    X.textAlign='center';
+    X.fillText(activeEvent.label+' '+activeEvent.desc,W/2,H*0.22);
+    X.globalAlpha=1;
+  }
+
+  // Flavor texts (v2)
+  for(const ft of flavorTexts){
+    X.globalAlpha=Math.min(1,ft.life/ft.maxLife*2);
+    X.font='bold 13px -apple-system,sans-serif';
+    X.fillStyle='rgba(255,100,100,0.8)';
+    X.textAlign='center';
+    X.fillText(ft.text,ft.x,ft.y);
+  }
+  X.globalAlpha=1;
+}
+
+function drawTutorial(){
+  if(!firstTouch){
+    X.textAlign='center';X.globalAlpha=tutorialAlpha;
+    const handY=H*0.6+Math.sin(Date.now()*0.003)*8;
+    X.font='44px -apple-system,sans-serif';
+    X.fillText('👆',W/2,handY);
+    X.font='bold 20px -apple-system,sans-serif';X.fillStyle='#fff';
+    X.fillText('꾹 누르면 어그로',W/2,handY+42);
+    X.font='15px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.7)';
+    X.fillText('떼면 안전 주행',W/2,handY+64);
+    X.font='14px -apple-system,sans-serif';X.fillStyle='rgba(255,200,100,0.6)';
+    X.fillText(roundDuration+'초 생존 → 구독자 획득!',W/2,handY+88);
+    X.globalAlpha=1;
+  }else if(!firstAggro&&gameTime<10){
+    X.textAlign='center';
+    X.globalAlpha=0.5+Math.sin(Date.now()*0.005)*0.3;
+    X.font='bold 17px -apple-system,sans-serif';X.fillStyle='#ff8844';
+    X.fillText('꾹 눌러서 어그로 모드!',W/2,H*0.3);
+    X.globalAlpha=1;
+  }else if(shownReleaseTip&&controversy>=30&&controversy<70&&aggroOn){
+    X.textAlign='center';
+    X.globalAlpha=0.6+Math.sin(Date.now()*0.005)*0.2;
+    X.font='bold 16px -apple-system,sans-serif';X.fillStyle='#44ccff';
+    X.fillText('떼면 논란 감소!',W/2,H*0.3);
+    X.globalAlpha=1;
+  }
+}
+
+function drawParticles(){
+  for(const p of particles){
+    X.globalAlpha=p.life;
+    if(p.isText){
+      X.font='bold 22px -apple-system,sans-serif';X.fillStyle=p.color;X.textAlign='center';
+      X.fillText(p.text,p.x,p.y);
+    }else{
+      X.fillStyle=p.color;X.beginPath();X.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);X.fill();
+    }
+  }
+  X.globalAlpha=1;
+}
+
+function drawTitle(){
+  drawBg();
+  const t=Date.now()*0.001;
+  X.beginPath();
+  for(let wx=0;wx<=W;wx+=4){
+    const wy=H*0.6+Math.sin(wx*0.008+t)*20+Math.sin(wx*0.015+t*1.5)*10;
+    wx===0?X.moveTo(wx,wy):X.lineTo(wx,wy);
+  }
+  X.lineTo(W,H);X.lineTo(0,H);X.closePath();
+  const wg=X.createLinearGradient(0,H*0.5,0,H);
+  wg.addColorStop(0,'rgba(60,120,220,0.7)');wg.addColorStop(1,'rgba(15,40,100,0.3)');
+  X.fillStyle=wg;X.fill();
+
+  // Mini surfer on title wave
+  const sx=W*0.5,sy=H*0.6+Math.sin(sx*0.008+t)*20+Math.sin(sx*0.015+t*1.5)*10-30;
+  X.fillStyle='#4488ff';X.beginPath();X.ellipse(sx,sy+8,16,4,0,0,Math.PI*2);X.fill();
+  X.fillStyle='#fff';X.beginPath();X.arc(sx,sy-4,8,0,Math.PI*2);X.fill();
+
+  X.textAlign='center';
+  X.font='bold 38px -apple-system,sans-serif';X.fillStyle='#fff';
+  X.fillText('알고리즘 서핑',W/2,H*0.28);
+  X.font='17px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.65)';
+  X.fillText('조회수 파도를 타라',W/2,H*0.34);
+
+  const fakeViews=Math.floor((Math.sin(t*2)+1)*500000);
+  X.font='bold 24px -apple-system,sans-serif';X.fillStyle='#44ff88';
+  X.fillText(formatNum(fakeViews)+' views',W/2,H*0.44);
+
+  X.globalAlpha=0.5+Math.sin(t*3)*0.3;
+  X.font='bold 20px -apple-system,sans-serif';X.fillStyle='#fff';
+  X.fillText('터치하여 시작',W/2,H*0.53);
+  X.globalAlpha=1;
+
+  if(bestViews>0){
+    X.font='15px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.5)';
+    X.fillText('최고 '+formatNum(bestViews)+' views',W/2,H*0.60);
+  }
+  if(totalSubs>0){
+    X.font='14px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.4)';
+    X.fillText('총 구독자 '+formatNumKR(totalSubs),W/2,H*0.65);
+  }
+}
+
+function drawApology(){
+  drawBg();drawWave();
+  X.textAlign='center';
+  const progress=Math.min(1,apologyFrame/2.5);
+  X.fillStyle=`rgba(200,0,0,${0.3*progress})`;X.fillRect(0,0,W,H);
+
+  const fw=W*0.75,fh=H*0.4,fx=(W-fw)/2,fy=H*0.15;
+  X.fillStyle='rgba(0,0,0,0.85)';X.beginPath();X.roundRect(fx,fy,fw,fh,12);X.fill();
+  X.strokeStyle='#444';X.lineWidth=2;X.beginPath();X.roundRect(fx,fy,fw,fh,12);X.stroke();
+
+  X.fillStyle='#fff';
+  if(apologyFrame<1){
+    X.font='bold 22px -apple-system,sans-serif';
+    X.fillText('[ 긴급 ]',W/2,fy+fh*0.3);
+    X.font='17px -apple-system,sans-serif';
+    X.fillText('논란에 대해 사과드립니다',W/2,fy+fh*0.5);
+  }else if(apologyFrame<2){
+    X.font='44px -apple-system,sans-serif';X.fillText('😢',W/2,fy+fh*0.35);
+    X.font='15px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.7)';
+    X.fillText('구독자 이탈 중...',W/2,fy+fh*0.6);
+    X.fillText('-'+formatNumKR(Math.floor(views*0.8))+' views',W/2,fy+fh*0.75);
+  }else{
+    X.font='17px -apple-system,sans-serif';X.fillText('사과 영상 조회수',W/2,fy+fh*0.25);
+    X.font='bold 26px -apple-system,sans-serif';X.fillStyle='#ff6666';
+    X.fillText(formatNum(Math.floor(views*0.2)),W/2,fy+fh*0.45);
+    X.font='15px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
+    X.fillText('사과 영상이 더 잘 되는 아이러니',W/2,fy+fh*0.65);
+    X.font='13px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.4)';
+    X.fillText('구독자 '+formatNumKR(subs)+'명만 남음',W/2,fy+fh*0.8);
+  }
+
+  if(apologyFrame>2.5){
+    X.globalAlpha=0.5+Math.sin(Date.now()*0.004)*0.3;
+    X.font='bold 16px -apple-system,sans-serif';X.fillStyle='#fff';
+    X.fillText('터치하여 계속',W/2,H*0.75);X.globalAlpha=1;
+  }
+}
+
+function drawResult(){
+  drawBg();
+  X.textAlign='center';
+  const progress=Math.min(1,resultTimer/1.5);
+  const wasApology=subs<Math.floor(views*0.001);
+
+  X.font='bold 16px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
+  X.fillText('EP.'+round+(wasApology?' — 논란 종료':' — 완주!'),W/2,H*0.16);
+
+  X.font='bold 36px -apple-system,sans-serif';
+  X.fillStyle=wasApology?'#ff6666':'#44ff88';
+  X.fillText(formatNum(Math.floor(views*progress)),W/2,H*0.28);
+  X.font='15px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
+  X.fillText('views',W/2,H*0.33);
+
+  if(progress>0.4){X.font='26px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.3)';X.fillText('↓',W/2,H*0.39)}
+
+  if(progress>0.6){
+    X.font='bold 26px -apple-system,sans-serif';X.fillStyle='#4488ff';
+    X.fillText('+'+formatNumKR(Math.floor(subs*(progress-0.6)/0.4)),W/2,H*0.48);
+    X.font='14px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
+    X.fillText('신규 구독자',W/2,H*0.53);
+  }
+
+  if(progress>0.8){
+    X.font='17px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.5)';
+    X.fillText('총 구독자: '+formatNumKR(totalSubs),W/2,H*0.63);
+    let tier='신인 크리에이터';
+    if(totalSubs>=1000)tier='실버 버튼 🥈';
+    if(totalSubs>=10000)tier='골드 버튼 🥇';
+    if(totalSubs>=100000)tier='다이아 버튼 💎';
+    if(totalSubs>=1000000)tier='레전드 🏆';
+    X.font='bold 17px -apple-system,sans-serif';X.fillStyle='#ffcc44';
+    X.fillText(tier,W/2,H*0.70);
+  }
+
+  if(resultTimer>1){
+    X.globalAlpha=0.5+Math.sin(Date.now()*0.004)*0.3;
+    X.font='bold 17px -apple-system,sans-serif';X.fillStyle='#fff';
+    X.fillText('터치하여 다음 에피소드',W/2,H*0.83);X.globalAlpha=1;
+  }
+}
+
+function drawPause(){
+  drawBg();drawWave();drawPlayer();drawHUD();
+  X.fillStyle='rgba(0,0,0,0.6)';X.fillRect(0,0,W,H);
+  X.textAlign='center';
+  X.font='bold 28px -apple-system,sans-serif';X.fillStyle='#fff';
+  X.fillText('일시정지',W/2,H*0.4);
+  X.font='16px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
+  X.fillText('터치하여 계속',W/2,H*0.48);
+}
+
+function drawFlash(){
+  if(flashAlpha>0){X.fillStyle=flashColor;X.globalAlpha=flashAlpha;X.fillRect(0,0,W,H);X.globalAlpha=1}
+}
+
+// --- Main Loop ---
+let lastTime=0;
+function loop(now){
+  const dt=Math.min(0.05,(now-lastTime)/1000);
+  lastTime=now;
+  if(state!==ST.PAUSE)update(dt);
+
+  X.save();
+  if(screenShake>0.5)X.translate((Math.random()-0.5)*screenShake,(Math.random()-0.5)*screenShake);
+
+  switch(state){
+    case ST.TITLE:drawTitle();break;
+    case ST.PLAY:drawBg();drawWave();drawPlayer();drawParticles();drawHUD();drawTutorial();drawFlash();break;
+    case ST.APOLOGY:drawApology();break;
+    case ST.RESULT:drawResult();break;
+    case ST.PAUSE:drawPause();break;
+  }
+  X.restore();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
