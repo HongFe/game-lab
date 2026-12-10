@@ -39,14 +39,14 @@ function rimify(mat, team, tex) {
   mat.userData.rim = { value: RIM[team] };
   const T = tex && SHIPTEX[tex.s], kind = T ? tex.k : "";
   if (T) { mat.userData.tx = { d: { value: T.deck }, h: { value: T.hull } }; if (kind === "deck") mat.color.set("#ffffff"); }
-  mat.onBeforeCompile = sh => { sh.uniforms.uRim = mat.userData.rim; sh.fragmentShader = "uniform vec3 uRim;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += uRim * pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.0 ) * 1.1;");
+  mat.onBeforeCompile = sh => { sh.uniforms.uRim = mat.userData.rim; sh.fragmentShader = "uniform vec3 uRim;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += uRim * pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 1.6 ) * 2.2;");
     if (kind) { sh.uniforms.uTD = mat.userData.tx.d; sh.uniforms.uTH = mat.userData.tx.h;
       sh.vertexShader = "varying vec3 vOP; varying vec3 vON;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvOP = position; vON = objectNormal;");
       sh.fragmentShader = "uniform sampler2D uTD, uTH; varying vec3 vOP; varying vec3 vON;\n" + sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\t" + (kind === "deck" ? DECK_GLSL : HULL_GLSL)); } };
   mat.customProgramCacheKey = () => "g038rim" + kind;
   return mat;
 }
-const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: .05, flatShading: true }, o));
+const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: .2, flatShading: true }, o));
 
 // ───────── 배 틀(절차 모델) ─────────
 function hullShape(s, r) {

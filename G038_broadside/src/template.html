@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
 <meta name="version" content="2.3.0">
-<title>파이트쉽</title>
+<title>NeonSea — Naval Arena</title>
 <style>
 :root{--sea:#040810;--blue:#00ffcc;--red:#ff3366;--gold:#00ffcc}
 html:root{--ui-accent:#00ffcc;--ui-on-accent:#021a14;--ui-bg:#030610;--ui-surface:#0a0f1a;--ui-surface2:#101828}
@@ -140,7 +140,7 @@ canvas#gl{pointer-events:none}
 .g-tile img.g-ship{width:calc(100% - 12px);max-width:132px;height:auto;aspect-ratio:200/88;margin:2px 0 0;filter:brightness(.6) saturate(.3) sepia(.5) hue-rotate(120deg) saturate(2) brightness(1.1)}
 .g-mem img.g-ship{width:76px;height:34px;border-radius:8px;filter:brightness(.6) saturate(.3) sepia(.5) hue-rotate(120deg) saturate(2) brightness(1.1)}
 .g-line .g-art{width:26px;height:26px;border-radius:7px;display:inline-block;vertical-align:middle}
-.g-key{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%,1280px);height:min(42vh,62vw);background-size:cover;background-position:50% 55%;pointer-events:none;filter:brightness(.5) saturate(.3) sepia(.5) hue-rotate(120deg) saturate(1.8) brightness(.8);
+.g-key{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100%,1280px);height:min(42vh,62vw);pointer-events:none;
   -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
 .g-key::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,16,.7) 0%,rgba(3,6,16,.35) 38%,rgba(3,6,16,.5) 100%)}
 @media (min-width:1281px){.g-key{-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,#000 55%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}}
@@ -3535,13 +3535,14 @@ function drawShip(c, s, x, y, a, r, team, o = {}) {
   const col = o.col || TEAMC[team], dk = o.dk || TEAMD[team];
   c.globalAlpha = o.alpha == null ? 1 : o.alpha;
   { const im = shipImgOk(s); if (im) { drawImgShip(c, im, r, col, o.me, o.ta || 0, s); c.restore(); return; } }
-  // 그림자
-  c.save(); c.translate(2, 3); hullPath(c, s, r); c.fillStyle = "rgba(0,10,20,.35)"; c.fill(); c.restore();
-  hullPath(c, s, r);
-  const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, col); g.addColorStop(1, dk); c.fillStyle = g; c.fill();
-  c.lineWidth = o.me ? 2.2 : 1.2; c.strokeStyle = o.me ? "#fff" : "rgba(255,255,255,.35)"; c.stroke();
+  // v2.3 NeonSea: 네온 외곽선 미니 배
+  hullPath(c, s, r); c.fillStyle = "rgba(3,8,16,.7)"; c.fill();
+  // 글로우
+  c.save(); try { c.filter = "blur(3px)"; } catch(e) {} c.lineWidth = 3; c.strokeStyle = col; c.globalAlpha = .35; hullPath(c, s, r); c.stroke(); c.restore();
+  // 선명한 외곽
+  hullPath(c, s, r); c.lineWidth = o.me ? 2.2 : 1.5; c.strokeStyle = col; c.stroke();
   // 갑판·포탑
-  c.fillStyle = "rgba(255,255,255,.22)";
+  c.fillStyle = col; c.globalAlpha = .3;
   if (s === "dd") { c.fillRect(-r * .5, -r * .18, r * .9, r * .36); turret(c, r * .7, 0, r * .22); }
   else if (s === "cr") { c.fillRect(-r * .45, -r * .26, r * .7, r * .52); turret(c, r * .7, 0, r * .26); turret(c, -r * .6, 0, r * .22); }
   else if (s === "bb") { c.fillRect(-r * .35, -r * .3, r * .55, r * .6); turret(c, r * .75, 0, r * .28); turret(c, r * .3, 0, r * .26); turret(c, -r * .75, 0, r * .26); }
@@ -4649,30 +4650,128 @@ try { for (const [k, b] of Object.entries(window.G038_ART || {})) { const bin = 
   ART_URL[k] = URL.createObjectURL(new Blob([u8], { type: "image/webp" })); const im = new Image(); im.src = ART_URL[k]; artImgs.push(im); } } catch (e) { }
 for (const k of NEW_SHIPS) if (ART_URL[SHIPS[k].img]) { const im = new Image(); im.src = ART_URL[SHIPS[k].img]; SHIP_IMGS[k] = im; }   // v2.0 그림 배 미리 읽기
 const artOk = () => artImgs.length > 0 && artImgs.every(im => im.complete && im.naturalWidth > 0);
-const artTag = (n, cls) => ART_URL[n] ? `<img class="g-art${cls ? " " + cls : ""}" src="${ART_URL[n]}" alt="" draggable="false">` : "";
-const icItem = (it, cls) => artTag(ART_OF[it], cls) || I(ITEM[it] ? ITEM[it].ic : it === "hull" ? "hull" : "ship", cls);   // v2.1.2: ITEM 에 없는 키(hull·배)도 예외 없이
-const icMain = (w, cls) => artTag(ART_OF[w], cls) || I(MAIN_IC[w], cls);
-function shipArt(s) { const u = ART_URL[SHIP_ART[s]]; if (!u) return shipPic(s, 0); const im = new Image(); im.className = "g-art g-ship"; im.alt = ""; im.draggable = false; im.src = u; return im; }
+// v2.3 NeonSea: AI 사진 아이콘 대신 선 아이콘(네온 글로우)으로 통일 — 스타일 일관성
+const artTag = (n, cls) => "";   // 사진 아이콘 비활성화 → 선 아이콘 fallback
+const icItem = (it, cls) => I(ITEM[it] ? ITEM[it].ic : it === "hull" ? "hull" : "ship", cls);
+const icMain = (w, cls) => I(MAIN_IC[w], cls);
+// v2.3 NeonSea: 사진 스프라이트 대신 항상 미니캔버스(네온 실루엣)
+function shipArt(s) { return shipPic(s, 0); }
 // 판 밖 화면. show = 뒤에 실제 3D 배(쇼케이스, 흐림 막 없음) · y = 배가 놓일 화면 높이
 let showKey = null, showY = .3, showX = .5;
 function openOv(html, show) { const ov = $("ov"); ov.classList.remove("key"); $("box").innerHTML = html; const fd = $("feed"); if (fd) fd.innerHTML = ""; $("banner").classList.remove("on"); ov.classList.add("on"); ov.scrollTop = 0; closeShop(); $("gold").hidden = true; $("vs").hidden = true; cineOn = false; $("cine").hidden = true; $("game").classList.remove("cine"); $("pads").hidden = true; $("game").classList.remove("pads"); padsOn = null;
   const on3 = !!(show && G3D_OK); ov.classList.toggle("show", on3); ov.classList.toggle("lo", on3 && !!show.lo); showKey = on3 ? show.key : null; showY = show && show.y || .3; showX = show && show.x || .5; menuDrawn = false; }
 function srvChip() { if (NETMODE === "off") return ""; const o = ensureOnline(); const n = o.counts[o.server]; return `<button class="ui-btn ghost" id="bSrv" style="min-height:40px;padding:0 var(--ui-s3)">${I("server")}서버 ${o.server}<span class="ui-cap" id="srvN">${n != null ? " · " + n + "명" : ""}</span></button>`; }
+// v2.3 NeonSea: 메인 화면 네온 배경 캔버스 (트론 그리드 바다 + 네온 배 실루엣)
+let neonBgRaf = 0;
+function neonBgStart() {
+  cancelAnimationFrame(neonBgRaf);
+  const cv = $("neonBg"); if (!cv || cv.tagName !== "CANVAS") return;
+  const r = cv.parentElement.getBoundingClientRect();
+  const W = Math.min(r.width, 1280), H = Math.min(r.height, W * .5);
+  cv.width = W * 2; cv.height = H * 2; cv.style.width = W + "px"; cv.style.height = H + "px";
+  const c = cv.getContext("2d"), T0 = performance.now() / 1000;
+  const ships = [
+    { x: .2, y: .55, a: -.3, s: 30, col: "#00ffcc" },
+    { x: .35, y: .45, a: -.5, s: 40, col: "#00ffcc" },
+    { x: .15, y: .65, a: -.1, s: 22, col: "#00ffcc" },
+    { x: .75, y: .5, a: 2.6, s: 30, col: "#ff3366" },
+    { x: .6, y: .6, a: 2.3, s: 38, col: "#ff3366" },
+    { x: .85, y: .4, a: 2.9, s: 24, col: "#ff3366" },
+  ];
+  function frame() {
+    if (!document.getElementById("neonBg")) return;
+    const T = performance.now() / 1000 - T0;
+    c.save(); c.scale(2, 2);
+    // 바다
+    const sg = c.createLinearGradient(0, 0, 0, H);
+    sg.addColorStop(0, "#020810"); sg.addColorStop(.5, "#040d18"); sg.addColorStop(1, "#030818");
+    c.fillStyle = sg; c.fillRect(0, 0, W, H);
+    // 트론 그리드
+    c.globalAlpha = .04; c.strokeStyle = "#00ffcc"; c.lineWidth = .5;
+    const gs = 50, gox = (T * 6) % gs;
+    for (let x = -gs + gox; x < W + gs; x += gs) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = 0; y < H; y += gs) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    c.globalAlpha = 1;
+    // 수평선 글로우
+    const hg = c.createLinearGradient(0, H * .3, 0, H * .5);
+    hg.addColorStop(0, "rgba(0,255,200,.06)"); hg.addColorStop(1, "transparent");
+    c.fillStyle = hg; c.fillRect(0, H * .3, W, H * .2);
+    // 파도 라인
+    for (let i = 0; i < 6; i++) {
+      c.beginPath();
+      for (let x = 0; x < W; x += 3) { const y = H * (.35 + i * .1) + Math.sin(x * .01 + T * 1.5 + i * 1.5) * 4; x ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.strokeStyle = `rgba(0,255,200,${.02 + .01 * Math.sin(T + i)})`; c.lineWidth = 1.5; c.stroke();
+    }
+    // 배 실루엣
+    for (const sh of ships) {
+      const sx = sh.x * W + Math.sin(T * .4 + sh.x * 5) * 8;
+      const sy = sh.y * H + Math.cos(T * .3 + sh.y * 7) * 3;
+      c.save(); c.translate(sx, sy); c.rotate(sh.a);
+      // 글로우
+      c.save(); c.filter = "blur(6px)"; c.strokeStyle = sh.col; c.lineWidth = 3; c.globalAlpha = .35;
+      c.beginPath(); c.moveTo(0, -sh.s / 2); c.lineTo(sh.s * .35, sh.s * .2); c.lineTo(sh.s * .3, sh.s / 2); c.lineTo(-sh.s * .3, sh.s / 2); c.lineTo(-sh.s * .35, sh.s * .2); c.closePath(); c.stroke();
+      c.restore();
+      // 선체
+      c.strokeStyle = sh.col; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(0, -sh.s / 2); c.lineTo(sh.s * .35, sh.s * .2); c.lineTo(sh.s * .3, sh.s / 2); c.lineTo(-sh.s * .3, sh.s / 2); c.lineTo(-sh.s * .35, sh.s * .2); c.closePath(); c.stroke();
+      // 엔진
+      c.fillStyle = sh.col; c.globalAlpha = .5;
+      c.fillRect(-sh.s * .15, sh.s / 2 - 2, sh.s * .3, 4);
+      c.globalAlpha = 1;
+      c.restore();
+      // 항적
+      c.strokeStyle = sh.col; c.globalAlpha = .15; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - Math.sin(sh.a) * 50, sy + Math.cos(sh.a) * 50); c.stroke();
+      c.globalAlpha = 1;
+    }
+    // 레이저 빔 (랜덤 간격)
+    const lt = T % 4;
+    if (lt < .3) {
+      const la = lt / .3;
+      c.save(); c.filter = "blur(4px)"; c.strokeStyle = "#00ffcc"; c.lineWidth = 6; c.globalAlpha = (1 - la) * .4;
+      c.beginPath(); c.moveTo(W * .35, H * .45); c.lineTo(W * .6, H * .55); c.stroke(); c.restore();
+      c.strokeStyle = "#fff"; c.lineWidth = 2; c.globalAlpha = (1 - la) * .7;
+      c.beginPath(); c.moveTo(W * .35, H * .45); c.lineTo(W * .6, H * .55); c.stroke(); c.globalAlpha = 1;
+    }
+    // 폭발
+    const et = (T + 1.5) % 5;
+    if (et < .6) {
+      const ea = et / .6, er = 15 + ea * 25, ex = W * .58, ey = H * .52;
+      const eg = c.createRadialGradient(ex, ey, 0, ex, ey, er);
+      eg.addColorStop(0, `rgba(255,255,255,${(1 - ea) * .6})`); eg.addColorStop(.4, `rgba(0,255,200,${(1 - ea) * .4})`); eg.addColorStop(1, "transparent");
+      c.fillStyle = eg; c.beginPath(); c.arc(ex, ey, er, 0, 6.283); c.fill();
+      // 충격파
+      if (ea > .2) { c.strokeStyle = `rgba(0,255,200,${(1 - ea) * .3})`; c.lineWidth = 2; c.beginPath(); c.arc(ex, ey, er * 1.5, 0, 6.283); c.stroke(); }
+    }
+    // 비네팅
+    const vig = c.createRadialGradient(W / 2, H / 2, W * .2, W / 2, H / 2, W * .7);
+    vig.addColorStop(0, "transparent"); vig.addColorStop(1, "rgba(0,0,0,.5)");
+    c.fillStyle = vig; c.fillRect(0, 0, W, H);
+    // 하단 페이드
+    const fg = c.createLinearGradient(0, H * .6, 0, H);
+    fg.addColorStop(0, "transparent"); fg.addColorStop(1, "#030610");
+    c.fillStyle = fg; c.fillRect(0, H * .6, W, H * .4);
+    c.restore();
+    neonBgRaf = requestAnimationFrame(frame);
+  }
+  frame();
+}
 function menu() {
   mode = "menu"; m = null; view = null; $("hud").hidden = true; $("sk").hidden = true; $("sk2").hidden = true; hudL2 = null; $("snd").hidden = true; handShow(false); hideTip();
-  const key = ART_URL.keyart ? `<div class="g-key" aria-hidden="true" style="background-image:url(${ART_URL.keyart})"></div>` : "";
+  const key = `<canvas class="g-key g-neon-bg" id="neonBg" aria-hidden="true"></canvas>`;
   openOv(`${key}<div class="g-top fix">${srvChip()}<span class="ui-spacer"></span>${shellChip()}${coinChip()}<button class="ui-btn icon" data-snd aria-label="소리" aria-pressed="${!save.mute}">${I(save.mute ? "volume-x" : "volume-2")}</button></div>
   <div class="ui-center">
     ${G3D_OK ? "" : `<div class="g-hero ui-enter"><span id="heroC"></span></div>`}
-    <h1 class="g-titleL ui-enter">파이트쉽</h1>
-    <p class="ui-sub ui-enter-2">적 기지를 점령하라</p>
-    <p class="ui-sub ui-enter-2" style="font-size:11px;opacity:.45;margin-top:-4px">v1.4 · 2026-12-08 업데이트 · 전설 배 13척·비밀 항구</p>
+    <h1 class="g-titleL ui-enter" style="text-shadow:0 0 30px rgba(0,255,200,.4),0 0 60px rgba(0,255,200,.15)">NEONSEA</h1>
+    <p class="ui-sub ui-enter-2" style="color:#00ffcc;letter-spacing:.15em;text-shadow:0 0 12px rgba(0,255,200,.5)">NAVAL ARENA</p>
+    <p class="ui-sub ui-enter-2" style="font-size:11px;opacity:.4;margin-top:-4px">v2.3 · 전설 배 13척 · 비밀 항구 · 네온 플릿</p>
     <button class="ui-btn primary ui-enter-3" id="bGo">${I("play")}출전</button>
     ${NETMODE !== "off" ? `<button class="ui-btn ghost ui-enter-3" id="bFriend">${I("users")}친구와 함께</button>` : ""}
     <button class="ui-btn ghost ui-enter-3" id="bYard">${I("anchor")}조선소</button>
     <button class="ui-btn ghost ui-enter-3" id="bName" style="font-size:13px;opacity:.75">${I("user")}${esc(save.name)}</button>
-  </div>`, { key: save.lo.s + "0", y: key ? .5 : .3 });
-  $("ov").classList.toggle("key", !!key);
+  </div>`, { key: save.lo.s + "0", y: .5 });
+  $("ov").classList.add("key");
+  neonBgStart();
   $("bYard").onclick = () => { SFX.click(); audio(); yard(); };
   document.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => { audio(); setMute(!save.mute); if (!save.mute) SFX.click(); });
   if ($("heroC")) $("heroC").replaceWith(miniCanvas("s", save.lo.s, 120));
