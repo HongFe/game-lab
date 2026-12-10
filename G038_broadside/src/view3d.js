@@ -10,7 +10,7 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";   // 1.1 �
 
 const G3D = { ok: false, err: "" };
 let R = null, scene, cam, sun, hemi, water, waterT = { value: 0 }, D = null, lite = false;
-const TEAM = [new THREE.Color("#3f8cf0"), new THREE.Color("#e8524f")], TEAMD = [new THREE.Color("#1d4f94"), new THREE.Color("#93262a")];
+const TEAM = [new THREE.Color("#00ffcc"), new THREE.Color("#ff3366")], TEAMD = [new THREE.Color("#004d3d"), new THREE.Color("#660022")];
 const tmpC = new THREE.Color();
 function col(s) { // "rgba(r,g,b,a)" · "#hex" → [Color, alpha] (경고 로그 없이)
   const m = /rgba?\(([^)]+)\)/.exec(s); if (m) { const p = m[1].split(",").map(Number); return [tmpC.setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace).clone(), p.length > 3 ? p[3] : 1]; }
@@ -20,7 +20,7 @@ const colMemo = new Map(); function colC(s) { let v = colMemo.get(s); if (!v) { 
 const glowMemo = new Map(); function glowC(s) { let v = glowMemo.get(s); if (!v) { const p = s.split(",").map(Number); v = new THREE.Color().setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace); glowMemo.set(s, v); } return v; }
 const C_MINE_EN = new THREE.Color("#ff3b3b"), C_MINE_MY = new THREE.Color("#7fb8ff"), C_TORP_EN = new THREE.Color("#5a2a2a"), C_TORP_MY = new THREE.Color("#2a3540"), C_MSL_EN = new THREE.Color("#ff8a80"), C_MSL_MY = new THREE.Color("#eef4ff"), C_FLAG = new THREE.Color("#e9eef2");
 // 팀색 테두리 빛(림): 바다와 섞이지 않게 배 가장자리에 팀색이 돈다(셰이더 한 줄, 프로그램은 배 재질끼리 공유)
-const RIM = [new THREE.Color("#5fb0ff").multiplyScalar(.9), new THREE.Color("#ff6a5a").multiplyScalar(.9)];
+const RIM = [new THREE.Color("#00ffcc").multiplyScalar(1.2), new THREE.Color("#ff3366").multiplyScalar(1.2)];
 // 1.1 배 질감(지시 #117): 함종마다 PNG 1장(game/assets/ship_*.png, 위 = 갑판 나무·고무 타일, 아래 = 선체 철판) — 모델에 UV 가 없어 물체 좌표로 투영
 //   갑판(deck) = 위에서 내려 찍은 나무 결(배 길이 방향) · 선체(hull) = 옆면에 철판 이음·리벳을 팀색에 곱함, 윗면은 갑판 무늬
 const SHIPTEX = {}, TEX_S = 1 / 40;
@@ -253,9 +253,9 @@ float inoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(i
 \tfloat hN = vWNorm.y;
 \tfloat n1 = inoise(vWPos.xz * .08);
 \tfloat n2 = inoise(vWPos.xz * .22 + 50.);
-\tvec3 grassC = mix(vec3(.22,.42,.18), vec3(.32,.52,.22), n1);
-\tvec3 rockC = mix(vec3(.42,.38,.32), vec3(.52,.48,.38), n2);
-\tvec3 dirtC = mix(vec3(.55,.48,.35), vec3(.62,.55,.4), n1 * .5 + n2 * .5);
+\tvec3 grassC = mix(vec3(.03,.08,.06), vec3(.05,.12,.08), n1);
+\tvec3 rockC = mix(vec3(.06,.06,.08), vec3(.08,.08,.1), n2);
+\tvec3 dirtC = mix(vec3(.04,.05,.06), vec3(.06,.07,.08), n1 * .5 + n2 * .5);
 \tfloat grassF = smoothstep(.55,.85, hN) * smoothstep(1., 12., vWPos.y);
 \tfloat rockF = 1. - smoothstep(.3,.7, hN);
 \tvec3 tCol = mix(dirtC, grassC, grassF);
@@ -357,30 +357,32 @@ const sunV = { value: new THREE.Vector3(0, 1, 0) }, _sv = new THREE.Vector3();
 const WFLOW = { value: new THREE.Vector3(0, .075, .075) }; let water_U = null, refl = null;
 // v1.9 바다 테마 10종(사용자: 물결이 너무 반복적) — 판마다 하나(판 시드로 골라 온라인도 같은 바다). 색 · 바람 · 물결 크기·세기 · 빛 그물 · 백파 · 너울 · 줄 물결 · 심해 빛줄기 · 햇빛 반짝임 · 하늘·안개·조명
 //   [이름, 얕은, 깊은, 먼, 거품, 하늘, 안개, 해색, 해세기, 반구 위, 반구 아래, 반구 세기, 바람 x,y, 물결 반복, 물결 세기, 빛그물, 백파, 너울, 줄, 빛줄기, 반짝임 색, 반짝임 세기]
+// v2.3 Neon Fleet 테마: 어두운 밤바다 + 네온 발광 물결
 const SEAS = [
-  ["맑은 바다", "#2a9fb8", "#1a6fa5", "#0f4a7c", "#e8f4f8", "#7cbfd8", "#8cc8dc", "#fff1d8", 1.75, "#e8f4f8", "#1f7a8a", 1.05, .7, .45, 7, .16, .55, 0, 0, 0, 0, "#ffffff", .28],
-  ["새벽 남색", "#2a6a9a", "#122e68", "#0a1c42", "#dae2f0", "#6878aa", "#7880b0", "#ffcfae", 1.35, "#c0cadf", "#1a3560", .95, .35, .8, 6, .2, .22, .1, 0, 0, .25, "#ffd6b8", .45],
-  ["열대 에메랄드", "#38c8a8", "#0e8f80", "#086a68", "#e8f8f4", "#78c8c0", "#88cec8", "#fff7de", 1.8, "#ecfaf6", "#1a8a7c", 1.1, .5, .3, 5, .13, .95, 0, 0, 0, 0, "#ffffff", .32],
-  ["폭풍 회색", "#5a8890", "#344e56", "#223438", "#dce2e5", "#728690", "#828e96", "#dfe6ea", 1.0, "#b8c2c8", "#2e3e46", 1.15, 1, -.25, 9, .34, .08, .9, 0, 0, 0, "#e8eef2", .12],
-  ["심해", "#1e6ca0", "#083060", "#041a3c", "#c8d8ee", "#4878a8", "#5882b0", "#e8f2ff", 1.45, "#b8ccee", "#0e2e58", 1.0, .45, .55, 8, .18, .3, 0, 0, 0, 1, "#cfe6ff", .35],
-  ["석양", "#3898a0", "#1e4a80", "#2e3268", "#fce8d0", "#d88a60", "#dca078", "#ffb070", 1.6, "#f0ccaa", "#484068", .95, .6, .5, 7, .17, .3, 0, 0, 0, 0, "#ffb05a", .75],
-  ["잔잔한 호수", "#4cb8a0", "#208898", "#186880", "#ecf8f4", "#7ec0cc", "#8ecad0", "#fff4e0", 1.7, "#e8f6f8", "#2a8890", 1.1, .15, .1, 4, .06, .45, 0, 0, 0, 0, "#ffffff", .5],
-  ["대각 물결", "#30a8b0", "#146898", "#0e4878", "#e8f4f8", "#70b0cc", "#80b8d0", "#fff0d6", 1.7, "#e0f0f8", "#208890", 1.05, .75, .75, 10, .2, .45, 0, 0, 1, 0, "#ffffff", .3],
-  ["원형 너울", "#2ea4ac", "#1464a0", "#0e4674", "#e8f4f8", "#6cacc8", "#7cb4cc", "#fff0d6", 1.7, "#deeef8", "#1e8488", 1.05, .5, .5, 7, .17, .4, 0, 1, 0, 0, "#ffffff", .3],
-  ["백파 바다", "#32a0aa", "#125a90", "#0c406c", "#f0f4f8", "#68a4bc", "#78aec4", "#fff3dc", 1.65, "#deeef8", "#1a7a88", 1.1, .9, .6, 8, .26, .3, .75, 0, 0, 0, "#ffffff", .25],
+  ["네온 밤바다", "#0a3038", "#041820", "#020c14", "#0a2028", "#081828", "#0a1a28", "#00ffcc", .6, "#0a1828", "#020810", .4, .3, .3, 6, .08, .15, 0, 0, 0, .4, "#00ffcc", .5],
+  ["시안 심해", "#083840", "#031a24", "#020e18", "#081e28", "#061420", "#081824", "#00eebb", .5, "#081420", "#020a10", .35, .4, .5, 7, .1, .1, 0, 0, 0, .6, "#00ffcc", .6],
+  ["마젠타 해류", "#1a0828", "#100420", "#080214", "#180624", "#140520", "#160422", "#ff3366", .55, "#100418", "#08020e", .4, .5, .4, 6, .12, .08, 0, 0, 0, .5, "#ff3366", .55],
+  ["전장 폭풍", "#0a2030", "#041018", "#020810", "#081828", "#061420", "#081620", "#44ddff", .5, "#061018", "#020608", .5, .9, -.3, 9, .22, .05, .6, 0, 0, .3, "#44ddff", .4],
+  ["보라 안개", "#0e0828", "#060418", "#040210", "#0a0620", "#080418", "#0a0520", "#c084fc", .45, "#080418", "#04020c", .35, .3, .6, 5, .08, .2, 0, 0, 0, .8, "#c084fc", .65],
+  ["네온 석양", "#1a0a28", "#0e0618", "#0a0410", "#180820", "#140618", "#160520", "#ff6633", .6, "#140518", "#08030e", .45, .6, .5, 7, .14, .15, 0, 0, 0, .2, "#ff8844", .7],
+  ["고요한 밤", "#081828", "#031018", "#020810", "#061420", "#050e18", "#061018", "#00ddaa", .4, "#050e18", "#020608", .3, .1, .08, 4, .04, .25, 0, 0, 0, .5, "#00ffcc", .7],
+  ["네온 그리드", "#082028", "#041418", "#020a10", "#081820", "#061218", "#081420", "#00ffcc", .55, "#061018", "#020608", .4, .6, .6, 8, .12, .2, 0, 0, 1, 0, "#00ffcc", .45],
+  ["전파 너울", "#0a1828", "#041020", "#020814", "#081420", "#060e18", "#081220", "#00eeff", .5, "#060e18", "#020608", .4, .4, .4, 7, .1, .18, 0, 1, 0, 0, "#00ffcc", .4],
+  ["백린탄 바다", "#0a2030", "#041420", "#020a14", "#081c28", "#061420", "#081820", "#44ffcc", .55, "#061018", "#020608", .45, .8, .5, 8, .18, .12, .4, 0, 0, 0, "#00ffcc", .35],
 ];
 // v2.2 스카이 돔: 테마별 [상단색, 하단색, 구름 밝기, 구름 밀도, 해 광채색]
+// v2.3 Neon: 어두운 밤하늘 + 네온 광채
 const SEAS_SKY = [
-  ["#1a6dcf", "#93d6f7", .85, .45, "#fff8e0"],   // 맑은 바다
-  ["#0c1a4a", "#7d8cc4", .4, .3, "#ffcfae"],      // 새벽 남색
-  ["#0e88a0", "#a9ecf0", .7, .35, "#fff7de"],      // 열대 에메랄드
-  ["#2b3540", "#8b9ba4", 1, .7, "#dfe6ea"],        // 폭풍 회색
-  ["#061a4e", "#5f91ca", .6, .4, "#e8f2ff"],       // 심해
-  ["#2a1a5e", "#f3a978", .5, .3, "#ffb070"],       // 석양
-  ["#1a7caa", "#a6e2f2", .65, .3, "#fff4e0"],      // 잔잔한 호수
-  ["#1468a8", "#93d3f2", .75, .4, "#fff0d6"],      // 대각 물결
-  ["#1264a4", "#90d0f0", .7, .38, "#fff0d6"],      // 원형 너울
-  ["#0e5890", "#8fcbea", .8, .5, "#fff3dc"],       // 백파 바다
+  ["#020810", "#0a1828", .15, .2, "#00ffcc"],    // 네온 밤바다
+  ["#020a14", "#081420", .12, .18, "#00eebb"],   // 시안 심해
+  ["#08020e", "#1a0828", .1, .15, "#ff3366"],    // 마젠타 해류
+  ["#020608", "#0a1828", .2, .35, "#44ddff"],    // 전장 폭풍
+  ["#04020c", "#0e0828", .08, .12, "#c084fc"],   // 보라 안개
+  ["#08030e", "#1a0a28", .15, .2, "#ff6633"],    // 네온 석양
+  ["#020608", "#081828", .06, .1, "#00ddaa"],     // 고요한 밤
+  ["#020608", "#082028", .12, .18, "#00ffcc"],   // 네온 그리드
+  ["#020608", "#0a1828", .1, .15, "#00eeff"],    // 전파 너울
+  ["#020608", "#0a2030", .15, .22, "#44ffcc"],   // 백린탄 바다
 ];
 let skyDome = null, skyU = null;
 function buildSkyDome() {
@@ -662,7 +664,7 @@ G3D.init = function (canvas, data) {
   if (!R.getContext()) { G3D.err = "no webgl"; return false; }
   // 색 (v0.4): ACES 대신 톤매핑 없음 + 밝은 하늘·청록 반구광·따뜻한 해 → 탁한 청회색 대신 맑은 원색
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
-  scene = new THREE.Scene(); scene.fog = new THREE.Fog("#a4dcf6", 1700, 4200);
+  scene = new THREE.Scene(); scene.fog = new THREE.Fog("#040810", 1700, 4200);
   cam = new THREE.PerspectiveCamera(40, 1, 20, 6000);
   scene.add(buildSkyDome());
   hemi = new THREE.HemisphereLight("#f2faff", "#2f9aa6", 1.05); scene.add(hemi);
