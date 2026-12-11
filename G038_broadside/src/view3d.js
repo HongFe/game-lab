@@ -57,6 +57,9 @@ function hullShape(s, r) {
   else if (s === "ff") { c.moveTo(r * 1.6, 0); c.lineTo(r * .35, -r * .44); c.lineTo(-r * 1.1, -r * .4); c.lineTo(-r * 1.2, 0); c.lineTo(-r * 1.1, r * .4); c.lineTo(r * .35, r * .44); c.closePath(); }
   else if (s === "mn") { c.moveTo(r * 1.05, 0); c.quadraticCurveTo(r * .95, -r * .88, 0, -r * .88); c.lineTo(-r * 1.1, -r * .88); c.quadraticCurveTo(-r * 1.28, -r * .6, -r * 1.28, 0); c.quadraticCurveTo(-r * 1.28, r * .6, -r * 1.1, r * .88); c.lineTo(0, r * .88); c.quadraticCurveTo(r * .95, r * .88, r * 1.05, 0); }
   else if (s === "pt") { c.moveTo(r * 1.85, 0); c.lineTo(r * .15, -r * .3); c.lineTo(-r * 1.3, -r * .28); c.lineTo(-r * 1.42, 0); c.lineTo(-r * 1.3, r * .28); c.lineTo(r * .15, r * .3); c.closePath(); }   // v1.3 어뢰정: 극초슬림 첨예
+  else if (s === "ctr") { c.moveTo(r * 1.7, 0); c.quadraticCurveTo(r * .6, -r * .4, -r * 1.0, -r * .36); c.lineTo(-r * 1.3, 0); c.lineTo(-r * 1.0, r * .36); c.quadraticCurveTo(r * .6, r * .4, r * 1.7, 0); }   // v2.6 초계함: 뾰족한 선수 + 둥근 선미, pt보다 넓음
+  else if (s === "skf") { c.moveTo(r * 1.9, 0); c.lineTo(r * .2, -r * .26); c.lineTo(-r * 1.25, -r * .24); c.lineTo(-r * 1.38, 0); c.lineTo(-r * 1.25, r * .24); c.lineTo(r * .2, r * .26); c.closePath(); }   // v2.6 쾌속정: pt보다 더 가늘고 길다
+  else if (s === "smb") { c.moveTo(r * 1.4, 0); c.quadraticCurveTo(r * .8, -r * .52, -r * .7, -r * .48); c.lineTo(-r * 1.1, 0); c.lineTo(-r * .7, r * .48); c.quadraticCurveTo(r * .8, r * .52, r * 1.4, 0); }   // v2.6 삼판: ff보다 작고 둥근 범선형
   else if (s === "bs") { c.moveTo(r * 1.18, 0); c.quadraticCurveTo(r * .92, -r * .92, -r * .4, -r * .95); c.quadraticCurveTo(-r * 1.42, -r * .72, -r * 1.42, 0); c.quadraticCurveTo(-r * 1.42, r * .72, -r * .4, r * .95); c.quadraticCurveTo(r * .92, r * .92, r * 1.18, 0); }   // 초중전함: 최대폭·덩어리감
   else c.absellipse(0, 0, r * 1.45, r * .5, 0, Math.PI * 2, false, 0);
   return c;
@@ -88,7 +91,8 @@ function buildShip(s, team) {
 const LEG_LOOK = { ghost: "dd", pan: "cr", turtle: "bb", air: "cr", cv: "bb", black: "cr", nuke: "ss", enterprise_e: "bb" };   // v1.7 USS 엔터프라이즈 = 항공모함 모델(평평한 비행갑판·함교·함재기)
 // v1.7 함종 실루엣(사용자 플레이 피드백: 배가 다 뭉툭하게 비슷함) — 화면에 그릴 때만 [길이, 높이, 폭] 비율을 과장(부딪힘 반지름은 그대로)
 //   구축함 좁고 길게 · 순양함 중간(상부 조금 높게) · 전함 넓고 묵직 · 잠수함 길고 낮게 · 호위함 날렵 · 모니터함 짧고 넓게 · 어뢰정 작고 낮게 · 초중전함 가장 크고 높게
-const CLS_SCALE = { dd: [1.22, 1, .72], cr: [1.08, 1.12, .95], bb: [1.04, 1.25, 1.32], ss: [1.32, .62, .66], ff: [1.16, 1, .8], mn: [.86, .9, 1.36], pt: [1.1, .85, .7], bs: [1.32, 1.28, 1.08] };
+const CLS_SCALE = { dd: [1.22, 1, .72], cr: [1.08, 1.12, .95], bb: [1.04, 1.25, 1.32], ss: [1.32, .62, .66], ff: [1.16, 1, .8], mn: [.86, .9, 1.36], pt: [1.1, .85, .7], bs: [1.32, 1.28, 1.08],
+  ctr: [1.14, 1.05, .76], skf: [1.18, .82, .65], smb: [1.0, .95, .82] };   // v2.6 소형 함선: 초계함(날렵+약간 높은), 쾌속정(극슬림), 삼판(둥근 범선)
 const clsShape = (md, s) => { const k = CLS_SCALE[s]; if (k) md.body.scale.set(k[0], k[1], k[2]); return md; };
 const VAR_LOOK = { ddV: "dd", crV: "cr", bbV: "bb", ssV: "ss", ffV: "ff", mnV: "mn", ptV: "pt", bsV: "bs" };   // v0.8 변형 배: 바탕 배 + 실루엣 특색 부품(클래스 색 빛)
 // v1.6 회귀 R17: 전용 3D 모델이 없는 전설 배(v1.4 시장 전용 6척 등)는 게임 데이터의 바탕 함종(LEG[k].c) 모델로 그린다
@@ -469,32 +473,32 @@ function buildWater() {
 	float diR = mix( 160.0, texture2D( uDist, clamp( auv + rq * 0.0016, 0.0, 1.0 ) ).r * 160.0, inA );
 	float shal = 1.0 - smoothstep( 0.0, 120.0, diR );
 	vec3 wc = mix( uDeep, uShallow, shal * shal );
-	wc *= 1.0 + 0.06 * sin( vW.x * 0.011 + uT * 0.45 ) * sin( vW.y * 0.008 - uT * 0.32 );
+	wc *= 1.0 + 0.02 * sin( vW.x * 0.011 + uT * 0.45 ) * sin( vW.y * 0.008 - uT * 0.32 );   // v2.5 물색 흔들림 축소
 	{ vec2 cp = vW * 0.05; float cs = 0.0; for ( int i = 0; i < 3; i ++ ) { cp += vec2( sin( cp.y * 1.3 + uT * 0.8 ), cos( cp.x * 1.1 - uT * 0.7 ) ) * 0.7; cs += abs( sin( cp.x + cp.y ) ); }
 	  wc += vec3( 0.75, 1.0, 0.95 ) * pow( max( 0.0, 1.0 - cs / 3.0 ), 3.0 ) * shal * uCaus; }   // 얕은 물 바닥 빛 그물(굴절된 햇빛) · v1.9 테마별 세기
 	float b1 = 1.0 - smoothstep( 0.0, 2.6, abs( di - ( 5.0 + 2.0 * sin( uT * 1.3 + vW.x * 0.01 ) ) ) );
 	float b2 = 1.0 - smoothstep( 0.0, 2.0, abs( di - ( 18.0 + 3.0 * sin( uT * 0.9 + vW.y * 0.013 ) ) ) );
-	gFoam = max( b1, b2 * 0.5 ) * inA;
+	gFoam = max( b1, b2 * 0.5 ) * inA * 0.4;   // v2.5 바다 이펙트 축소: 거품 40%로
 	{ vec2 wd = normalize( uWind ), wn = vec2( -wd.y, wd.x );   // v1.9 테마: 백파(바람 따라 부서지는 흰 물마루) · 원형 너울 · 대각 줄 물결 · 심해 빛줄기
 	  float cp1 = sin( dot( vW, wd ) * 0.055 - uT * 1.7 + sin( dot( vW, wn ) * 0.021 + uT * 0.3 ) * 2.6 ), cp2 = sin( dot( vW, wn ) * 0.043 + uT * 0.6 + sin( dot( vW, wd ) * 0.017 ) * 2.0 );
-	  gFoam = max( gFoam, smoothstep( 0.9, 1.0, cp1 * cp2 ) * uCap * 0.85 * inA );
-	  float sw = sin( length( vW - uArena * 0.5 ) * 0.032 - uT * 1.15 ); wc *= 1.0 + 0.08 * uSwell * sw; gFoam = max( gFoam, smoothstep( 0.975, 1.0, sw ) * uSwell * 0.32 * inA );
-	  float ds = sin( dot( vW, vec2( 0.7071, 0.7071 ) ) * 0.045 - uT * 1.0 + sin( dot( vW, vec2( -0.7071, 0.7071 ) ) * 0.012 ) * 1.5 ); wc *= 1.0 + 0.07 * uStripe * ds; gFoam = max( gFoam, smoothstep( 0.985, 1.0, ds ) * uStripe * 0.28 * inA );
-	  wc += vec3( 0.25, 0.55, 0.75 ) * uRay * pow( max( 0.0, sin( vW.x * 0.0065 + vW.y * 0.0035 + sin( uT * 0.21 ) * 2.0 ) ), 10.0 ) * 0.4 * ( 1.0 - shal ); }
+	  gFoam = max( gFoam, smoothstep( 0.9, 1.0, cp1 * cp2 ) * uCap * 0.3 * inA );   // v2.5 백파 축소
+	  float sw = sin( length( vW - uArena * 0.5 ) * 0.032 - uT * 1.15 ); wc *= 1.0 + 0.03 * uSwell * sw; gFoam = max( gFoam, smoothstep( 0.975, 1.0, sw ) * uSwell * 0.12 * inA );   // v2.5 너울 축소
+	  float ds = sin( dot( vW, vec2( 0.7071, 0.7071 ) ) * 0.045 - uT * 1.0 + sin( dot( vW, vec2( -0.7071, 0.7071 ) ) * 0.012 ) * 1.5 ); wc *= 1.0 + 0.025 * uStripe * ds; gFoam = max( gFoam, smoothstep( 0.985, 1.0, ds ) * uStripe * 0.1 * inA );   // v2.5 줄무늬 축소
+	  wc += vec3( 0.25, 0.55, 0.75 ) * uRay * pow( max( 0.0, sin( vW.x * 0.0065 + vW.y * 0.0035 + sin( uT * 0.21 ) * 2.0 ) ), 10.0 ) * 0.15 * ( 1.0 - shal ); }   // v2.5 심해 빛줄기 축소
 	wc = mix( wc, vec3( 0.55, 0.92, 0.84 ), reef * 0.55 );   // 암초: 밝은 청록 + 잔 거품 점
-	gFoam = max( gFoam, reef * step( 0.86, sin( vW.x * 0.21 + sin( vW.y * 0.13 ) * 2.0 ) * sin( vW.y * 0.19 + uT * 0.6 ) ) * 0.55 );
+	gFoam = max( gFoam, reef * step( 0.86, sin( vW.x * 0.21 + sin( vW.y * 0.13 ) * 2.0 ) * sin( vW.y * 0.19 + uT * 0.6 ) ) * 0.2 );   // v2.5 암초 거품 축소
 	for ( int k = 0; k < 4; k ++ ) { vec4 r = uCurR[ k ]; vec2 cv = uCurV[ k ]; if ( length( cv ) < 0.1 ) continue;   // 해류: 흐르는 하얀 줄무늬
 		float inR = step( r.x, vW.x ) * step( vW.x, r.z ) * step( r.y, vW.y ) * step( vW.y, r.w ); if ( inR < 0.5 ) continue;
 		vec2 d = normalize( cv ), n = vec2( -d.y, d.x ); float along = dot( vW, d ) - uT * length( cv ) * 1.4, across = dot( vW, n );
 		float st = smoothstep( 0.82, 1.0, sin( along * 0.09 ) ) * smoothstep( 0.55, 1.0, sin( across * 0.12 ) );
-		wc = mix( wc, uShallow, 0.18 ); gFoam = max( gFoam, st * 0.6 ); gFlow = d * clamp( length( cv ) / 25.0, 1.0, 3.0 ); }
+		wc = mix( wc, uShallow, 0.18 ); gFoam = max( gFoam, st * 0.25 ); gFlow = d * clamp( length( cv ) / 25.0, 1.0, 3.0 ); }   // v2.5 해류 거품 축소
 	float ox = max( max( -vW.x, vW.x - uArena.x ), max( -vW.y, vW.y - uArena.y ) );
 	wc = mix( wc, uFar, smoothstep( 0.0, 260.0, ox ) );
-	gFoam = max( gFoam, ( 1.0 - smoothstep( 0.0, 3.0, abs( ox - 7.0 - 3.0 * sin( uT * 1.1 + ( vW.x + vW.y ) * 0.02 ) ) ) ) * 0.85 );
+	gFoam = max( gFoam, ( 1.0 - smoothstep( 0.0, 3.0, abs( ox - 7.0 - 3.0 * sin( uT * 1.1 + ( vW.x + vW.y ) * 0.02 ) ) ) ) * 0.35 );   // v2.5 경계 거품 축소
 	diffuseColor.rgb = mix( wc, uFoam, gFoam );`)
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
 	vec3 rv = reflect( -normalize( vViewPosition ), normal );
-	gl_FragColor.rgb += step( 0.992, max( dot( rv, uSunV ), 0.0 ) ) * uGlint * uGl * ( 1.0 - gFoam );
+	gl_FragColor.rgb += step( 0.996, max( dot( rv, uSunV ), 0.0 ) ) * uGlint * uGl * 0.4 * ( 1.0 - gFoam );   // v2.5 햇빛 반짝임 대폭 축소
 	if ( uReflOn > 0.5 ) { vec2 ruv = vRC.xy / vRC.w + gN.xy * 0.03; vec3 rf = texture2D( uRefl, ruv ).rgb;
 	  float ob = smoothstep( 0.06, 0.22, length( rf - uSky ) ) * ( 1.0 - gFoam );   // 하늘이 아닌 것(배·섬·불빛)만
 	  gl_FragColor.rgb = mix( gl_FragColor.rgb, rf * vec3( 0.62, 0.78, 0.86 ) + vec3( 0.02, 0.06, 0.1 ), ob * 0.5 ); }`); };
@@ -837,9 +841,13 @@ G3D.render = function (v, o) {
     if (s.bub) { const m = G3D.bubble[i % 6]; m.visible = true; m.position.set(s.x - Math.cos(s.a) * r * .5, L.hh + 6, s.y - Math.sin(s.a) * r * .5); m.scale.setScalar(1.2 + Math.sin(T * 6 + i) * .3); }   // 채프 장전 표시: 뒤쪽 작은 빛
     if (s.wall || s.shb) { const m = G3D.shield[i % 6]; m.visible = true; m.position.set(s.x, 0, s.y); const k = s.wall ? 1.7 : 2; m.scale.set(r * k, r * 1.2 * k / 1.7, r * k); m.material.opacity = (s.wall ? .18 : .14) + .08 * Math.sin(T * (s.wall ? 10 : 16)); }   // v0.8 보호막 부스터도 같은 돔(조금 크게, 빠르게 일렁임)
     if (s.pow) { const m = G3D.powR[i % 6]; m.visible = true; m.position.set(s.x, .8, s.y); m.scale.setScalar(r * 1.6); m.material.opacity = .5 + .3 * Math.sin(T * 12); }
-    // 물결 거품(뒤쪽) · 가속 물보라
+    // v2.6 항적: V자 거품(선미에서 비스듬히 퍼지는 흰 물결) + 뒤쪽 거품 · 가속 물보라
     const sp = Math.hypot(s.vx || 0, s.vy || 0) || (s.lx != null ? Math.hypot(s.x - s.lx, s.y - s.ly) / Math.max(.001, o.dt) : 0); s.lx = s.x; s.ly = s.y;
     if (sp > 15 && Math.random() < (lite ? .3 : .7)) o.part(s.x - Math.cos(s.a) * r * 1.2 + (Math.random() - .5) * 4, s.y - Math.sin(s.a) * r * 1.2 + (Math.random() - .5) * 4, .3, 5, { spd: 6, life: 1.3, r: r * .35, grow: 7, cols: ["#e8f6ff"] });
+    // V자 항적: 선미 양쪽에서 비스듬히 퍼지는 거품 — 속도에 비례, 멈추면 서서히 사라짐
+    if (sp > 20 && Math.random() < (lite ? .25 : .55)) { const ax = -Math.cos(s.a), ay = -Math.sin(s.a), nx = -ay, ny = ax, spK = Math.min(1, sp / 100);
+      for (const side of [-1, 1]) { const sx = s.x + ax * r * 1.1 + nx * side * r * .4, sy = s.y + ay * r * 1.1 + ny * side * r * .4;
+        o.part(sx, sy, .2, 5, { spd: 8 + sp * .06, life: 1.1 + spK * .6, r: r * .25, grow: 5, cols: ["#e0f2ff", "#ffffff"] }); } }
     if ((s.dash || s.boost) && Math.random() < .6) o.part(s.x + Math.cos(s.a) * r * 1.3, s.y + Math.sin(s.a) * r * 1.3, 2, 2, { spd: 30, up: 55, life: .45, r: 1.8, cols: ["#ffffff", "#d8f0ff"] });
   });
   if (v) { const n = v.ships.length; for (let j = n; j < shipObj.length; j++) { const so = shipObj[j]; if (so) { scene.remove(so.m.g); so.m.g.visible = false; (spare[so.key] || (spare[so.key] = [])).push(so.m); } } shipObj.length = n; }   // v2.0.2 회귀 R28: 지난 판(미니언·포탑·기함으로 배가 더 많던)의 배 모델이 새 판에 남지 않게
@@ -855,7 +863,9 @@ G3D.render = function (v, o) {
     if (p.lob) { const u = Math.min(1, Math.max(0, p.u)), z = 4 * p.H * u * (1 - u) + 3, big = p.k === "sh" || p.k === "arc" || p.k === "vol" || p.k === "howz" || p.k === "cluster", m = take(big ? bigShellP : shellP); if (!m) continue; m.position.set(p.x, z, p.y);
       if (big) { m.material.color.copy(p.k === "arc" ? C_ARC : p.k === "vol" ? C_VOL : p.k === "howz" ? C_HOWZ : p.k === "cluster" ? C_CLUS : C_SH); m.scale.setScalar(p.k === "howz" ? 2.1 : p.k === "arc" || p.k === "cluster" ? 1.6 : 1.5); } else { m.material.color.copy(p.k === "bomb" ? C_BOMB : C_GUN); m.scale.setScalar(p.k === "bomb" ? .8 : 1); }
       if (p.k === "howz" && Math.random() < (lite ? .3 : .7)) o.part(p.x, p.y, z, 1, { spd: 3, life: 1.1, r: 3, grow: 6, g: 0, cols: ["#d9dee3", "#c3cad0"] });
-      if (Math.random() < (lite ? .25 : .6)) o.part(p.x, p.y, z, p.k === "arc" ? 1 : big ? 0 : 4, { spd: 3, life: p.k === "arc" ? .7 : .25, r: p.k === "arc" ? 2.2 : big ? 2.6 : 1.6, grow: p.k === "arc" ? 4 : 0, g: 0, cols: p.k === "arc" ? ["#cfd5da", "#b9c0c6"] : p.k === "sh" ? ["#ffb36b"] : ["#ffe2a8"] }); continue; }
+      // v2.6 탄 궤적: 밝은 탄두 + 짧은 따뜻한 꼬리
+      if (!big && Math.random() < (lite ? .4 : .8)) o.part(p.x, p.y, z, 4, { spd: 2, life: .18, r: 1.2, g: 0, cols: ["#fff6c8", "#ffe2a8"] });   // 따뜻한 잔광 꼬리
+      else if (big && Math.random() < (lite ? .25 : .6)) o.part(p.x, p.y, z, p.k === "arc" ? 1 : 0, { spd: 3, life: p.k === "arc" ? .7 : .25, r: p.k === "arc" ? 2.2 : 2.6, grow: p.k === "arc" ? 4 : 0, g: 0, cols: p.k === "arc" ? ["#cfd5da", "#b9c0c6"] : p.k === "sh" ? ["#ffb36b"] : ["#ffe2a8"] }); continue; }
     // 예광탄(v0.5): 기관포 = 짧은 주황 줄, 대공포 = 노란 점 줄, 레일건 = 길고 푸른 흰 빛
     if (p.k === "shot" || p.k === "mg" || p.k === "snipe") { const m = take(tracerP); if (!m) continue; const a = p.a != null ? p.a : Math.atan2(p.vy, p.vx), k = p.k;
       m.position.set(p.x, k === "snipe" ? 10 : 7, p.y); m.rotation.set(0, -a, 0); m.scale.set(k === "snipe" ? 1.4 : k === "mg" ? .55 : .3, k === "snipe" ? 1.1 : .7, k === "snipe" ? 1.1 : .7);

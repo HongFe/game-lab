@@ -82,7 +82,7 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
     for (let i = 0; i < 6 / api2.DT && !hit; i++) { api2.step(m2, m2.ships.map(() => ({})), (k, d) => { if (k === "boom" && d.tm) hit = 1; }); hold(); }
     ok("R23", fired && hit && foe.hp < hp0, "토마호크: 600 떨어진 적에게 날아가 명중(v1.7)", `발사 ${fired} · 명중 ${!!hit} · 적 체력 ${Math.round(hp0)}→${Math.round(foe.hp)}`); }
   // R24 일반 배 8종 필살기(두 번째 스킬): 쓰면 대기 시작 + 실제 효과(적 피해 · 아군 회복 · 잠항)
-  { const api3 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,useSkill2,SK2B,SHIP_KEYS,NEW_SHIPS,DT};")(), bad = [], CH = ["ff", "drak", "tri", "hov"];
+  { const api3 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,useSkill2,SK2B,SHIP_KEYS,NEW_SHIPS,DT};")(), bad = [], CH = ["ff", "drak", "tri", "hov", "skf"];   // v2.6 skf: zig 돌격은 이동 필요
     for (const k of api3.SHIP_KEYS) {
       const r2 = [{ id: "a", name: "a", team: 0, lo: { s: k, w: "gun" }, bot: true, q: .8 }, { id: "b", name: "b", team: 0, lo: { s: "cr", w: "gun" }, bot: true, q: .8 }, { id: "c", name: "c", team: 1, lo: { s: "bb", w: "gun" }, bot: true, q: .8 }];
       const mm = api3.newMatch(9, r2), [x, al, en] = mm.ships;
@@ -94,7 +94,7 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
       if (!(fired && cdOk && eff)) bad.push(`${k}(${api3.SK2B[k].n}: 발사 ${fired} 대기 ${cdOk} 효과 ${eff})`); }
     const b24 = bad.filter(t => !api3.NEW_SHIPS.includes(t.split("(")[0])), b25 = bad.filter(t => api3.NEW_SHIPS.includes(t.split("(")[0])), base = api3.SHIP_KEYS.filter(k => !api3.NEW_SHIPS.includes(k));
     ok("R24", !b24.length, "일반 배 8종 필살기 전부 발동·효과(v1.9)", b24.join(" · ") || base.map(k => api3.SK2B[k].n).join("·"));
-    ok("R25", api3.NEW_SHIPS.length === 11 && !b25.length, "v2.0 역사·미래 배 11종(v2.0.4 항공모함 포함) 필살기 전부 발동·효과", b25.join(" · ") || api3.NEW_SHIPS.map(k => api3.SK2B[k].n).join("·")); }
+    ok("R25", api3.NEW_SHIPS.length === 14 && !b25.length, "v2.0+v2.5 역사·미래·소형 배 14종 필살기 전부 발동·효과", b25.join(" · ") || api3.NEW_SHIPS.map(k => api3.SK2B[k].n).join("·")); }
   ok("R22", lingering === 0, "부활 없는 배(미니언·포탑·기함) 잔해가 10초 안에 사라짐(v1.7)", `10초 넘게 남은 잔해·초 ${lingering}`);
 }
 
@@ -185,8 +185,10 @@ async function runtime() {
       const pick = await ev(`(async()=>{mode="menu";loadout();await new Promise(r=>setTimeout(r,400));const im=[...document.querySelectorAll('#box .lo-row .lo-th img')],lk=document.querySelector('#box .lo-row[data-lock]'),s0=save.lo.s;lk&&lk.click();
         return {rows:document.querySelectorAll('#box .lo-row[data-s]').length,img:im.length,ok:im.filter(x=>x.complete&&x.naturalWidth>0).length,open:document.querySelectorAll('#box .lo-row[data-s]:not([data-lock])').length,locked:document.querySelectorAll('#box .lo-row[data-lock]').length,lockHeld:save.lo.s===s0}})()`);
       await start(9126); const ks = await ev("NEW_SHIPS"), bad26 = [];
-      for (const k of ks) { const n = errors.length; await ev(`(()=>{const s=meShip();s.L=null;s.s=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160); if (errors.length > n || !(await ev(`!!shipImgOk(${JSON.stringify(k)})`))) bad26.push(k); }
-      ok("R26", pick.img === 4 && pick.ok === 4 && pick.rows === 4 && pick.open === 4 && pick.locked === 0 && !bad26.length && errors.length === n0, "함선 카드 4척 전부 열림(v2.1 dd·ff·bb·ss) · 그림 로드 + 그림 배 11척 3D 오류 없음", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
+      for (const k of ks) { const n = errors.length; const hasArt = await ev(`!!ART_URL[SHIPS[${JSON.stringify(k)}].img]`);
+        await ev(`(()=>{const s=meShip();s.L=null;s.s=${JSON.stringify(k)};s.dead=0;})()`); await sleep(160);
+        if (errors.length > n || (hasArt && !(await ev(`!!shipImgOk(${JSON.stringify(k)})`)))) bad26.push(k); }   // v2.6 ART_URL에 없는 소형함은 절차 모델 — 그림 검사 건너뜀
+      ok("R26", pick.img === 4 && pick.ok === 4 && pick.rows === 4 && pick.open === 4 && pick.locked === 0 && !bad26.length && errors.length === n0, "함선 카드 4척 전부 열림(v2.1 dd·ff·bb·ss) · 그림 로드 + 그림 배 오류 없음", JSON.stringify(pick) + (bad26.length ? " 실패 " + bad26.join(",") : "")); }
 
     // R28 판을 다시 시작해도 지난 판의 배 모델이 남지 않는다(지난 판에 미니언·포탑·기함으로 배가 더 많았을 때 — 2026-12-09 사용자 신고 '선박 중복')
     { await start(9128); const r28 = await ev(`(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const me=meShip();for(let k=0;k<4;k++){const c=JSON.parse(JSON.stringify(m.ships[1]));c.i=m.ships.length;c.x=me.x+60*(k+1);c.y=me.y-80;c.dead=0;m.ships.push(c);}await W(500);
