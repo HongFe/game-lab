@@ -5854,6 +5854,46 @@ function step(m, inputs, on) {
       if (c0 !== c1) endMatch(m, c0 > c1 ? 0 : 1, on); else if (m.score[0] !== m.score[1]) endMatch(m, m.score[0] > m.score[1] ? 0 : 1, on); else { m.ot = true; if (on) on("ot", {}); } }
     else if (m.ot && m.t >= MATCH_T + OT_T) endMatch(m, -1, on);
   }
+  // v2.6.1 성능: 침몰 완료된 noRespawn 배를 ships에서 제거
+  // — 7분 판에서 ships 100+, O(n²) 루프가 freeze 유발
+  // splice 후 인덱스 재정렬 + 투사체·참조 인덱스도 갱신
+  if (m.tick % 60 === 30) {
+    const rm = [];
+    for (let j = m.ships.length - 1; j >= 0; j--) {
+      const s = m.ships[j];
+      if (s.noRespawn && s.dead > 0 && s.dead < .002) rm.push(j);
+    }
+    if (rm.length) {
+      // rm은 내림차순 (큰 인덱스부터)
+      const remap = new Int32Array(m.ships.length).fill(-1);
+      const rmSet = new Set(rm);
+      for (let j = 0; j < m.ships.length; j++) remap[j] = j;
+      // 큰 인덱스부터 splice → 앞 인덱스 불변
+      for (const j of rm) m.ships.splice(j, 1);
+      // 새 인덱스 맵 계산
+      const newMap = new Int32Array(remap.length).fill(-1);
+      let ni = 0;
+      for (let j = 0; j < remap.length; j++) {
+        if (rmSet.has(j)) continue;
+        newMap[j] = ni++;
+      }
+      // ships 인덱스 갱신
+      for (let j = 0; j < m.ships.length; j++) m.ships[j].i = j;
+      // 투사체 인덱스 갱신
+      for (const p of m.proj) {
+        if (p.o >= 0) p.o = newMap[p.o] >= 0 ? newMap[p.o] : -1;
+        if (p.tg >= 0) p.tg = newMap[p.tg] >= 0 ? newMap[p.tg] : -1;
+        if (p.lt >= 0) p.lt = newMap[p.lt] >= 0 ? newMap[p.lt] : -1;
+        if (p.jt >= 0) p.jt = newMap[p.jt] >= 0 ? newMap[p.jt] : -1;
+      }
+      // 배 간 참조 갱신
+      for (const s of m.ships) {
+        if (s.burnBy >= 0) s.burnBy = newMap[s.burnBy] >= 0 ? newMap[s.burnBy] : -1;
+        if (s.towBy >= 0) s.towBy = newMap[s.towBy] >= 0 ? newMap[s.towBy] : -1;
+      }
+      if (on) on("gc", { n: rm.length });
+    }
+  }
 }
 
 // ───────── 봇 ─────────
@@ -7607,6 +7647,7 @@ function onEv(k, d) {
   else if (k === "neut") { ring(d.x, d.y, "#ffffff", FORT.cap, .5, 2); }
   else if (k === "reinforce") { for (let t = 0; t < 2; t++) burst(720, t === 0 ? AH - 90 : 90, 24, 10, 5, { spd: 60, up: 80, life: .6, r: 2.2, cols: [TEAMC[t], "#fff"] }); feedAdd(-1, -1, "reinforce", null); }
   else if (k === "minion") { feedAdd(-1, -1, "minion", null); }   // v1.5
+  else if (k === "gc") { /* v2.6.1 죽은 noRespawn 배 GC 완료 — meIdx(0~5)는 noRespawn이 아니라 영향 없음 */ }
   else if (k === "boss") { for (let t = 0; t < 2; t++) burst(AW / 2, t === 0 ? AH - 110 : 110, 36, 12, 8, { spd: 80, up: 100, life: .8, r: 3, cols: [TEAMC[t], "#fff", "#ffcf4d"] }); feedAdd(-1, -1, "boss", null); }   // v1.6
   else if (k === "shop") onShopEv(d);
   else if (k === "push") { banner(`${UI.icon("flame")}최후 돌격 · 잠김 해제`, "n", 2200); SFX.cap(); }
