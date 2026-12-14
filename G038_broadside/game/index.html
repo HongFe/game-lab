@@ -1090,6 +1090,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 /* 보급창 */
 #game #shop{background:radial-gradient(ellipse at 0 0,#1a405b,transparent 60%),linear-gradient(#0d233bfa,#061424fc);box-shadow:inset 0 1px #f4cc84aa,inset 1px 0 #dbbf863b,0 0 42px #0008}
 #shop .sh-head{background:none;border:0;padding:3px 2px}
+#shop .sh-empty{padding:20px 10px;text-align:center;color:#ffe2a4;background:#0b1f33;border:1px dashed #957c51;border-radius:12px;font-size:14px}
 #shop .sh-head:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#dfbb78aa,transparent)}
 #shop .sh-title{color:#ffe4aa}
 #shop .sh-tabs{gap:4px}
@@ -8984,6 +8985,15 @@ function renderShop() {
   <div class="sh-tabs">${(lockedTab ? SHOP_TABS.filter(([k]) => k === lockedTab) : SHOP_TABS).map(([k, ic, lb]) => `<button class="sh-tab${k === "magic" ? " mg" : ""}" data-tab="${k}" aria-pressed="${k === shopTab}">${I(ic)}${k === "hull" ? "Lv." + me.hull : lb}</button>`).join("")}</div>
   <div class="sh-grid">${shopTab === "ship" ? LEG_KEYS.filter(k => { const ow=me.L===k; if(ow) return true; const wy=shopCheck(view,me,{k:"buy",it:k}); return !wy||wy==="poor"; }).map(k => legCard(k, me)).join("") : its.map(it => shopCard(it, me)).join("") + mains.map(w => mainCard(w, me)).join("")}</div>
   <div class="sh-inv">${inv}</div>`;
+  const list = el.querySelector(".sh-grid");
+  if (!list.childElementCount) {
+    const note = document.createElement("div");
+    note.className = "sh-empty";
+    note.textContent = shopTab === "magic" && view.t < ECON.magicAt
+      ? "특수 장비는 전투 시작 " + ECON.magicAt + "초 후에 열립니다."
+      : "현재 구매할 수 있는 품목이 없습니다.";
+    list.appendChild(note);
+  }
   el.querySelectorAll("[data-lp]").forEach(sp => sp.appendChild(legImg(sp.dataset.lp)));
   el.dataset.tab = shopTab; if (keepY) { const g1 = el.querySelector(".sh-grid"); if (g1) g1.scrollTop = keepY; }
   $("shX").onclick = () => { SFX.click(); closeShop(); };

@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FightShip · UI 비교</title>
+<style>
+*{box-sizing:border-box}body{background:#061321;color:#e4eff8;margin:0 auto;max-width:1100px;padding:4vw;font:16px/1.65 system-ui}h1,h2{color:#ffdb91;margin:1.6em 0 .2em}header{display:flex;justify-content:space-between;align-items:center}a{background:#ffdb91;color:#10243a;padding:8px 18px;border-radius:8px;font-weight:bold;text-decoration:none}section{display:grid;grid-template-columns:1fr 1fr;gap:2vw}figure{margin:0}img{width:100%;border-radius:12px;border:1px solid #375573;display:block}figcaption{margin:.7em 0;color:#a7bed5}figure:last-child figcaption{color:#ffdb91}section:last-child{grid-template-columns:1fr}
+</style>
+<header><strong>FIGHTSHIP &nbsp; / &nbsp; G038</strong><a href="../game/index.html">게임 열기 ↗</a></header>
+<h1>함대 지휘 화면</h1>점수판에 팀 색상을 넣고 스킬 대기 시간을 키웠습니다. 하단 금화 옆의 상점 버튼으로 장비를 구매합니다.
+<div id="gallery"></div>
+<script>
+for(const [id,title] of [['hud','전투 HUD'],['shop','보급 상점'],['wide','데스크톱 상점']]){
+document.getElementById('gallery').insertAdjacentHTML('beforeend','<h2>'+title+'</h2><section>'+['before','after'].map((k,i)=>'<figure><figcaption>'+(i?'변경 후':'변경 전')+'</figcaption><a style="padding:0;background:none" href="'+k+'-'+id+'.jpg"><img alt="'+title+' '+k+'" src="'+k+'-'+id+'.jpg"></a></figure>').join('')+'</section>')}
+</script></html>
