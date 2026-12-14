@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FightShip — Neon Fleet Demo</title>
+<style>
+*{margin:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:'Apple SD Gothic Neo',system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+/* HUD */
+.hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 20px;z-index:10;pointer-events:none}
+.sc{font:900 34px/1 inherit;min-width:40px;text-align:center}
+.sc.b{color:#00ffcc;text-shadow:0 0 20px rgba(0,255,200,.6),0 0 40px rgba(0,255,200,.2)}
+.sc.r{color:#ff3366;text-shadow:0 0 20px rgba(255,50,100,.6),0 0 40px rgba(255,50,100,.2)}
+.clock{font:700 15px/1 inherit;color:#8899aa;padding:8px 16px;border-radius:10px;background:rgba(0,0,0,.5);border:1px solid rgba(0,255,200,.15);backdrop-filter:blur(4px);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:5px}
+.dot{width:13px;height:13px;border-radius:50%;position:relative}
+.dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;opacity:.4}
+.dot.b{background:#00ffcc;box-shadow:0 0 10px #00ffcc}.dot.b::after{box-shadow:0 0 8px #00ffcc}
+.dot.r{background:#ff3366;box-shadow:0 0 10px #ff3366}.dot.r::after{box-shadow:0 0 8px #ff3366}
+.dot.n{background:#334;box-shadow:none}.dot.n::after{display:none}
+/* Skill */
+.sk{position:fixed;right:20px;bottom:max(24px,env(safe-area-inset-bottom));width:80px;height:80px;border-radius:50%;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 12px/1.2 inherit;color:#00ffcc;background:rgba(0,20,30,.6);border:2.5px solid #00ffcc;box-shadow:0 0 25px rgba(0,255,200,.25),inset 0 0 20px rgba(0,255,200,.08);backdrop-filter:blur(4px);cursor:pointer;transition:box-shadow .3s}
+.sk:hover{box-shadow:0 0 40px rgba(0,255,200,.5),inset 0 0 30px rgba(0,255,200,.15)}
+.sk svg{width:28px;height:28px;stroke:#00ffcc;fill:none;stroke-width:2;filter:drop-shadow(0 0 6px rgba(0,255,200,.6))}
+.sk .cd{font:700 10px/1 inherit;color:rgba(0,255,200,.5);margin-top:2px}
+/* Gold */
+.gold{position:fixed;left:16px;bottom:max(28px,env(safe-area-inset-bottom));height:44px;padding:0 16px;border-radius:999px;z-index:10;display:flex;align-items:center;gap:8px;font:800 18px/1 inherit;color:#00ffcc;background:rgba(0,20,30,.5);border:1px solid rgba(0,255,200,.2);box-shadow:0 0 15px rgba(0,255,200,.1);backdrop-filter:blur(4px)}
+.gold .c{width:18px;height:18px;border-radius:50%;background:#00ffcc;box-shadow:0 0 8px #00ffcc}
+/* Feed */
+.feed{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.fi{padding:5px 12px;border-radius:8px;font:700 12px/1.2 inherit;display:flex;align-items:center;gap:5px;animation:fiIn .3s ease-out}
+@keyframes fiIn{from{opacity:0;transform:translateX(20px)}}
+/* Title overlay */
+.title{position:fixed;bottom:max(90px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;font:700 11px/1 inherit;color:rgba(0,255,200,.4);text-align:center;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="hud">
+  <span class="sc b">3</span>
+  <div class="dots"><div class="dot b"></div><div class="dot n"></div><div class="dot r"></div><div class="dot r"></div><div class="dot b"></div></div>
+  <div class="clock">5:12</div>
+  <div class="dots"><div class="dot r"></div><div class="dot n"></div><div class="dot b"></div><div class="dot r"></div><div class="dot b"></div></div>
+  <span class="sc r">5</span>
+</div>
+
+<div class="feed">
+  <div class="fi" style="background:rgba(255,50,100,.12);color:#ff3366;border:1px solid rgba(255,50,100,.2)">
+    <b style="color:#ff6688">BB</b>击沉 <b style="color:#00ffcc">DD Viper</b>
+  </div>
+  <div class="fi" style="background:rgba(0,255,200,.08);color:#00ffcc;border:1px solid rgba(0,255,200,.15)">
+    <b>CG</b> 거점 점령
+  </div>
+</div>
+
+<div class="sk">
+  <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+  가속
+  <span class="cd">READY</span>
+</div>
+
+<div class="gold"><div class="c"></div>342</div>
+
+<div class="title">Neon Fleet Concept — FightShip</div>
+
+<script>
+const cv = document.getElementById('cv');
+const c = cv.getContext('2d');
+let W, H, DPR;
+function resize() {
+  DPR = Math.min(devicePixelRatio, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+}
+resize(); addEventListener('resize', resize);
+
+const TAU = Math.PI * 2;
+const rand = (a=0,b=1) => a + Math.random()*(b-a);
+
+// Ships
+const ships = [
+  { x: .32, y: .55, a: -.4, spd: .3, team: 0, type: 'dd', w: 16, h: 44, hp: .85, trail: [] },
+  { x: .48, y: .4,  a: .6,  spd: .2, team: 0, type: 'bb', w: 24, h: 54, hp: .55, trail: [] },
+  { x: .22, y: .32, a: -.8, spd: .35,team: 0, type: 'ss', w: 12, h: 36, hp: 1,   trail: [] },
+  { x: .72, y: .58, a: 2.4, spd: .25,team: 1, type: 'dd', w: 16, h: 44, hp: .7,  trail: [] },
+  { x: .62, y: .72, a: 2.0, spd: .15,team: 1, type: 'bb', w: 24, h: 54, hp: .4,  trail: [] },
+  { x: .82, y: .38, a: 2.8, spd: .3, team: 1, type: 'cr', w: 20, h: 48, hp: .9,  trail: [] },
+];
+const TC = ['#00ffcc','#ff3366'];
+const TC2 = ['rgba(0,255,200,','rgba(255,50,100,'];
+
+// Islands
+const isles = [
+  { x: .5, y: .5, r: 32 },
+  { x: .18, y: .72, r: 24 },
+  { x: .78, y: .22, r: 28 },
+  { x: .12, y: .18, r: 16 },
+  { x: .88, y: .78, r: 18 },
+];
+
+// Projectiles
+let projs = [];
+function fireProj(s) {
+  const col = TC[s.team];
+  projs.push({
+    x: s.x*W, y: s.y*H,
+    vx: Math.sin(s.a)*280, vy: -Math.cos(s.a)*280,
+    col, life: 1.8, t: 0, r: 3, team: s.team
+  });
+}
+
+// Particles
+let parts = [];
+function burst(x, y, n, col, opts={}) {
+  for (let i=0;i<n;i++) {
+    const a = rand(0, TAU), spd = rand(opts.spdMin||40, opts.spdMax||180);
+    parts.push({
+      x, y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd,
+      life: rand(opts.lifeMin||.3, opts.lifeMax||.8), t: 0,
+      r: rand(opts.rMin||1.5, opts.rMax||4), col,
+      glow: opts.glow || 8, drag: opts.drag || .95
+    });
+  }
+}
+
+// Explosions
+let expls = [];
+function explode(x, y, team) {
+  expls.push({ x, y, t: 0, life: .8, r: 50, team });
+  burst(x, y, 25, team===0?'#00ffcc':'#ff3366', { spdMax:220, lifeMax:1, glow:14 });
+  burst(x, y, 15, '#ffff44', { spdMax:140, lifeMax:.5, rMax:2.5, glow:10 });
+  burst(x, y, 8, '#ffffff', { spdMin:10, spdMax:60, lifeMax:.3, rMax:1.5, glow:6 });
+}
+
+// Lasers
+let lasers = [];
+function fireLaser(s, tx, ty) {
+  lasers.push({ x1:s.x*W, y1:s.y*H, x2:tx, y2:ty, t:0, life:.4, col:TC[s.team], w:3 });
+}
+
+// Water ripples
+let ripples = [];
+
+// === DRAW ===
+let T = 0, lastT = performance.now()/1000;
+let fireTimer = 0, explTimer = 0, laserTimer = 0;
+
+function draw() {
+  const now = performance.now()/1000;
+  const dt = Math.min(now - lastT, .05);
+  lastT = now; T += dt;
+
+  c.save();
+  c.scale(DPR, DPR);
+
+  // === OCEAN ===
+  const seaG = c.createLinearGradient(0,0,0,H);
+  seaG.addColorStop(0,'#020810'); seaG.addColorStop(.3,'#040d18'); seaG.addColorStop(.7,'#060a1a'); seaG.addColorStop(1,'#030818');
+  c.fillStyle = seaG; c.fillRect(0,0,W,H);
+
+  // Deep grid
+  c.save(); c.globalAlpha = .025 + .008*Math.sin(T*.5);
+  c.strokeStyle = '#00ffcc'; c.lineWidth = .5;
+  const gs = 60, gox = (T*5)%gs, goy = (T*3)%gs;
+  for (let x=-gs+gox;x<W+gs;x+=gs){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
+  for (let y=-gs+goy;y<H+gs;y+=gs){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+  c.restore();
+
+  // Horizon glow
+  c.fillStyle = 'rgba(0,255,200,.012)';
+  c.fillRect(0,0,W,H*.15);
+
+  // Deep waves — multiple layers
+  for (let layer=0;layer<5;layer++) {
+    const wy0 = H*(.12+layer*.18);
+    c.beginPath();
+    for (let x=0;x<W;x+=3) {
+      const y = wy0 + Math.sin(x*.008+T*(1.5-layer*.2)+layer*2)*6 + Math.sin(x*.02+T*2.5)*2;
+      x===0 ? c.moveTo(x,y) : c.lineTo(x,y);
+    }
+    const a = .015 + .01*Math.sin(T+layer);
+    c.strokeStyle = `rgba(0,255,200,${a})`; c.lineWidth = 1.5; c.stroke();
+    // Glow line
+    c.strokeStyle = `rgba(0,255,200,${a*.5})`; c.lineWidth = 4;
+    c.filter = 'blur(3px)'; c.stroke(); c.filter = 'none';
+  }
+
+  // Water caustic ripples
+  c.save(); c.globalAlpha = .02;
+  for (let i=0;i<8;i++) {
+    const rx = (W*.5 + Math.sin(T*.3+i*1.7)*W*.4);
+    const ry = (H*.5 + Math.cos(T*.4+i*2.1)*H*.3);
+    const rr = 20 + Math.sin(T*1.5+i)*8;
+    c.strokeStyle = '#00ffcc'; c.lineWidth = 1;
+    c.beginPath(); c.arc(rx,ry,rr,0,TAU); c.stroke();
+  }
+  c.restore();
+
+  // === RIPPLES ===
+  for (let i=ripples.length-1;i>=0;i--) {
+    const r = ripples[i]; r.t += dt;
+    if (r.t > r.life) { ripples.splice(i,1); continue; }
+    const p = r.t/r.life, rad = r.r * (1+p*2), a = (1-p)*.3;
+    c.strokeStyle = `rgba(0,255,200,${a})`; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(r.x,r.y,rad,0,TAU); c.stroke();
+  }
+
+  // === ISLANDS ===
+  for (const isle of isles) {
+    const ix = isle.x*W, iy = isle.y*H;
+    // Neon ring
+    const pa = .15 + .08*Math.sin(T*1.5+isle.x*10);
+    c.strokeStyle = `rgba(0,255,200,${pa})`; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(ix,iy,isle.r+6,0,TAU); c.stroke();
+    // Glow
+    c.save(); c.filter = 'blur(6px)';
+    c.strokeStyle = `rgba(0,255,200,${pa*.5})`; c.lineWidth = 3;
+    c.beginPath(); c.arc(ix,iy,isle.r+6,0,TAU); c.stroke();
+    c.restore();
+    // Dark body
+    c.fillStyle = '#0a0d18';
+    c.beginPath(); c.arc(ix,iy,isle.r,0,TAU); c.fill();
+    // Inner glow edge
+    const ig = c.createRadialGradient(ix,iy,isle.r*.5,ix,iy,isle.r);
+    ig.addColorStop(0,'transparent'); ig.addColorStop(1,'rgba(0,255,200,.06)');
+    c.fillStyle = ig; c.beginPath(); c.arc(ix,iy,isle.r,0,TAU); c.fill();
+    // Crystal/detail
+    c.fillStyle = `rgba(0,255,200,${.1+.05*Math.sin(T*2+isle.y*5)})`;
+    c.beginPath(); c.arc(ix, iy, isle.r*.3, 0, TAU); c.fill();
+  }
+
+  // Capture zone
+  const zx = isles[0].x*W, zy = isles[0].y*H, zr = 55 + Math.sin(T*2)*3;
+  c.save();
+  c.strokeStyle = `rgba(0,255,200,${.2+.1*Math.sin(T*3)})`; c.lineWidth = 2;
+  c.setLineDash([8,6]); c.lineDashOffset = -T*30;
+  c.beginPath(); c.arc(zx,zy,zr,0,TAU); c.stroke();
+  c.setLineDash([]);
+  // Zone glow
+  c.filter = 'blur(8px)';
+  c.strokeStyle = `rgba(0,255,200,${.08+.04*Math.sin(T*3)})`; c.lineWidth = 6;
+  c.beginPath(); c.arc(zx,zy,zr,0,TAU); c.stroke();
+  c.filter = 'none';
+  c.restore();
+
+  // === SHIPS ===
+  for (const s of ships) {
+    // Animate movement
+    s.x += Math.sin(s.a)*s.spd*dt*.015;
+    s.y += -Math.cos(s.a)*s.spd*dt*.015;
+    s.a += Math.sin(T*.5+s.x*10)*.3*dt;
+    if (s.x<.05)s.x=.95; if(s.x>.95)s.x=.05; if(s.y<.05)s.y=.95; if(s.y>.95)s.y=.05;
+
+    const sx = s.x*W, sy = s.y*H, col = TC[s.team], col2 = TC2[s.team];
+
+    // Trail history
+    s.trail.push({x:sx,y:sy,t:T});
+    while (s.trail.length>30) s.trail.shift();
+
+    // Engine trail (neon wake)
+    if (s.trail.length>2) {
+      for (let i=1;i<s.trail.length;i++) {
+        const p = i/s.trail.length;
+        c.strokeStyle = col2 + (p*.25).toFixed(3) + ')';
+        c.lineWidth = 2 + (1-p)*3;
+        c.beginPath(); c.moveTo(s.trail[i-1].x,s.trail[i-1].y); c.lineTo(s.trail[i].x,s.trail[i].y); c.stroke();
+      }
+      // Trail glow
+      c.save(); c.filter = 'blur(6px)';
+      for (let i=Math.max(1,s.trail.length-8);i<s.trail.length;i++) {
+        const p = (i-s.trail.length+8)/8;
+        c.strokeStyle = col2 + (p*.12).toFixed(3) + ')'; c.lineWidth = 8;
+        c.beginPath(); c.moveTo(s.trail[i-1].x,s.trail[i-1].y); c.lineTo(s.trail[i].x,s.trail[i].y); c.stroke();
+      }
+      c.restore();
+    }
+
+    // Ripple
+    if (Math.random()<dt*2) ripples.push({x:sx+rand(-5,5),y:sy+rand(-5,5),r:4,t:0,life:.8});
+
+    c.save(); c.translate(sx,sy); c.rotate(s.a);
+
+    // Ship body — neon wireframe
+    const hw = s.w/2, hh = s.h/2;
+    const pts = s.type==='ss' ?
+      [[-hw*.7,-hh],[0,-hh-6],[hw*.7,-hh],[hw,0],[hw*.7,hh],[0,hh+2],[-hw*.7,hh],[-hw,0]] :
+      [[0,-hh],[hw,hh*.3],[hw-2,hh],[-hw+2,hh],[-hw,hh*.3]];
+
+    // Glow layer (blur)
+    c.save(); c.filter = 'blur(5px)';
+    c.strokeStyle = col; c.lineWidth = 4; c.globalAlpha = .4;
+    c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.stroke();
+    c.restore();
+
+    // Mid glow
+    c.save(); c.filter = 'blur(2px)';
+    c.strokeStyle = col; c.lineWidth = 3; c.globalAlpha = .5;
+    c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.stroke();
+    c.restore();
+
+    // Sharp edge
+    c.strokeStyle = col; c.lineWidth = 2;
+    c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.stroke();
+
+    // Inner fill (subtle)
+    c.fillStyle = col2 + '.06)';
+    c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.fill();
+
+    // Center line / keel
+    c.strokeStyle = col2 + '.3)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0,-hh+5); c.lineTo(0,hh-5); c.stroke();
+
+    // Turret dots
+    if (s.type !== 'ss') {
+      const turrets = s.type==='bb' ? [-.25,0,.3] : s.type==='cr' ? [-.15,.25] : [0];
+      for (const ty of turrets) {
+        c.fillStyle = col; c.globalAlpha = .6 + .3*Math.sin(T*4+ty*10);
+        c.beginPath(); c.arc(0, ty*hh, 3, 0, TAU); c.fill();
+        c.globalAlpha = 1;
+      }
+    }
+
+    // Engine glow (bottom)
+    const eGlow = c.createRadialGradient(0,hh,0,0,hh,10);
+    eGlow.addColorStop(0, col2 + '.6)'); eGlow.addColorStop(1, col2 + '0)');
+    c.fillStyle = eGlow; c.fillRect(-hw,hh-5,s.w,15);
+
+    // Pulsing aura (low HP)
+    if (s.hp < .5) {
+      const pa2 = .15 + .1*Math.sin(T*6);
+      c.strokeStyle = '#ff3366'; c.lineWidth = 1; c.globalAlpha = pa2;
+      c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0]*1.2,p[1]*1.2):c.moveTo(p[0]*1.2,p[1]*1.2)); c.closePath(); c.stroke();
+      c.globalAlpha = 1;
+    }
+
+    c.restore();
+
+    // HP bar
+    const hpW = s.w+8, hpX = sx-hpW/2, hpY = sy-s.h/2-12;
+    c.fillStyle = 'rgba(255,255,255,.08)';
+    c.fillRect(hpX,hpY,hpW,4);
+    const hpCol = s.hp>.5 ? col : s.hp>.25 ? '#ffaa00' : '#ff3366';
+    c.fillStyle = hpCol; c.fillRect(hpX,hpY,hpW*s.hp,4);
+    // HP glow
+    c.save(); c.filter = 'blur(2px)';
+    c.fillStyle = hpCol; c.globalAlpha = .4;
+    c.fillRect(hpX,hpY-1,hpW*s.hp,6);
+    c.restore();
+  }
+
+  // === PROJECTILES ===
+  fireTimer += dt;
+  if (fireTimer > .6) { fireTimer = 0; const si = Math.floor(rand(0,6)); fireProj(ships[si]); }
+
+  for (let i=projs.length-1;i>=0;i--) {
+    const p = projs[i]; p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt;
+    if (p.t > p.life || p.x<0||p.x>W||p.y<0||p.y>H) { projs.splice(i,1); continue; }
+
+    // Glow core
+    c.save(); c.filter = 'blur(4px)';
+    c.fillStyle = p.col; c.globalAlpha = .6;
+    c.beginPath(); c.arc(p.x,p.y,p.r+4,0,TAU); c.fill();
+    c.restore();
+    // Core
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x,p.y,p.r*.6,0,TAU); c.fill();
+    c.fillStyle = p.col; c.beginPath(); c.arc(p.x,p.y,p.r,0,TAU); c.fill();
+    // Trail
+    c.strokeStyle = p.col; c.lineWidth = 2; c.globalAlpha = .4;
+    c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(p.x-p.vx*.06,p.y-p.vy*.06); c.stroke();
+    c.globalAlpha = 1;
+  }
+
+  // === LASERS ===
+  laserTimer += dt;
+  if (laserTimer > 2.5) {
+    laserTimer = 0;
+    const si = Math.floor(rand(0,3));
+    const ti = Math.floor(rand(3,6));
+    fireLaser(ships[si], ships[ti].x*W, ships[ti].y*H);
+  }
+  for (let i=lasers.length-1;i>=0;i--) {
+    const l = lasers[i]; l.t += dt;
+    if (l.t > l.life) { lasers.splice(i,1); continue; }
+    const a = 1 - l.t/l.life;
+    // Wide glow
+    c.save(); c.filter = 'blur(8px)';
+    c.strokeStyle = l.col; c.lineWidth = 12; c.globalAlpha = a*.3;
+    c.beginPath(); c.moveTo(l.x1,l.y1); c.lineTo(l.x2,l.y2); c.stroke();
+    c.restore();
+    // Mid glow
+    c.save(); c.filter = 'blur(3px)';
+    c.strokeStyle = l.col; c.lineWidth = 6; c.globalAlpha = a*.5;
+    c.beginPath(); c.moveTo(l.x1,l.y1); c.lineTo(l.x2,l.y2); c.stroke();
+    c.restore();
+    // Core beam (white)
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.globalAlpha = a*.8;
+    c.beginPath(); c.moveTo(l.x1,l.y1); c.lineTo(l.x2,l.y2); c.stroke();
+    c.globalAlpha = 1;
+    // Impact flash
+    if (l.t < .15) {
+      const fg = c.createRadialGradient(l.x2,l.y2,0,l.x2,l.y2,20);
+      fg.addColorStop(0,l.col); fg.addColorStop(1,'transparent');
+      c.fillStyle = fg; c.globalAlpha = (1-l.t/.15)*.6;
+      c.fillRect(l.x2-20,l.y2-20,40,40); c.globalAlpha = 1;
+    }
+  }
+
+  // === EXPLOSIONS ===
+  explTimer += dt;
+  if (explTimer > 3) { explTimer = 0; const ix = rand(.3,.7)*W, iy = rand(.3,.7)*H; explode(ix,iy,Math.random()>.5?0:1); }
+  for (let i=expls.length-1;i>=0;i--) {
+    const e = expls[i]; e.t += dt;
+    if (e.t > e.life) { expls.splice(i,1); continue; }
+    const p = e.t/e.life, r = e.r*(p<.3?p/.3:1), a = 1-p;
+    // Outer ring
+    c.save(); c.filter = 'blur(10px)';
+    c.strokeStyle = TC[e.team]; c.lineWidth = 8; c.globalAlpha = a*.4;
+    c.beginPath(); c.arc(e.x,e.y,r*1.3,0,TAU); c.stroke();
+    c.restore();
+    // Core flash
+    const eg = c.createRadialGradient(e.x,e.y,0,e.x,e.y,r);
+    eg.addColorStop(0,`rgba(255,255,255,${a*.7})`);
+    eg.addColorStop(.3,TC2[e.team]+`${a*.5})`);
+    eg.addColorStop(.6,TC2[e.team]+`${a*.2})`);
+    eg.addColorStop(1,'transparent');
+    c.fillStyle = eg; c.beginPath(); c.arc(e.x,e.y,r,0,TAU); c.fill();
+    // Shockwave ring
+    if (p > .1 && p < .6) {
+      const sr = r * (1 + (p-.1)/.5 * 1.5), sa = (1 - (p-.1)/.5) * .3;
+      c.strokeStyle = TC[e.team]; c.lineWidth = 2; c.globalAlpha = sa;
+      c.beginPath(); c.arc(e.x,e.y,sr,0,TAU); c.stroke(); c.globalAlpha = 1;
+    }
+    // Damage number
+    if (p < .7) {
+      c.font = `800 ${18+p*4}px system-ui`;
+      c.fillStyle = TC[e.team===0?1:0]; c.textAlign = 'center'; c.globalAlpha = 1-p/.7;
+      c.save(); c.filter = 'blur(0px)';
+      c.fillText('-24', e.x, e.y - 30 - p*30);
+      c.restore();
+      // Number glow
+      c.save(); c.filter = 'blur(3px)'; c.globalAlpha = (1-p/.7)*.4;
+      c.fillText('-24', e.x, e.y - 30 - p*30);
+      c.restore();
+      c.globalAlpha = 1;
+    }
+  }
+
+  // === PARTICLES ===
+  for (let i=parts.length-1;i>=0;i--) {
+    const p = parts[i]; p.t += dt;
+    if (p.t > p.life) { parts.splice(i,1); continue; }
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= p.drag; p.vy *= p.drag;
+    const a = 1 - p.t/p.life;
+    // Glow
+    c.save(); c.filter = `blur(${p.glow*.4}px)`;
+    c.fillStyle = p.col; c.globalAlpha = a*.4;
+    c.beginPath(); c.arc(p.x,p.y,p.r+p.glow*.3,0,TAU); c.fill();
+    c.restore();
+    // Core
+    c.fillStyle = p.col; c.globalAlpha = a;
+    c.beginPath(); c.arc(p.x,p.y,p.r*(1-p.t/p.life*.5),0,TAU); c.fill();
+    c.globalAlpha = 1;
+  }
+
+  // === MINIMAP ===
+  const mx=10, my=60, mw=80, mh=120;
+  c.fillStyle = 'rgba(5,2,24,.85)'; c.fillRect(mx,my,mw,mh);
+  c.strokeStyle = 'rgba(0,255,200,.15)'; c.lineWidth = 1; c.strokeRect(mx,my,mw,mh);
+  for (const isle of isles) {
+    c.fillStyle = 'rgba(0,255,200,.1)';
+    c.beginPath(); c.arc(mx+isle.x*mw,my+isle.y*mh,isle.r/5,0,TAU); c.fill();
+    c.strokeStyle = 'rgba(0,255,200,.2)'; c.lineWidth = .5;
+    c.beginPath(); c.arc(mx+isle.x*mw,my+isle.y*mh,isle.r/5,0,TAU); c.stroke();
+  }
+  for (const s of ships) {
+    c.fillStyle = TC[s.team];
+    c.shadowColor = TC[s.team]; c.shadowBlur = 4;
+    c.beginPath(); c.arc(mx+s.x*mw,my+s.y*mh,2.5,0,TAU); c.fill();
+    c.shadowBlur = 0;
+  }
+
+  // Screen edge vignette
+  const vig = c.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
+  vig.addColorStop(0,'transparent'); vig.addColorStop(1,'rgba(0,0,0,.35)');
+  c.fillStyle = vig; c.fillRect(0,0,W,H);
+
+  c.restore();
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>

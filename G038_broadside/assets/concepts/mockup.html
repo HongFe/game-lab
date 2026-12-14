@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FightShip - 인게임 목업 비교</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;font-family:'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;overflow-x:hidden}
+.tabs{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;background:#111;border-bottom:1px solid #333}
+.tabs button{flex:1;border:0;padding:14px 8px;font:700 14px/1.2 inherit;cursor:pointer;transition:all .2s;position:relative}
+.tabs button.on::after{content:"";position:absolute;bottom:0;left:10%;right:10%;height:3px;border-radius:3px 3px 0 0}
+.tabs button:not(.on){background:#1a1a1a;color:#666}
+.tab-now{background:#0d2847;color:#4d9bff}.tab-now.on::after{background:#4d9bff}
+.tab-a{background:#0a3060;color:#1a8cff}.tab-a.on::after{background:#1a8cff}
+.tab-b{background:#0a0520;color:#c084fc}.tab-b.on::after{background:#c084fc}
+.tab-c{background:#1a1008;color:#ff9f43}.tab-c.on::after{background:#ff9f43}
+.screen{display:none;width:100%;height:100vh;padding-top:48px;position:relative;overflow:hidden}
+.screen.on{display:block}
+canvas{width:100%;height:100%;display:block}
+/* HUD overlay */
+.hud-ov{position:absolute;top:48px;left:0;right:0;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;z-index:10}
+.sc{font:800 28px/1 inherit;min-width:36px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.sc.b{color:#4d9bff}.sc.r{color:#ff5d5d}
+.clock{font:700 14px/1 inherit;padding:6px 12px;border-radius:8px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.dots{display:flex;gap:4px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%}
+/* Skill button */
+.sk-btn{position:absolute;right:20px;bottom:40px;width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 11px/1 inherit;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+/* Gold chip */
+.gold-chip{position:absolute;left:16px;bottom:40px;height:40px;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:6px;font:800 16px/1 inherit;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+/* Mini map */
+.mini{position:absolute;top:68px;left:10px;width:80px;height:120px;border-radius:8px;z-index:10;overflow:hidden}
+/* Kill feed */
+.feed{position:absolute;top:68px;right:10px;z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.feed-item{padding:4px 10px;border-radius:6px;font:700 11px/1.2 inherit;display:flex;align-items:center;gap:4px}
+/* Shop peek */
+.shop-peek{position:absolute;bottom:0;left:0;right:0;z-index:20;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.shop-peek h4{font-size:13px;display:flex;align-items:center;gap:6px}
+.shop-cards{display:flex;gap:8px;overflow-x:auto}
+.shop-card{flex:0 0 110px;border-radius:10px;padding:10px;text-align:center}
+.shop-card .ico{width:40px;height:40px;border-radius:8px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.shop-card b{font-size:11px;display:block}
+.shop-card small{font-size:10px;opacity:.6}
+.shop-card .price{font:700 11px/1 inherit;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:3px}
+.label-tag{position:absolute;top:56px;left:50%;transform:translateX(-50%);font:700 12px/1 inherit;padding:4px 16px;border-radius:0 0 8px 8px;z-index:30;text-align:center}
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button class="tab-now on" onclick="show('now')">현재 (v2.3)</button>
+  <button class="tab-a" onclick="show('a')">A. Tidal Clash</button>
+  <button class="tab-b" onclick="show('b')">B. Neon Fleet</button>
+  <button class="tab-c" onclick="show('c')">C. Storm Crown</button>
+</div>
+
+<!-- ========== 현재 ========== -->
+<div class="screen on" id="s-now">
+  <div class="label-tag" style="background:#0b2238;color:#8899aa">현재 버전 — 어두운 네이비 단색 바다, 보라톤 배</div>
+  <canvas id="c-now"></canvas>
+  <div class="hud-ov">
+    <span class="sc b">3</span>
+    <div class="dots"><div class="dot" style="background:#4d9bff"></div><div class="dot" style="background:#e9eef2"></div><div class="dot" style="background:#ff5d5d"></div><div class="dot" style="background:#ff5d5d"></div><div class="dot" style="background:#4d9bff"></div></div>
+    <div class="clock" style="background:rgba(10,26,44,.8);color:#cfd8e4">5:12</div>
+    <div class="dots"><div class="dot" style="background:#ff5d5d"></div><div class="dot" style="background:#e9eef2"></div><div class="dot" style="background:#4d9bff"></div><div class="dot" style="background:#ff5d5d"></div><div class="dot" style="background:#4d9bff"></div></div>
+    <span class="sc r">5</span>
+  </div>
+  <div class="mini" style="background:rgba(10,34,56,.86)"><canvas id="m-now" width="80" height="120"></canvas></div>
+  <div class="feed">
+    <div class="feed-item" style="background:rgba(8,20,34,.72);color:#8899aa"><span style="color:#ff5d5d">BB Ironclad</span>&nbsp;>&nbsp;<span style="color:#4d9bff">DD Viper</span></div>
+  </div>
+  <div class="sk-btn" style="background:#1c3756;color:#cfd8e4;border:3px solid #2a4a6a">가속<br>5s</div>
+  <div class="gold-chip" style="background:#1c3756;color:#ffcf4d">&#9679; 342</div>
+</div>
+
+<!-- ========== A. Tidal Clash ========== -->
+<div class="screen" id="s-a">
+  <div class="label-tag" style="background:#1a8cff;color:#fff">A. Tidal Clash — 밝은 카툰 해전</div>
+  <canvas id="c-a"></canvas>
+  <div class="hud-ov">
+    <span class="sc" style="color:#3366ff;font-size:32px;-webkit-text-stroke:1px rgba(0,0,0,.3)">3</span>
+    <div class="dots"><div class="dot" style="background:#3366ff;box-shadow:0 0 6px rgba(51,102,255,.5)"></div><div class="dot" style="background:#ddd"></div><div class="dot" style="background:#ff4444;box-shadow:0 0 6px rgba(255,68,68,.5)"></div><div class="dot" style="background:#ff4444"></div><div class="dot" style="background:#3366ff"></div></div>
+    <div class="clock" style="background:rgba(255,255,255,.92);color:#1a3a6a;font-weight:800;border-radius:12px;padding:8px 16px">5:12</div>
+    <div class="dots"><div class="dot" style="background:#ff4444"></div><div class="dot" style="background:#ddd"></div><div class="dot" style="background:#3366ff"></div><div class="dot" style="background:#ff4444"></div><div class="dot" style="background:#3366ff"></div></div>
+    <span class="sc" style="color:#ff4444;font-size:32px;-webkit-text-stroke:1px rgba(0,0,0,.3)">5</span>
+  </div>
+  <div class="mini" style="background:rgba(10,60,120,.85);border:2px solid rgba(255,255,255,.2);border-radius:10px"><canvas id="m-a" width="80" height="120"></canvas></div>
+  <div class="feed">
+    <div class="feed-item" style="background:rgba(255,68,68,.85);color:#fff;border-radius:8px;font-size:12px"><b>BB</b>&nbsp;击沉&nbsp;<b style="color:#adf">DD Viper</b></div>
+  </div>
+  <div class="sk-btn" style="background:linear-gradient(180deg,#ffe58a,#ffcf45);color:#2a1a04;border:2px solid rgba(120,70,0,.3);font-size:13px">가속</div>
+  <div class="gold-chip" style="background:rgba(255,255,255,.92);color:#d4a030;border:2px solid rgba(200,160,40,.3)">&#9679; 342</div>
+  <!-- Shop peek -->
+  <div class="shop-peek" style="background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(240,245,255,.95));backdrop-filter:blur(8px);box-shadow:0 -8px 30px rgba(0,0,0,.15)">
+    <h4 style="color:#1a3a6a">&#9875; 보급항 <small style="font-weight:400;color:#8899aa">중거리</small></h4>
+    <div class="shop-cards">
+      <div class="shop-card" style="background:linear-gradient(180deg,#e8f4ff,#d4e8ff);border:1.5px solid rgba(77,155,255,.3)">
+        <div class="ico" style="background:linear-gradient(135deg,#4d9bff,#2266dd);color:#fff">&#128167;</div>
+        <b style="color:#1a3a6a">레이저</b>
+        <small style="color:#6688aa">즉시 빔 0.5초</small>
+        <div class="price" style="color:#d4a030">&#9679; 185</div>
+      </div>
+      <div class="shop-card" style="background:linear-gradient(180deg,#e8f4ff,#d4e8ff);border:1.5px solid rgba(77,155,255,.3)">
+        <div class="ico" style="background:linear-gradient(135deg,#4d9bff,#2266dd);color:#fff">&#128296;</div>
+        <b style="color:#1a3a6a">기관포</b>
+        <small style="color:#6688aa">빠른 연사</small>
+        <div class="price" style="color:#d4a030">&#9679; 120</div>
+      </div>
+      <div class="shop-card" style="background:linear-gradient(180deg,#f0e8ff,#e0d0ff);border:1.5px solid rgba(192,132,252,.3)">
+        <div class="ico" style="background:linear-gradient(135deg,#c084fc,#8855dd);color:#fff">&#10024;</div>
+        <b style="color:#4a2a7a">소용돌이</b>
+        <small style="color:#8866aa">적을 끌어모음</small>
+        <div class="price" style="color:#d4a030">&#9679; 230</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== B. Neon Fleet ========== -->
+<div class="screen" id="s-b">
+  <div class="label-tag" style="background:#c084fc;color:#fff">B. Neon Fleet — 네온 발광 밤바다</div>
+  <canvas id="c-b"></canvas>
+  <div class="hud-ov">
+    <span class="sc" style="color:#00ffcc;font-size:30px;text-shadow:0 0 12px rgba(0,255,200,.5)">3</span>
+    <div class="dots"><div class="dot" style="background:#00ffcc;box-shadow:0 0 8px #00ffcc"></div><div class="dot" style="background:#334"></div><div class="dot" style="background:#ff3366;box-shadow:0 0 8px #ff3366"></div><div class="dot" style="background:#ff3366"></div><div class="dot" style="background:#00ffcc"></div></div>
+    <div class="clock" style="background:rgba(0,0,0,.6);color:#aabbcc;border:1px solid rgba(0,255,200,.25);font-variant-numeric:tabular-nums">5:12</div>
+    <div class="dots"><div class="dot" style="background:#ff3366"></div><div class="dot" style="background:#334"></div><div class="dot" style="background:#00ffcc"></div><div class="dot" style="background:#ff3366"></div><div class="dot" style="background:#00ffcc"></div></div>
+    <span class="sc" style="color:#ff3366;font-size:30px;text-shadow:0 0 12px rgba(255,50,100,.5)">5</span>
+  </div>
+  <div class="mini" style="background:rgba(5,2,24,.9);border:1px solid rgba(0,255,200,.2);border-radius:10px"><canvas id="m-b" width="80" height="120"></canvas></div>
+  <div class="feed">
+    <div class="feed-item" style="background:rgba(255,50,100,.15);color:#ff3366;border:1px solid rgba(255,50,100,.3);font-size:12px"><b>BB</b>&nbsp;>&nbsp;<b style="color:#00ffcc">DD</b></div>
+  </div>
+  <div class="sk-btn" style="background:transparent;border:2px solid #00ffcc;color:#00ffcc;box-shadow:0 0 20px rgba(0,255,200,.2),inset 0 0 15px rgba(0,255,200,.1);font-size:12px">가속</div>
+  <div class="gold-chip" style="background:rgba(0,0,0,.5);color:#00ffcc;border:1px solid rgba(0,255,200,.3);box-shadow:0 0 10px rgba(0,255,200,.15)">&#9679; 342</div>
+</div>
+
+<!-- ========== C. Storm Crown ========== -->
+<div class="screen" id="s-c">
+  <div class="label-tag" style="background:#ff6633;color:#fff">C. Storm Crown — 석양 프리미엄 해전</div>
+  <canvas id="c-c"></canvas>
+  <div class="hud-ov">
+    <span class="sc" style="color:#88bbee;font-size:30px">3</span>
+    <div class="dots"><div class="dot" style="background:#4488cc"></div><div class="dot" style="background:#667"></div><div class="dot" style="background:#cc3333"></div><div class="dot" style="background:#cc3333"></div><div class="dot" style="background:#4488cc"></div></div>
+    <div class="clock" style="background:rgba(20,30,40,.85);color:#c8d4e0;border:1px solid rgba(200,180,140,.2)">5:12</div>
+    <div class="dots"><div class="dot" style="background:#cc3333"></div><div class="dot" style="background:#667"></div><div class="dot" style="background:#4488cc"></div><div class="dot" style="background:#cc3333"></div><div class="dot" style="background:#4488cc"></div></div>
+    <span class="sc" style="color:#cc3333;font-size:30px">5</span>
+  </div>
+  <div class="mini" style="background:rgba(15,20,25,.9);border:1px solid rgba(200,180,140,.15);border-radius:8px"><canvas id="m-c" width="80" height="120"></canvas></div>
+  <div class="feed">
+    <div class="feed-item" style="background:rgba(15,20,25,.85);color:#aab;border-left:3px solid #cc3333;border-radius:0 6px 6px 0;font-size:12px"><b style="color:#cc3333">BB</b>&nbsp;>&nbsp;<b style="color:#88bbee">DD</b></div>
+  </div>
+  <div class="sk-btn" style="background:linear-gradient(180deg,#556677,#334455);color:#d4dde8;border:2px solid rgba(200,180,140,.3);font-size:12px">가속</div>
+  <div class="gold-chip" style="background:linear-gradient(180deg,#2a3444,#1a2432);color:#d4a030;border:1px solid rgba(200,160,40,.2)">&#9679; 342</div>
+</div>
+
+<script>
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+  document.getElementById('s-'+id).classList.add('on');
+  document.querySelector('.tab-'+id).classList.add('on');
+}
+
+// === Canvas rendering ===
+const T0 = performance.now();
+const screens = {
+  now: { canvas: 'c-now', mini: 'm-now', sea1:'#0b2238', sea2:'#081828', sky:null, wave:'rgba(60,120,180,.08)', shipB:'#5566aa', shipR:'#aa5566', isle:'#2a553a', isleD:'#1a3a2a', proj:'#ffcf4d', expl:'#ff9933', foam:'rgba(255,255,255,.06)', grid:false, outline:false, glow:false, sunset:false },
+  a:   { canvas: 'c-a',   mini: 'm-a',   sea1:'#1a8cff', sea2:'#0066cc', sky:'#87ceeb', wave:'rgba(255,255,255,.12)', shipB:'#3366ff', shipR:'#ff4444', isle:'#3daa3d', isleD:'#228822', proj:'#ffcf4d', expl:'#ff6633', foam:'rgba(255,255,255,.18)', grid:false, outline:true, glow:false, sunset:false, caustic:true, palm:true, sand:'#f0d890' },
+  b:   { canvas: 'c-b',   mini: 'm-b',   sea1:'#050218', sea2:'#0a0520', sky:null, wave:'rgba(0,255,200,.04)', shipB:'#00ffcc', shipR:'#ff3366', isle:'#1a1a2a', isleD:'#0d0d1a', proj:'#00ffcc', expl:'#ffff00', foam:'rgba(0,255,200,.06)', grid:true, outline:false, glow:true, sunset:false },
+  c:   { canvas: 'c-c',   mini: 'm-c',   sea1:'#1a3350', sea2:'#0d1f35', sky:null, wave:'rgba(255,255,255,.04)', shipB:'#5577aa', shipR:'#aa4444', isle:'#3a4a3a', isleD:'#2a3a2a', proj:'#ffaa00', expl:'#ff6633', foam:'rgba(200,220,240,.08)', grid:false, outline:false, glow:false, sunset:true }
+};
+
+const ships = [
+  { x:.35, y:.55, a:-0.3, team:'b', type:'dd', w:18, h:48 },
+  { x:.55, y:.45, a:0.8, team:'b', type:'bb', w:26, h:56 },
+  { x:.25, y:.35, a:-0.5, team:'b', type:'ss', w:14, h:38 },
+  { x:.7, y:.6, a:2.5, team:'r', type:'dd', w:18, h:48 },
+  { x:.6, y:.7, a:2.2, team:'r', type:'bb', w:26, h:56 },
+  { x:.8, y:.4, a:3.0, team:'r', type:'cr', w:22, h:50 },
+];
+const isles = [
+  { x:.5, y:.5, r:30 },
+  { x:.2, y:.7, r:22 },
+  { x:.75, y:.25, r:26 },
+  { x:.15, y:.2, r:18 },
+  { x:.85, y:.75, r:20 },
+];
+const projs = [
+  { x:.42, y:.5, vx:3, vy:-1.5, team:'b' },
+  { x:.44, y:.48, vx:2.8, vy:-1.8, team:'b' },
+  { x:.65, y:.62, vx:-2, vy:1, team:'r' },
+  { x:.62, y:.58, vx:-2.5, vy:0.8, team:'r' },
+];
+
+function drawScene(id, t) {
+  const cfg = screens[id];
+  const cv = document.getElementById(cfg.canvas);
+  if (!cv) return;
+  const r = cv.parentElement.getBoundingClientRect();
+  const W = r.width, H = r.height - 48;
+  if (cv.width !== W*2 || cv.height !== H*2) { cv.width = W*2; cv.height = H*2; cv.style.width = W+'px'; cv.style.height = H+'px'; }
+  const c = cv.getContext('2d');
+  c.save(); c.scale(2,2);
+
+  // Sky gradient (sunset for C, sky for A)
+  if (cfg.sunset) {
+    const sg = c.createLinearGradient(0,0,0,H*.3);
+    sg.addColorStop(0,'#ff6633'); sg.addColorStop(.4,'#cc4422'); sg.addColorStop(1,cfg.sea1);
+    c.fillStyle = sg; c.fillRect(0,0,W,H*.3);
+    c.fillStyle = cfg.sea1; c.fillRect(0,H*.3,W,H*.7);
+  } else if (cfg.sky) {
+    const sg = c.createLinearGradient(0,0,0,H*.25);
+    sg.addColorStop(0,cfg.sky); sg.addColorStop(1,cfg.sea1);
+    c.fillStyle = sg; c.fillRect(0,0,W,H*.25);
+    c.fillStyle = cfg.sea1; c.fillRect(0,H*.25,W,H*.75);
+  } else {
+    const sg = c.createLinearGradient(0,0,0,H);
+    sg.addColorStop(0,cfg.sea1); sg.addColorStop(1,cfg.sea2);
+    c.fillStyle = sg; c.fillRect(0,0,W,H);
+  }
+
+  // Caustic (A only)
+  if (cfg.caustic) {
+    c.globalAlpha = .06;
+    for (let i=0;i<12;i++) {
+      const cx = (Math.sin(t*.7+i*1.3)*0.3+0.5)*W, cy = (Math.cos(t*.5+i*1.7)*0.3+0.5)*H;
+      const rr = 30+Math.sin(t+i)*10;
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(cx,cy,rr,0,6.283); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Grid (B only)
+  if (cfg.grid) {
+    c.strokeStyle = 'rgba(0,255,200,.035)'; c.lineWidth = 1;
+    const gs = 50, ox = (t*8)%gs;
+    for (let x=-gs+ox;x<W+gs;x+=gs){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
+    for (let y=0;y<H;y+=gs){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+  }
+
+  // Waves
+  for (let i=0;i<8;i++) {
+    const wy = H*(.15+i*.1) + Math.sin(t*1.2+i)*6;
+    c.strokeStyle = cfg.wave; c.lineWidth = cfg.caustic ? 2 : 1;
+    c.beginPath();
+    for (let x=0;x<W;x+=4) { c.lineTo(x, wy + Math.sin(x*.02+t*2+i)*3); }
+    c.stroke();
+  }
+
+  // Foam patches
+  for (let i=0;i<15;i++) {
+    const fx = ((i*137+t*15)%(W+100))-50, fy = H*(.2+((i*73)%80)/100);
+    c.fillStyle = cfg.foam;
+    c.beginPath(); c.ellipse(fx,fy,12+Math.sin(i)*5,4,0,0,6.283); c.fill();
+  }
+
+  // Sunset reflection (C)
+  if (cfg.sunset) {
+    const sg2 = c.createLinearGradient(W*.4,0,W*.6,H);
+    sg2.addColorStop(0,'rgba(255,100,50,.15)'); sg2.addColorStop(.5,'rgba(255,100,50,.05)'); sg2.addColorStop(1,'transparent');
+    c.fillStyle = sg2; c.fillRect(0,0,W,H);
+  }
+
+  // Islands
+  for (const isle of isles) {
+    const ix = isle.x*W, iy = isle.y*H;
+    // Shadow
+    c.fillStyle = 'rgba(0,0,0,.2)';
+    c.beginPath(); c.ellipse(ix+4,iy+4,isle.r,isle.r*.6,0,0,6.283); c.fill();
+    // Sand ring (A)
+    if (cfg.sand) {
+      c.fillStyle = cfg.sand; c.globalAlpha = .4;
+      c.beginPath(); c.ellipse(ix,iy,isle.r+6,isle.r*.6+4,0,0,6.283); c.fill();
+      c.globalAlpha = 1;
+    }
+    // Island body
+    c.fillStyle = cfg.isle;
+    c.beginPath(); c.ellipse(ix,iy,isle.r,isle.r*.6,0,0,6.283); c.fill();
+    if (cfg.outline) { c.strokeStyle = '#1a5a1a'; c.lineWidth = 2; c.stroke(); }
+    // Trees/detail
+    if (cfg.palm) {
+      c.fillStyle = '#228822';
+      for (let j=0;j<3;j++) {
+        const tx = ix-8+j*8, ty = iy-isle.r*.3+j*3;
+        c.beginPath(); c.arc(tx,ty,5+j,0,6.283); c.fill();
+      }
+    } else if (cfg.glow) {
+      c.strokeStyle = cfg.shipB; c.lineWidth = 1; c.globalAlpha = .3;
+      c.beginPath(); c.ellipse(ix,iy,isle.r,isle.r*.6,0,0,6.283); c.stroke();
+      c.globalAlpha = 1;
+    } else {
+      c.fillStyle = cfg.isleD;
+      c.beginPath(); c.arc(ix-3,iy-3,isle.r*.3,0,6.283); c.fill();
+    }
+  }
+
+  // Ships
+  for (const s of ships) {
+    const sx = s.x*W, sy = s.y*H, col = s.team==='b' ? cfg.shipB : cfg.shipR;
+    c.save(); c.translate(sx,sy); c.rotate(s.a);
+
+    // Wake trail
+    c.fillStyle = cfg.foam;
+    c.beginPath(); c.moveTo(-3,s.h*.4); c.lineTo(3,s.h*.4); c.lineTo(8,s.h*.4+20+Math.sin(t*3)*3); c.lineTo(-8,s.h*.4+20+Math.sin(t*3+1)*3); c.closePath(); c.fill();
+
+    if (cfg.glow) {
+      // Neon outline only
+      c.strokeStyle = col; c.lineWidth = 2;
+      c.shadowColor = col; c.shadowBlur = 12;
+      c.beginPath(); c.moveTo(0,-s.h/2); c.lineTo(s.w/2,s.h*.2); c.lineTo(s.w/2-2,s.h/2); c.lineTo(-s.w/2+2,s.h/2); c.lineTo(-s.w/2,s.h*.2); c.closePath(); c.stroke();
+      c.shadowBlur = 0;
+      // Engine glow
+      c.fillStyle = col; c.globalAlpha = .6;
+      c.fillRect(-s.w/4,s.h/2-2,s.w/2,4);
+      c.globalAlpha = 1;
+    } else {
+      // Filled hull
+      c.fillStyle = col;
+      c.beginPath(); c.moveTo(0,-s.h/2); c.lineTo(s.w/2,s.h*.2); c.lineTo(s.w/2-2,s.h/2); c.lineTo(-s.w/2+2,s.h/2); c.lineTo(-s.w/2,s.h*.2); c.closePath(); c.fill();
+      if (cfg.outline) {
+        c.strokeStyle = '#000'; c.lineWidth = 2.5; c.stroke();
+      }
+      // Superstructure
+      c.fillStyle = 'rgba(0,0,0,.2)';
+      c.fillRect(-s.w*.2,-s.h*.1,s.w*.4,s.h*.25);
+      // Turret
+      c.fillStyle = 'rgba(0,0,0,.15)';
+      c.beginPath(); c.arc(0,-s.h*.25,s.w*.2,0,6.283); c.fill();
+    }
+
+    // HP bar
+    const hpW = s.w+4, hpY = -s.h/2-8;
+    c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(-hpW/2,hpY,hpW,4);
+    c.fillStyle = s.team==='b'?'#4d9bff':'#ff5d5d';
+    c.fillRect(-hpW/2,hpY,hpW*(s.type==='bb'?.6:.8),4);
+    if (cfg.outline) { c.strokeStyle='rgba(0,0,0,.3)'; c.lineWidth=1; c.strokeRect(-hpW/2,hpY,hpW,4); }
+
+    c.restore();
+  }
+
+  // Projectiles
+  for (const p of projs) {
+    const px = (p.x + p.vx*Math.sin(t*2)*.02)*W, py = (p.y + p.vy*Math.sin(t*2)*.02)*H;
+    const pc = p.team==='b' ? cfg.proj : cfg.expl;
+    if (cfg.glow) {
+      c.fillStyle = pc; c.shadowColor = pc; c.shadowBlur = 10;
+      c.beginPath(); c.arc(px,py,3,0,6.283); c.fill();
+      c.shadowBlur = 0;
+      // Trail
+      c.strokeStyle = pc; c.globalAlpha = .3; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(px,py); c.lineTo(px-p.vx*6,py-p.vy*6); c.stroke();
+      c.globalAlpha = 1;
+    } else {
+      c.fillStyle = pc;
+      c.beginPath(); c.arc(px,py,3,0,6.283); c.fill();
+      if (cfg.outline) { c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=1.5; c.stroke(); }
+      // Trail
+      c.strokeStyle = pc; c.globalAlpha = .2; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(px,py); c.lineTo(px-p.vx*5,py-p.vy*5); c.stroke();
+      c.globalAlpha = 1;
+    }
+  }
+
+  // Explosion
+  const epu = Math.sin(t*3)*.5+.5;
+  const ex = .58*W, ey = .52*H, er = 20+epu*15;
+  if (cfg.glow) {
+    const eg = c.createRadialGradient(ex,ey,0,ex,ey,er);
+    eg.addColorStop(0,'rgba(255,255,0,.8)'); eg.addColorStop(.5,'rgba(255,100,0,.4)'); eg.addColorStop(1,'transparent');
+    c.fillStyle = eg; c.fillRect(ex-er,ey-er,er*2,er*2);
+  } else {
+    const eg = c.createRadialGradient(ex,ey,0,ex,ey,er);
+    eg.addColorStop(0,'rgba(255,220,100,.7)'); eg.addColorStop(.4,cfg.expl+'aa'); eg.addColorStop(.7,cfg.expl+'44'); eg.addColorStop(1,'transparent');
+    c.fillStyle = eg; c.beginPath(); c.arc(ex,ey,er,0,6.283); c.fill();
+    if (cfg.outline) { c.strokeStyle='rgba(0,0,0,.2)'; c.lineWidth=2; c.beginPath(); c.arc(ex,ey,er*.8,0,6.283); c.stroke(); }
+    // Smoke
+    c.fillStyle = 'rgba(40,30,20,.2)';
+    c.beginPath(); c.arc(ex+5,ey-8,er*.5,0,6.283); c.fill();
+  }
+
+  // Damage numbers
+  c.font = '800 16px system-ui';
+  c.fillStyle = '#ff5d5d'; c.textAlign = 'center';
+  c.fillText('-12', ex+15, ey-20-epu*8);
+  if (cfg.outline) { c.strokeStyle='rgba(0,0,0,.5)'; c.lineWidth=2; c.strokeText('-12', ex+15, ey-20-epu*8); c.fillText('-12', ex+15, ey-20-epu*8); }
+
+  // Fort/capture point
+  const fpx = .5*W, fpy = .5*H;
+  c.strokeStyle = cfg.glow ? 'rgba(0,255,200,.2)' : 'rgba(255,207,77,.3)';
+  c.lineWidth = 2; c.setLineDash([6,4]);
+  c.beginPath(); c.arc(fpx,fpy,40+Math.sin(t*2)*2,0,6.283); c.stroke();
+  c.setLineDash([]);
+
+  c.restore();
+
+  // Mini map
+  const mc = document.getElementById(cfg.mini);
+  if (mc) {
+    const mg = mc.getContext('2d');
+    mg.fillStyle = cfg.sea2; mg.fillRect(0,0,80,120);
+    for (const isle of isles) { mg.fillStyle = cfg.isle; mg.beginPath(); mg.arc(isle.x*80,isle.y*120,isle.r/5,0,6.283); mg.fill(); }
+    for (const s of ships) { mg.fillStyle = s.team==='b'?cfg.shipB:cfg.shipR; mg.beginPath(); mg.arc(s.x*80,s.y*120,2.5,0,6.283); mg.fill(); }
+  }
+}
+
+function loop() {
+  const t = (performance.now()-T0)/1000;
+  for (const id of ['now','a','b','c']) {
+    if (document.getElementById('s-'+id).classList.contains('on')) drawScene(id, t);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

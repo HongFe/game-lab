@@ -1,0 +1,2038 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>먼 성의 깃발 Ⅱ · 비가 오기 전에</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --gold: #f3ce8d;
+      --ink: #112327;
+      --line: #ffffff24;
+      background: var(--ink);
+      color: #edf3e9;
+      margin: 0;
+      font:
+        14px/1.5 "Apple SD Gothic Neo",
+        "Malgun Gothic",
+        sans-serif;
+    }
+    header,
+    section,
+    nav,
+    .flex,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      height: 68px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1,
+    h2 {
+      font-family: "AppleMyungjo", serif;
+      margin: 0;
+    }
+    h1 {
+      font-size: 22px;
+      letter-spacing: 1px;
+    }
+    h2 {
+      font-size: 23px;
+    }
+    small,
+    b,
+    .gold {
+      color: var(--gold);
+    }
+    small {
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    button,
+    select {
+      color: #e2ece8;
+      background: #20373b;
+      border: 1px solid #ffffff30;
+      padding: 8px 11px;
+      font: inherit;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--gold);
+    }
+    button.active,
+    button.primary {
+      background: var(--gold);
+      color: #182929;
+      font-weight: bold;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      height: calc(100dvh - 68px);
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    #view {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: #203634;
+    }
+    canvas {
+      display: block;
+    }
+    #field {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .tools,
+    #notice {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: #112327ed;
+      border: 1px solid #ffefbe44;
+      border-radius: 7px;
+      padding: 5px;
+      box-shadow: 0 4px 12px #0002;
+    }
+    #notice {
+      left: auto;
+      right: 12px;
+      padding: 11px;
+      color: #ffdfad;
+      pointer-events: none;
+    }
+    .tools button {
+      padding: 6px 9px;
+    }
+    aside {
+      overflow: auto;
+      padding: 18px;
+      background: linear-gradient(155deg, #20383a, #101f23);
+      border-left: 1px solid var(--line);
+    }
+    section {
+      justify-content: space-between;
+    }
+    p {
+      margin: 5px 0;
+      color: #c1d2cb;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 14px 0;
+    }
+    nav {
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+    nav button {
+      flex: 1;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    nav button.chosen {
+      background: #2b4649;
+      border-color: #efc27a;
+    }
+    nav button i {
+      display: block;
+      background: #67cfb2;
+      height: 3px;
+      margin-top: 6px;
+    }
+    nav button span {
+      float: right;
+    }
+    #mode {
+      padding: 0 8px;
+    }
+    #clock {
+      margin-left: auto;
+      font: 17px monospace;
+    }
+    #banner {
+      position: absolute;
+      bottom: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      padding: 8px 14px;
+      background: #0b2026e8;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    #mini {
+      width: 100%;
+      height: 115px;
+      cursor: pointer;
+      border: 1px solid #ffffff40;
+    }
+    #skills button {
+      padding: 7px;
+      flex: 1;
+    }
+    #power {
+      width: 100%;
+      margin-top: 8px;
+    }
+    dialog {
+      max-width: min(480px, 94vw);
+      background: #12282c;
+      color: white;
+      border: 1px solid #cca367;
+      border-radius: 8px;
+      padding: 25px;
+    }
+    dialog::backdrop {
+      background: #030e13aa;
+    }
+    dialog p {
+      margin: 14px 0;
+    }
+    #ins {
+      min-height: 90px;
+    }
+    #weather {
+      color: #a9e4e8;
+    }
+    .sigil {
+      background: #b54832;
+      padding: 4px 7px;
+      border: 1px solid #fec794;
+      color: #fff4d6;
+      font: bold 22px serif;
+    }
+    @media (max-width: 1100px) {
+      main {
+        grid-template-columns: minmax(0, 1fr) 260px;
+      }
+      aside {
+        padding: 12px;
+      }
+      nav button {
+        padding: 6px;
+      }
+      header {
+        gap: 5px;
+        padding: 0 8px;
+      }
+      header small {
+        display: none;
+      }
+      #notice {
+        top: auto;
+        bottom: 50px;
+      }
+      nav button span {
+        float: none;
+        display: block;
+      }
+    }
+    @media (max-width: 780px) {
+      header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 6px;
+      }
+      h1 {
+        font-size: 17px;
+      }
+      main {
+        display: block;
+        height: auto;
+      }
+      #view {
+        flex: auto;
+        height: 58dvh;
+      }
+      nav {
+        padding: 4px;
+        gap: 3px;
+      }
+      button,
+      nav button,
+      select {
+        font-size: 12px;
+        padding: 5px;
+      }
+      #banner {
+        font-size: 11px;
+        white-space: normal;
+        width: max-content;
+        max-width: 95%;
+      }
+      .tools {
+        top: 4px;
+        left: 4px;
+        gap: 4px;
+        font-size: 12px;
+      }
+      #notice {
+        font-size: 12px;
+        padding: 5px;
+      }
+      #mini {
+        height: 145px;
+      }
+      #clock {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <header>
+    <span class="sigil">軍</span>
+    <h1>먼 성의 깃발</h1>
+    <small>　하람 분지　/　비가 오기 전에</small><span id="clock"></span>
+    <div id="speeds"></div>
+    <button id="config">전장 설정</button><button id="help">지휘법</button
+    ><button id="restart">↻ 재시작</button>
+  </header>
+  <main>
+    <article>
+      <div id="view">
+        <canvas id="field"></canvas>
+        <div class="tools">
+          <b id="mode"></b><button id="out">−</button
+          ><button id="full">전체</button><button id="plus">＋</button
+          ><button id="layer">통행 보기</button>
+        </div>
+        <div id="notice"></div>
+        <div id="banner"></div>
+      </div>
+      <nav id="roster"></nav>
+    </article>
+    <aside>
+      <section>
+        <small>수성전　/　03:00</small><span id="weather"></span>
+      </section>
+      <h2 id="mission">청운 토성을 지켜라</h2>
+      <section id="resources"></section>
+      <hr />
+      <div class="flex">
+        <canvas
+          id="portrait"
+          width="144"
+          height="144"
+          style="
+            width: 72px;
+            height: 72px;
+            background: #17252b;
+            border-radius: 50%;
+            border: 1px solid #b69967;
+          "
+        ></canvas>
+        <div id="identity"></div>
+      </div>
+      <p id="trait"></p>
+      <div class="flex" id="skills"></div>
+      <button id="power" class="primary"></button>
+      <hr />
+      <div id="ins"></div>
+      <canvas id="mini" width="528" height="280"></canvas>
+      <p>미니맵 클릭으로 시점 이동</p>
+      <hr />
+      <small>전황 보고</small>
+      <div id="reports"></div>
+    </aside>
+  </main>
+  <dialog id="box"></dialog>
+  <dialog id="setup">
+    <h2>전장 설정</h2>
+    <p>
+      규칙을 바꾸면 같은 전장에서 길과 전투 결과가 달라집니다. 적용하면 새
+      전투를 시작합니다.
+    </p>
+    <section>
+      솔재 산길<select id="passType">
+        <option value="pass">좁은 산길 · 보병과 궁병</option>
+        <option value="road">넓은 고개 · 전 병종</option>
+      </select>
+    </section>
+    <p></p>
+    <section>
+      북쪽 여울<select id="riverType">
+        <option value="season">45~105초 범람</option>
+        <option value="wet">계속 범람</option>
+        <option value="dry">계속 갈수기</option>
+      </select>
+    </section>
+    <p></p>
+    <section>
+      청운성<select id="fortType">
+        <option value="earth">토성 · 피해 40% 감소</option>
+        <option value="stone">석성 · 피해 55% 감소</option>
+      </select>
+    </section>
+    <p>
+      석성은 같은 군량으로 토성의 절반만큼 보수합니다. 넓은 고개에는 궁병의 고지
+      보너스가 없습니다.
+    </p>
+    <button id="apply" class="primary">적용하고 시작</button>
+    <button onclick="document.getElementById('setup').close()">취소</button>
+  </dialog>
+  <script>
+// Terrain and unit definitions are shared by movement, combat and the inspection UI.
+const tiles = {
+  plain: ["평지", "#a6bd75", 1, "전 병종 이동 가능"],
+  road: ["다진 길", "#d9bb81", 0.78, "평지보다 빠른 행군"],
+  forest: ["소나무 숲", "#78945a", 1.48, "기병·수레는 특히 느려짐"],
+  rock: ["절벽", "#858d78", 0, "통행 불가"],
+  pass: ["산등성이", "#c3ac85", 1.5, "보병과 궁병만 통행 · 궁병 사거리 +2"],
+  house: ["마을 가옥", "#bf9864", 0, "가옥 사이의 골목을 이용"],
+  alley: ["좁은 골목", "#ddbf8e", 1.25, "자동 종대 · 기병 전투력 절반"],
+  river: ["깊은 강", "#438f9e", 0, "돌다리나 여울로 건너기"],
+  sand: ["범람원", "#bab878", 1.2, "범람하면 진흙이 되어 이동 지연"],
+  ford: [
+    "얕은 여울",
+    "#7bb8b5",
+    1.55,
+    "범람 중 폐쇄 · 진입 부대는 강변으로 이동",
+  ],
+  bridge: ["돌다리", "#cfc1a4", 0.94, "범람 중에도 통행 · 자동 종대"],
+  fort: [
+    "청운 토성",
+    "#b58951",
+    1,
+    "아군 피해 40% 감소 · 군량 보충 · 장무가 보수 가능",
+  ],
+};
+const troops = {
+  horse: {
+    name: "하린",
+    type: "경기병",
+    speed: 2.25,
+    hp: 90,
+    atk: 4.7,
+    range: 1.6,
+    skill: "질주",
+    desc: "8초간 이동 속도 두 배",
+    color: "#68d8dc",
+  },
+  guard: {
+    name: "장무",
+    type: "방패병",
+    speed: 1.18,
+    hp: 145,
+    atk: 5,
+    range: 1.65,
+    skill: "결속",
+    desc: "10초간 받는 피해 65% 감소",
+    color: "#e8b56b",
+  },
+  bow: {
+    name: "연소",
+    type: "궁병",
+    speed: 1.36,
+    hp: 72,
+    atk: 3.8,
+    range: 4.4,
+    skill: "집중",
+    desc: "8초간 공격 속도 증가 · 산길에서 사거리 +2",
+    color: "#aacb8a",
+  },
+  cart: {
+    name: "문겸",
+    type: "수송대",
+    speed: 1.05,
+    hp: 75,
+    atk: 0,
+    range: 0,
+    skill: "전방 보급",
+    desc: "주변 5칸에 군량 보급과 병력 20 회복 · 본성에서 재적재",
+    color: "#eb9968",
+  },
+};
+const NX = 44,
+  NY = 30,
+  T = 32,
+  W = NX * T,
+  H = NY * T,
+  base = { x: 5, y: 15 },
+  key = (x, y) => y * NX + x,
+  pt = (n) => ({ x: n % NX, y: Math.floor(n / NX) }),
+  idx = (p) => key(Math.round(p.x), Math.round(p.y)),
+  len = (p, q) => Math.hypot(p.x - q.x, p.y - q.y),
+  riverX = (y) => 29 + Math.round(1.6 * Math.sin(y * 0.32)),
+  ridge = (y) => 16 + Math.round(1.4 * Math.sin(0.5 * y));
+const options = { pass: "pass", river: "season", fort: "earth" };
+const map = [];
+function buildMap() {
+  map.length = 0;
+  const stone = options.fort === "stone";
+  tiles.fort = [
+    stone ? "청운 석성" : "청운 토성",
+    stone ? "#9fa6a2" : "#b58951",
+    1,
+    "아군 피해 " + (stone ? 55 : 40) + "% 감소 · 군량 보충 · 장무가 보수 가능",
+  ];
+  tiles.ford[3] =
+    options.river === "dry"
+      ? "전 병종 이동 가능"
+      : "범람 중 폐쇄 · 진입 부대는 강변으로 이동";
+  tiles.sand[3] =
+    options.river === "dry"
+      ? "마른 강변 · 이동 비용 1.2배"
+      : "범람하면 진흙이 되어 이동 지연";
+  for (let y = 0; y < NY; y++)
+    for (let x = 0; x < NX; x++) {
+      let m = Math.abs(x - ridge(y)),
+        r = Math.abs(x - riverX(y)),
+        t = "plain";
+      if (Math.sin(x * 0.72 + y * 0.31) + Math.cos(y * 0.89 - x * 0.26) > 1.18)
+        t = "forest";
+      if (
+        y === 8 ||
+        y === 21 ||
+        (x === 5 && y >= 8 && y <= 21) ||
+        (x === 23 && y >= 8 && y <= 21)
+      )
+        t = "road";
+      if (m <= 2)
+        t = y === 8 ? options.pass : Math.abs(y - 21) <= 2 ? "road" : "rock";
+      if (y >= 19 && y <= 23 && x >= 12 && x <= 19)
+        t = y === 21 ? "alley" : "house";
+      if (r <= 3) t = "sand";
+      if (r <= 1) t = y === 8 ? "ford" : y === 21 ? "bridge" : "river";
+      if (Math.abs(x - 5) <= 1 && Math.abs(y - 15) <= 1) t = "fort";
+      map.push(t);
+    }
+}
+const terrain = (p) => map[idx(p)],
+  floodAt = 45,
+  dryAt = 105;
+let units, active, seconds, flood, rate, wall, stock, over, wave, logs, serial;
+const waves = [
+  [0, "guard", 8, 88],
+  [0, "horse", 21, 95],
+  [24, "bow", 8, 68],
+  [42, "horse", 21, 82],
+  [62, "guard", 21, 104],
+  [88, "bow", 21, 82],
+  [108, "guard", 8, 120],
+  [124, "horse", 21, 105],
+  [140, "guard", 8, 85],
+];
+function spawn(k, x, y, enemy = false, hp = troops[k].hp) {
+  let u = {
+    k,
+    x,
+    y,
+    enemy,
+    hp,
+    max: hp,
+    id: serial++,
+    food: 90,
+    load: 3,
+    cd: 0,
+    buff: 0,
+    stance: "march",
+    route: [],
+    goal: null,
+    face: enemy ? -1 : 1,
+    walking: false,
+    hit: 0,
+    focus: null,
+  };
+  units.push(u);
+  return u;
+}
+function resetGame() {
+  buildMap();
+  units = [];
+  serial = 0;
+  seconds = 0;
+  wave = 0;
+  flood = options.river === "wet";
+  rate = 0;
+  wall = 160;
+  stock = 220;
+  over = false;
+  logs = [];
+  active = spawn("horse", 9, 11);
+  spawn("guard", 11, 21);
+  spawn("bow", 13, 8);
+  spawn("cart", 7, 17);
+  reinforce();
+  report("적 선발대 출현 · 북쪽 여울과 남쪽 돌다리");
+}
+function cost(k, t, wet = flood) {
+  if ((t === "pass" && ["horse", "cart"].includes(k)) || (t === "ford" && wet))
+    return 0;
+  if (t === "sand" && wet) return 3.6;
+  if (t === "forest" && ["horse", "cart"].includes(k)) return 2.25;
+  return tiles[t][2];
+}
+// Eight neighbours with no diagonal shortcut through a blocked corner.
+function routes(u, wet = flood) {
+  const start = idx(u),
+    d = new Float64Array(map.length).fill(Infinity),
+    prev = new Int32Array(map.length).fill(-1),
+    open = new Set([start]);
+  d[start] = 0;
+  while (open.size) {
+    let cur = -1;
+    for (const j of open) if (cur < 0 || d[j] < d[cur]) cur = j;
+    open.delete(cur);
+    let { x, y } = pt(cur);
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) {
+        if ((!a && !b) || x + a < 0 || y + b < 0 || x + a >= NX || y + b >= NY)
+          continue;
+        let n = key(x + a, y + b),
+          w = cost(u.k, map[n], wet);
+        if (!w) continue;
+        if (
+          a &&
+          b &&
+          (!cost(u.k, map[key(x + a, y)], wet) ||
+            !cost(u.k, map[key(x, y + b)], wet))
+        )
+          continue;
+        let next = d[cur] + w * (a && b ? Math.SQRT2 : 1);
+        if (next >= d[n]) continue;
+        d[n] = next;
+        prev[n] = cur;
+        open.add(n);
+      }
+  }
+  return { d, prev, start };
+}
+function path(tree, to) {
+  let n = idx(to),
+    out = [];
+  if (!isFinite(tree.d[n])) return null;
+  while (n !== tree.start) {
+    out.push(pt(n));
+    n = tree.prev[n];
+  }
+  return out.reverse();
+}
+function home(u) {
+  return [
+    { x: 6, y: 14 },
+    { x: 6, y: 16 },
+    { x: 5, y: 15 },
+    { x: 4, y: 16 },
+  ][u.id];
+}
+function order(u, to) {
+  let r = path(routes(u), to);
+  if (!r) return false;
+  u.route = r;
+  u.goal = r.length ? to : null;
+  u.stance = "march";
+  return true;
+}
+function reinforce() {
+  while (wave < waves.length && seconds >= waves[wave][0]) {
+    let [t, k, y, h] = waves[wave++],
+      u = spawn(k, 41, y, true, h);
+    order(u, base);
+    if (t)
+      report("적 " + troops[k].type + " 출현 · " + (y === 8 ? "북쪽" : "남쪽"));
+  }
+}
+function changeWater(wet) {
+  flood = wet;
+  report(wet ? "범람 · 여울 폐쇄, 행군로 재계산" : "수위 하강 · 여울 개방");
+  for (let u of units.filter((a) => a.hp > 0)) {
+    if (wet && terrain(u) === "ford") {
+      let c = riverX(8);
+      u.x = c + (u.x < c ? -2 : 2);
+      u.y = 8;
+      u.hp = Math.max(1, u.hp - 12);
+    }
+    if (u.goal) {
+      let s = u.stance;
+      if (!order(u, u.goal)) {
+        u.goal = null;
+        u.route = [];
+      }
+      u.stance = s;
+    }
+  }
+}
+const nearBase = (u) => len(u, base) < 3,
+  alive = (u) => u.hp > 0;
+function skill(u) {
+  if (over || !alive(u) || u.cd > 0) return;
+  if (u.k === "cart") {
+    let friends = units.filter(
+      (v) => !v.enemy && alive(v) && v !== u && len(u, v) <= 5,
+    );
+    if (!u.load || !friends.length) {
+      report(
+        !u.load ? "본성 주변에서 수레 재적재" : "5칸 안에 아군이 필요합니다",
+      );
+      return;
+    }
+    u.load--;
+    for (let v of friends) {
+      v.food = 90;
+      v.hp = Math.min(v.max, v.hp + 20);
+    }
+    report(friends.length + "개 부대 보급 완료");
+  }
+  u.buff = u.k === "guard" ? 10 : 8;
+  u.cd = 26;
+  report(troops[u.k].name + " · " + troops[u.k].skill);
+}
+function move(u, dt) {
+  let q = u.route[0];
+  if (!q) return;
+  let d = len(q, u),
+    s =
+      (troops[u.k].speed * (u.k === "horse" && u.buff ? 2 : 1) * dt) /
+      cost(u.k, terrain(q));
+  u.walking = true;
+  if (Math.abs(q.x - u.x) > 0.05) u.face = Math.sign(q.x - u.x);
+  if (d <= s) {
+    u.x = q.x;
+    u.y = q.y;
+    u.route.shift();
+    if (!u.route.length) u.goal = null;
+  } else {
+    u.x += ((q.x - u.x) * s) / d;
+    u.y += ((q.y - u.y) * s) / d;
+  }
+}
+const reach = (u) =>
+  troops[u.k].range + (u.k === "bow" && terrain(u) === "pass" ? 2 : 0);
+function clearView(u, v) {
+  let n = Math.ceil(len(u, v) * 3);
+  for (let i = 1; i < n; i++)
+    if (
+      ["rock", "house"].includes(
+        terrain({
+          x: u.x + ((v.x - u.x) * i) / n,
+          y: u.y + ((v.y - u.y) * i) / n,
+        }),
+      )
+    )
+      return false;
+  return true;
+}
+function tick(dt) {
+  if (over || !dt) return;
+  seconds += dt;
+  reinforce();
+  let wet =
+    options.river === "wet" ||
+    (options.river === "season" && seconds >= floodAt && seconds < dryAt);
+  if (wet !== flood) changeWater(wet);
+  for (let u of units.filter(alive)) {
+    let t = terrain(u),
+      a = troops[u.k];
+    u.walking = false;
+    u.cd = Math.max(0, u.cd - dt);
+    u.buff = Math.max(0, u.buff - dt);
+    u.hit = Math.max(0, u.hit - dt);
+    u.focus = null;
+    if (!u.enemy) {
+      if (nearBase(u) && stock > 0) {
+        if (u.k === "cart" && u.load < 3 && stock >= 25) {
+          stock -= 25;
+          u.load++;
+        }
+        if (u.k !== "cart") {
+          let f = Math.min(stock, 90 - u.food, dt * 8);
+          stock -= f;
+          u.food += f;
+        }
+      } else u.food = Math.max(0, u.food - dt);
+      if (u.stance === "repair" && t === "fort" && wall < 160 && stock > 0) {
+        let unitCost = options.fort === "stone" ? 2 : 1,
+          n = Math.min(dt * 5, stock / unitCost, 160 - wall);
+        wall += n;
+        stock -= n * unitCost;
+      }
+    }
+    let targets = units
+      .filter(
+        (v) =>
+          alive(v) &&
+          v.enemy !== u.enemy &&
+          len(v, u) <= reach(u) &&
+          clearView(u, v),
+      )
+      .sort((v, w) => len(v, u) - len(w, u));
+    let v = a.atk ? targets[0] : null;
+    if (v && (u.stance !== "withdraw" || !u.route.length)) {
+      u.focus = v;
+      u.face = v.x >= u.x ? 1 : -1;
+      let hit =
+        a.atk *
+        dt *
+        (u.food <= 0 ? 0.5 : 1) *
+        (u.k === "bow" && u.buff ? 1.8 : 1) *
+        (u.k === "horse" && t === "alley" ? 0.5 : 1);
+      if (!v.enemy && terrain(v) === "fort")
+        hit *= options.fort === "stone" ? 0.45 : 0.6;
+      if (v.stance === "hold") hit *= 0.8;
+      if (v.k === "guard" && v.buff) hit *= 0.35;
+      v.hp -= hit;
+      v.hit = 0.22;
+      if (v.hp <= 0)
+        report(
+          (v.enemy ? "적 " + troops[v.k].type : troops[v.k].name + " 부대") +
+            " 이탈",
+        );
+    } else if (u.enemy && len(base, u) < 1.55) {
+      wall -= dt * 5.2;
+      u.focus = base;
+    } else if (u.route.length) move(u, dt);
+  }
+  if (!alive(active))
+    active = units.find((u) => alive(u) && !u.enemy) || active;
+  if (wall <= 0 || seconds >= 180) {
+    over = true;
+    rate = 0;
+    endGame(wall > 0);
+  }
+}
+
+</script>
+  <script>
+const $ = (id) => document.getElementById(id),
+  cv = $("field"),
+  c = cv.getContext("2d"),
+  land = document.createElement("canvas"),
+  g = land.getContext("2d"),
+  mini = $("mini").getContext("2d"),
+  X = (u) => (u.x + 0.5) * T,
+  Y = (u) => (u.y + 0.5) * T;
+let seed,
+  random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function shape(a, p, color, stroke, w = 1) {
+  a.beginPath();
+  p.forEach(([x, y], i) => (i ? a.lineTo(x, y) : a.moveTo(x, y)));
+  if (color) {
+    a.closePath();
+    a.fillStyle = color;
+    a.fill();
+  }
+  if (stroke) {
+    a.strokeStyle = stroke;
+    a.lineWidth = w;
+    a.stroke();
+  }
+}
+function oval(a, x, y, rx, ry, col) {
+  a.fillStyle = col;
+  a.beginPath();
+  a.ellipse(x, y, rx, ry, 0, 0, 7);
+  a.fill();
+}
+function rect(a, x, y, w, h, col) {
+  a.fillStyle = col;
+  a.fillRect(x, y, w, h);
+}
+function flag(a, x, y, col, h = 30) {
+  shape(
+    a,
+    [
+      [x, y],
+      [x, y - h],
+    ],
+    null,
+    "#4d3827",
+    1.6,
+  );
+  shape(
+    a,
+    [
+      [x, y - h],
+      [x + 17, y - h + 3],
+      [x + 14, y - h + 8],
+      [x + 17, y - h + 13],
+      [x, y - h + 11],
+    ],
+    col,
+    "#fce499",
+    1,
+  );
+  oval(a, x + 7, y - h + 6, 2, 2, "#ffdc97");
+}
+function roof(a, x, y, s, cl = "#344c52") {
+  a.save();
+  a.translate(x, y);
+  a.scale(s, s);
+  rect(a, -12, -10, 24, 12, "#f2d8a1");
+  rect(a, 3, -10, 9, 12, "#b98d57");
+  rect(a, -8, -7, 6, 9, "#624530");
+  shape(
+    a,
+    [
+      [-17, -10],
+      [-9, -19],
+      [10, -19],
+      [17, -10],
+      [0, -7],
+    ],
+    cl,
+    "#413932",
+  );
+  for (let i = -3; i <= 3; i++)
+    shape(
+      a,
+      [
+        [i * 3, -18],
+        [i * 4, -10],
+      ],
+      null,
+      "#ffffff50",
+    );
+  shape(
+    a,
+    [
+      [-12, -21],
+      [-9, -19],
+      [9, -19],
+      [12, -21],
+    ],
+    null,
+    "#dca958",
+    1.5,
+  );
+  a.restore();
+}
+function paint() {
+  seed = 611;
+  land.width = W * 2;
+  land.height = H * 2;
+  g.scale(2, 2);
+  rect(g, 0, 0, W, H, "#a7bc74");
+  map.forEach((t, i) => {
+    let { x, y } = pt(i);
+    if (["plain", "river", "sand", "forest", "rock", "ford"].includes(t))
+      return;
+    rect(g, x * T, y * T, T, T, tiles[t][1]);
+  });
+  for (let i = 0; i < 3200; i++) {
+    let x = random() * W,
+      y = random() * H;
+    let t = map[key(Math.floor(x / T), Math.floor(y / T))];
+    if (["plain", "forest", "sand"].includes(t))
+      oval(
+        g,
+        x,
+        y,
+        random() * 41,
+        random() * 23,
+        random() > 0.45 ? "#f6de7620" : "#3066571c",
+      );
+  }
+  // Interpolate the banks between cell centres, retaining the logical crossing tiles.
+  let river = [];
+  for (let j = 0; j <= H; j += 3) {
+    let row = Math.max(0, j / T - 0.5),
+      l = Math.floor(row),
+      f = row - l;
+    let x =
+      (riverX(l) * (1 - f) + riverX(Math.min(NY - 1, l + 1)) * f + 0.5) * T;
+    river.push([x + Math.sin(j * 0.075) * 2, j]);
+  }
+  g.lineJoin = "round";
+  for (let [size, color] of [
+    [221, "#b5b776"],
+    [178, "#bfc17e"],
+    [129, "#d3c583"],
+    [108, "#efda99"],
+    [102, "#9cd5bd"],
+    [94, "#56a3a7"],
+    [72, "#4495a4"],
+    [49, "#39889b"],
+  ])
+    shape(g, river, null, color, size);
+  for (let [x, y] of river) {
+    for (let side of [-1, 1]) {
+      let b = x + side * (56 + random() * 43);
+      if (random() < 0.15)
+        oval(g, b, y, random() * 5 + 1, random() * 3 + 1, "#847b5480");
+      if (random() < 0.45)
+        for (let j = -1; j <= 1; j++)
+          shape(
+            g,
+            [
+              [b + j * 2, y],
+              [b + j * 4, y - random() * 8],
+            ],
+            null,
+            "#64724299",
+            1.5,
+          );
+    }
+  }
+  for (let y of [8, 21]) {
+    let x = riverX(y) * T;
+    rect(g, x - 3 * T, y * T, 2 * T, T, "#dbbd83");
+    rect(g, x + 2 * T, y * T, 2 * T, T, "#dbbd83");
+    if (y === 8) rect(g, x - T, y * T, 3 * T, T, flood ? "#428a97" : "#86c7b5");
+  }
+  for (let i = 0; i < NY; i++) {
+    if (i === 8 || Math.abs(i - 21) <= 2) continue;
+    oval(g, (ridge(i) + 0.5) * T, (i + 0.5) * T, 86, 19, "#6e8360");
+  }
+  for (let i = 0; i < 26000; i++) {
+    let x = random() * W,
+      y = random() * H;
+    shape(
+      g,
+      [
+        [x, y],
+        [x + random() * 5, y - 2],
+      ],
+      null,
+      random() < 0.5 ? "#ffffff30" : "#2a421e28",
+    );
+  }
+  map.forEach((t, i) => {
+    let p = pt(i),
+      x = X(p),
+      y = Y(p);
+    g.save();
+    g.translate(x, y);
+    if (t === "river" || t === "ford" || (t === "sand" && flood)) {
+      if (t === "sand") rect(g, -16, -16, 32, 32, "#548d8877");
+      if (t === "ford" && flood) rect(g, -16, -16, 32, 32, "#377b8f");
+      for (let j = 0; j < 10; j++) {
+        let a = random() * 29 - 15,
+          b = random() * 30 - 15;
+        shape(
+          g,
+          [
+            [a, b],
+            [a + 2, b + 4],
+            [a + 1, b + 7],
+          ],
+          null,
+          "#dbffea69",
+        );
+      }
+      if (t === "ford" && !flood)
+        for (let j = -2; j <= 2; j++)
+          oval(g, j * 7, random() * 8 - 4, 3, 2, "#e4d7a8");
+    }
+    if (t === "road" || t === "alley" || t === "pass") {
+      for (let j of [-6, 6])
+        shape(
+          g,
+          [
+            [-16, j],
+            [16, j],
+          ],
+          null,
+          "#76572c3c",
+          1.4,
+        );
+      if (t === "pass")
+        for (let j = 0; j < 5; j++)
+          shape(
+            g,
+            [
+              [-13 + j * 6, -10],
+              [-13 + j * 6, 10],
+            ],
+            null,
+            "#fbe6b986",
+            2,
+          );
+    }
+    if (t === "bridge") {
+      for (let j = -16; j < 16; j += 8) rect(g, j, -16, 7, 32, "#eee0bb");
+      for (let j of [-16, 12]) {
+        rect(g, -16, j, 32, 4, "#735c4a");
+        rect(g, -16, j, 32, 2, "#f5d8a5");
+      }
+    }
+    if (t === "forest")
+      for (let j = 0; j < 12; j++) {
+        let a = random() * 31 - 15,
+          b = j * 2.6 - 12,
+          h = 12 + random() * 15;
+        oval(g, a + 3, b, 9, 4, "#253b2d55");
+        rect(g, a - 1, b - 5, 2, 6, "#573b25");
+        shape(
+          g,
+          [
+            [a - 8, b - 4],
+            [a - 4, b - 10],
+            [a - 6, b - 9],
+            [a, b - h],
+            [a + 7, b - 9],
+            [a + 4, b - 10],
+            [a + 8, b - 4],
+            [a, b - 2],
+          ],
+          "#225544",
+        );
+        shape(
+          g,
+          [
+            [a - 8, b - 4],
+            [a - 4, b - 10],
+            [a - 6, b - 9],
+            [a, b - h],
+            [a, b - 10],
+            [a - 2, b - 8],
+            [a, b - 7],
+          ],
+          j % 2 ? "#62874a" : "#81a954",
+        );
+      }
+    if (t === "rock") {
+      let h = map[i - NX] === "pass" ? 16 : 18 + random() * 46;
+      if (Math.abs(p.x - ridge(p.y)) === 2) h *= 0.68;
+      g.translate(random() * 11 - 5, random() * 8 - 4);
+      g.scale(0.93 + random() * 0.36, 1);
+      shape(
+        g,
+        [
+          [-21, 13],
+          [-12, -h * 0.52],
+          [-4, -h],
+          [8, -h * 0.48],
+          [21, 16],
+          [0, 18],
+        ],
+        "#627064",
+        "#586056",
+      );
+      shape(
+        g,
+        [
+          [-21, 13],
+          [-12, -h * 0.52],
+          [-4, -h],
+          [-2, -h * 0.36],
+          [-7, -7],
+          [-6, 7],
+        ],
+        "#b9b794",
+      );
+      shape(
+        g,
+        [
+          [-4, -h],
+          [8, -h * 0.48],
+          [21, 16],
+          [8, 8],
+          [2, -h * 0.4],
+        ],
+        "#435a50",
+      );
+      shape(
+        g,
+        [
+          [-11, -h * 0.55],
+          [-4, -h],
+          [2, -h * 0.74],
+          [-3, -h * 0.78],
+        ],
+        "#ece0be",
+      );
+    }
+    if (t === "house") {
+      rect(g, -15, -6, 32, 21, "#68422955");
+      roof(
+        g,
+        0,
+        10 + random() * 4,
+        0.72 + random() * 0.34,
+        random() > 0.45 ? "#4b5653" : "#874d34",
+      );
+      if (i % 5 === 0) flag(g, 9, 5, "#ba5132", 20);
+    }
+    g.restore();
+  });
+  g.save();
+  g.translate(X(base), Y(base));
+  let stone = options.fort === "stone";
+  rect(g, -49, -49, 98, 98, stone ? "#3c5056" : "#886239");
+  rect(g, -48, -48, 96, 96, stone ? "#c0cdca" : "#e5c286");
+  rect(g, -37, -37, 74, 74, stone ? "#809698" : "#b69865");
+  for (let j = -46; j <= 46; j += 6)
+    for (let a of [-1, 1]) {
+      rect(g, j, a * 44, 4, 3, stone ? "#5e7076" : "#977447");
+      rect(g, a * 44, j, 3, 4, stone ? "#5e7076" : "#977447");
+    }
+  for (let i = -1; i <= 1; i++)
+    for (let j of [-1, 1]) roof(g, i * 34, j * 37 + 3, 0.91);
+  roof(g, 0, 10, 1.75);
+  roof(g, 0, -9, 1.18);
+  flag(g, 0, -30, "#136399", 26);
+  g.restore();
+}
+function soldier(a, k, col, face, step, leader) {
+  a.save();
+  a.scale(face, 1);
+  oval(a, 0, 1, k === "horse" ? 10 : 6, 3, "#1e2a3066");
+  if (k === "cart") {
+    rect(a, -11, -10, 19, 9, "#693f25");
+    rect(a, -12, -9, 22, 4, "#d99547");
+    for (let i of [-7, 5]) {
+      oval(a, i, 0, 4, 4, "#433127");
+      oval(a, i, 0, 2, 2, "#dbbc76");
+      oval(a, i, -11, 5, 4, "#ffdc88");
+    }
+    rect(a, -2, -15, 3, 10, col);
+    a.restore();
+    return;
+  }
+  for (let j of [-1, 1])
+    shape(
+      a,
+      [
+        [j * 2, -6],
+        [j * (2 + step), 0],
+      ],
+      null,
+      "#242c30",
+      2,
+    );
+  if (k === "horse") {
+    oval(a, 0, -6, 9, 4, "#744730");
+    shape(
+      a,
+      [
+        [3, -6],
+        [7, -15],
+        [13, -12],
+        [13, -9],
+        [9, -10],
+        [8, -5],
+      ],
+      "#8e5a36",
+      "#4d3324",
+    );
+    rect(a, -7, -9, 10, 5, col);
+    a.translate(0, -6);
+  }
+  a.translate(0, Math.abs(step) * -0.5);
+  shape(
+    a,
+    [
+      [-3, -11],
+      [-5, -4],
+      [4, -4],
+      [3, -11],
+    ],
+    col,
+    "#132a35",
+    0.8,
+  );
+  oval(a, 0, -13, 3.3, 3.5, "#efbb83");
+  oval(a, -0.5, -15, 3.9, 2.9, leader ? "#f6cb55" : "#334657");
+  rect(a, -4, -15, 8, 1.4, leader ? "#f6cb55" : col);
+  if (k === "guard") {
+    rect(a, 0, -10, 7, 9, "#e3b963");
+    rect(a, 1, -9, 5, 7, col);
+    oval(a, 3.5, -6, 1.4, 1.4, "#ffd98b");
+  }
+  if (k === "bow")
+    shape(
+      a,
+      [
+        [4, -14],
+        [8, -8],
+        [4, -2],
+        [4, -14],
+      ],
+      null,
+      "#704329",
+      1.25,
+    );
+  if (leader) flag(a, -4, -6, col, 22);
+  a.restore();
+}
+function portrait(u) {
+  let a = $("portrait").getContext("2d"),
+    t = troops[u.k],
+    old = u.k === "guard" || u.k === "cart";
+  a.save();
+  a.translate(72, 76);
+  rect(a, -75, -80, 150, 160, "#152b37");
+  oval(a, 0, -5, 61, 61, t.color + "55");
+  oval(a, 0, 6, 42, 56, "#162533");
+  oval(a, 0, 69, 72, 38, t.color);
+  shape(
+    a,
+    [
+      [-40, 30],
+      [0, 67],
+      [40, 30],
+      [16, 76],
+      [-18, 76],
+    ],
+    "#253b4a",
+    "#eac270",
+    4,
+  );
+  shape(
+    a,
+    [
+      [-29, -25],
+      [26, -25],
+      [27, 9],
+      [15, 26],
+      [0, 34],
+      [-23, 20],
+    ],
+    "#edbc87",
+  );
+  shape(
+    a,
+    [
+      [7, -24],
+      [26, -22],
+      [27, 9],
+      [14, 26],
+      [1, 33],
+      [13, 12],
+    ],
+    "#d7986f",
+  );
+  for (let i of [-1, 1]) {
+    shape(
+      a,
+      [
+        [i * 5, -4],
+        [i * 21, -10],
+      ],
+      null,
+      "#332426",
+      4,
+    );
+    oval(a, i * 12, 1, 3, 2.5, "#19202a");
+  }
+  shape(
+    a,
+    [
+      [-6, 17],
+      [7, 17],
+    ],
+    null,
+    "#853f35",
+    2,
+  );
+  if (old)
+    shape(
+      a,
+      [
+        [-27, 8],
+        [0, 24],
+        [26, 8],
+        [16, 36],
+        [0, 54],
+        [-17, 34],
+      ],
+      u.k === "guard" ? "#abb5b2" : "#202c30",
+    );
+  shape(
+    a,
+    [
+      [-37, -10],
+      [-30, -42],
+      [0, -60],
+      [30, -42],
+      [37, -10],
+      [0, -20],
+    ],
+    "#27465a",
+    "#e4b668",
+    4,
+  );
+  shape(
+    a,
+    [
+      [-9, -26],
+      [0, -49],
+      [9, -26],
+      [0, -14],
+    ],
+    t.color,
+    "#f7c566",
+    3,
+  );
+  a.restore();
+}
+
+</script>
+  <script>
+let w,
+  h,
+  z,
+  scale = 1,
+  cx = W / 2,
+  cy = H / 2,
+  hover = null,
+  inspect = null,
+  drag,
+  layer = false,
+  cache,
+  cacheKey = "",
+  lastPic,
+  notice = "",
+  until = 0;
+const clock = (t) =>
+    String(Math.floor(t / 60)).padStart(2, "0") +
+    ":" +
+    String(Math.floor(t % 60)).padStart(2, "0"),
+  mark = (u) => (u.enemy ? "#ce4232" : "#1674bc"),
+  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function report(msg) {
+  logs.unshift("<p><b>" + clock(seconds) + "</b>　" + msg + "</p>");
+  $("reports").innerHTML = logs.slice(0, 4).join("");
+}
+function flash(msg) {
+  notice = msg;
+  until = performance.now() + 2600;
+}
+function tree() {
+  let k = [active.id, idx(active), flood].join();
+  if (k !== cacheKey) {
+    cacheKey = k;
+    cache = routes(active);
+  }
+  return cache;
+}
+function camera() {
+  z = Math.min(w / W, h / H) * scale;
+  cx = clamp(
+    cx,
+    Math.min(W / 2, w / (2 * z)),
+    Math.max(W / 2, W - w / (2 * z)),
+  );
+  cy = clamp(
+    cy,
+    Math.min(H / 2, h / (2 * z)),
+    Math.max(H / 2, H - h / (2 * z)),
+  );
+}
+function resize() {
+  w = cv.clientWidth;
+  h = cv.clientHeight;
+  let d = Math.min(devicePixelRatio, 2);
+  cv.width = w * d;
+  cv.height = h * d;
+  camera();
+}
+function zoom(v, x = w / 2, y = h / 2) {
+  let old = z;
+  scale = clamp(v, 1, 5.5);
+  z = Math.min(w / W, h / H) * scale;
+  cx += (x - w / 2) * (1 / old - 1 / z);
+  cy += (y - h / 2) * (1 / old - 1 / z);
+  camera();
+}
+function jump(u) {
+  cx = X(u);
+  cy = Y(u);
+  scale = Math.max(scale, 2.7);
+  camera();
+}
+function select(u) {
+  if (!alive(u)) return;
+  active = u;
+  hover = inspect = null;
+  until = 0;
+  ui();
+}
+function setRate(v) {
+  if (over) return;
+  rate = v;
+  until = 0;
+  ui();
+}
+function command(p) {
+  inspect = p;
+  const t = terrain(p);
+  if (!alive(active)) return;
+  if (!order(active, p)) {
+    flash(
+      tiles[t][0] +
+        " · " +
+        (t === "ford" && flood ? "범람으로 폐쇄" : tiles[t][3]),
+    );
+    return;
+  }
+  report(troops[active.k].name + " → " + tiles[t][0]);
+  if (!rate) flash("경로 지정 완료 · 스페이스 또는 ▶ 진행");
+  ui();
+}
+function stance(s) {
+  if (over || !alive(active)) return;
+  if (s === "withdraw") {
+    if (!order(active, home(active))) return;
+    active.stance = s;
+  } else {
+    active.route = [];
+    active.goal = null;
+    active.stance = s;
+  }
+  ui();
+}
+function label(x, y, text, color = "#c7b785", size = 12, fill = "#102229ed") {
+  c.save();
+  c.translate(x, y);
+  c.scale(1 / z, 1 / z);
+  c.font = "bold " + size + "px sans-serif";
+  let r = c.measureText(text).width / 2 + 8;
+  c.beginPath();
+  c.roundRect(-r, -size / 2 - 5, r * 2, size + 10, 4);
+  c.fillStyle = fill;
+  c.fill();
+  c.strokeStyle = color;
+  c.lineWidth = 1.3;
+  c.stroke();
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#fff6dc";
+  c.fillText(text, 0, 1);
+  c.restore();
+}
+function circle(x, y, r, col, dash = false) {
+  c.setLineDash(dash ? [6 / z, 4 / z] : []);
+  c.beginPath();
+  c.arc(x, y, r, 0, 7);
+  c.strokeStyle = col;
+  c.lineWidth = 1.7 / z;
+  c.stroke();
+  c.setLineDash([]);
+}
+function drawUnit(u, now) {
+  let x = X(u),
+    y = Y(u),
+    col = mark(u),
+    close = scale >= 1.9,
+    sel = u === active,
+    t = terrain(u),
+    tight = ["alley", "bridge", "pass", "ford"].includes(t);
+  if (sel && close) {
+    circle(x, y, T * (u.k === "cart" ? 5 : reach(u)), "#feef997f", true);
+  }
+  if (sel || u.buff) {
+    oval(c, x, y, 25, 13, "#ffe38352");
+    circle(x, y, 21, "#fff3a0");
+  }
+  let num = Math.max(
+    1,
+    Math.ceil(
+      ((close ? (u.k === "cart" ? 4 : tight ? 6 : 12) : 5) * u.hp) / u.max,
+    ),
+  );
+  let rows = tight ? 2 : u.stance === "hold" ? 5 : 3;
+  for (let j = 0; j < num; j++) {
+    let f = (j % rows) - (rows - 1) / 2,
+      back = Math.floor(j / rows) - (Math.ceil(num / rows) - 1) / 2;
+    let dx = back * (u.k === "horse" ? 19 : 13),
+      dy = f * 12;
+    if (!close) {
+      dx *= 0.63;
+      dy *= 0.7;
+    }
+    if (
+      u.route[0] &&
+      Math.abs(u.route[0].y - u.y) > Math.abs(u.route[0].x - u.x)
+    )
+      [dx, dy] = [dy, dx];
+    let bob = u.walking ? Math.sin(seconds * 15 + j * 1.5) : 0;
+    c.save();
+    c.translate(x + dx, y + dy + bob);
+    let s = close ? 1 : 0.9;
+    c.scale(s, s);
+    soldier(c, u.k, col, u.face, bob * 2, j === Math.floor(num / 2));
+    c.restore();
+  }
+  if (u.focus && u.k === "bow") {
+    let p = (seconds * 1.6) % 1;
+    oval(
+      c,
+      x + (X(u.focus) - x) * p,
+      y + (Y(u.focus) - y) * p - Math.sin(p * Math.PI) * 18,
+      2.5,
+      2.5,
+      "#ffe999",
+    );
+  }
+  if (u.hit) circle(x, y, 24, "#ff997b");
+  let text =
+    (u.enemy ? "적 " + troops[u.k].type : troops[u.k].name) +
+    (close ? " " + Math.ceil(u.hp) : "");
+  let ly = y - (close ? 32 : 22) - 17 / z;
+  label(
+    x,
+    ly,
+    text,
+    sel ? "#ffe091" : u.enemy ? "#fa8a67" : "#83d5ee",
+    12,
+    u.enemy ? "#732d24ed" : sel ? "#164b6a" : "#123a4ded",
+  );
+  rect(c, x - 20 / z, ly + 12 / z, 40 / z, 3 / z, "#172426");
+  rect(
+    c,
+    x - 20 / z,
+    ly + 12 / z,
+    ((u.hp / u.max) * 40) / z,
+    3 / z,
+    u.enemy ? "#fc9171" : "#85e6b5",
+  );
+}
+function routeLine(u, r, color) {
+  if (!r?.length) return;
+  let pts = [[X(u), Y(u)], ...r.map((q) => [X(q), Y(q)])];
+  shape(c, pts, null, "#10232b66", 5 / z);
+  c.setLineDash([7 / z, 5 / z]);
+  shape(c, pts, null, color, 2.5 / z);
+  c.setLineDash([]);
+  circle(...pts.at(-1), 8 / z, color);
+}
+function draw(now) {
+  c.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0);
+  rect(c, 0, 0, w, h, "#213936");
+  c.translate(w / 2 - cx * z, h / 2 - cy * z);
+  c.scale(z, z);
+  c.drawImage(land, 0, 0, W, H);
+  if (layer)
+    map.forEach((t, i) => {
+      let p = pt(i);
+      rect(
+        c,
+        p.x * T,
+        p.y * T,
+        T,
+        T,
+        !isFinite(tree().d[i])
+          ? "#5718279c"
+          : cost(active.k, t) > 1.4
+            ? "#d8942366"
+            : "#38eab434",
+      );
+    });
+  if (flood)
+    for (let j = 0; j < 110; j++) {
+      let y = (j * 47 + seconds * 68) % H,
+        x = (riverX(Math.floor(y / T)) + 0.5) * T + Math.sin(j * 12) * 39;
+      if (Math.floor(y / T) !== 21)
+        shape(
+          c,
+          [
+            [x, y],
+            [x + 2, y + 10],
+          ],
+          null,
+          "#d9fffd88",
+          2,
+        );
+    }
+  for (let u of units.filter(alive))
+    if (!u.enemy || scale < 1.9)
+      routeLine(
+        u,
+        u.enemy ? u.route.slice(0, 8) : u.route,
+        u.enemy ? "#ee7858" : u === active ? "#ffe36b" : "#d2efff",
+      );
+  let prev = hover && path(tree(), hover);
+  if (hover) {
+    if (prev) routeLine(active, prev, "#fff6c5");
+    c.strokeStyle = prev ? "#fffacd" : "#ed6255";
+    c.lineWidth = 2 / z;
+    c.strokeRect(hover.x * T, hover.y * T, T, T);
+  }
+  for (let [x, y, name] of [
+    [5, 17.7, tiles.fort[0]],
+    [16, 6.3, options.pass === "pass" ? "솔재 산길" : "솔재 고개"],
+    [16, 24.5, "남문 골목"],
+    [30, 6.1, flood ? "여울 폐쇄" : "북쪽 여울"],
+    [30, 23, "청석교"],
+  ])
+    label(X({ x }), Y({ y }), name, "#e1c68b", 12);
+  for (let u of units.filter(alive).sort((a, b) => a.y - b.y)) drawUnit(u, now);
+  if (hover && prev?.length) {
+    let d = tree().d[idx(hover)];
+    label(
+      X(hover),
+      Y(hover) + 17 + 11 / z,
+      "약 " + Math.ceil(d / troops[active.k].speed) + "초",
+      "#ffdf8c",
+    );
+  }
+  mini.drawImage(land, 0, 0, 528, 280);
+  for (let u of units.filter(alive))
+    oval(
+      mini,
+      (X(u) / W) * 528,
+      (Y(u) / H) * 280,
+      7,
+      6,
+      u === active ? "#fff8a6" : mark(u),
+    );
+  mini.lineWidth = 3;
+  mini.strokeStyle = "white";
+  mini.strokeRect(
+    ((cx - w / 2 / z) / W) * 528,
+    ((cy - h / 2 / z) / H) * 280,
+    (w / z / W) * 528,
+    (h / z / H) * 280,
+  );
+}
+const stances = {
+  march: "행군",
+  hold: "진형 유지",
+  withdraw: "복귀",
+  repair: "보수",
+};
+function ui() {
+  let u = active,
+    a = troops[u.k],
+    t = terrain(u),
+    left = flood ? dryAt - seconds : floodAt - seconds;
+  $("clock").textContent = clock(seconds);
+  $("weather").textContent =
+    seconds >= dryAt
+      ? "수위 안정"
+      : (flood ? "해제 " : "범람 ") + Math.ceil(left) + "초 전";
+  $("resources").innerHTML =
+    "<b>성벽 " +
+    Math.max(0, Math.ceil(wall)) +
+    " / 160</b><span>군량 " +
+    Math.floor(stock) +
+    "</span>";
+  $("notice").textContent = flood
+    ? "여울 폐쇄 · 돌다리 통행 가능"
+    : seconds < 45
+      ? "☂  " + Math.ceil(left) + "초 뒤 북쪽 여울 범람"
+      : "여울 개방 · 남은 시간 " + clock(180 - seconds);
+  if (options.river !== "season") {
+    $("weather").textContent = flood ? "상시 범람" : "갈수기";
+    $("notice").textContent = flood
+      ? "여울 폐쇄 · 돌다리 이용"
+      : "여울 상시 개방";
+  }
+  $("mode").textContent = scale < 1.9 ? "전역" : "지휘";
+  $("layer").classList.toggle("active", layer);
+  $("banner").textContent =
+    performance.now() < until
+      ? notice
+      : layer
+        ? "청록 통행 · 황색 지연 · 적색 불가"
+        : !rate
+          ? "Ⅱ 작전 정지　·　땅 클릭으로 경로 지정　·　▶ 진행"
+          : scale < 1.9
+            ? "휠 확대　·　드래그 이동　·　스페이스 정지"
+            : "클릭 이동　·　Q 특기　·　S 진형 유지　·　R 복귀";
+  if (lastPic !== u) {
+    portrait(u);
+    lastPic = u;
+  }
+  $("identity").innerHTML =
+    "<small>" +
+    a.type +
+    "　" +
+    (u.focus
+      ? "교전"
+      : u.route.length
+        ? stances[u.stance]
+        : u.stance === "march"
+          ? "대기"
+          : stances[u.stance]) +
+    "</small><h2>" +
+    a.name +
+    " <small>" +
+    Math.max(0, Math.ceil(u.hp)) +
+    " / " +
+    u.max +
+    "</small></h2>" +
+    (u.k === "cart"
+      ? "적재 " + u.load + " / 3"
+      : "군량 " +
+        Math.ceil(u.food) +
+        "초" +
+        (u.food <= 0 ? " · 공격력 절반" : ""));
+  $("trait").textContent = a.desc;
+  $("power").textContent =
+    "Q　" +
+    a.skill +
+    (u.buff
+      ? " · " + Math.ceil(u.buff) + "초 지속"
+      : u.cd
+        ? " · " + Math.ceil(u.cd) + "초 후"
+        : "");
+  $("power").disabled = over || !alive(u) || u.cd > 0;
+  let q = hover || inspect || u,
+    k = terrain(q),
+    ok = isFinite(tree().d[idx(q)]);
+  $("ins").innerHTML =
+    "<section><b>" +
+    tiles[k][0] +
+    "</b><span>" +
+    (ok ? "통행 가능" : "통행 불가") +
+    "</span></section><p>" +
+    (k === "ford" && flood
+      ? "여울이 잠겼습니다"
+      : k === "sand" && flood
+        ? "진흙 · 이동 비용 3.6배"
+        : tiles[k][3]) +
+    "</p><small>현재 위치 · " +
+    tiles[t][0] +
+    "　" +
+    (["alley", "bridge", "pass", "ford"].includes(t) ? "종대" : "") +
+    "</small>";
+  for (let [i, b] of [...$("roster").children].entries()) {
+    let v = units[i];
+    b.disabled = !alive(v);
+    b.classList.toggle("chosen", v === u);
+    b.querySelector("span").textContent = alive(v)
+      ? v.focus
+        ? "교전"
+        : v.route.length
+          ? "이동"
+          : v.food <= 0
+            ? "고갈"
+            : Math.ceil(v.hp) + "명"
+      : "이탈";
+    b.querySelector("i").style.width = Math.max(0, (v.hp / v.max) * 100) + "%";
+  }
+  for (let b of $("skills").children) {
+    b.classList.toggle("active", b.dataset.s === u.stance);
+    b.hidden = b.dataset.s === "repair" && u.k !== "guard";
+    b.disabled =
+      over || !alive(u) || (b.dataset.s === "repair" && t !== "fort");
+  }
+  for (let b of $("speeds").children)
+    b.classList.toggle("active", Number(b.dataset.v) === rate);
+}
+function tileAt(e) {
+  let x = Math.floor(((e.offsetX - w / 2) / z + cx) / T),
+    y = Math.floor(((e.offsetY - h / 2) / z + cy) / T);
+  return x >= 0 && y >= 0 && x < NX && y < NY ? { x, y } : null;
+}
+cv.onwheel = (e) => {
+  e.preventDefault();
+  zoom(
+    scale * Math.exp(-clamp(e.deltaY, -120, 120) * 0.0028),
+    e.offsetX,
+    e.offsetY,
+  );
+  hover = tileAt(e);
+  ui();
+};
+cv.onpointerdown = (e) => {
+  cv.setPointerCapture(e.pointerId);
+  drag = { x: e.offsetX, y: e.offsetY, cx, cy, moved: false };
+};
+cv.onpointermove = (e) => {
+  if (drag) {
+    let dx = e.offsetX - drag.x,
+      dy = e.offsetY - drag.y;
+    if (Math.hypot(dx, dy) > 5) drag.moved = true;
+    if (drag.moved) {
+      cx = drag.cx - dx / z;
+      cy = drag.cy - dy / z;
+      camera();
+      hover = null;
+    }
+  } else hover = tileAt(e);
+};
+cv.onpointerleave = () => {
+  hover = null;
+  inspect = null;
+};
+cv.onpointercancel = () => (drag = null);
+cv.onpointerup = (e) => {
+  if (!drag) return;
+  let moved = drag.moved;
+  drag = null;
+  if (moved || over) return;
+  let p = tileAt(e);
+  if (!p) return;
+  let x = (e.offsetX - w / 2) / z + cx,
+    y = (e.offsetY - h / 2) / z + cy;
+  let hit = units.find(
+    (u) =>
+      alive(u) &&
+      !u.enemy &&
+      Math.abs(x - X(u)) < Math.max(19, 25 / z) &&
+      y - Y(u) > -25 - 29 / z &&
+      y - Y(u) < 17,
+  );
+  if (hit && e.button === 0) {
+    if (hit === active) jump(hit);
+    select(hit);
+  } else command(p);
+};
+cv.oncontextmenu = (e) => e.preventDefault();
+$("mini").onclick = (e) => {
+  cx = (e.offsetX / $("mini").clientWidth) * W;
+  cy = (e.offsetY / $("mini").clientHeight) * H;
+  scale = Math.max(2, scale);
+  camera();
+};
+$("full").onclick = () => zoom(1);
+$("plus").onclick = () => (scale === 1 ? jump(active) : zoom(scale * 1.35));
+$("out").onclick = () => zoom(scale / 1.35);
+$("layer").onclick = () => {
+  layer = !layer;
+  ui();
+};
+$("power").onclick = () => {
+  skill(active);
+  ui();
+};
+function modal(title, body, again = false) {
+  rate = 0;
+  ui();
+  $("box").innerHTML =
+    "<h2>" +
+    title +
+    "</h2><p>" +
+    body +
+    '</p><button class="primary" onclick="document.getElementById(\'box\').close();' +
+    (again ? "start()" : "") +
+    '">' +
+    (again ? "새 전투" : "닫기") +
+    "</button>" +
+    (again
+      ? "<button onclick=\"document.getElementById('box').close()\">전장 보기</button>"
+      : "");
+  $("box").showModal();
+}
+function endGame(win) {
+  modal(
+    win ? "승리 · 청운성 방어" : "패배 · 청운성 함락",
+    clock(seconds) +
+      " 경과　남은 성벽 " +
+      Math.max(0, Math.ceil(wall)) +
+      "　생존 부대 " +
+      units.filter((u) => !u.enemy && alive(u)).length +
+      "개",
+    true,
+  );
+}
+$("help").onclick = () =>
+  modal(
+    "비가 오기 전에",
+    "3분 동안 청운성을 지키세요. 정지 중 각 부대를 선택하고 목적지를 클릭한 뒤 ▶로 진행합니다. 적과 만나면 자동 교전합니다.<br><br>1~4 부대 선택 · 같은 부대 재선택으로 확대 · 휠 확대 · 드래그 이동 · 스페이스 일시정지<br><br>통행 보기는 선택 부대 기준입니다. 기본 설정에서는 45초에 물이 불어 105초까지 여울이 닫힙니다. 여울 안에 있으면 병력 12를 잃고 강변으로 밀립니다. 경로 예측은 현재 지형에서 전투와 특기를 제외한 시간입니다.<br><br>Q 특기 · S 제자리 수비로 받는 피해 20% 감소 · R 교전을 벗어나 본성 복귀. 장무는 성 안에서 보수합니다. 성벽 1당 토성은 군량 1, 석성은 2가 듭니다.<br><br>아군 군량은 90초분입니다. 성 근처에서 자동 보충하며 수레는 군량 25로 한 번분을 싣습니다. 처음에는 연소를 산길 위에, 장무를 골목에 두고 하린으로 빈 곳을 지원해 보세요.",
+  );
+$("restart").onclick = () =>
+  modal(
+    "전투를 다시 시작할까요?",
+    "현재 부대 배치와 전투 기록이 초기화됩니다.",
+    true,
+  );
+onkeydown = (e) => {
+  if ($("setup").open || $("box").open || over || e.metaKey || e.ctrlKey)
+    return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    setRate(rate ? 0 : 1);
+  }
+  if (["Digit1", "Digit2", "Digit3", "Digit4"].includes(e.code))
+    $("roster").children[+e.code.at(-1) - 1].click();
+  if (e.code === "KeyQ") $("power").click();
+  if (e.code === "KeyS") stance("hold");
+  if (e.code === "KeyR") stance("withdraw");
+};
+for (let v of [0, 1, 2, 4]) {
+  let b = document.createElement("button");
+  b.textContent = ["Ⅱ", "▶", "2×", "", "4×"][v];
+  b.dataset.v = v;
+  b.onclick = () => setRate(v);
+  $("speeds").append(b);
+}
+for (let s of ["hold", "withdraw", "repair"]) {
+  let b = document.createElement("button");
+  b.dataset.s = s;
+  b.textContent = stances[s];
+  b.onclick = () => stance(s);
+  $("skills").append(b);
+}
+for (let [i, k] of Object.keys(troops).entries()) {
+  let b = document.createElement("button");
+  b.innerHTML =
+    "<small>0" +
+    (i + 1) +
+    "　" +
+    troops[k].type +
+    "</small><br>" +
+    troops[k].name +
+    " <span></span><i></i>";
+  b.onclick = () => {
+    let v = units[i];
+    if (v === active || scale >= 1.9) jump(v);
+    select(v);
+  };
+  $("roster").append(b);
+}
+$("config").onclick = () => {
+  rate = 0;
+  ui();
+  for (let k in options) $(k + "Type").value = options[k];
+  $("setup").showModal();
+};
+$("apply").onclick = () => {
+  for (let k in options) options[k] = $(k + "Type").value;
+  $("setup").close();
+  start();
+};
+function start() {
+  resetGame();
+  $("mission").textContent = tiles.fort[0] + "을 지켜라";
+  cacheKey = "";
+  hover = inspect = null;
+  until = 0;
+  scale = 1;
+  layer = false;
+  resize();
+  paint();
+  ui();
+}
+let last = 0,
+  up = 0;
+function loop(now) {
+  let dt = Math.min(0.2, (now - last) / 1000) * rate,
+    old = flood;
+  last = now;
+  while (dt > 0) {
+    let t = Math.min(dt, 0.05);
+    tick(t);
+    dt -= t;
+  }
+  if (old !== flood) paint();
+  if (now - up > 120) {
+    ui();
+    up = now;
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+onresize = resize;
+start();
+requestAnimationFrame(loop);
+
+</script>
+</html>

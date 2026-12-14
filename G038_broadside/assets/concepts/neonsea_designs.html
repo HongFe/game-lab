@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeonSea — Design Concepts</title>
+<style>
+*{margin:0;box-sizing:border-box}
+body{background:#000;color:#aac;font-family:'Apple SD Gothic Neo',system-ui,sans-serif;overflow-x:hidden}
+.tabs{position:sticky;top:0;z-index:100;display:flex;gap:2px;background:#0a0a12;padding:6px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto;padding:10px 18px;border-radius:8px;font:700 13px/1 inherit;color:#668;cursor:pointer;border:1px solid transparent;white-space:nowrap;transition:all .2s}
+.tab.active{color:#0fc;border-color:rgba(0,255,200,.3);background:rgba(0,255,200,.08);text-shadow:0 0 10px rgba(0,255,200,.4)}
+.tab:hover:not(.active){color:#8af;background:rgba(100,150,255,.06)}
+.page{display:none;min-height:calc(100vh - 52px)}
+.page.active{display:block}
+h2{text-align:center;padding:24px 16px 8px;font-size:18px;color:#0fc;text-shadow:0 0 20px rgba(0,255,200,.4);letter-spacing:.05em}
+.subtitle{text-align:center;font:400 13px/1.4 inherit;color:#668;padding:0 16px 20px;max-width:600px;margin:0 auto}
+.ship-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+.ship-card{background:#08081a;border:1px solid rgba(0,255,200,.1);border-radius:12px;overflow:hidden}
+.ship-card h3{padding:14px 16px 4px;font-size:14px;color:#0fc;text-shadow:0 0 10px rgba(0,255,200,.3)}
+.ship-card .desc{padding:0 16px 10px;font:400 12px/1.4 inherit;color:#558}
+.ship-canvas{width:100%;aspect-ratio:2/1;display:block}
+.team-label{display:flex;justify-content:center;gap:24px;padding:6px 0 12px}
+.team-label span{font:700 11px/1 inherit;letter-spacing:.08em}
+.team-label .cyan{color:#0fc;text-shadow:0 0 8px rgba(0,255,200,.4)}
+.team-label .pink{color:#f36;text-shadow:0 0 8px rgba(255,50,100,.4)}
+.mockup-wrap{display:flex;justify-content:center;padding:20px 16px 40px}
+.mockup-frame{width:375px;height:667px;border:2px solid rgba(0,255,200,.15);border-radius:16px;overflow:hidden;box-shadow:0 0 40px rgba(0,255,200,.08);position:relative}
+.mockup-canvas{width:100%;height:100%;display:block}
+@media(max-width:420px){
+  .mockup-frame{width:100%;height:auto;aspect-ratio:375/667}
+  .ship-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <div class="tab active" data-page="ships">Ship Designs</div>
+  <div class="tab" data-page="mock1">Wireframe World</div>
+  <div class="tab" data-page="mock2">Hologram World</div>
+  <div class="tab" data-page="mock3">Neon Paint World</div>
+</div>
+
+<!-- PAGE: Ship Designs -->
+<div class="page active" id="ships">
+  <h2>Destroyer — 4 Neon Styles</h2>
+  <p class="subtitle">Same silhouette, different glow philosophy. Each shown in Blue (cyan) and Red (pink) team colors.</p>
+  <div class="ship-grid">
+    <div class="ship-card">
+      <h3>A. Wireframe Glow</h3>
+      <p class="desc">Hull is fully transparent. Only edges glow. Turrets are bright dots. Tron light-cycle aesthetic.</p>
+      <canvas class="ship-canvas" id="shipA"></canvas>
+      <div class="team-label"><span class="cyan">BLUE TEAM</span><span class="pink">RED TEAM</span></div>
+    </div>
+    <div class="ship-card">
+      <h3>B. Hologram Hull</h3>
+      <p class="desc">Semi-transparent cyan glass hull with internal grid structure visible. Bright edge + blur glow.</p>
+      <canvas class="ship-canvas" id="shipB"></canvas>
+      <div class="team-label"><span class="cyan">BLUE TEAM</span><span class="pink">RED TEAM</span></div>
+    </div>
+    <div class="ship-card">
+      <h3>C. Neon Paint (Solid)</h3>
+      <p class="desc">Dark solid hull with neon racing stripes and V-mark on bow. F-Zero / Wipeout vibes.</p>
+      <canvas class="ship-canvas" id="shipC"></canvas>
+      <div class="team-label"><span class="cyan">BLUE TEAM</span><span class="pink">RED TEAM</span></div>
+    </div>
+    <div class="ship-card">
+      <h3>D. Energy Core</h3>
+      <p class="desc">Thin outline hull. Bright pulsating core at center. Energy veins radiate outward.</p>
+      <canvas class="ship-canvas" id="shipD"></canvas>
+      <div class="team-label"><span class="cyan">BLUE TEAM</span><span class="pink">RED TEAM</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: Mockups -->
+<div class="page" id="mock1">
+  <h2>Mockup 1 — Wireframe World</h2>
+  <p class="subtitle">Everything is wireframe. Only cyan and pink glow on pure black. Maximum Tron.</p>
+  <div class="mockup-wrap"><div class="mockup-frame"><canvas class="mockup-canvas" id="mockC1"></canvas></div></div>
+</div>
+<div class="page" id="mock2">
+  <h2>Mockup 2 — Hologram World</h2>
+  <p class="subtitle">Semi-transparent objects, grid ocean, rich particle effects.</p>
+  <div class="mockup-wrap"><div class="mockup-frame"><canvas class="mockup-canvas" id="mockC2"></canvas></div></div>
+</div>
+<div class="page" id="mock3">
+  <h2>Mockup 3 — Neon Paint World</h2>
+  <p class="subtitle">Solid dark shapes with neon stripes. Big explosive VFX.</p>
+  <div class="mockup-wrap"><div class="mockup-frame"><canvas class="mockup-canvas" id="mockC3"></canvas></div></div>
+</div>
+
+<script>
+// ============ TAB SWITCHING ============
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.page).classList.add('active');
+    resizeAll();
+  };
+});
+
+// ============ HELPERS ============
+const PI=Math.PI,TAU=PI*2;
+const CYAN='#00ffcc',PINK='#ff3366';
+const cyanRGB=[0,255,200],pinkRGB=[255,50,100];
+
+function rgba(rgb,a){return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`}
+function lerp(a,b,t){return a+(b-a)*t}
+function pulse(t,speed,min,max){return lerp(min,max,(Math.sin(t*speed)+1)/2)}
+
+// Destroyer shape points (normalized -1..1, facing right)
+function destroyerPath(ctx,cx,cy,w,h){
+  ctx.beginPath();
+  // bow
+  ctx.moveTo(cx+w*.5,cy);
+  // top deck
+  ctx.lineTo(cx+w*.3,cy-h*.35);
+  ctx.lineTo(cx+w*.1,cy-h*.45);
+  ctx.lineTo(cx-w*.15,cy-h*.4);
+  ctx.lineTo(cx-w*.35,cy-h*.35);
+  // stern top
+  ctx.lineTo(cx-w*.48,cy-h*.25);
+  ctx.lineTo(cx-w*.5,cy-h*.1);
+  // stern bottom
+  ctx.lineTo(cx-w*.5,cy+h*.1);
+  ctx.lineTo(cx-w*.48,cy+h*.25);
+  // bottom
+  ctx.lineTo(cx-w*.35,cy+h*.35);
+  ctx.lineTo(cx-w*.15,cy+h*.4);
+  ctx.lineTo(cx+w*.1,cy+h*.45);
+  ctx.lineTo(cx+w*.3,cy+h*.35);
+  ctx.closePath();
+}
+
+// Turret positions (normalized from center, 3 turrets)
+function turretPositions(cx,cy,w,h){
+  return [
+    {x:cx+w*.25,y:cy},         // bow turret
+    {x:cx+w*.02,y:cy-h*.05},   // mid turret
+    {x:cx-w*.25,y:cy+h*.02},   // stern turret
+  ];
+}
+
+// ============ SHIP A: WIREFRAME GLOW ============
+function drawShipA(ctx,cx,cy,w,h,rgb,t){
+  const col=rgba(rgb,1);
+  const glow=rgba(rgb,.3);
+
+  // Outer glow pass
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.7);
+  ctx.shadowBlur=20;
+  ctx.strokeStyle=col;
+  ctx.lineWidth=2;
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.stroke();
+  ctx.restore();
+
+  // Second glow pass (wider)
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.3);
+  ctx.shadowBlur=40;
+  ctx.strokeStyle=rgba(rgb,.4);
+  ctx.lineWidth=4;
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.stroke();
+  ctx.restore();
+
+  // Internal frame lines
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.3);
+  ctx.shadowBlur=8;
+  ctx.strokeStyle=rgba(rgb,.2);
+  ctx.lineWidth=1;
+  // keel line
+  ctx.beginPath();ctx.moveTo(cx+w*.45,cy);ctx.lineTo(cx-w*.48,cy);ctx.stroke();
+  // cross ribs
+  for(let i=-3;i<=2;i++){
+    const rx=cx+i*w*.12;
+    ctx.beginPath();ctx.moveTo(rx,cy-h*.3);ctx.lineTo(rx,cy+h*.3);ctx.stroke();
+  }
+  ctx.restore();
+
+  // Turrets as bright dots
+  const turrets=turretPositions(cx,cy,w,h);
+  const p=pulse(t,3,.6,1);
+  turrets.forEach(tp=>{
+    ctx.save();
+    ctx.shadowColor=rgba(rgb,.9);
+    ctx.shadowBlur=15*p;
+    ctx.fillStyle=rgba(rgb,p);
+    ctx.beginPath();ctx.arc(tp.x,tp.y,3,0,TAU);ctx.fill();
+    // outer ring
+    ctx.strokeStyle=rgba(rgb,.4*p);
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(tp.x,tp.y,6,0,TAU);ctx.stroke();
+    ctx.restore();
+  });
+
+  // Engine flame
+  const ep=pulse(t,5,.5,1);
+  const flameLen=w*.2*ep;
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.8);
+  ctx.shadowBlur=25*ep;
+  const grd=ctx.createLinearGradient(cx-w*.5,cy,cx-w*.5-flameLen,cy);
+  grd.addColorStop(0,rgba(rgb,.9));
+  grd.addColorStop(.4,rgba(rgb,.4));
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle=grd;
+  ctx.beginPath();
+  ctx.moveTo(cx-w*.5,cy-h*.12);
+  ctx.lineTo(cx-w*.5-flameLen,cy);
+  ctx.lineTo(cx-w*.5,cy+h*.12);
+  ctx.closePath();
+  ctx.fill();
+  // bright core
+  ctx.fillStyle=rgba([255,255,255],.6*ep);
+  ctx.beginPath();
+  ctx.moveTo(cx-w*.5,cy-h*.05);
+  ctx.lineTo(cx-w*.5-flameLen*.3,cy);
+  ctx.lineTo(cx-w*.5,cy+h*.05);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// ============ SHIP B: HOLOGRAM HULL ============
+function drawShipB(ctx,cx,cy,w,h,rgb,t){
+  // Semi-transparent fill
+  ctx.save();
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.fillStyle=rgba(rgb,.06);
+  ctx.fill();
+
+  // Internal horizontal grid
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle=rgba(rgb,.08);
+  ctx.lineWidth=1;
+  for(let y=cy-h*.5;y<cy+h*.5;y+=6){
+    ctx.beginPath();ctx.moveTo(cx-w*.6,y);ctx.lineTo(cx+w*.6,y);ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+
+  // Bright edge
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.8);
+  ctx.shadowBlur=15;
+  ctx.strokeStyle=rgba(rgb,.8);
+  ctx.lineWidth=2.5;
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.stroke();
+  // Wider glow
+  ctx.shadowBlur=35;
+  ctx.strokeStyle=rgba(rgb,.25);
+  ctx.lineWidth=5;
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.stroke();
+  ctx.restore();
+
+  // Turrets: bright circles + rotating crosshair
+  const turrets=turretPositions(cx,cy,w,h);
+  const angle=t*1.5;
+  turrets.forEach(tp=>{
+    ctx.save();
+    ctx.shadowColor=rgba(rgb,.7);
+    ctx.shadowBlur=12;
+    ctx.fillStyle=rgba(rgb,.7);
+    ctx.beginPath();ctx.arc(tp.x,tp.y,3.5,0,TAU);ctx.fill();
+    // crosshair
+    ctx.strokeStyle=rgba(rgb,.4);
+    ctx.lineWidth=1;
+    ctx.translate(tp.x,tp.y);
+    ctx.rotate(angle);
+    ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(8,0);ctx.moveTo(0,-8);ctx.lineTo(0,8);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,7,0,TAU);ctx.stroke();
+    ctx.restore();
+  });
+
+  // Engine glow
+  const ep=pulse(t,4,.6,1);
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.9);
+  ctx.shadowBlur=20*ep;
+  const grd=ctx.createRadialGradient(cx-w*.5,cy,0,cx-w*.5,cy,w*.15*ep);
+  grd.addColorStop(0,rgba(rgb,.7*ep));
+  grd.addColorStop(.5,rgba(rgb,.2*ep));
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle=grd;
+  ctx.fillRect(cx-w*.65,cy-h*.3,w*.3,h*.6);
+  ctx.restore();
+}
+
+// ============ SHIP C: NEON PAINT (SOLID) ============
+function drawShipC(ctx,cx,cy,w,h,rgb,t){
+  const dark='#0a1428';
+
+  // Solid dark hull
+  ctx.save();
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.fillStyle=dark;
+  ctx.fill();
+  ctx.strokeStyle=rgba(rgb,.3);
+  ctx.lineWidth=1;
+  ctx.stroke();
+  ctx.restore();
+
+  // Neon stripes (2 lines along hull)
+  ctx.save();
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.clip();
+  ctx.shadowColor=rgba(rgb,.8);
+  ctx.shadowBlur=10;
+  ctx.strokeStyle=rgba(rgb,.9);
+  ctx.lineWidth=2;
+  // top stripe
+  ctx.beginPath();ctx.moveTo(cx+w*.4,cy-h*.18);ctx.lineTo(cx-w*.45,cy-h*.18);ctx.stroke();
+  // bottom stripe
+  ctx.beginPath();ctx.moveTo(cx+w*.4,cy+h*.18);ctx.lineTo(cx-w*.45,cy+h*.18);ctx.stroke();
+  ctx.restore();
+
+  // V mark on bow
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.9);
+  ctx.shadowBlur=12;
+  ctx.strokeStyle=rgba(rgb,1);
+  ctx.lineWidth=2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx+w*.15,cy-h*.25);
+  ctx.lineTo(cx+w*.4,cy);
+  ctx.lineTo(cx+w*.15,cy+h*.25);
+  ctx.stroke();
+  ctx.restore();
+
+  // Turrets with neon markers
+  const turrets=turretPositions(cx,cy,w,h);
+  turrets.forEach(tp=>{
+    ctx.save();
+    ctx.shadowColor=rgba(rgb,.6);
+    ctx.shadowBlur=8;
+    ctx.fillStyle=rgba(rgb,.8);
+    ctx.beginPath();ctx.arc(tp.x,tp.y,3,0,TAU);ctx.fill();
+    // barrel line
+    ctx.strokeStyle=rgba(rgb,.5);
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(tp.x,tp.y);ctx.lineTo(tp.x+10,tp.y);ctx.stroke();
+    ctx.restore();
+  });
+
+  // Engine exhaust glow
+  const ep=pulse(t,6,.5,1);
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,1);
+  ctx.shadowBlur=30*ep;
+  const grd=ctx.createRadialGradient(cx-w*.48,cy,2,cx-w*.48,cy,w*.12*ep);
+  grd.addColorStop(0,rgba([255,255,255],.5*ep));
+  grd.addColorStop(.3,rgba(rgb,.7*ep));
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle=grd;
+  ctx.beginPath();ctx.arc(cx-w*.48,cy,w*.12*ep,0,TAU);ctx.fill();
+  ctx.restore();
+}
+
+// ============ SHIP D: ENERGY CORE ============
+function drawShipD(ctx,cx,cy,w,h,rgb,t){
+  // Thin outline
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.3);
+  ctx.shadowBlur=8;
+  ctx.strokeStyle=rgba(rgb,.35);
+  ctx.lineWidth=1;
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.stroke();
+  ctx.restore();
+
+  // Energy veins from center to edges
+  const p=pulse(t,2,.4,1);
+  const veins=[
+    {angle:0,len:w*.4},
+    {angle:PI*.25,len:w*.35},
+    {angle:-PI*.25,len:w*.35},
+    {angle:PI*.7,len:w*.35},
+    {angle:-PI*.7,len:w*.35},
+    {angle:PI,len:w*.38},
+  ];
+  ctx.save();
+  destroyerPath(ctx,cx,cy,w,h);
+  ctx.clip();
+  veins.forEach(v=>{
+    const ex=cx+Math.cos(v.angle)*v.len;
+    const ey=cy+Math.sin(v.angle)*v.len;
+    const grd=ctx.createLinearGradient(cx,cy,ex,ey);
+    grd.addColorStop(0,rgba(rgb,.6*p));
+    grd.addColorStop(.6,rgba(rgb,.2*p));
+    grd.addColorStop(1,'transparent');
+    ctx.strokeStyle=grd;
+    ctx.shadowColor=rgba(rgb,.5*p);
+    ctx.shadowBlur=8;
+    ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ex,ey);ctx.stroke();
+  });
+  ctx.restore();
+
+  // Central core
+  const cp=pulse(t,2.5,.5,1);
+  ctx.save();
+  // Outer glow
+  const grd2=ctx.createRadialGradient(cx,cy,0,cx,cy,w*.12);
+  grd2.addColorStop(0,rgba([255,255,255],.7*cp));
+  grd2.addColorStop(.3,rgba(rgb,.5*cp));
+  grd2.addColorStop(.7,rgba(rgb,.15*cp));
+  grd2.addColorStop(1,'transparent');
+  ctx.fillStyle=grd2;
+  ctx.shadowColor=rgba(rgb,1);
+  ctx.shadowBlur=35*cp;
+  ctx.beginPath();ctx.arc(cx,cy,w*.12,0,TAU);ctx.fill();
+  // Bright inner
+  ctx.fillStyle=rgba([255,255,255],.8*cp);
+  ctx.shadowBlur=20*cp;
+  ctx.beginPath();ctx.arc(cx,cy,3,0,TAU);ctx.fill();
+  ctx.restore();
+
+  // Turrets (small nodes on veins)
+  const turrets=turretPositions(cx,cy,w,h);
+  turrets.forEach(tp=>{
+    ctx.save();
+    ctx.shadowColor=rgba(rgb,.5*p);
+    ctx.shadowBlur=6;
+    ctx.fillStyle=rgba(rgb,.6*p);
+    ctx.beginPath();ctx.arc(tp.x,tp.y,2.5,0,TAU);ctx.fill();
+    ctx.restore();
+  });
+}
+
+// ============ SHIP DESIGN PAGE RENDERER ============
+const shipCanvases={};
+function initShipCanvases(){
+  ['A','B','C','D'].forEach(id=>{
+    const el=document.getElementById('ship'+id);
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    el.width=r.width*dpr;
+    el.height=r.height*dpr;
+    const ctx=el.getContext('2d');
+    ctx.scale(dpr,dpr);
+    shipCanvases[id]={el,ctx,w:r.width,h:r.height};
+  });
+}
+
+function renderShips(t){
+  const drawFns={A:drawShipA,B:drawShipB,C:drawShipC,D:drawShipD};
+  Object.keys(shipCanvases).forEach(id=>{
+    const {ctx,w,h}=shipCanvases[id];
+    ctx.clearRect(0,0,w,h);
+    const shipW=w*.28,shipH=h*.5;
+    // Blue team (left)
+    drawFns[id](ctx,w*.3,h*.5,shipW,shipH,cyanRGB,t);
+    // Red team (right)
+    drawFns[id](ctx,w*.7,h*.5,shipW,shipH,pinkRGB,t);
+  });
+}
+
+// ============ MOCKUP RENDERER ============
+const mockCanvases={};
+function initMockCanvases(){
+  [1,2,3].forEach(n=>{
+    const el=document.getElementById('mockC'+n);
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    el.width=r.width*dpr;
+    el.height=r.height*dpr;
+    const ctx=el.getContext('2d');
+    ctx.scale(dpr,dpr);
+    mockCanvases[n]={el,ctx,w:r.width,h:r.height};
+  });
+}
+
+// ---- GRID OCEAN ----
+function drawGridOcean(ctx,w,h,rgb,t,filled){
+  const spacing=40;
+  const scrollX=(t*15)%spacing;
+  const scrollY=(t*8)%spacing;
+  ctx.save();
+  ctx.strokeStyle=rgba(rgb, filled?.08:.05);
+  ctx.lineWidth=1;
+  if(filled){
+    ctx.shadowColor=rgba(rgb,.15);
+    ctx.shadowBlur=4;
+  }
+  for(let x=-spacing+scrollX;x<w+spacing;x+=spacing){
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+  }
+  for(let y=-spacing+scrollY;y<h+spacing;y+=spacing){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---- WIREFRAME ISLAND ----
+function drawIslandWire(ctx,cx,cy,r,rgb,t){
+  const p=pulse(t,1.5,.7,1);
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.5*p);
+  ctx.shadowBlur=15;
+  ctx.strokeStyle=rgba(rgb,.6*p);
+  ctx.lineWidth=1.5;
+  // Irregular outline
+  ctx.beginPath();
+  for(let i=0;i<=20;i++){
+    const a=i/20*TAU;
+    const rr=r*(1+Math.sin(a*3)*.2+Math.sin(a*5+1)*.1);
+    const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  // Cross lines inside
+  ctx.strokeStyle=rgba(rgb,.15);
+  ctx.lineWidth=1;
+  for(let i=0;i<4;i++){
+    const a=i/4*PI+t*.2;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*r*.8,cy+Math.sin(a)*r*.8);
+    ctx.lineTo(cx+Math.cos(a+PI)*r*.8,cy+Math.sin(a+PI)*r*.8);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---- HOLOGRAM ISLAND ----
+function drawIslandHolo(ctx,cx,cy,r,rgb,t){
+  const p=pulse(t,1,.6,1);
+  ctx.save();
+  // Fill
+  ctx.beginPath();
+  for(let i=0;i<=20;i++){
+    const a=i/20*TAU;
+    const rr=r*(1+Math.sin(a*3)*.2+Math.sin(a*5+1)*.1);
+    const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle=rgba(rgb,.05);
+  ctx.fill();
+  // Grid inside
+  ctx.save();ctx.clip();
+  ctx.strokeStyle=rgba(rgb,.08);
+  ctx.lineWidth=1;
+  for(let y=cy-r;y<cy+r;y+=8){
+    ctx.beginPath();ctx.moveTo(cx-r,y);ctx.lineTo(cx+r,y);ctx.stroke();
+  }
+  ctx.restore();
+  // Bright edge
+  ctx.shadowColor=rgba(rgb,.7);
+  ctx.shadowBlur=12;
+  ctx.strokeStyle=rgba(rgb,.7*p);
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let i=0;i<=20;i++){
+    const a=i/20*TAU;
+    const rr=r*(1+Math.sin(a*3)*.2+Math.sin(a*5+1)*.1);
+    const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---- SOLID ISLAND ----
+function drawIslandSolid(ctx,cx,cy,r,rgb,t){
+  ctx.save();
+  ctx.beginPath();
+  for(let i=0;i<=20;i++){
+    const a=i/20*TAU;
+    const rr=r*(1+Math.sin(a*3)*.2+Math.sin(a*5+1)*.1);
+    const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle='#0c1a2a';
+  ctx.fill();
+  // Neon outline
+  ctx.shadowColor=rgba(rgb,.8);
+  ctx.shadowBlur=15;
+  ctx.strokeStyle=rgba(rgb,.8);
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---- CAPTURE POINT ----
+function drawCapturePoint(ctx,cx,cy,r,rgb,t){
+  const p=pulse(t,2,.5,1);
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,.8*p);
+  ctx.shadowBlur=25*p;
+  // Pulsing ring
+  ctx.strokeStyle=rgba(rgb,.7*p);
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.stroke();
+  // Inner ring
+  ctx.strokeStyle=rgba(rgb,.3*p);
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(cx,cy,r*.6,0,TAU);ctx.stroke();
+  // Rotating dashes
+  ctx.strokeStyle=rgba(rgb,.5*p);
+  ctx.lineWidth=3;
+  for(let i=0;i<4;i++){
+    const a=t*1.5+i*PI/2;
+    ctx.beginPath();
+    ctx.arc(cx,cy,r+4,a,a+.4);
+    ctx.stroke();
+  }
+  // Center glow
+  const grd=ctx.createRadialGradient(cx,cy,0,cx,cy,r*.5);
+  grd.addColorStop(0,rgba(rgb,.2*p));
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle=grd;
+  ctx.beginPath();ctx.arc(cx,cy,r*.5,0,TAU);ctx.fill();
+  ctx.restore();
+}
+
+// ---- PROJECTILE TRAIL ----
+function drawProjectile(ctx,x,y,angle,len,rgb,t){
+  ctx.save();
+  ctx.shadowColor=rgba(rgb,1);
+  ctx.shadowBlur=12;
+  const ex=x+Math.cos(angle)*len;
+  const ey=y+Math.sin(angle)*len;
+  const grd=ctx.createLinearGradient(x,y,ex,ey);
+  grd.addColorStop(0,'transparent');
+  grd.addColorStop(.7,rgba(rgb,.7));
+  grd.addColorStop(1,rgba([255,255,255],.9));
+  ctx.strokeStyle=grd;
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  // tip glow
+  ctx.fillStyle=rgba([255,255,255],.9);
+  ctx.shadowBlur=15;
+  ctx.beginPath();ctx.arc(ex,ey,2,0,TAU);ctx.fill();
+  ctx.restore();
+}
+
+// ---- EXPLOSION ----
+function drawExplosion(ctx,cx,cy,rgb,t,size){
+  size=size||30;
+  const p=pulse(t,3,.3,1);
+  ctx.save();
+  // Outer ring
+  ctx.shadowColor=rgba(rgb,1);
+  ctx.shadowBlur=40*p;
+  ctx.strokeStyle=rgba(rgb,.5*p);
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(cx,cy,size*p,0,TAU);ctx.stroke();
+  // Inner bright
+  const grd=ctx.createRadialGradient(cx,cy,0,cx,cy,size*.6*p);
+  grd.addColorStop(0,rgba([255,255,255],.6*p));
+  grd.addColorStop(.4,rgba(rgb,.4*p));
+  grd.addColorStop(1,'transparent');
+  ctx.fillStyle=grd;
+  ctx.beginPath();ctx.arc(cx,cy,size*.6*p,0,TAU);ctx.fill();
+  // Sparks
+  for(let i=0;i<8;i++){
+    const a=i/8*TAU+t*2;
+    const sr=size*(0.5+p*.7);
+    const sx=cx+Math.cos(a)*sr,sy=cy+Math.sin(a)*sr;
+    ctx.fillStyle=rgba(rgb,.7*p);
+    ctx.shadowBlur=8;
+    ctx.beginPath();ctx.arc(sx,sy,1.5,0,TAU);ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---- HUD ----
+function drawHUD(ctx,w,h,t){
+  // Top bar bg
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.6)';
+  ctx.fillRect(0,0,w,44);
+
+  // Scores
+  ctx.shadowColor='rgba(0,255,200,.5)';ctx.shadowBlur=10;
+  ctx.fillStyle=CYAN;ctx.font='bold 20px system-ui';ctx.textAlign='left';
+  ctx.fillText('3',16,30);
+  ctx.shadowColor='rgba(255,50,100,.5)';
+  ctx.fillStyle=PINK;ctx.textAlign='right';
+  ctx.fillText('5',w-16,30);
+
+  // Timer
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;
+  ctx.fillStyle='#8899aa';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  ctx.fillText('5:12',w/2,28);
+
+  // Capture dots
+  const dots=[CYAN,CYAN,'#334',PINK,PINK];
+  dots.forEach((c,i)=>{
+    const dx=w/2-30+i*15;
+    ctx.fillStyle=c;
+    if(c!=='#334'){ctx.shadowColor=c;ctx.shadowBlur=6;}
+    else{ctx.shadowBlur=0;}
+    ctx.beginPath();ctx.arc(dx,38,4,0,TAU);ctx.fill();
+  });
+  ctx.restore();
+
+  // Minimap
+  const mx=w-60,my=h-90,ms=50;
+  ctx.save();
+  ctx.fillStyle='rgba(0,10,20,.7)';
+  ctx.strokeStyle='rgba(0,255,200,.2)';
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(mx-ms/2,my-ms/2,ms,ms,4);ctx.fill();ctx.stroke();
+  // dots on minimap
+  ctx.fillStyle=CYAN;ctx.shadowColor=CYAN;ctx.shadowBlur=4;
+  [[-.2,-.1],[0,.2],[.1,-.2]].forEach(([dx,dy])=>{
+    ctx.beginPath();ctx.arc(mx+dx*ms,my+dy*ms,2,0,TAU);ctx.fill();
+  });
+  ctx.fillStyle=PINK;ctx.shadowColor=PINK;
+  [[.15,.1],[-.1,.15],[.2,-.15]].forEach(([dx,dy])=>{
+    ctx.beginPath();ctx.arc(mx+dx*ms,my+dy*ms,2,0,TAU);ctx.fill();
+  });
+  ctx.restore();
+
+  // Skill button
+  const sx=w-50,sy=h-160;
+  ctx.save();
+  ctx.fillStyle='rgba(0,20,30,.6)';
+  ctx.shadowColor='rgba(0,255,200,.25)';ctx.shadowBlur=20;
+  ctx.strokeStyle=CYAN;ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(sx,sy,24,0,TAU);ctx.fill();ctx.stroke();
+  // icon
+  ctx.strokeStyle=CYAN;ctx.lineWidth=2;
+  ctx.shadowColor=CYAN;ctx.shadowBlur=8;
+  ctx.beginPath();
+  ctx.moveTo(sx-6,sy-8);ctx.lineTo(sx+8,sy);ctx.lineTo(sx-6,sy+8);ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle='rgba(0,255,200,.3)';ctx.font='bold 8px system-ui';ctx.textAlign='center';
+  ctx.fillText('TORPEDO',sx,sy+38);
+  ctx.restore();
+
+  // Gold counter
+  ctx.save();
+  ctx.fillStyle='rgba(0,20,30,.5)';
+  ctx.strokeStyle='rgba(0,255,200,.2)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(12,h-50,80,32,16);ctx.fill();ctx.stroke();
+  ctx.fillStyle=CYAN;ctx.shadowColor=CYAN;ctx.shadowBlur=6;
+  ctx.beginPath();ctx.arc(28,h-34,6,0,TAU);ctx.fill();
+  ctx.font='bold 14px system-ui';ctx.textAlign='left';
+  ctx.fillText('320',42,h-30);
+  ctx.restore();
+}
+
+// ---- Mockup ship helpers (smaller, for mockup) ----
+function drawMockShipWire(ctx,cx,cy,s,rgb,t,rot){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(rot||0);
+  drawShipA(ctx,0,0,s,s*.5,rgb,t);
+  ctx.restore();
+}
+function drawMockShipHolo(ctx,cx,cy,s,rgb,t,rot){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(rot||0);
+  drawShipB(ctx,0,0,s,s*.5,rgb,t);
+  ctx.restore();
+}
+function drawMockShipSolid(ctx,cx,cy,s,rgb,t,rot){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(rot||0);
+  drawShipC(ctx,0,0,s,s*.5,rgb,t);
+  ctx.restore();
+}
+
+// ============ MOCKUP 1: WIREFRAME WORLD ============
+function renderMock1(ctx,w,h,t){
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,w,h);
+
+  // Grid ocean (subtle)
+  drawGridOcean(ctx,w,h,cyanRGB,t,false);
+
+  // Islands (wireframe)
+  drawIslandWire(ctx,w*.2,h*.3,35,cyanRGB,t);
+  drawIslandWire(ctx,w*.75,h*.5,45,pinkRGB,t);
+  drawIslandWire(ctx,w*.5,h*.7,30,cyanRGB,t);
+
+  // Capture points
+  drawCapturePoint(ctx,w*.5,h*.35,18,cyanRGB,t);
+  drawCapturePoint(ctx,w*.3,h*.6,15,pinkRGB,t);
+
+  // Blue team ships
+  drawMockShipWire(ctx,w*.35,h*.45,50,cyanRGB,t,-.3);
+  drawMockShipWire(ctx,w*.25,h*.5,45,cyanRGB,t,-.1);
+  drawMockShipWire(ctx,w*.4,h*.55,42,cyanRGB,t,.2);
+
+  // Red team ships
+  drawMockShipWire(ctx,w*.65,h*.4,48,pinkRGB,t,PI+.2);
+  drawMockShipWire(ctx,w*.7,h*.55,45,pinkRGB,t,PI-.1);
+  drawMockShipWire(ctx,w*.6,h*.6,42,pinkRGB,t,PI+.3);
+
+  // Projectiles
+  drawProjectile(ctx,w*.42,h*.48,-.5,40,cyanRGB,t);
+  drawProjectile(ctx,w*.45,h*.5,-.3,35,cyanRGB,t);
+  drawProjectile(ctx,w*.6,h*.45,PI+.4,38,pinkRGB,t);
+
+  // Explosion
+  drawExplosion(ctx,w*.55,h*.47,pinkRGB,t,25);
+
+  // HUD
+  drawHUD(ctx,w,h,t);
+}
+
+// ============ MOCKUP 2: HOLOGRAM WORLD ============
+function renderMock2(ctx,w,h,t){
+  // Dark bg with slight navy tint
+  ctx.fillStyle='#030818';
+  ctx.fillRect(0,0,w,h);
+
+  // Rich grid ocean
+  drawGridOcean(ctx,w,h,cyanRGB,t,true);
+
+  // Hologram islands
+  drawIslandHolo(ctx,w*.2,h*.25,40,cyanRGB,t);
+  drawIslandHolo(ctx,w*.8,h*.45,50,pinkRGB,t);
+  drawIslandHolo(ctx,w*.45,h*.72,35,[100,200,255],t);
+
+  // Capture points
+  drawCapturePoint(ctx,w*.5,h*.38,20,cyanRGB,t);
+  drawCapturePoint(ctx,w*.35,h*.55,16,[255,200,0],t);
+
+  // Blue team
+  drawMockShipHolo(ctx,w*.3,h*.42,55,cyanRGB,t,-.2);
+  drawMockShipHolo(ctx,w*.2,h*.5,48,cyanRGB,t,0);
+  drawMockShipHolo(ctx,w*.35,h*.58,45,cyanRGB,t,.3);
+
+  // Red team
+  drawMockShipHolo(ctx,w*.7,h*.38,52,pinkRGB,t,PI+.15);
+  drawMockShipHolo(ctx,w*.75,h*.5,48,pinkRGB,t,PI-.2);
+  drawMockShipHolo(ctx,w*.65,h*.55,44,pinkRGB,t,PI);
+
+  // Projectiles
+  drawProjectile(ctx,w*.38,h*.44,-.4,45,cyanRGB,t);
+  drawProjectile(ctx,w*.62,h*.4,PI+.3,42,pinkRGB,t);
+  drawProjectile(ctx,w*.4,h*.52,-.6,35,cyanRGB,t);
+
+  // Explosion (bigger, fancier)
+  drawExplosion(ctx,w*.55,h*.45,[255,200,100],t,35);
+
+  // Ambient particles
+  for(let i=0;i<15;i++){
+    const px=(Math.sin(t*.3+i*7)*w*.4+w*.5)%w;
+    const py=(t*10+i*47)%h;
+    const pa=pulse(t+i,2,.1,.4);
+    ctx.save();
+    ctx.fillStyle=rgba(i%2?cyanRGB:pinkRGB,pa);
+    ctx.shadowColor=rgba(i%2?cyanRGB:pinkRGB,pa);
+    ctx.shadowBlur=6;
+    ctx.beginPath();ctx.arc(px,py,1.5,0,TAU);ctx.fill();
+    ctx.restore();
+  }
+
+  drawHUD(ctx,w,h,t);
+}
+
+// ============ MOCKUP 3: NEON PAINT WORLD ============
+function renderMock3(ctx,w,h,t){
+  // Deep dark ocean
+  ctx.fillStyle='#040a18';
+  ctx.fillRect(0,0,w,h);
+
+  // Subtle grid (darker)
+  ctx.save();
+  ctx.strokeStyle='rgba(0,100,80,.04)';
+  ctx.lineWidth=1;
+  const sp=50;
+  const sx2=(t*10)%sp;
+  for(let x=sx2;x<w;x+=sp){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=sx2;y<h;y+=sp){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.restore();
+
+  // Solid islands
+  drawIslandSolid(ctx,w*.15,h*.28,38,cyanRGB,t);
+  drawIslandSolid(ctx,w*.8,h*.5,48,pinkRGB,t);
+  drawIslandSolid(ctx,w*.5,h*.75,32,[0,180,255],t);
+
+  // Capture points
+  drawCapturePoint(ctx,w*.48,h*.4,22,cyanRGB,t);
+  drawCapturePoint(ctx,w*.3,h*.58,17,pinkRGB,t);
+
+  // Blue team
+  drawMockShipSolid(ctx,w*.32,h*.45,55,cyanRGB,t,-.15);
+  drawMockShipSolid(ctx,w*.22,h*.52,50,cyanRGB,t,.1);
+  drawMockShipSolid(ctx,w*.38,h*.56,46,cyanRGB,t,.25);
+
+  // Red team
+  drawMockShipSolid(ctx,w*.68,h*.4,53,pinkRGB,t,PI+.1);
+  drawMockShipSolid(ctx,w*.73,h*.52,49,pinkRGB,t,PI-.15);
+  drawMockShipSolid(ctx,w*.62,h*.57,44,pinkRGB,t,PI+.2);
+
+  // Projectiles
+  drawProjectile(ctx,w*.4,h*.47,-.35,50,cyanRGB,t);
+  drawProjectile(ctx,w*.63,h*.42,PI+.25,48,pinkRGB,t);
+
+  // BIG explosion
+  drawExplosion(ctx,w*.53,h*.46,[255,150,50],t,45);
+  // Secondary explosion
+  drawExplosion(ctx,w*.57,h*.5,[255,80,80],t+1,22);
+
+  // Debris particles from explosion
+  for(let i=0;i<12;i++){
+    const a=i/12*TAU+t;
+    const er=20+pulse(t+i*.5,4,0,30);
+    const ex=w*.53+Math.cos(a)*er;
+    const ey=w*.46+Math.sin(a)*er;
+    const ep=pulse(t+i,3,.1,.5);
+    ctx.save();
+    ctx.fillStyle=rgba([255,200,100],ep);
+    ctx.shadowColor=rgba([255,150,50],ep);
+    ctx.shadowBlur=8;
+    ctx.beginPath();ctx.arc(ex,ey,1.5,0,TAU);ctx.fill();
+    ctx.restore();
+  }
+
+  drawHUD(ctx,w,h,t);
+}
+
+// ============ MAIN LOOP ============
+let animId;
+function resizeAll(){
+  initShipCanvases();
+  initMockCanvases();
+}
+
+function loop(ts){
+  const t=ts/1000;
+
+  // Ship designs page
+  if(document.getElementById('ships').classList.contains('active')){
+    renderShips(t);
+  }
+  // Mockups
+  if(mockCanvases[1] && document.getElementById('mock1').classList.contains('active')){
+    const {ctx,w,h}=mockCanvases[1];
+    renderMock1(ctx,w,h,t);
+  }
+  if(mockCanvases[2] && document.getElementById('mock2').classList.contains('active')){
+    const {ctx,w,h}=mockCanvases[2];
+    renderMock2(ctx,w,h,t);
+  }
+  if(mockCanvases[3] && document.getElementById('mock3').classList.contains('active')){
+    const {ctx,w,h}=mockCanvases[3];
+    renderMock3(ctx,w,h,t);
+  }
+
+  animId=requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize',resizeAll);
+resizeAll();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

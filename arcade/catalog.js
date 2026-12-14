@@ -272,5 +272,32 @@ window.CATALOG = [
   "hot": false,
   "pop": null,
   "coin_cost": 0
+ },
+ {
+  "id": "WL01",
+  "title": "Warlords",
+  "one_liner": "삼국지 실시간 전략 — 지형·정찰·전령 시스템으로 관도 전투를 재현하는 RTS 프로토타입.",
+  "type": "전략 시뮬레이션",
+  "stage": "프로토",
+  "deadline": "",
+  "created": "2026-12-09",
+  "path": "../.work/warlords/warlords_playable.html",
+  "color": "#c9962a",
+  "icon": "⚔️",
+  "version": "2026-12-11",
+  "note": "AI 개선 + 튜토리얼 추가",
+  "updated": "2026-12-11",
+  "ver": "0.3",
+  "history": [
+   {
+    "d": "2026-12-11",
+    "v": "0.3",
+    "t": "적 AI 이동력 활용 개선 + 가드 감지 범위 확대 + 튜토리얼 강화"
+   }
+  ],
+  "rating": null,
+  "hot": false,
+  "pop": null,
+  "coin_cost": 0
  }
 ];

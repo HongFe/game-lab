@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeonSea — Cartoon Naval Assets Sheet</title>
+<style>
+/* ═══════════════════════════════════════════
+   GLOBAL RESET & TOKENS
+   ═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sea-light:#0ea5e9;--sea-deep:#0369a1;--foam:#fff;--shallow:#22d3ee;
+  --blue-team:#2563eb;--red-team:#dc2626;--gold:#f59e0b;--heal:#22c55e;--magic:#a855f7;
+  --ui-bg:#f8fafc;--ui-text:#0f172a;--ui-surface:#e2e8f0;
+  --explode-orange:#f97316;--explode-yellow:#eab308;--explode-white:#fff;
+  --outline:#1e293b;
+  --radius:12px;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI','Apple SD Gothic Neo',sans-serif;
+  background:linear-gradient(180deg,#0c1929 0%,#0f2847 50%,#1a3a5c 100%);
+  color:var(--ui-text);line-height:1.5;
+  min-height:100vh;
+}
+
+/* ═══════════════════════════════════════════
+   HEADER & TOC
+   ═══════════════════════════════════════════ */
+.page-header{
+  text-align:center;padding:48px 20px 32px;
+  background:linear-gradient(180deg,rgba(14,165,233,.25) 0%,transparent 100%);
+}
+.page-header h1{
+  font-size:clamp(28px,5vw,48px);font-weight:900;color:#fff;
+  text-shadow:0 2px 12px rgba(14,165,233,.6),0 0 40px rgba(14,165,233,.3);
+  letter-spacing:-1px;
+}
+.page-header .subtitle{color:#94a3b8;font-size:16px;margin-top:8px}
+
+.toc{
+  max-width:720px;margin:0 auto 40px;padding:24px;
+  background:rgba(255,255,255,.07);border-radius:16px;
+  backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);
+}
+.toc h2{color:#e2e8f0;font-size:18px;margin-bottom:12px;text-align:center}
+.toc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.toc a{
+  display:block;padding:10px 14px;border-radius:8px;
+  background:rgba(255,255,255,.05);color:#7dd3fc;text-decoration:none;
+  font-weight:600;font-size:14px;transition:.2s;
+  border:1px solid rgba(255,255,255,.08);
+}
+.toc a:hover{background:rgba(14,165,233,.2);color:#fff;transform:translateY(-1px)}
+.toc a .num{color:#475569;margin-right:6px}
+
+/* ═══════════════════════════════════════════
+   SECTION CONTAINERS
+   ═══════════════════════════════════════════ */
+.section{
+  max-width:1200px;margin:0 auto 60px;padding:0 20px;
+}
+.section-title{
+  color:#fff;font-size:clamp(22px,4vw,32px);font-weight:800;
+  margin-bottom:8px;padding-left:12px;
+  border-left:4px solid var(--sea-light);
+}
+.section-desc{color:#94a3b8;font-size:14px;margin-bottom:24px;padding-left:16px}
+
+/* ═══════════════════════════════════════════
+   SHIP CARDS (Section 1)
+   ═══════════════════════════════════════════ */
+.ship-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;
+}
+.ship-card{
+  background:rgba(255,255,255,.06);border-radius:16px;overflow:hidden;
+  border:2px solid rgba(255,255,255,.1);transition:.3s;position:relative;
+}
+.ship-card:hover{transform:translateY(-4px);border-color:rgba(14,165,233,.4);
+  box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.ship-card canvas{display:block;width:100%;height:200px;background:linear-gradient(180deg,#0c4a6e 0%,#0369a1 100%)}
+.ship-info{padding:16px}
+.ship-name{font-size:18px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.ship-name .icon{font-size:20px}
+.ship-role{
+  display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;
+  font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-top:6px;
+}
+.role-assault{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.role-fire{background:rgba(249,115,22,.2);color:#fdba74;border:1px solid rgba(249,115,22,.3)}
+.role-support{background:rgba(34,197,94,.2);color:#86efac;border:1px solid rgba(34,197,94,.3)}
+.role-stealth{background:rgba(168,85,247,.2);color:#d8b4fe;border:1px solid rgba(168,85,247,.3)}
+.ship-desc{color:#94a3b8;font-size:13px;margin-top:8px}
+.stat-bars{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.stat-row{display:flex;align-items:center;gap:8px}
+.stat-label{font-size:11px;color:#64748b;width:36px;text-align:right;font-weight:600}
+.stat-track{flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.stat-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.stat-hp .stat-fill{background:linear-gradient(90deg,#22c55e,#4ade80)}
+.stat-spd .stat-fill{background:linear-gradient(90deg,#0ea5e9,#38bdf8)}
+.stat-atk .stat-fill{background:linear-gradient(90deg,#f97316,#fb923c)}
+
+/* Use in game checkbox */
+.use-check{
+  position:absolute;top:12px;right:12px;z-index:10;
+  display:flex;align-items:center;gap:6px;
+  background:rgba(0,0,0,.5);padding:4px 10px;border-radius:20px;
+  cursor:pointer;user-select:none;
+}
+.use-check input{display:none}
+.use-check .box{
+  width:18px;height:18px;border-radius:4px;border:2px solid #64748b;
+  display:flex;align-items:center;justify-content:center;transition:.2s;
+  font-size:12px;color:transparent;
+}
+.use-check input:checked+.box{border-color:var(--gold);background:var(--gold);color:#000}
+.use-check span:last-child{color:#94a3b8;font-size:11px;font-weight:600}
+
+/* ═══════════════════════════════════════════
+   ISLAND CARDS (Section 2)
+   ═══════════════════════════════════════════ */
+.island-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;
+}
+.island-card{
+  background:rgba(255,255,255,.06);border-radius:16px;overflow:hidden;
+  border:2px solid rgba(255,255,255,.1);transition:.3s;position:relative;
+}
+.island-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.island-card canvas{display:block;width:100%;height:260px}
+.island-info{padding:16px}
+.island-name{font-size:18px;font-weight:800;color:#fff}
+.island-desc{color:#94a3b8;font-size:13px;margin-top:4px}
+
+/* ═══════════════════════════════════════════
+   EFFECTS GALLERY (Section 3)
+   ═══════════════════════════════════════════ */
+.fx-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;
+}
+.fx-card{
+  background:rgba(255,255,255,.06);border-radius:16px;overflow:hidden;
+  border:2px solid rgba(255,255,255,.1);position:relative;
+}
+.fx-card canvas{display:block;width:100%;height:200px;background:#0c1929}
+.fx-label{
+  padding:12px 16px;color:#fff;font-weight:700;font-size:14px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.fx-label .tag{font-size:11px;color:#64748b;font-weight:600}
+
+/* ═══════════════════════════════════════════
+   UI COMPONENTS (Section 4)
+   ═══════════════════════════════════════════ */
+.ui-showcase{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px;
+}
+.ui-panel{
+  background:rgba(255,255,255,.06);border-radius:16px;padding:24px;
+  border:2px solid rgba(255,255,255,.1);position:relative;
+}
+.ui-panel-title{color:#94a3b8;font-size:12px;font-weight:700;text-transform:uppercase;
+  letter-spacing:1.5px;margin-bottom:16px}
+
+/* Deploy Button */
+.btn-deploy{
+  display:block;width:100%;padding:18px;border:none;border-radius:12px;
+  background:linear-gradient(180deg,#fbbf24 0%,#f59e0b 50%,#d97706 100%);
+  color:#451a03;font-size:22px;font-weight:900;letter-spacing:2px;
+  cursor:pointer;position:relative;overflow:hidden;
+  box-shadow:0 4px 0 #92400e,0 6px 20px rgba(245,158,11,.4);
+  text-shadow:0 1px 0 rgba(255,255,255,.3);
+  transition:.15s;
+  outline:3px solid var(--outline);outline-offset:-1px;
+}
+.btn-deploy:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 0 #92400e,0 8px 30px rgba(245,158,11,.6);
+}
+.btn-deploy:active{transform:translateY(2px);box-shadow:0 2px 0 #92400e}
+.btn-deploy .shine{
+  position:absolute;top:-50%;left:-75%;width:50%;height:200%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+  transform:rotate(25deg);animation:btnShine 3s infinite;
+}
+@keyframes btnShine{0%,100%{left:-75%}50%{left:125%}}
+
+/* Skill Button */
+.skill-btn-wrap{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.skill-btn{
+  width:84px;height:84px;border-radius:50%;position:relative;cursor:pointer;
+  border:4px solid var(--outline);
+  background:linear-gradient(135deg,#1e3a5f,#0f2847);
+  box-shadow:0 4px 12px rgba(0,0,0,.5);
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;transition:.2s;
+}
+.skill-btn.ready{border-color:var(--gold);animation:skillPulse 1.5s infinite}
+.skill-btn .cd-ring{
+  position:absolute;inset:-4px;border-radius:50%;
+}
+@keyframes skillPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.4)}
+  50%{box-shadow:0 0 0 12px rgba(245,158,11,0)}
+}
+
+/* HP Bar */
+.hp-bar-demo{display:flex;flex-direction:column;gap:12px}
+.hp-bar-outer{
+  height:24px;border-radius:12px;border:3px solid var(--outline);
+  background:#1e293b;position:relative;overflow:hidden;
+}
+.hp-bar-damage{
+  position:absolute;inset:0;border-radius:9px;
+  background:var(--red-team);width:80%;
+  transition:width 1s ease .3s;
+}
+.hp-bar-fill{
+  position:absolute;inset:0;border-radius:9px;
+  width:65%;transition:width .6s ease;
+}
+.hp-bar-fill.blue{background:linear-gradient(90deg,#2563eb,#3b82f6)}
+.hp-bar-fill.red{background:linear-gradient(90deg,#dc2626,#ef4444)}
+.hp-bar-text{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);
+}
+
+/* Scoreboard */
+.scoreboard{
+  display:flex;align-items:center;justify-content:center;gap:0;
+  border-radius:12px;overflow:hidden;
+  border:3px solid var(--outline);
+}
+.score-side{
+  padding:12px 24px;font-size:14px;font-weight:800;color:#fff;
+  display:flex;align-items:center;gap:10px;
+}
+.score-side.blue{background:var(--blue-team)}
+.score-side.red{background:var(--red-team)}
+.score-num{font-size:36px;font-weight:900}
+.score-vs{
+  padding:12px 16px;background:var(--outline);color:#fff;
+  font-size:20px;font-weight:900;
+}
+
+/* Timer */
+.timer-card{
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#fff;border-radius:16px;padding:12px 28px;
+  border:3px solid var(--outline);
+  box-shadow:0 4px 12px rgba(0,0,0,.2);
+}
+.timer-card .time{font-size:36px;font-weight:900;color:var(--ui-text);font-variant-numeric:tabular-nums}
+
+/* Kill Feed */
+.kill-feed{display:flex;flex-direction:column;gap:8px}
+.kill-entry{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(0,0,0,.6);border-radius:8px;padding:8px 14px;
+  animation:killSlide .4s ease-out;
+  border-left:3px solid var(--blue-team);
+}
+.kill-entry .killer{color:#93c5fd;font-weight:700;font-size:13px}
+.kill-entry .arrow{color:#64748b;font-size:16px}
+.kill-entry .victim{color:#fca5a5;font-weight:700;font-size:13px}
+@keyframes killSlide{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* Capture Ring */
+.cap-ring-wrap{display:flex;align-items:center;justify-content:center;padding:20px}
+.cap-ring{position:relative;width:100px;height:100px}
+.cap-ring canvas{width:100%;height:100%}
+.cap-ring .label{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:900;color:#fff;
+}
+
+/* Victory Screen */
+.victory-screen{
+  background:linear-gradient(180deg,rgba(37,99,235,.3),rgba(37,99,235,.1));
+  border-radius:16px;padding:32px;text-align:center;
+  border:3px solid rgba(37,99,235,.4);position:relative;overflow:hidden;
+}
+.victory-screen h2{font-size:28px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(37,99,235,.6)}
+.victory-stars{font-size:48px;margin:16px 0;display:flex;justify-content:center;gap:8px}
+.victory-stars .star{color:var(--gold);text-shadow:0 2px 12px rgba(245,158,11,.5);animation:starPop .4s ease-out backwards}
+.victory-stars .star:nth-child(2){animation-delay:.15s}
+.victory-stars .star:nth-child(3){animation-delay:.3s}
+@keyframes starPop{from{transform:scale(0) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.victory-reward{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(245,158,11,.15);border:2px solid rgba(245,158,11,.3);
+  border-radius:12px;padding:10px 20px;margin-top:12px;
+  color:var(--gold);font-weight:700;font-size:15px;
+}
+
+/* Ship Select Card */
+.ship-select-wrap{display:flex;gap:12px;overflow-x:auto;padding:4px}
+.ship-select{
+  min-width:140px;border-radius:12px;padding:12px;text-align:center;
+  background:rgba(255,255,255,.05);border:3px solid rgba(255,255,255,.1);
+  cursor:pointer;transition:.2s;flex-shrink:0;
+}
+.ship-select:hover,.ship-select.selected{
+  border-color:var(--gold);background:rgba(245,158,11,.08);
+  box-shadow:0 0 20px rgba(245,158,11,.2);
+}
+.ship-select canvas{width:100%;height:80px;border-radius:8px;margin-bottom:8px}
+.ship-select .ss-name{color:#fff;font-weight:700;font-size:13px}
+.ship-select .ss-role{color:#64748b;font-size:11px}
+
+/* Minimap */
+.minimap{
+  width:200px;height:200px;border-radius:16px;
+  border:3px solid var(--outline);overflow:hidden;
+  background:#0c3155;position:relative;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.minimap canvas{width:100%;height:100%}
+
+/* ═══════════════════════════════════════════
+   WEAPON ICONS (Section 5)
+   ═══════════════════════════════════════════ */
+.weapon-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px;
+}
+.weapon-group-title{
+  grid-column:1/-1;color:#94a3b8;font-size:13px;font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;margin-top:8px;
+  padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.1);
+}
+.weapon-icon{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:12px 8px;background:rgba(255,255,255,.05);border-radius:12px;
+  border:2px solid rgba(255,255,255,.1);position:relative;
+}
+.weapon-icon canvas{width:48px;height:48px;border-radius:6px}
+.weapon-icon .wname{color:#e2e8f0;font-size:11px;font-weight:600;text-align:center}
+
+/* ═══════════════════════════════════════════
+   FULL MOCKUP (Section 6)
+   ═══════════════════════════════════════════ */
+.mockup-wrap{
+  display:flex;justify-content:center;padding:20px;
+}
+.mockup-frame{
+  width:375px;height:700px;border-radius:24px;overflow:hidden;
+  border:4px solid var(--outline);position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+.mockup-frame canvas{width:100%;height:100%;display:block}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════ */
+@media(max-width:600px){
+  .ship-grid,.island-grid,.fx-grid{grid-template-columns:1fr}
+  .ui-showcase{grid-template-columns:1fr}
+  .weapon-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header class="page-header">
+  <h1>NEONSEA — Cartoon Naval Assets</h1>
+  <div class="subtitle">Bright & Bold Cartoon Naval Warfare | Asset Prototype Sheet v1.0</div>
+</header>
+
+<!-- ═══════════════ TOC ═══════════════ -->
+<nav class="toc">
+  <h2>Contents</h2>
+  <div class="toc-grid">
+    <a href="#sec-ships"><span class="num">01</span> Ship Designs (8)</a>
+    <a href="#sec-islands"><span class="num">02</span> Island Designs (4)</a>
+    <a href="#sec-fx"><span class="num">03</span> Effects Gallery (8)</a>
+    <a href="#sec-ui"><span class="num">04</span> UI Components (10)</a>
+    <a href="#sec-weapons"><span class="num">05</span> Weapon Icons (12)</a>
+    <a href="#sec-mockup"><span class="num">06</span> Full Screen Mockup</a>
+  </div>
+</nav>
+
+<!-- ═══════════════ SECTION 1: SHIPS ═══════════════ -->
+<section class="section" id="sec-ships">
+  <h2 class="section-title">Ship Designs</h2>
+  <p class="section-desc">8 primary vessels — each with unique silhouette, color, and emblem. Top-down view, bold outlines.</p>
+  <div class="ship-grid" id="shipGrid"></div>
+</section>
+
+<!-- ═══════════════ SECTION 2: ISLANDS ═══════════════ -->
+<section class="section" id="sec-islands">
+  <h2 class="section-title">Island Designs</h2>
+  <p class="section-desc">4 island types for map variety — tropical, volcanic, fortress, iceberg.</p>
+  <div class="island-grid" id="islandGrid"></div>
+</section>
+
+<!-- ═══════════════ SECTION 3: EFFECTS ═══════════════ -->
+<section class="section" id="sec-fx">
+  <h2 class="section-title">Effects Gallery</h2>
+  <p class="section-desc">Animated combat effects — explosions, water columns, beams, and more. Looping preview.</p>
+  <div class="fx-grid" id="fxGrid"></div>
+</section>
+
+<!-- ═══════════════ SECTION 4: UI ═══════════════ -->
+<section class="section" id="sec-ui">
+  <h2 class="section-title">UI Components</h2>
+  <p class="section-desc">Game-ready UI elements — buttons, bars, scoreboards, alerts.</p>
+  <div class="ui-showcase" id="uiShowcase">
+
+    <!-- 1. Deploy Button -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Deploy Button</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <button class="btn-deploy"><span class="shine"></span>DEPLOY!</button>
+    </div>
+
+    <!-- 2. Skill Buttons -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Skill Buttons</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div class="skill-btn-wrap">
+        <div class="skill-btn ready" title="Main Gun"><canvas id="skillIcon1" width="84" height="84"></canvas></div>
+        <div class="skill-btn" title="Torpedo" style="border-color:#475569"><canvas id="skillIcon2" width="84" height="84"></canvas></div>
+        <div class="skill-btn ready" title="Special"><canvas id="skillIcon3" width="84" height="84"></canvas></div>
+      </div>
+    </div>
+
+    <!-- 3. HP Bars -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">HP Bars</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div class="hp-bar-demo">
+        <div>
+          <div style="color:#93c5fd;font-size:12px;font-weight:700;margin-bottom:4px">DD Viper</div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-damage" style="width:80%"></div>
+            <div class="hp-bar-fill blue" style="width:65%"></div>
+            <div class="hp-bar-text">650 / 1000</div>
+          </div>
+        </div>
+        <div>
+          <div style="color:#fca5a5;font-size:12px;font-weight:700;margin-bottom:4px">BB Ironclad</div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-damage" style="width:45%"></div>
+            <div class="hp-bar-fill red" style="width:30%"></div>
+            <div class="hp-bar-text">900 / 3000</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Scoreboard -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Scoreboard</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div style="display:flex;justify-content:center">
+        <div class="scoreboard">
+          <div class="score-side blue">BLUE<span class="score-num" id="blueScore">3</span></div>
+          <div class="score-vs">VS</div>
+          <div class="score-side red"><span class="score-num" id="redScore">5</span>RED</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Timer -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Timer</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div style="text-align:center">
+        <div class="timer-card"><span class="time" id="timerDisplay">5:12</span></div>
+      </div>
+    </div>
+
+    <!-- 6. Kill Feed -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Kill Feed</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div class="kill-feed" id="killFeed">
+        <div class="kill-entry">
+          <span class="killer">DD Viper &#9889;</span>
+          <span class="arrow">&#10142;</span>
+          <span class="victim">BB Ironclad &#128737;&#65039;</span>
+        </div>
+        <div class="kill-entry" style="border-left-color:var(--red-team)">
+          <span class="killer" style="color:#fca5a5">SS Phantom &#128123;</span>
+          <span class="arrow">&#10142;</span>
+          <span class="victim" style="color:#93c5fd">CV Phoenix &#129413;</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Capture Ring -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Capture Point</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div class="cap-ring-wrap">
+        <div class="cap-ring"><canvas id="capRingCanvas" width="200" height="200"></canvas><div class="label" id="capLabel">67%</div></div>
+      </div>
+    </div>
+
+    <!-- 8. Victory Screen -->
+    <div class="ui-panel" style="grid-column:1/-1">
+      <div class="ui-panel-title">Victory Screen</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div class="victory-screen">
+        <h2>BLUE FLEET VICTORY!</h2>
+        <div class="victory-stars">
+          <span class="star">&#9733;</span><span class="star">&#9733;</span><span class="star">&#9733;</span>
+        </div>
+        <div class="victory-reward">&#127942; Gold Medal +150 Coins</div>
+      </div>
+    </div>
+
+    <!-- 9. Ship Select -->
+    <div class="ui-panel" style="grid-column:1/-1">
+      <div class="ui-panel-title">Ship Selection</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div class="ship-select-wrap" id="shipSelectWrap"></div>
+    </div>
+
+    <!-- 10. Minimap -->
+    <div class="ui-panel">
+      <div class="ui-panel-title">Minimap</div>
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <div style="display:flex;justify-content:center">
+        <div class="minimap"><canvas id="minimapCanvas" width="400" height="400"></canvas></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════ SECTION 5: WEAPONS ═══════════════ -->
+<section class="section" id="sec-weapons">
+  <h2 class="section-title">Weapon Icons</h2>
+  <p class="section-desc">12 weapon types — 48x48 icons with bold outlines and category-colored backgrounds.</p>
+  <div class="weapon-grid" id="weaponGrid"></div>
+</section>
+
+<!-- ═══════════════ SECTION 6: FULL MOCKUP ═══════════════ -->
+<section class="section" id="sec-mockup">
+  <h2 class="section-title">Full Screen Mockup</h2>
+  <p class="section-desc">Complete game view: 375x700, all assets combined with animated combat.</p>
+  <div class="mockup-wrap">
+    <div class="mockup-frame"><canvas id="mockupCanvas" width="750" height="1400"></canvas></div>
+  </div>
+</section>
+
+<footer style="text-align:center;padding:40px 20px;color:#475569;font-size:13px">
+  NeonSea &mdash; Cartoon Naval Assets v1.0 &mdash; NHC Game Lab G038
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT — ALL DRAWING & ANIMATION
+     ═══════════════════════════════════════════════════════════ -->
+<script>
+// ─── COLOR PALETTE ───
+const C = {
+  seaLight:'#0ea5e9', seaDeep:'#0369a1', foam:'#ffffff', shallow:'#22d3ee',
+  blueTeam:'#2563eb', redTeam:'#dc2626', gold:'#f59e0b', heal:'#22c55e', magic:'#a855f7',
+  uiBg:'#f8fafc', uiText:'#0f172a', uiSurface:'#e2e8f0',
+  expOrange:'#f97316', expYellow:'#eab308', expWhite:'#ffffff',
+  outline:'#1e293b'
+};
+
+// ─── SHIP DATA ───
+const SHIPS = [
+  {id:'dd_viper',name:'DD Viper',icon:'\u26A1',color:'#2563eb',role:'assault',roleName:'Assault',
+   desc:'Fast wedge-shaped destroyer. Lightning-quick flanker.',hp:40,spd:90,atk:55},
+  {id:'bb_ironclad',name:'BB Ironclad',icon:'\uD83D\uDEE1\uFE0F',color:'#dc2626',role:'fire',roleName:'Firepower',
+   desc:'Heavy battleship with triple turrets. Devastating broadside.',hp:95,spd:25,atk:90},
+  {id:'ss_phantom',name:'SS Phantom',icon:'\uD83D\uDC7B',color:'#7c3aed',role:'stealth',roleName:'Stealth',
+   desc:'Ghostly submarine. Strikes from the deep unseen.',hp:35,spd:50,atk:65},
+  {id:'cv_phoenix',name:'CV Phoenix',icon:'\uD83E\uDD85',color:'#059669',role:'support',roleName:'Support',
+   desc:'Aircraft carrier with 3 planes. Controls the skies.',hp:70,spd:30,atk:50},
+  {id:'turtle',name:'Turtle Ship',icon:'\uD83D\uDC22',color:'#b45309',role:'fire',roleName:'Firepower',
+   desc:'Armored ram + spiked roof. Charges headfirst into battle.',hp:85,spd:35,atk:75},
+  {id:'pt_hornet',name:'PT Hornet',icon:'\uD83C\uDF0A',color:'#0891b2',role:'assault',roleName:'Assault',
+   desc:'Tiny torpedo boat. Blazing speed, deadly sting.',hp:20,spd:95,atk:45},
+  {id:'stealth',name:'Stealth Ship',icon:'\uD83D\uDCA8',color:'#475569',role:'stealth',roleName:'Stealth',
+   desc:'Angular radar-evading hull. Ambush specialist.',hp:50,spd:60,atk:60},
+  {id:'railgun',name:'Railgun Ship',icon:'\uD83D\uDD25',color:'#ea580c',role:'fire',roleName:'Firepower',
+   desc:'One massive railgun. Extreme range, devastating single shot.',hp:60,spd:20,atk:100}
+];
+
+// ─── UTILITY DRAWING FUNCTIONS ───
+function drawOutline(ctx,fn,lw=4){
+  ctx.save();ctx.lineWidth=lw;ctx.strokeStyle=C.outline;ctx.lineJoin='round';ctx.lineCap='round';
+  fn(ctx);ctx.stroke();fn(ctx);ctx.fill();ctx.restore();
+}
+
+function drawSea(ctx,w,h,time=0){
+  const grd=ctx.createLinearGradient(0,0,0,h);
+  grd.addColorStop(0,C.seaLight);grd.addColorStop(1,C.seaDeep);
+  ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+  // Wave lines
+  ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=2;
+  for(let i=0;i<6;i++){
+    const y=h*0.15+i*(h*0.14);
+    ctx.beginPath();
+    for(let x=0;x<w;x+=2){
+      const yy=y+Math.sin((x+time*60+i*40)*0.03)*8+Math.sin((x+time*30)*0.05)*4;
+      x===0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawWake(ctx,x,y,angle,len,time){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.globalAlpha=0.3;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  for(let s=-1;s<=1;s+=2){
+    ctx.beginPath();
+    for(let i=0;i<len;i++){
+      const spread=i*0.15*s;
+      const yy=spread+Math.sin(i*0.3+time*4)*2;
+      i===0?ctx.moveTo(-i,yy):ctx.lineTo(-i,yy);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;ctx.restore();
+}
+
+// ─── SHIP DRAWING (top-down) ───
+function drawShipTopDown(ctx,ship,cx,cy,scale=1,angle=0){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(angle);
+  ctx.scale(scale,scale);
+
+  const lw=3;
+  ctx.lineWidth=lw;ctx.strokeStyle=C.outline;ctx.lineJoin='round';
+
+  switch(ship.id){
+    case 'dd_viper': {
+      // Wedge shape — fast destroyer
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-50);// bow
+      ctx.lineTo(16,-20);ctx.lineTo(18,10);ctx.lineTo(14,40);// right
+      ctx.lineTo(-14,40);ctx.lineTo(-18,10);ctx.lineTo(-16,-20);// left
+      ctx.closePath();ctx.fill();ctx.stroke();
+      // Superstructure
+      ctx.fillStyle='#1e40af';
+      ctx.beginPath();ctx.roundRect(-8,-10,16,20,3);ctx.fill();ctx.stroke();
+      // Forward gun
+      ctx.fillStyle='#64748b';
+      ctx.beginPath();ctx.roundRect(-4,-35,8,16,2);ctx.fill();ctx.stroke();
+      // Gun barrel
+      ctx.strokeStyle='#475569';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(0,-35);ctx.lineTo(0,-52);ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=lw;
+      // Lightning mark
+      ctx.fillStyle='#fbbf24';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+      ctx.fillText('\u26A1',0,8);
+      break;
+    }
+    case 'bb_ironclad': {
+      // Wide heavy battleship
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-55);ctx.lineTo(22,-35);ctx.lineTo(26,-5);ctx.lineTo(26,30);
+      ctx.lineTo(20,50);ctx.lineTo(-20,50);ctx.lineTo(-26,30);ctx.lineTo(-26,-5);
+      ctx.lineTo(-22,-35);ctx.closePath();ctx.fill();ctx.stroke();
+      // Superstructure
+      ctx.fillStyle='#991b1b';
+      ctx.beginPath();ctx.roundRect(-14,-15,28,30,4);ctx.fill();ctx.stroke();
+      // Triple turrets (front)
+      for(let i=-1;i<=1;i++){
+        ctx.fillStyle='#64748b';
+        ctx.beginPath();ctx.arc(i*8,-38,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.strokeStyle='#475569';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(i*8,-38);ctx.lineTo(i*8,-55);ctx.stroke();
+        ctx.strokeStyle=C.outline;ctx.lineWidth=lw;
+      }
+      // Rear turret
+      ctx.fillStyle='#64748b';
+      ctx.beginPath();ctx.arc(0,38,7,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Shield emblem
+      ctx.fillStyle='#fbbf24';ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+      ctx.fillText('\uD83D\uDEE1\uFE0F',0,8);
+      break;
+    }
+    case 'ss_phantom': {
+      // Oval submarine
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();ctx.ellipse(0,0,14,45,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Conning tower
+      ctx.fillStyle='#5b21b6';
+      ctx.beginPath();ctx.ellipse(0,-5,8,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Periscope
+      ctx.strokeStyle='#64748b';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(0,-35);ctx.lineTo(5,-35);ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=lw;
+      // Ghost mark
+      ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='16px sans-serif';ctx.textAlign='center';
+      ctx.fillText('\uD83D\uDC7B',0,2);
+      break;
+    }
+    case 'cv_phoenix': {
+      // Long carrier deck
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-65);ctx.lineTo(18,-50);ctx.lineTo(22,-10);ctx.lineTo(22,40);
+      ctx.lineTo(16,60);ctx.lineTo(-16,60);ctx.lineTo(-22,40);ctx.lineTo(-22,-10);
+      ctx.lineTo(-18,-50);ctx.closePath();ctx.fill();ctx.stroke();
+      // Flight deck lines
+      ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1;ctx.setLineDash([6,4]);
+      ctx.beginPath();ctx.moveTo(0,-55);ctx.lineTo(0,55);ctx.stroke();
+      ctx.setLineDash([]);ctx.strokeStyle=C.outline;ctx.lineWidth=lw;
+      // Island superstructure
+      ctx.fillStyle='#065f46';
+      ctx.beginPath();ctx.roundRect(10,-20,10,25,3);ctx.fill();ctx.stroke();
+      // 3 small planes on deck
+      for(let i=-1;i<=1;i++){
+        const py=-30+i*25;
+        ctx.fillStyle='#94a3b8';
+        ctx.beginPath();ctx.moveTo(-6,py-6);ctx.lineTo(0,py-12);ctx.lineTo(6,py-6);
+        ctx.lineTo(3,py+6);ctx.lineTo(-3,py+6);ctx.closePath();ctx.fill();ctx.stroke();
+      }
+      break;
+    }
+    case 'turtle': {
+      // Turtle ship with spiked roof + ram
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-55);// ram point
+      ctx.lineTo(14,-35);ctx.lineTo(20,-10);ctx.lineTo(20,30);
+      ctx.lineTo(14,48);ctx.lineTo(-14,48);ctx.lineTo(-20,30);ctx.lineTo(-20,-10);
+      ctx.lineTo(-14,-35);ctx.closePath();ctx.fill();ctx.stroke();
+      // Roof (hexagon pattern)
+      ctx.fillStyle='#92400e';
+      ctx.beginPath();ctx.roundRect(-16,-30,32,65,6);ctx.fill();ctx.stroke();
+      // Spikes
+      ctx.fillStyle='#64748b';
+      for(let i=-2;i<=2;i++){
+        for(let s=-1;s<=1;s+=2){
+          ctx.beginPath();
+          ctx.arc(s*14,-20+i*14,3,0,Math.PI*2);ctx.fill();ctx.stroke();
+        }
+      }
+      // Ram
+      ctx.fillStyle='#78350f';
+      ctx.beginPath();ctx.moveTo(0,-58);ctx.lineTo(5,-48);ctx.lineTo(-5,-48);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      // Turtle emblem
+      ctx.fillStyle='#fbbf24';ctx.font='14px sans-serif';ctx.textAlign='center';
+      ctx.fillText('\uD83D\uDC22',0,10);
+      break;
+    }
+    case 'pt_hornet': {
+      // Very small, sleek
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-35);ctx.lineTo(10,-15);ctx.lineTo(12,10);ctx.lineTo(8,28);
+      ctx.lineTo(-8,28);ctx.lineTo(-12,10);ctx.lineTo(-10,-15);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      // Tiny bridge
+      ctx.fillStyle='#155e75';
+      ctx.beginPath();ctx.roundRect(-5,-5,10,12,2);ctx.fill();ctx.stroke();
+      // Torpedo tubes (sides)
+      ctx.fillStyle='#64748b';
+      ctx.beginPath();ctx.roundRect(-14,0,4,12,1);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(10,0,4,12,1);ctx.fill();ctx.stroke();
+      break;
+    }
+    case 'stealth': {
+      // Angular stealth shape
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-50);ctx.lineTo(24,-20);ctx.lineTo(20,15);ctx.lineTo(28,20);
+      ctx.lineTo(16,45);ctx.lineTo(-16,45);ctx.lineTo(-28,20);ctx.lineTo(-20,15);
+      ctx.lineTo(-24,-20);ctx.closePath();ctx.fill();ctx.stroke();
+      // Dark panels
+      ctx.fillStyle='#334155';
+      ctx.beginPath();
+      ctx.moveTo(0,-35);ctx.lineTo(12,-15);ctx.lineTo(8,20);ctx.lineTo(-8,20);
+      ctx.lineTo(-12,-15);ctx.closePath();ctx.fill();ctx.stroke();
+      // Sensor dome
+      ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(0,-10,4,0,Math.PI*2);ctx.fill();ctx.stroke();
+      break;
+    }
+    case 'railgun': {
+      // Ship with one massive gun
+      ctx.fillStyle=ship.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-50);ctx.lineTo(20,-30);ctx.lineTo(24,0);ctx.lineTo(22,35);
+      ctx.lineTo(16,50);ctx.lineTo(-16,50);ctx.lineTo(-22,35);ctx.lineTo(-24,0);
+      ctx.lineTo(-20,-30);ctx.closePath();ctx.fill();ctx.stroke();
+      // Superstructure
+      ctx.fillStyle='#9a3412';
+      ctx.beginPath();ctx.roundRect(-12,5,24,30,4);ctx.fill();ctx.stroke();
+      // Massive railgun
+      ctx.fillStyle='#64748b';
+      ctx.beginPath();ctx.roundRect(-6,-30,12,20,3);ctx.fill();ctx.stroke();
+      // Long barrel
+      ctx.strokeStyle='#374151';ctx.lineWidth=5;
+      ctx.beginPath();ctx.moveTo(0,-30);ctx.lineTo(0,-65);ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=lw;
+      // Charge glow
+      ctx.fillStyle='rgba(14,165,233,0.4)';
+      ctx.beginPath();ctx.arc(0,-30,8,0,Math.PI*2);ctx.fill();
+      // Fire emblem
+      ctx.fillStyle='#fbbf24';ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+      ctx.fillText('\uD83D\uDD25',0,25);
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+// ─── SECTION 1: BUILD SHIP CARDS ───
+(function buildShipCards(){
+  const grid=document.getElementById('shipGrid');
+  SHIPS.forEach((ship,idx)=>{
+    const card=document.createElement('div');
+    card.className='ship-card';
+    card.innerHTML=`
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <canvas id="shipCanvas${idx}" width="560" height="400"></canvas>
+      <div class="ship-info">
+        <div class="ship-name"><span class="icon">${ship.icon}</span>${ship.name}</div>
+        <span class="ship-role role-${ship.role}">${ship.roleName}</span>
+        <div class="ship-desc">${ship.desc}</div>
+        <div class="stat-bars">
+          <div class="stat-row stat-hp"><span class="stat-label">HP</span><div class="stat-track"><div class="stat-fill" style="width:${ship.hp}%;background:linear-gradient(90deg,#22c55e,#4ade80)"></div></div></div>
+          <div class="stat-row stat-spd"><span class="stat-label">SPD</span><div class="stat-track"><div class="stat-fill" style="width:${ship.spd}%;background:linear-gradient(90deg,#0ea5e9,#38bdf8)"></div></div></div>
+          <div class="stat-row stat-atk"><span class="stat-label">ATK</span><div class="stat-track"><div class="stat-fill" style="width:${ship.atk}%;background:linear-gradient(90deg,#f97316,#fb923c)"></div></div></div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+
+    const cv=card.querySelector('canvas');
+    const ctx=cv.getContext('2d');
+    drawSea(ctx,cv.width,cv.height);
+    drawShipTopDown(ctx,ship,cv.width/2,cv.height/2,2.4);
+    // Draw wake
+    ctx.globalAlpha=0.25;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    for(let s=-1;s<=1;s+=2){
+      ctx.beginPath();
+      for(let i=0;i<80;i++){
+        const x=cv.width/2+s*(10+i*0.4);
+        const y=cv.height/2+50+i*1.2+Math.sin(i*0.2)*3;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  });
+})();
+
+// ─── ISLAND DRAWING ───
+function drawIsland(ctx,type,w,h){
+  drawSea(ctx,w,h);
+
+  const cx=w/2, cy=h/2;
+
+  switch(type){
+    case 'tropical': {
+      // Sandy beach
+      ctx.fillStyle='#fde68a';ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      ctx.beginPath();
+      ctx.ellipse(cx,cy+10,90,60,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Green grass
+      ctx.fillStyle='#22c55e';
+      ctx.beginPath();ctx.ellipse(cx-5,cy,60,40,-0.1,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Hut
+      ctx.fillStyle='#92400e';
+      ctx.beginPath();ctx.roundRect(cx+15,cy-10,22,18,2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#dc2626';
+      ctx.beginPath();ctx.moveTo(cx+10,cy-10);ctx.lineTo(cx+26,cy-25);ctx.lineTo(cx+42,cy-10);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      // Palm trees
+      for(let p of [{x:cx-35,y:cy-15},{x:cx-15,y:cy-30}]){
+        ctx.strokeStyle='#78350f';ctx.lineWidth=5;
+        ctx.beginPath();ctx.moveTo(p.x,p.y+30);
+        ctx.quadraticCurveTo(p.x-5,p.y+10,p.x+3,p.y);ctx.stroke();
+        ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+        // Leaves
+        ctx.fillStyle='#15803d';
+        for(let a=0;a<5;a++){
+          const ang=-Math.PI/2+a*Math.PI/3-Math.PI/3;
+          ctx.beginPath();ctx.ellipse(p.x+3+Math.cos(ang)*18,p.y+Math.sin(ang)*18,20,6,ang,0,Math.PI*2);
+          ctx.fill();ctx.stroke();
+        }
+        // Coconuts
+        ctx.fillStyle='#92400e';
+        ctx.beginPath();ctx.arc(p.x+3,p.y+2,3,0,Math.PI*2);ctx.fill();
+      }
+      break;
+    }
+    case 'volcanic': {
+      // Dark rock
+      ctx.fillStyle='#44403c';ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      ctx.beginPath();
+      ctx.ellipse(cx,cy+15,85,55,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Mountain
+      ctx.fillStyle='#57534e';
+      ctx.beginPath();ctx.moveTo(cx,cy-55);ctx.lineTo(cx+50,cy+20);ctx.lineTo(cx-50,cy+20);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      // Crater
+      ctx.fillStyle='#991b1b';
+      ctx.beginPath();ctx.ellipse(cx,cy-45,15,8,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Lava glow
+      ctx.fillStyle='#f97316';
+      ctx.beginPath();ctx.ellipse(cx,cy-45,10,5,0,0,Math.PI*2);ctx.fill();
+      // Lava flow
+      ctx.strokeStyle='#ef4444';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(cx+5,cy-40);ctx.quadraticCurveTo(cx+20,cy-10,cx+30,cy+15);ctx.stroke();
+      ctx.strokeStyle='#f97316';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(cx+5,cy-40);ctx.quadraticCurveTo(cx+20,cy-10,cx+30,cy+15);ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      // Smoke puffs
+      ctx.fillStyle='rgba(120,113,108,0.5)';
+      for(let i=0;i<4;i++){
+        ctx.beginPath();ctx.arc(cx-5+i*4,cy-55-i*12,8+i*3,0,Math.PI*2);ctx.fill();
+      }
+      break;
+    }
+    case 'fortress': {
+      // Stone base
+      ctx.fillStyle='#78716c';ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      ctx.beginPath();
+      ctx.ellipse(cx,cy+10,80,55,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Stone walls
+      ctx.fillStyle='#a8a29e';
+      ctx.beginPath();ctx.roundRect(cx-50,cy-30,100,55,4);ctx.fill();ctx.stroke();
+      // Battlements
+      for(let i=0;i<6;i++){
+        ctx.fillStyle='#a8a29e';
+        ctx.beginPath();ctx.rect(cx-48+i*18,cy-38,10,10);ctx.fill();ctx.stroke();
+      }
+      // Cannons
+      ctx.fillStyle='#44403c';
+      ctx.beginPath();ctx.arc(cx-30,cy-5,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#44403c';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(cx-30,cy-5);ctx.lineTo(cx-50,cy-5);ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      ctx.fillStyle='#44403c';
+      ctx.beginPath();ctx.arc(cx+30,cy-5,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#44403c';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(cx+30,cy-5);ctx.lineTo(cx+50,cy-5);ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      // Flag
+      ctx.strokeStyle='#78716c';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(cx,cy-30);ctx.lineTo(cx,cy-65);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(cx,cy-65);ctx.lineTo(cx+18,cy-57);ctx.lineTo(cx,cy-49);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      break;
+    }
+    case 'iceberg': {
+      // Ice base in water
+      ctx.fillStyle='rgba(147,197,253,0.3)';ctx.strokeStyle=C.outline;ctx.lineWidth=4;
+      ctx.beginPath();ctx.ellipse(cx,cy+25,100,50,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Main iceberg
+      ctx.fillStyle='#e0f2fe';
+      ctx.beginPath();
+      ctx.moveTo(cx-10,cy-60);ctx.lineTo(cx+30,cy-40);ctx.lineTo(cx+50,cy);
+      ctx.lineTo(cx+40,cy+30);ctx.lineTo(cx-45,cy+30);ctx.lineTo(-55+cx,cy-5);
+      ctx.lineTo(cx-30,cy-45);ctx.closePath();ctx.fill();ctx.stroke();
+      // Blue ice facet
+      ctx.fillStyle='#7dd3fc';
+      ctx.beginPath();ctx.moveTo(cx+30,cy-40);ctx.lineTo(cx+50,cy);ctx.lineTo(cx+20,cy+10);
+      ctx.lineTo(cx+10,cy-20);ctx.closePath();ctx.fill();ctx.stroke();
+      // Deeper blue
+      ctx.fillStyle='#38bdf8';
+      ctx.beginPath();ctx.moveTo(cx+50,cy);ctx.lineTo(cx+40,cy+30);ctx.lineTo(cx+20,cy+10);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      // Penguin
+      ctx.fillStyle='#1e293b';
+      ctx.beginPath();ctx.ellipse(cx-20,cy+5,7,10,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.ellipse(cx-20,cy+7,4,7,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#f97316';
+      ctx.beginPath();ctx.moveTo(cx-20,cy+1);ctx.lineTo(cx-17,cy+3);ctx.lineTo(cx-23,cy+3);ctx.closePath();ctx.fill();
+      // Eyes
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx-18,cy,2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx-18,cy,1,0,Math.PI*2);ctx.fill();
+      break;
+    }
+  }
+}
+
+// ─── SECTION 2: BUILD ISLAND CARDS ───
+(function buildIslandCards(){
+  const grid=document.getElementById('islandGrid');
+  const islands=[
+    {type:'tropical',name:'Tropical Island',desc:'Palm trees, sandy beach, grass, and a small hut. The classic map centerpiece.'},
+    {type:'volcanic',name:'Volcanic Island',desc:'Smoking crater, lava flows, and dark rock. Dangerous terrain with hazards.'},
+    {type:'fortress',name:'Fortress Island',desc:'Stone walls, cannons, and a neutral flag. Control point for objectives.'},
+    {type:'iceberg',name:'Iceberg Island',desc:'White ice, blue facets, and a lone penguin. Cold-water map variety.'}
+  ];
+  islands.forEach((isl,idx)=>{
+    const card=document.createElement('div');
+    card.className='island-card';
+    card.innerHTML=`
+      <label class="use-check"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <canvas id="islCanvas${idx}" width="560" height="520"></canvas>
+      <div class="island-info">
+        <div class="island-name">${isl.name}</div>
+        <div class="island-desc">${isl.desc}</div>
+      </div>`;
+    grid.appendChild(card);
+    const cv=card.querySelector('canvas');
+    drawIsland(cv.getContext('2d'),isl.type,cv.width,cv.height);
+  });
+})();
+
+// ─── SECTION 3: EFFECTS (animated) ───
+(function buildEffects(){
+  const grid=document.getElementById('fxGrid');
+  const effects=[
+    {name:'Shell Explosion',tag:'BOOM',fn:drawFxExplosion},
+    {name:'Torpedo Water Column',tag:'SPLASH',fn:drawFxWaterColumn},
+    {name:'Laser Beam',tag:'ZAP',fn:drawFxLaser},
+    {name:'Aircraft Sortie',tag:'AIR',fn:drawFxAircraft},
+    {name:'Ram Charge',tag:'CRASH',fn:drawFxRam},
+    {name:'Nuclear Blast',tag:'NUKE',fn:drawFxNuke},
+    {name:'Dive Submerge',tag:'DIVE',fn:drawFxDive},
+    {name:'Ship Sinking',tag:'SINK',fn:drawFxSink}
+  ];
+
+  const fxCanvases=[];
+
+  effects.forEach((fx,idx)=>{
+    const card=document.createElement('div');
+    card.className='fx-card';
+    card.innerHTML=`
+      <label class="use-check" style="top:auto;bottom:48px"><input type="checkbox" checked><span class="box">&#10003;</span><span>Use</span></label>
+      <canvas id="fxCanvas${idx}" width="480" height="400"></canvas>
+      <div class="fx-label">${fx.name}<span class="tag">${fx.tag}</span></div>`;
+    grid.appendChild(card);
+    const cv=card.querySelector('canvas');
+    fxCanvases.push({canvas:cv,ctx:cv.getContext('2d'),fn:fx.fn});
+  });
+
+  // Animate all effects
+  let t=0;
+  function animateFx(){
+    t+=0.016;
+    fxCanvases.forEach(fc=>{
+      fc.ctx.clearRect(0,0,fc.canvas.width,fc.canvas.height);
+      fc.fn(fc.ctx,fc.canvas.width,fc.canvas.height,t);
+    });
+    requestAnimationFrame(animateFx);
+  }
+  animateFx();
+})();
+
+function drawFxExplosion(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const cx=w/2,cy=h/2;
+  const phase=(t%2)/2;// 0..1 loop
+  const size=30+phase*60;
+  const alpha=1-phase*0.8;
+
+  // Shockwave ring
+  ctx.globalAlpha=alpha*0.4;
+  ctx.strokeStyle='#fff';ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(cx,cy,size*1.5,0,Math.PI*2);ctx.stroke();
+
+  // Fire star
+  ctx.globalAlpha=alpha;
+  const spikes=8;
+  ctx.fillStyle=C.expOrange;
+  ctx.beginPath();
+  for(let i=0;i<spikes*2;i++){
+    const ang=i*Math.PI/spikes-Math.PI/2+t*0.5;
+    const r=i%2===0?size:size*0.5;
+    const x=cx+Math.cos(ang)*r,y=cy+Math.sin(ang)*r;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();ctx.fill();
+
+  // Inner yellow
+  ctx.fillStyle=C.expYellow;
+  ctx.beginPath();
+  for(let i=0;i<spikes*2;i++){
+    const ang=i*Math.PI/spikes-Math.PI/2+t*0.8;
+    const r=i%2===0?size*0.6:size*0.3;
+    const x=cx+Math.cos(ang)*r,y=cy+Math.sin(ang)*r;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();ctx.fill();
+
+  // White center
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(cx,cy,size*0.2,0,Math.PI*2);ctx.fill();
+
+  // Smoke puffs
+  ctx.globalAlpha=alpha*0.6;
+  ctx.fillStyle='rgba(30,41,59,0.7)';
+  for(let i=0;i<6;i++){
+    const ang=i*Math.PI/3+t;
+    const dist=size*0.8+phase*30;
+    ctx.beginPath();ctx.arc(cx+Math.cos(ang)*dist,cy+Math.sin(ang)*dist-phase*20,12+phase*8,0,Math.PI*2);ctx.fill();
+  }
+
+  // "BOOM" text
+  if(phase<0.4){
+    ctx.globalAlpha=1-phase/0.4;
+    ctx.fillStyle='#fff';ctx.font='bold 32px sans-serif';ctx.textAlign='center';
+    ctx.fillText('BOOM!',cx,cy-size-20);
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawFxWaterColumn(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const cx=w/2,cy=h/2;
+  const phase=(t%1.8)/1.8;
+  const columnH=phase<0.5?phase*2*140:140-(phase-0.5)*2*100;
+  const alpha=phase<0.8?1:(1-(phase-0.8)/0.2);
+
+  ctx.globalAlpha=alpha;
+  // Water column
+  const grd=ctx.createLinearGradient(cx,cy,cx,cy-columnH);
+  grd.addColorStop(0,'rgba(14,165,233,0.8)');grd.addColorStop(0.5,'rgba(255,255,255,0.9)');grd.addColorStop(1,'rgba(255,255,255,0.3)');
+  ctx.fillStyle=grd;
+  ctx.beginPath();
+  ctx.moveTo(cx-20,cy);
+  ctx.quadraticCurveTo(cx-25,cy-columnH*0.5,cx-10,cy-columnH);
+  ctx.quadraticCurveTo(cx,cy-columnH-15,cx+10,cy-columnH);
+  ctx.quadraticCurveTo(cx+25,cy-columnH*0.5,cx+20,cy);
+  ctx.closePath();ctx.fill();
+
+  // Droplets
+  for(let i=0;i<12;i++){
+    const ang=Math.random()*Math.PI*2;
+    const dist=20+phase*60;
+    const dy=phase*80;
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(cx+Math.cos(ang+i)*dist,cy-columnH*0.5+Math.sin(i*1.3)*dy,2+Math.random()*3,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  // Base splash ring
+  ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(cx,cy+5,30+phase*30,10+phase*10,0,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+function drawFxLaser(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const phase=(t%1.2)/1.2;
+  const alpha=phase<0.3?phase/0.3:phase<0.7?1:(1-(phase-0.7)/0.3);
+
+  ctx.globalAlpha=alpha;
+  // Beam
+  ctx.strokeStyle='rgba(14,165,233,0.4)';ctx.lineWidth=20;
+  ctx.beginPath();ctx.moveTo(40,h*0.7);ctx.lineTo(w-40,h*0.3);ctx.stroke();
+  ctx.strokeStyle='rgba(56,189,248,0.6)';ctx.lineWidth=10;
+  ctx.beginPath();ctx.moveTo(40,h*0.7);ctx.lineTo(w-40,h*0.3);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(40,h*0.7);ctx.lineTo(w-40,h*0.3);ctx.stroke();
+
+  // Impact flash
+  if(phase>0.2&&phase<0.8){
+    const fi=(phase-0.2)/0.6;
+    const fs=20+fi*30;
+    ctx.fillStyle='rgba(255,255,255,'+(0.8-fi*0.6)+')';
+    ctx.beginPath();ctx.arc(w-40,h*0.3,fs,0,Math.PI*2);ctx.fill();
+  }
+
+  // Source glow
+  ctx.fillStyle='rgba(14,165,233,0.4)';
+  ctx.beginPath();ctx.arc(40,h*0.7,15+Math.sin(t*10)*5,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+function drawFxAircraft(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const phase=(t%3)/3;
+
+  // 3 planes flying across
+  for(let i=0;i<3;i++){
+    const pp=(phase+i*0.15)%1;
+    const px=pp*w*1.2-w*0.1;
+    const py=h*0.3+i*40+Math.sin(pp*Math.PI*4)*10;
+
+    ctx.save();ctx.translate(px,py);ctx.rotate(-0.2);
+    // Body
+    ctx.fillStyle='#94a3b8';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-5,-4);ctx.lineTo(-15,0);
+    ctx.lineTo(-5,4);ctx.closePath();ctx.fill();ctx.stroke();
+    // Wings
+    ctx.beginPath();ctx.moveTo(2,-2);ctx.lineTo(0,-14);ctx.lineTo(-8,-2);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(2,2);ctx.lineTo(0,14);ctx.lineTo(-8,2);ctx.closePath();ctx.fill();ctx.stroke();
+
+    // Gunfire flashes
+    if(Math.sin(t*20+i*3)>0.5){
+      ctx.fillStyle='#fbbf24';ctx.globalAlpha=0.8;
+      ctx.beginPath();ctx.arc(18,0,3,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.restore();
+  }
+}
+
+function drawFxRam(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const cx=w/2,cy=h/2;
+  const phase=(t%2)/2;
+
+  // Shockwave rings
+  for(let i=0;i<3;i++){
+    const rp=(phase+i*0.15)%1;
+    ctx.globalAlpha=(1-rp)*0.5;
+    ctx.strokeStyle='#fff';ctx.lineWidth=4-rp*3;
+    ctx.beginPath();ctx.arc(cx,cy,20+rp*80,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+
+  // Wood debris
+  ctx.fillStyle='#92400e';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  for(let i=0;i<8;i++){
+    const ang=i*Math.PI/4+t*0.5;
+    const dist=phase*60;
+    const rot=t*3+i;
+    ctx.save();
+    ctx.translate(cx+Math.cos(ang)*dist,cy+Math.sin(ang)*dist-phase*30);
+    ctx.rotate(rot);
+    ctx.beginPath();ctx.rect(-6,-2,12,4);ctx.fill();ctx.stroke();
+    ctx.restore();
+  }
+
+  // Water splash
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  for(let i=0;i<10;i++){
+    const ang=i*Math.PI*2/10;
+    const dist=20+phase*50;
+    ctx.beginPath();ctx.arc(cx+Math.cos(ang)*dist,cy+Math.sin(ang)*dist,3+Math.random()*4,0,Math.PI*2);ctx.fill();
+  }
+
+  // Impact text
+  if(phase<0.4){
+    ctx.globalAlpha=1-phase/0.4;
+    ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
+    ctx.fillText('CRASH!',cx,cy-50);
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawFxNuke(ctx,w,h,t){
+  const phase=(t%4)/4;
+
+  // Flash
+  if(phase<0.1){
+    ctx.fillStyle=`rgba(255,255,255,${1-phase/0.1})`;
+    ctx.fillRect(0,0,w,h);return;
+  }
+  drawSea(ctx,w,h,t);
+
+  const cx=w/2,cy=h*0.6;
+  const mp=Math.min(1,(phase-0.1)/0.5);
+
+  // Stem
+  const stemH=mp*120;
+  const grd=ctx.createLinearGradient(cx,cy,cx,cy-stemH);
+  grd.addColorStop(0,C.expOrange);grd.addColorStop(1,'rgba(120,113,108,0.8)');
+  ctx.fillStyle=grd;
+  ctx.beginPath();
+  ctx.moveTo(cx-15,cy);ctx.lineTo(cx-10-mp*5,cy-stemH);
+  ctx.lineTo(cx+10+mp*5,cy-stemH);ctx.lineTo(cx+15,cy);ctx.closePath();ctx.fill();
+
+  // Mushroom cap
+  if(mp>0.3){
+    const capP=(mp-0.3)/0.7;
+    const capR=30+capP*50;
+    const capY=cy-stemH-capR*0.5;
+    ctx.fillStyle='rgba(120,113,108,0.8)';
+    ctx.beginPath();ctx.ellipse(cx,capY,capR,capR*0.6,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(249,115,22,0.4)';
+    ctx.beginPath();ctx.ellipse(cx,capY+5,capR*0.6,capR*0.35,0,0,Math.PI*2);ctx.fill();
+  }
+
+  // Shockwave
+  if(mp>0.2){
+    const sr=(mp-0.2)*200;
+    ctx.globalAlpha=Math.max(0,0.5-mp*0.4);
+    ctx.strokeStyle='#fff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(cx,cy+10,sr,sr*0.3,0,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+
+  // Base fire
+  ctx.fillStyle='rgba(249,115,22,0.6)';
+  ctx.beginPath();ctx.ellipse(cx,cy+5,40+mp*20,15,0,0,Math.PI*2);ctx.fill();
+}
+
+function drawFxDive(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const cx=w/2,cy=h/2;
+  const phase=(t%2.5)/2.5;
+
+  // Ship sinking down
+  if(phase<0.6){
+    const sp=phase/0.6;
+    ctx.globalAlpha=1-sp;
+    drawShipTopDown(ctx,SHIPS[2],cx,cy+sp*30,1.5);
+    ctx.globalAlpha=1;
+  }
+
+  // Vortex/whirlpool
+  ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=2;
+  for(let i=0;i<4;i++){
+    const rp=(phase+i*0.25)%1;
+    const r=10+rp*50;
+    ctx.globalAlpha=(1-rp)*0.5;
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,t*2+i,t*2+i+Math.PI*1.5);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+
+  // Bubbles
+  for(let i=0;i<8;i++){
+    const bp=(phase+i*0.12)%1;
+    const bx=cx+Math.sin(i*2+t)*20;
+    const by=cy-bp*60;
+    ctx.fillStyle=`rgba(255,255,255,${(1-bp)*0.5})`;
+    ctx.beginPath();ctx.arc(bx,by,3+i*0.5,0,Math.PI*2);ctx.fill();
+  }
+}
+
+function drawFxSink(ctx,w,h,t){
+  drawSea(ctx,w,h,t);
+  const cx=w/2,cy=h/2;
+  const phase=(t%3.5)/3.5;
+
+  // Tilting sinking ship
+  const tilt=phase*0.8;
+  const sinkY=phase*40;
+  ctx.save();
+  ctx.translate(cx,cy+sinkY);ctx.rotate(tilt);
+  ctx.globalAlpha=Math.max(0,1-phase*0.8);
+  // Simple ship shape
+  ctx.fillStyle='#64748b';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(0,-35);ctx.lineTo(18,-15);ctx.lineTo(20,20);ctx.lineTo(-20,20);ctx.lineTo(-18,-15);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha=1;
+
+  // Fire on ship
+  if(phase<0.7){
+    for(let i=0;i<3;i++){
+      const fx=cx-10+i*10+Math.sin(t*5+i)*5;
+      const fy=cy+sinkY-20+Math.sin(t*8+i*2)*5;
+      ctx.fillStyle=i%2===0?C.expOrange:C.expYellow;
+      ctx.beginPath();ctx.arc(fx,fy,5+Math.sin(t*10)*2,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  // Black smoke
+  ctx.fillStyle='rgba(30,41,59,0.6)';
+  for(let i=0;i<5;i++){
+    const sp=(phase+i*0.08)%1;
+    const sx=cx+Math.sin(i+t)*15;
+    const sy=cy-30-sp*80;
+    ctx.beginPath();ctx.arc(sx,sy,8+sp*12,0,Math.PI*2);ctx.fill();
+  }
+
+  // Bubbles rising
+  for(let i=0;i<6;i++){
+    const bp=(phase*2+i*0.15)%1;
+    ctx.fillStyle=`rgba(255,255,255,${(1-bp)*0.4})`;
+    ctx.beginPath();ctx.arc(cx+Math.sin(i*3)*20,cy+20-bp*50,2+i*0.5,0,Math.PI*2);ctx.fill();
+  }
+}
+
+// ─── SECTION 4: UI INTERACTIVITY ───
+
+// Skill button icons
+(function drawSkillIcons(){
+  // Icon 1: Cannon
+  const c1=document.getElementById('skillIcon1');
+  if(c1){
+    const ctx=c1.getContext('2d');
+    ctx.translate(42,42);
+    ctx.fillStyle='#f97316';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(-12,-20,24,28,4);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#64748b';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(0,-38);ctx.stroke();
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(0,-38,4,0,Math.PI*2);ctx.fill();
+  }
+  // Icon 2: Torpedo
+  const c2=document.getElementById('skillIcon2');
+  if(c2){
+    const ctx=c2.getContext('2d');
+    ctx.translate(42,42);
+    ctx.fillStyle='#64748b';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(0,0,8,22,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ef4444';ctx.beginPath();ctx.ellipse(0,-16,6,6,0,0,Math.PI);ctx.fill();
+    ctx.fillStyle='#64748b';
+    ctx.beginPath();ctx.moveTo(-10,16);ctx.lineTo(0,12);ctx.lineTo(10,16);ctx.lineTo(0,22);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  // Icon 3: Star burst (special)
+  const c3=document.getElementById('skillIcon3');
+  if(c3){
+    const ctx=c3.getContext('2d');
+    ctx.translate(42,42);
+    ctx.fillStyle='#a855f7';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3-Math.PI/2;
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(a-0.2)*22,Math.sin(a-0.2)*22);
+      ctx.lineTo(Math.cos(a)*10,Math.sin(a)*10);
+      ctx.lineTo(Math.cos(a+0.2)*22,Math.sin(a+0.2)*22);
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();
+  }
+})();
+
+// Cooldown ring animation on skill 2
+(function animateCooldown(){
+  const btn=document.querySelectorAll('.skill-btn')[1];
+  if(!btn)return;
+  let cdProgress=0;
+  const cv=document.createElement('canvas');
+  cv.width=84;cv.height=84;
+  cv.style.cssText='position:absolute;inset:0;border-radius:50%;pointer-events:none';
+  btn.style.position='relative';
+  btn.appendChild(cv);
+  function draw(){
+    cdProgress=(cdProgress+0.003)%1;
+    const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,84,84);
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(42,42);
+    ctx.arc(42,42,42,-Math.PI/2,-Math.PI/2+(1-cdProgress)*Math.PI*2,false);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(Math.ceil((1-cdProgress)*8)+'s',42,42);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Capture ring animation
+(function animateCapRing(){
+  const cv=document.getElementById('capRingCanvas');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  let prog=0;
+  function draw(){
+    prog=(prog+0.002)%1;
+    ctx.clearRect(0,0,200,200);
+    // Background ring
+    ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=14;
+    ctx.beginPath();ctx.arc(100,100,80,0,Math.PI*2);ctx.stroke();
+    // Progress
+    ctx.strokeStyle=prog>0.5?C.blueTeam:C.gold;ctx.lineWidth=14;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(100,100,80,-Math.PI/2,-Math.PI/2+prog*Math.PI*2);ctx.stroke();
+    // Icon in center
+    ctx.fillStyle='rgba(255,255,255,0.1)';
+    ctx.beginPath();ctx.arc(100,100,50,0,Math.PI*2);ctx.fill();
+    document.getElementById('capLabel').textContent=Math.round(prog*100)+'%';
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Timer countdown
+(function animateTimer(){
+  let sec=312;
+  setInterval(()=>{
+    sec=(sec-1+600)%600;
+    const m=Math.floor(sec/60),s=sec%60;
+    const el=document.getElementById('timerDisplay');
+    if(el)el.textContent=m+':'+(s<10?'0':'')+s;
+  },1000);
+})();
+
+// Minimap
+(function drawMinimap(){
+  const cv=document.getElementById('minimapCanvas');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  let t=0;
+  function draw(){
+    t+=0.016;
+    ctx.clearRect(0,0,400,400);
+    // Sea bg
+    ctx.fillStyle='#0c3155';ctx.fillRect(0,0,400,400);
+
+    // Grid
+    ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+    for(let i=0;i<10;i++){
+      ctx.beginPath();ctx.moveTo(i*40,0);ctx.lineTo(i*40,400);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,i*40);ctx.lineTo(400,i*40);ctx.stroke();
+    }
+
+    // Islands (green dots)
+    ctx.fillStyle='#22c55e';
+    [[120,100],[280,300]].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],12,0,Math.PI*2);ctx.fill()});
+
+    // Capture point (gold)
+    ctx.fillStyle=C.gold;
+    ctx.beginPath();ctx.arc(200,200,8,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(245,158,11,0.3)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(200,200,14+Math.sin(t*3)*3,0,Math.PI*2);ctx.stroke();
+
+    // Blue ships
+    ctx.fillStyle=C.blueTeam;
+    [[80,250],[140,320],[100,180]].forEach(p=>{
+      ctx.beginPath();ctx.arc(p[0]+Math.sin(t+p[1])*3,p[1]+Math.cos(t+p[0])*3,6,0,Math.PI*2);ctx.fill();
+    });
+
+    // Red ships
+    ctx.fillStyle=C.redTeam;
+    [[320,80],[280,150],[340,200]].forEach(p=>{
+      ctx.beginPath();ctx.arc(p[0]+Math.sin(t+p[1])*3,p[1]+Math.cos(t+p[0])*3,6,0,Math.PI*2);ctx.fill();
+    });
+
+    // Player indicator
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(80,250,10,0,Math.PI*2);ctx.stroke();
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Ship select cards
+(function buildShipSelect(){
+  const wrap=document.getElementById('shipSelectWrap');
+  SHIPS.slice(0,5).forEach((ship,idx)=>{
+    const card=document.createElement('div');
+    card.className='ship-select'+(idx===0?' selected':'');
+    card.innerHTML=`<canvas width="280" height="160"></canvas><div class="ss-name">${ship.icon} ${ship.name}</div><div class="ss-role">${ship.roleName}</div>`;
+    card.onclick=()=>{
+      wrap.querySelectorAll('.ship-select').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+    };
+    wrap.appendChild(card);
+    const cv=card.querySelector('canvas');
+    const ctx=cv.getContext('2d');
+    drawSea(ctx,cv.width,cv.height);
+    drawShipTopDown(ctx,ship,cv.width/2,cv.height/2,1.3);
+  });
+})();
+
+// ─── SECTION 5: WEAPON ICONS ───
+(function buildWeapons(){
+  const grid=document.getElementById('weaponGrid');
+  const weapons=[
+    {group:'Close Range',bg:'#f97316',items:[
+      {name:'Shotgun',fn:drawWpnShotgun},{name:'Flamethrower',fn:drawWpnFlame},
+      {name:'Harpoon',fn:drawWpnHarpoon},{name:'Ram Hammer',fn:drawWpnHammer}
+    ]},
+    {group:'Mid Range',bg:'#2563eb',items:[
+      {name:'Autocannon',fn:drawWpnAutocannon},{name:'Laser',fn:drawWpnLaserIcon},
+      {name:'Drone',fn:drawWpnDrone},{name:'Plasma',fn:drawWpnPlasma}
+    ]},
+    {group:'Long Range',bg:'#22c55e',items:[
+      {name:'Howitzer',fn:drawWpnHowitzer},{name:'Sniper',fn:drawWpnSniper},
+      {name:'Cruise Missile',fn:drawWpnMissile},{name:'Cluster Bomb',fn:drawWpnCluster}
+    ]}
+  ];
+
+  weapons.forEach(wg=>{
+    const title=document.createElement('div');
+    title.className='weapon-group-title';title.textContent=wg.group;
+    grid.appendChild(title);
+
+    wg.items.forEach(wp=>{
+      const div=document.createElement('div');
+      div.className='weapon-icon';
+      div.style.borderColor=wg.bg;
+      div.innerHTML=`<canvas width="96" height="96"></canvas><div class="wname">${wp.name}</div>
+        <label class="use-check" style="position:static;padding:2px 6px;margin-top:2px"><input type="checkbox" checked><span class="box" style="width:14px;height:14px;font-size:10px">&#10003;</span><span style="font-size:10px">Use</span></label>`;
+      grid.appendChild(div);
+
+      const cv=div.querySelector('canvas');
+      const ctx=cv.getContext('2d');
+      // Background
+      ctx.fillStyle=wg.bg+'22';ctx.beginPath();ctx.roundRect(4,4,88,88,12);ctx.fill();
+      ctx.strokeStyle=wg.bg;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(4,4,88,88,12);ctx.stroke();
+      wp.fn(ctx,48,48);
+    });
+  });
+})();
+
+// Weapon drawing functions — each draws centered at (cx, cy) on a 96x96 canvas
+function drawWpnShotgun(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#78350f';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  // Stock
+  ctx.beginPath();ctx.roundRect(-18,2,16,6,2);ctx.fill();ctx.stroke();
+  // Barrel (double)
+  ctx.fillStyle='#64748b';
+  ctx.beginPath();ctx.roundRect(-2,-4,24,4,1);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.roundRect(-2,2,24,4,1);ctx.fill();ctx.stroke();
+  // Muzzle flash
+  ctx.fillStyle=C.expOrange;ctx.globalAlpha=0.6;
+  ctx.beginPath();ctx.arc(24,1,6,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;ctx.restore();
+}
+function drawWpnFlame(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#64748b';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(-16,-3,20,6,2);ctx.fill();ctx.stroke();
+  // Flame
+  const cols=[C.expOrange,C.expYellow,'#fff'];
+  for(let i=2;i>=0;i--){
+    ctx.fillStyle=cols[i];ctx.globalAlpha=0.7+i*0.1;
+    ctx.beginPath();ctx.ellipse(8+i*4,0,10-i*3,8-i*2,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;ctx.restore();
+}
+function drawWpnHarpoon(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.strokeStyle='#64748b';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(12,0);ctx.stroke();
+  ctx.fillStyle='#94a3b8';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(12,-6);ctx.lineTo(22,0);ctx.lineTo(12,6);ctx.lineTo(14,0);ctx.closePath();ctx.fill();ctx.stroke();
+  // Barbs
+  ctx.beginPath();ctx.moveTo(16,-4);ctx.lineTo(10,-8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(10,8);ctx.stroke();
+  ctx.restore();
+}
+function drawWpnHammer(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#78350f';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(-2,-16,4,32,1);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#64748b';
+  ctx.beginPath();ctx.roundRect(-12,-20,24,10,3);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawWpnAutocannon(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#64748b';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  // Multi barrels
+  for(let i=-1;i<=1;i++){
+    ctx.beginPath();ctx.roundRect(-6,i*5-1,26,3,1);ctx.fill();ctx.stroke();
+  }
+  // Body
+  ctx.fillStyle='#475569';
+  ctx.beginPath();ctx.roundRect(-14,-6,12,12,3);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawWpnLaserIcon(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#1e3a5f';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(-14,-5,16,10,3);ctx.fill();ctx.stroke();
+  // Beam
+  ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(22,0);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(22,0);ctx.stroke();
+  // Glow
+  ctx.fillStyle='rgba(56,189,248,0.3)';
+  ctx.beginPath();ctx.arc(22,0,6,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawWpnDrone(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#94a3b8';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(0,0,8,5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // Rotors
+  for(let a of [-1,1]){
+    ctx.strokeStyle='#475569';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(a*8,0);ctx.lineTo(a*16,-6);ctx.stroke();
+    ctx.fillStyle='rgba(148,163,184,0.5)';
+    ctx.beginPath();ctx.ellipse(a*16,-6,6,2,a*0.3,0,Math.PI*2);ctx.fill();
+  }
+  // Eye
+  ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(4,0,2,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawWpnPlasma(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#7c3aed';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(-14,-5,16,10,3);ctx.fill();ctx.stroke();
+  // Plasma ball
+  ctx.fillStyle='rgba(168,85,247,0.4)';
+  ctx.beginPath();ctx.arc(12,0,10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#d8b4fe';
+  ctx.beginPath();ctx.arc(12,0,5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(12,0,2,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawWpnHowitzer(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#64748b';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  // Base
+  ctx.beginPath();ctx.roundRect(-10,2,20,8,3);ctx.fill();ctx.stroke();
+  // Barrel (angled up)
+  ctx.save();ctx.rotate(-0.6);
+  ctx.beginPath();ctx.roundRect(-4,-4,28,6,2);ctx.fill();ctx.stroke();
+  ctx.restore();
+  // Recoil pad
+  ctx.fillStyle='#475569';
+  ctx.beginPath();ctx.roundRect(-14,0,8,12,2);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawWpnSniper(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#475569';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  // Long barrel
+  ctx.beginPath();ctx.roundRect(-20,-2,40,4,1);ctx.fill();ctx.stroke();
+  // Scope
+  ctx.fillStyle='#1e3a5f';
+  ctx.beginPath();ctx.roundRect(-2,-10,8,8,2);ctx.fill();ctx.stroke();
+  // Scope lens
+  ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(2,-6,2,0,Math.PI*2);ctx.fill();
+  // Stock
+  ctx.fillStyle='#78350f';
+  ctx.beginPath();ctx.roundRect(-22,0,10,5,1);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawWpnMissile(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle='#64748b';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  // Body
+  ctx.beginPath();ctx.roundRect(-16,-3,28,6,3);ctx.fill();ctx.stroke();
+  // Nose
+  ctx.fillStyle='#ef4444';
+  ctx.beginPath();ctx.moveTo(12,-3);ctx.lineTo(20,0);ctx.lineTo(12,3);ctx.closePath();ctx.fill();ctx.stroke();
+  // Fins
+  ctx.fillStyle='#475569';
+  ctx.beginPath();ctx.moveTo(-14,-3);ctx.lineTo(-20,-10);ctx.lineTo(-10,-3);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-14,3);ctx.lineTo(-20,10);ctx.lineTo(-10,3);ctx.closePath();ctx.fill();ctx.stroke();
+  // Exhaust
+  ctx.fillStyle=C.expOrange;ctx.globalAlpha=0.6;
+  ctx.beginPath();ctx.ellipse(-18,0,6,3,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;ctx.restore();
+}
+function drawWpnCluster(ctx,cx,cy){
+  ctx.save();ctx.translate(cx,cy);
+  // Container
+  ctx.fillStyle='#475569';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(-10,-10,20,20,4);ctx.fill();ctx.stroke();
+  // Small bombs inside
+  const cols=['#ef4444','#f97316','#eab308','#ef4444'];
+  for(let i=0;i<4;i++){
+    const bx=(i%2)*10-5,by=Math.floor(i/2)*10-5;
+    ctx.fillStyle=cols[i];
+    ctx.beginPath();ctx.arc(bx,by,4,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ─── SECTION 6: FULL MOCKUP (animated) ───
+(function buildMockup(){
+  const cv=document.getElementById('mockupCanvas');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const W=750,H=1400;
+  let t=0;
+
+  // Ship positions for the battle scene
+  const blueShips=[
+    {ship:SHIPS[0],x:200,y:700,angle:-0.3}, // DD Viper
+    {ship:SHIPS[3],x:150,y:900,angle:-0.1}, // CV Phoenix
+    {ship:SHIPS[4],x:350,y:600,angle:-0.8}  // Turtle
+  ];
+  const redShips=[
+    {ship:SHIPS[1],x:550,y:500,angle:2.5}, // BB Ironclad
+    {ship:SHIPS[2],x:600,y:750,angle:2.8}, // SS Phantom
+    {ship:SHIPS[5],x:500,y:850,angle:2.2}  // PT Hornet
+  ];
+
+  // Explosions
+  const explosions=[
+    {x:400,y:620,period:2.5,offset:0},
+    {x:300,y:770,period:3.0,offset:1.2}
+  ];
+
+  // Kill feed timing
+  let lastKill=0;
+  let showKill=false;
+  let killAlpha=0;
+
+  function drawMockupFrame(){
+    t+=0.016;
+    ctx.clearRect(0,0,W,H);
+
+    // Sea
+    drawSea(ctx,W,H,t);
+
+    // Islands
+    ctx.save();
+    // Tropical island
+    ctx.translate(100,350);ctx.scale(0.8,0.8);
+    drawIslandMini(ctx,'tropical');
+    ctx.restore();
+
+    ctx.save();
+    // Fortress island
+    ctx.translate(550,300);ctx.scale(0.7,0.7);
+    drawIslandMini(ctx,'fortress');
+    ctx.restore();
+
+    // Draw wakes for all ships
+    [...blueShips,...redShips].forEach(s=>{
+      const wobbleX=Math.sin(t*0.8+s.x)*3;
+      const wobbleY=Math.cos(t*0.6+s.y)*3;
+      drawWake(ctx,s.x+wobbleX,s.y+wobbleY,s.angle+Math.PI,60,t);
+    });
+
+    // Draw ships
+    blueShips.forEach(s=>{
+      const wx=s.x+Math.sin(t*0.8+s.x)*3;
+      const wy=s.y+Math.cos(t*0.6+s.y)*3;
+      drawShipTopDown(ctx,s.ship,wx,wy,1.8,s.angle);
+    });
+    redShips.forEach(s=>{
+      const wx=s.x+Math.sin(t*0.8+s.x)*3;
+      const wy=s.y+Math.cos(t*0.6+s.y)*3;
+      drawShipTopDown(ctx,s.ship,wx,wy,1.8,s.angle);
+    });
+
+    // Aircraft from carrier
+    const carrierS=blueShips[1];
+    for(let i=0;i<3;i++){
+      const pp=(t*0.3+i*0.33)%1;
+      const px=carrierS.x+pp*300-50;
+      const py=carrierS.y-100-pp*200+Math.sin(pp*Math.PI*6)*15;
+      ctx.save();ctx.translate(px,py);ctx.rotate(-0.5);
+      ctx.fillStyle='#94a3b8';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-4,-3);ctx.lineTo(-10,0);ctx.lineTo(-4,3);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      // Wings
+      ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(-2,-10);ctx.lineTo(-6,-2);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(-2,10);ctx.lineTo(-6,2);ctx.closePath();ctx.fill();ctx.stroke();
+      if(Math.sin(t*15+i*4)>0.3){
+        ctx.fillStyle='#fbbf24';ctx.globalAlpha=0.7;
+        ctx.beginPath();ctx.arc(12,0,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+      }
+      ctx.restore();
+    }
+
+    // Turtle ram charge effect — shockwave near turtle
+    const turtleS=blueShips[2];
+    const ramPhase=(t%2)/2;
+    if(ramPhase<0.5){
+      ctx.globalAlpha=0.3*(1-ramPhase*2);
+      ctx.strokeStyle='#fff';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(turtleS.x,turtleS.y,20+ramPhase*60,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+
+    // Explosions
+    explosions.forEach(exp=>{
+      const ep=((t+exp.offset)%exp.period)/exp.period;
+      if(ep<0.5){
+        const eSize=20+ep*80;
+        const ea=1-ep*2;
+        // Shockwave
+        ctx.globalAlpha=ea*0.3;ctx.strokeStyle='#fff';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(exp.x,exp.y,eSize*1.5,0,Math.PI*2);ctx.stroke();
+        // Fire
+        ctx.globalAlpha=ea;ctx.fillStyle=C.expOrange;
+        const spikes=6;
+        ctx.beginPath();
+        for(let i=0;i<spikes*2;i++){
+          const ang=i*Math.PI/spikes+t;
+          const r=i%2===0?eSize:eSize*0.5;
+          const x=exp.x+Math.cos(ang)*r,y=exp.y+Math.sin(ang)*r;
+          i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        ctx.closePath();ctx.fill();
+        ctx.fillStyle=C.expYellow;
+        ctx.beginPath();
+        for(let i=0;i<spikes*2;i++){
+          const ang=i*Math.PI/spikes+t*1.5;
+          const r=i%2===0?eSize*0.5:eSize*0.25;
+          const x=exp.x+Math.cos(ang)*r,y=exp.y+Math.sin(ang)*r;
+          i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        ctx.closePath();ctx.fill();
+        ctx.fillStyle='#fff';
+        ctx.beginPath();ctx.arc(exp.x,exp.y,eSize*0.15,0,Math.PI*2);ctx.fill();
+        // Smoke
+        ctx.fillStyle='rgba(30,41,59,0.5)';
+        for(let i=0;i<4;i++){
+          const sa=i*Math.PI/2+t;
+          ctx.beginPath();ctx.arc(exp.x+Math.cos(sa)*eSize*0.7,exp.y+Math.sin(sa)*eSize*0.7-ep*20,8+ep*10,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=1;
+      }
+    });
+
+    // Water column
+    const wcPhase=(t%2.2)/2.2;
+    if(wcPhase<0.7){
+      const wcx=480,wcy=680;
+      const colH=wcPhase<0.35?wcPhase/0.35*100:100-(wcPhase-0.35)/0.35*60;
+      const wa=wcPhase<0.5?1:(1-(wcPhase-0.5)/0.2);
+      ctx.globalAlpha=Math.max(0,wa);
+      const wgrd=ctx.createLinearGradient(wcx,wcy,wcx,wcy-colH);
+      wgrd.addColorStop(0,'rgba(14,165,233,0.7)');wgrd.addColorStop(1,'rgba(255,255,255,0.8)');
+      ctx.fillStyle=wgrd;
+      ctx.beginPath();
+      ctx.moveTo(wcx-12,wcy);ctx.quadraticCurveTo(wcx-15,wcy-colH*0.5,wcx-6,wcy-colH);
+      ctx.quadraticCurveTo(wcx,wcy-colH-10,wcx+6,wcy-colH);
+      ctx.quadraticCurveTo(wcx+15,wcy-colH*0.5,wcx+12,wcy);
+      ctx.closePath();ctx.fill();
+      ctx.globalAlpha=1;
+    }
+
+    // Laser beam from railgun (BB Ironclad fires laser? Let's say from red side)
+    const lPhase=(t%1.5)/1.5;
+    if(lPhase>0.2&&lPhase<0.6){
+      const la=(lPhase-0.2)/0.4;
+      ctx.globalAlpha=(1-la)*0.8;
+      ctx.strokeStyle='rgba(14,165,233,0.4)';ctx.lineWidth=12;
+      ctx.beginPath();ctx.moveTo(550,500);ctx.lineTo(200,700);ctx.stroke();
+      ctx.strokeStyle='rgba(56,189,248,0.6)';ctx.lineWidth=6;
+      ctx.beginPath();ctx.moveTo(550,500);ctx.lineTo(200,700);ctx.stroke();
+      ctx.strokeStyle='#fff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(550,500);ctx.lineTo(200,700);ctx.stroke();
+      // Impact
+      ctx.fillStyle='rgba(255,255,255,0.6)';
+      ctx.beginPath();ctx.arc(200,700,15+la*20,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+
+    // ─── HUD OVERLAY ───
+    // Top bar background
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.beginPath();ctx.roundRect(0,0,W,80,0);ctx.fill();
+
+    // Scoreboard
+    ctx.fillStyle=C.blueTeam;ctx.beginPath();ctx.roundRect(220,12,100,56,8);ctx.fill();
+    ctx.fillStyle=C.redTeam;ctx.beginPath();ctx.roundRect(430,12,100,56,8);ctx.fill();
+    ctx.fillStyle=C.outline;ctx.beginPath();ctx.roundRect(320,12,110,56,0);ctx.fill();
+
+    ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+    ctx.fillText('BLUE',270,36);ctx.fillText('RED',480,36);
+    ctx.font='bold 32px sans-serif';
+    ctx.fillText('3',270,65);ctx.fillText('5',480,65);
+    ctx.fillText('VS',375,58);
+
+    // Timer
+    const sec=Math.floor(312-t)%600;
+    const tm=Math.floor(Math.abs(sec)/60),ts=Math.abs(sec)%60;
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.beginPath();ctx.roundRect(345,90,60,32,8);ctx.fill();
+    ctx.fillStyle=C.uiText;ctx.font='bold 18px sans-serif';
+    ctx.fillText(tm+':'+(ts<10?'0':'')+ts,375,114);
+
+    // HP bars at bottom for player ship
+    const barY=H-120;
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.beginPath();ctx.roundRect(40,barY-10,670,50,12);ctx.fill();
+
+    ctx.fillStyle='#93c5fd';ctx.font='bold 14px sans-serif';ctx.textAlign='left';
+    ctx.fillText('DD Viper \u26A1',60,barY+8);
+
+    // HP track
+    ctx.fillStyle='#1e293b';ctx.beginPath();ctx.roundRect(200,barY-2,460,24,8);ctx.fill();
+    // Damage ghost
+    ctx.fillStyle='rgba(220,38,38,0.4)';ctx.beginPath();ctx.roundRect(200,barY-2,460*0.8,24,8);ctx.fill();
+    // Current HP
+    const hpW=460*(0.5+Math.sin(t*0.3)*0.15);
+    ctx.fillStyle=C.blueTeam;ctx.beginPath();ctx.roundRect(200,barY-2,hpW,24,8);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+    ctx.fillText(Math.round(hpW/460*1000)+' / 1000',430,barY+16);
+
+    // Skill buttons at bottom
+    const skillY=H-60;
+    for(let i=0;i<3;i++){
+      const sx=W/2-100+i*100;
+      const isReady=i!==1;
+      ctx.fillStyle=isReady?'rgba(30,58,95,0.9)':'rgba(20,30,50,0.9)';
+      ctx.strokeStyle=isReady?C.gold:'#475569';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(sx,skillY,28,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Skill icon placeholder
+      ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.textAlign='center';
+      const icons=['\uD83D\uDCA5','\uD83D\uDCA3','\u2728'];
+      ctx.fillText(icons[i],sx,skillY+7);
+      // Cooldown overlay on skill 2
+      if(i===1){
+        const cdp=(t*0.3)%1;
+        ctx.fillStyle='rgba(0,0,0,0.5)';
+        ctx.beginPath();ctx.moveTo(sx,skillY);
+        ctx.arc(sx,skillY,28,-Math.PI/2,-Math.PI/2+(1-cdp)*Math.PI*2);
+        ctx.closePath();ctx.fill();
+        ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';
+        ctx.fillText(Math.ceil((1-cdp)*8)+'s',sx,skillY+5);
+      }
+    }
+
+    // Kill feed slide-in (periodic)
+    const killCycle=t%6;
+    if(killCycle>3&&killCycle<5){
+      const ka=killCycle<3.4?(killCycle-3)/0.4:killCycle>4.6?(5-killCycle)/0.4:1;
+      const slideX=W-20-(ka<1?(1-ka)*200:0);
+      ctx.globalAlpha=ka;
+      ctx.fillStyle='rgba(0,0,0,0.7)';
+      ctx.beginPath();ctx.roundRect(slideX-250,100,260,36,8);ctx.fill();
+      ctx.fillStyle='#93c5fd';ctx.font='bold 13px sans-serif';ctx.textAlign='left';
+      ctx.fillText('DD Viper \u26A1',slideX-240,122);
+      ctx.fillStyle='#64748b';ctx.fillText('\u2192',slideX-140,122);
+      ctx.fillStyle='#fca5a5';ctx.fillText('BB Ironclad \uD83D\uDEE1\uFE0F',slideX-120,122);
+      ctx.globalAlpha=1;
+    }
+
+    // Capture point indicator (minimap-style)
+    ctx.fillStyle='rgba(0,0,0,0.4)';
+    ctx.beginPath();ctx.roundRect(W-80,90,70,70,12);ctx.fill();
+    // Mini sea
+    ctx.fillStyle='#0c3155';ctx.beginPath();ctx.roundRect(W-75,95,60,60,8);ctx.fill();
+    // Dots
+    ctx.fillStyle=C.blueTeam;
+    ctx.beginPath();ctx.arc(W-60,120,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(W-55,135,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(W-65,130,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=C.redTeam;
+    ctx.beginPath();ctx.arc(W-35,110,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(W-30,125,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(W-38,135,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=C.gold;
+    ctx.beginPath();ctx.arc(W-45,122,4,0,Math.PI*2);ctx.fill();
+
+    requestAnimationFrame(drawMockupFrame);
+  }
+
+  drawMockupFrame();
+})();
+
+// Mini island for mockup (simplified)
+function drawIslandMini(ctx,type){
+  switch(type){
+    case 'tropical':{
+      ctx.fillStyle='#fde68a';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(0,0,70,45,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#22c55e';
+      ctx.beginPath();ctx.ellipse(-5,-5,45,30,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // Palm
+      ctx.strokeStyle='#78350f';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-20,15);ctx.quadraticCurveTo(-22,0,-18,-15);ctx.stroke();
+      ctx.fillStyle='#15803d';ctx.strokeStyle=C.outline;ctx.lineWidth=2;
+      for(let a=0;a<4;a++){
+        const ang=-Math.PI/2+a*Math.PI/2.5-Math.PI/3;
+        ctx.beginPath();ctx.ellipse(-18+Math.cos(ang)*14,-15+Math.sin(ang)*14,15,5,ang,0,Math.PI*2);ctx.fill();ctx.stroke();
+      }
+      break;
+    }
+    case 'fortress':{
+      ctx.fillStyle='#78716c';ctx.strokeStyle=C.outline;ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(0,5,65,42,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#a8a29e';
+      ctx.beginPath();ctx.roundRect(-38,-22,76,40,3);ctx.fill();ctx.stroke();
+      for(let i=0;i<5;i++){
+        ctx.beginPath();ctx.rect(-36+i*16,-28,8,8);ctx.fill();ctx.stroke();
+      }
+      // Flag
+      ctx.strokeStyle='#78716c';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(0,-48);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.strokeStyle=C.outline;
+      ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(14,-42);ctx.lineTo(0,-36);ctx.closePath();ctx.fill();ctx.stroke();
+      break;
+    }
+  }
+}
+</script>
+</body>
+</html>

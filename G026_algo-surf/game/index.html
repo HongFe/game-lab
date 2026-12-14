@@ -8,7 +8,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#0a0a1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none}
 :root{--sab:env(safe-area-inset-bottom,0px)}
-canvas{display:block;width:100%}
+canvas{display:block;width:100%;height:100%}
 @media(prefers-reduced-motion:reduce){canvas{--reduce-motion:1}}
 </style>
 </head>
@@ -54,10 +54,11 @@ function playTone(freq,dur,type='sine',vol=0.15){
 }
 function sfxPop(){playTone(880,0.08,'sine',0.12)}
 function sfxBoom(){playTone(120,0.3,'sawtooth',0.2)}
-function sfxTick(){playTone(600,0.04,'square',0.06)}
+function sfxTick(pitch=600){playTone(pitch,0.04,'square',0.06)}
 function sfxWin(){playTone(523,0.1);setTimeout(()=>playTone(659,0.1),100);setTimeout(()=>playTone(784,0.15),200)}
 function sfxFail(){playTone(200,0.3,'sawtooth',0.2);setTimeout(()=>playTone(150,0.4,'sawtooth',0.2),200)}
 function sfxHeartbeat(){playTone(80,0.12,'sine',0.2);setTimeout(()=>playTone(80,0.1,'sine',0.15),150)}
+function sfxAmbient(){playTone(100,0.5,'sine',0.03)}
 function vibrate(pattern){try{navigator.vibrate&&navigator.vibrate(pattern)}catch(e){}}
 
 // --- State ---
@@ -65,7 +66,7 @@ const ST={TITLE:0,PLAY:1,APOLOGY:2,RESULT:3,PAUSE:4};
 let state=ST.TITLE,prevState=ST.TITLE;
 let views=0,subs=0,totalSubs=0,round=1;
 let controversy=0;
-let aggroOn=false,aggroTime=0;
+let aggroOn=false;
 let speed=1,waveOffset=0;
 let playerY=0,playerVy=0;
 let screenShake=0,flashAlpha=0,flashColor='#fff';
@@ -88,13 +89,13 @@ let dangerZoneActive=false,dangerZoneTimer=0;
 let nextEventTime=0;
 let activeEvent=null,eventTimer=0;
 const EVENT_TYPES=[
-  {id:'algo_boost',label:'알고리즘 간택!',desc:'조회수 x3',dur:5,color:'#44ff88'},
+  {id:'algo_boost',label:'알고리즘 픽!',desc:'조회수 x3',dur:5,color:'#44ff88'},
   {id:'hater_raid',label:'악플 폭주!',desc:'논란 +30',dur:0,color:'#ff4444'},
   {id:'sponsor',label:'협찬 제안!',desc:'조회수 보너스',dur:4,color:'#ffcc44'},
-  {id:'실검1위',label:'실검 1위!',desc:'조회수 x2',dur:4,color:'#ff88ff'},
+  {id:'trending',label:'인기 급상승!',desc:'조회수 x2',dur:4,color:'#ff88ff'},
 ];
 let flavorTexts=[];
-const FLAVOR_POOL=['실검 1위','단톡방 캡처 유출','악플 폭주','00 저격 의혹','해명 요구 쇄도','팬카페 탈퇴 러시','뉴스 보도','밈 대량 생산','패러디 영상 등장','광고 표기 논란','나무위키 문서 생성','댓글 500개 돌파','트위터 실트','뒷광고 의혹','국감 소환 예정','커뮤니티 반응 폭발','기자 취재 요청','우회 광고 적발','팬미팅 취소 공지','구독 취소 릴레이','편집자 폭로','자막 오역 논란','과거 영상 발굴','해외 반응 화제'];
+const FLAVOR_POOL=['인기 급상승','단톡방 캡처 유출','00 저격 의혹','해명 요구 쇄도','팬카페 탈퇴 러시','뉴스 보도','밈 대량 생산','패러디 영상 등장','광고 표기 논란','나무위키 문서 생성','댓글 500개 돌파','트위터 실트','뒷광고 의혹','국감 소환 예정','커뮤니티 반응 폭발','기자 취재 요청','우회 광고 적발','팬미팅 취소 공지','구독 취소 릴레이','편집자 폭로','자막 오역 논란','과거 영상 발굴','해외 반응 화제'];
 
 // Persistent
 let bestViews=0;
@@ -107,7 +108,7 @@ function initStars(){
 }
 
 function resetRound(){
-  views=0;controversy=0;aggroOn=false;aggroTime=0;
+  views=100;controversy=0;aggroOn=false;isApologyRound=false;
   speed=1;waveOffset=0;playerY=H*0.45;playerVy=0;
   screenShake=0;flashAlpha=0;particles=[];
   milestoneIdx=0;gameTime=0;
@@ -120,8 +121,9 @@ function resetRound(){
   state=ST.PLAY;
 }
 
+let isApologyRound=false; // v3: explicit flag for result screen
 function startGame(){
-  round=1;totalSubs=0;
+  // v3: preserve totalSubs/round from localStorage, only reset on explicit new game
   resetRound();
 }
 
@@ -130,6 +132,7 @@ initStars();
 // --- Pause on visibility change ---
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&state===ST.PLAY){prevState=ST.PLAY;state=ST.PAUSE;pressing=false}
+  else if(!document.hidden&&AC&&AC.state==='suspended')AC.resume();
 });
 
 // --- Input ---
@@ -151,6 +154,14 @@ C.addEventListener('touchcancel',onUp,{passive:false});
 C.addEventListener('mousedown',onDown);
 C.addEventListener('mouseup',onUp);
 document.addEventListener('contextmenu',e=>e.preventDefault());
+// v3: share via Web Share API
+function shareResult(){
+  const text=`알고리즘 서핑 EP.${round} - ${formatNum(Math.floor(views))} views! 구독자 ${formatNumKR(totalSubs)}명`;
+  if(navigator.share){navigator.share({title:'알고리즘 서핑',text,url:location.href}).catch(()=>{})}
+  else{navigator.clipboard&&navigator.clipboard.writeText(text+' '+location.href).catch(()=>{})}
+}
+let lastTapTime=0;
+C.addEventListener('dblclick',e=>{e.preventDefault();if(state===ST.RESULT&&resultTimer>1)shareResult()});
 
 // --- Particles ---
 function spawnParticle(x,y,color,count=5){
@@ -203,8 +214,6 @@ function update(dt){
         }
         holdStartTime=gameTime;
       }
-      aggroTime+=dt;
-
       const holdDur=gameTime-holdStartTime;
       const riseRate=(15+holdDur*8)*roundScale;
       controversy=Math.min(100,controversy+riseRate*dt);
@@ -212,13 +221,15 @@ function update(dt){
 
       // Views only grow after minimum hold (anti tap-spam)
       let viewMult=1;
-      if(activeEvent&&(activeEvent.id==='algo_boost'||activeEvent.id==='실검1위'))viewMult=activeEvent.id==='algo_boost'?3:2;
-      const viewGain=holdDur>=MIN_HOLD?Math.floor((500+views*0.2)*comboMultiplier*speed*viewMult*dt):0;
+      if(activeEvent&&(activeEvent.id==='algo_boost'||activeEvent.id==='trending'))viewMult=activeEvent.id==='algo_boost'?3:2;
+      // Early-game kickstart: first 10s has boosted base growth for 100→1K→10K cascade
+      const earlyBoost=gameTime<10?(2000+gameTime*800):0;
+      const viewGain=holdDur>=MIN_HOLD?Math.floor((500+earlyBoost+views*0.2)*comboMultiplier*speed*viewMult*dt):0;
       views+=viewGain;
 
       // Combo only builds after min hold (anti tap-spam)
       if(holdDur>=MIN_HOLD){comboTimer+=dt;
-      if(comboTimer>0.5){comboMultiplier=Math.min(8,comboMultiplier+0.5);comboTimer=0;sfxTick()}}
+      if(comboTimer>1.0){comboMultiplier=Math.min(8,comboMultiplier+0.5);comboTimer=0;sfxTick(500+comboMultiplier*50)}}
 
       // Aggro particles + flavor text
       if(Math.random()<0.3&&particles.length<PARTICLE_CAP)spawnParticle(W*0.5+Math.random()*40-20,playerY,'#ff4444',2);
@@ -232,11 +243,15 @@ function update(dt){
       // v2.1: safe growth low but not zero — strategic cooldown
       let safeBonus=0;
       if(activeEvent&&activeEvent.id==='sponsor')safeBonus=300;
-      views+=Math.floor((50+totalSubs*0.1+safeBonus)*dt);
+      // Early-game kickstart: gentle auto-growth in first 10s so counter feels alive
+      const safeEarly=gameTime<10?(200+gameTime*150):0;
+      views+=Math.floor((50+safeEarly+totalSubs*0.1+safeBonus)*dt);
 
       comboMultiplier=Math.max(1,comboMultiplier-1*dt);
       comboTimer=0;
       dangerPulse=Math.max(0,dangerPulse-dt*2);
+      // v3: ambient wave sound in safe mode
+      if(AC&&Math.random()<0.02)sfxAmbient();
     }
 
     // Danger zone slow-mo effect at 85%+ (v2)
@@ -245,7 +260,7 @@ function update(dt){
       sfxHeartbeat();vibrate([30,50,30]);
     }
     if(controversy<80)dangerZoneActive=false;
-    if(dangerZoneActive)dangerZoneTimer+=dt;
+    if(dangerZoneActive){dangerZoneTimer+=dt;if(dangerZoneTimer%2<dt)sfxHeartbeat()}
 
     // Release tip (v2)
     if(!shownReleaseTip&&controversy>=30&&firstAggro){shownReleaseTip=true}
@@ -286,6 +301,7 @@ function update(dt){
 
     // Controversy check
     if(controversy>=100){
+      isApologyRound=true;
       subs=Math.floor(views*0.0002);
       totalSubs+=subs;
       if(views>bestViews)bestViews=views;
@@ -298,6 +314,7 @@ function update(dt){
 
     // Time up = success
     if(gameTime>=roundDuration){
+      isApologyRound=false;
       subs=Math.floor(views*0.001*(1+round*0.1));
       totalSubs+=subs;
       if(views>bestViews)bestViews=views;
@@ -653,13 +670,11 @@ function drawResult(){
   drawBg();
   X.textAlign='center';
   const progress=Math.min(1,resultTimer/1.5);
-  const wasApology=subs<Math.floor(views*0.001);
-
   X.font='bold 16px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
-  X.fillText('EP.'+round+(wasApology?' — 논란 종료':' — 완주!'),W/2,H*0.16);
+  X.fillText('EP.'+round+(isApologyRound?' — 사과 영상':' — 완주!'),W/2,H*0.16);
 
   X.font='bold 36px -apple-system,sans-serif';
-  X.fillStyle=wasApology?'#ff6666':'#44ff88';
+  X.fillStyle=isApologyRound?'#ff6666':'#44ff88';
   X.fillText(formatNum(Math.floor(views*progress)),W/2,H*0.28);
   X.font='15px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.6)';
   X.fillText('views',W/2,H*0.33);
@@ -689,6 +704,9 @@ function drawResult(){
     X.globalAlpha=0.5+Math.sin(Date.now()*0.004)*0.3;
     X.font='bold 17px -apple-system,sans-serif';X.fillStyle='#fff';
     X.fillText('터치하여 다음 에피소드',W/2,H*0.83);X.globalAlpha=1;
+    // v3: share prompt
+    X.font='14px -apple-system,sans-serif';X.fillStyle='rgba(255,255,255,0.4)';
+    X.fillText('더블탭으로 공유',W/2,H*0.89);
   }
 }
 
