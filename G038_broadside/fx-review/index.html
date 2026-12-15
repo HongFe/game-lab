@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FightShip · 전투 연출 비교</title>
+<style>
+body{background:#071828;color:#bed4e3;font:16px/1.6 system-ui;margin:auto;max-width:1160px;padding:4vw}
+h1,strong{color:#ffdb91}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+nav{justify-content:flex-start}button,a{cursor:pointer;text-decoration:none;border:1px solid #4a647a;padding:10px 18px;font:bold 15px system-ui;color:white;background:#19354d;border-radius:10px}
+button[aria-pressed=true],a{background:#ffdb91;color:#0e2131}img{width:100%;border-radius:12px}figure{margin:18px 0}figcaption{margin-bottom:8px}
+</style>
+<header><strong>FIGHTSHIP　/　G038</strong><a href="../game/index.html">게임 열기 ↗</a></header>
+<h1>포탄 잔광과 피격 효과</h1>
+<p>동일한 위치와 시간에 재현한 테스트 장면입니다. 포탄 한 발이 날아가는 동안 앞선 피격 효과가 중앙 오른쪽에 보입니다. 입자의 위치와 수는 실행마다 조금씩 달라집니다.</p>
+<nav><button aria-pressed="true">피격 직후 · 0.16초</button><button aria-pressed="false">잔불 · 0.64초</button></nav>
+<main></main>
+<script>
+const buttons=document.querySelectorAll('button');
+function show(i){
+ buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+ const main=document.querySelector('main');main.replaceChildren();
+ for(const [key,title] of [['new','변경 후 · 3D'],['old','변경 전 · 3D'],['2d','변경 후 · 2D']]){
+ const f=document.createElement('figure'),caption=document.createElement('figcaption'),img=new Image();
+ caption.textContent=title;img.alt=title+' '+buttons[i].textContent;img.src=key+'-'+(i?'smoke':'impact')+'.jpg';
+ f.append(caption,img);main.append(f);
+ }
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0)
+</script></html>

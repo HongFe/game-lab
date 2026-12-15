@@ -3502,6 +3502,122 @@ function killFx(x, y, mine) {
   if (mine) slowMo(.45, .3);
 }
 function slowMo(t, k) { if (!JUICE || matchKind !== "local") return; fx.slowT = Math.max(fx.slowT || 0, t); fx.slowK = Math.min(fx.slowT > t ? fx.slowK || 1 : 1, k); }
+// 포물선 잔광 · 두 렌더러 공용. 화면 좌표 대신 실제로 관측한 위치만 보관한다.
+const seaMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const shellLight = new Map(), hotSpots = [];
+let lightTime = 0;
+function drawShellLight(c, myTeam) {
+  if (!JUICE || seaMotion?.matches) { shellLight.clear(); return; }
+  const ttl = LITE ? .105 : .17, limit = LITE ? 12 : 32;
+  for (const p of view.proj) {
+    if (!p.lob || p.id == null || !Number.isFinite(p.u + p.H)) continue;
+    const u = clamp(p.u, 0, 1), z = 4 * p.H * u * (1-u) + (G3D_OK ? 3 : 4);
+    camP(CAM, p.x, p.y, z, _a);
+    if (_a.k <= 0 || !onScreen(_a.x, _a.y, 80)) continue;
+    let line = shellLight.get(p.id);
+    if (!line) {
+      if (shellLight.size >= limit) continue;
+      line = { pts: [], warm: p.team === myTeam, wide: p.k === "sh" || p.k === "howz" };
+      shellLight.set(p.id, line);
+    }
+    const pts = line.pts, last = pts[pts.length-1];
+    if (last && lightTime - last.t < .012) continue;
+    if (last && (lightTime-last.t > .1 || Math.hypot(last.x-p.x,last.y-p.y)>130)) pts.length=0;
+    pts.push({ x:p.x, y:p.y, z, t:lightTime });
+  }
+  if (!shellLight.size) return;
+  c.save(); resetT(c); c.globalCompositeOperation="lighter"; c.lineCap="round";
+  for (const [id,line] of shellLight) {
+    const pts=line.pts;
+    while (pts.length && lightTime-pts[0].t >= ttl) pts.shift();
+    if (!pts.length) { shellLight.delete(id); continue; }
+    let prev=null;
+    for (const pt of pts) {
+      camP(CAM,pt.x,pt.y,pt.z,_a); pt.px=_a.x; pt.py=_a.y; pt.k=_a.k;
+      if (!prev || prev.k<=0 || pt.k<=0) { prev=pt; continue; }
+      const f=1-(lightTime-pt.t)/ttl, w=clamp(pt.k,.65,2)*(line.wide ? 1.65 : 1);
+      c.beginPath(); c.moveTo(prev.px,prev.py); c.lineTo(pt.px,pt.py);
+      c.strokeStyle=line.warm ? "#ff9c32" : "#ff4724";
+      c.globalAlpha=.26*f*f; c.lineWidth=w*(3+6*f); c.stroke();
+      c.strokeStyle=line.warm ? "#fff0a0" : "#ffa388";
+      c.globalAlpha=.9*f*f; c.lineWidth=w*(.3+2*f); c.stroke();
+      prev=pt;
+    }
+  }
+  c.restore();
+}
+
+// 한 지점에 여러 번 맞아도 물보라와 잔불을 중첩시키지 않는다.
+function seaHit(d,z,small) {
+  if (!JUICE || seaMotion?.matches || !(d.d>0) || hotSpots.length >= (LITE?4:10)) return;
+  camP(CAM,d.x,d.y,0,_a);
+  if (_a.k<=0 || !onScreen(_a.x,_a.y,70)) return;
+  if (hotSpots.some(h=>h.t<.22 && Math.hypot(h.x-d.x,h.y-d.y)<22)) return;
+  const power=small ? .62 : d.strong || d.d>=12 ? 1.22 : 1;
+  const h={x:d.x,y:d.y,z,t:0,next:.12,power,life:small ? .36 : 1.06};
+  hotSpots.push(h);
+  ring(h.x,h.y,"rgba(135,225,255,.88)",53*power,.52,3.6);
+  if (!LITE && !small) ring(h.x,h.y,"rgba(240,253,255,.8)",37*power,.64,1.6);
+  for (const side of [-1,1]) {
+    const x=h.x+side*13*power;
+    col(x,h.y,22*power,3*power,.46);
+    burst(x,h.y,1,LITE?2:5,2,{spd:63,up:116*power,life:.76,r:1.8,cols:WATER_C});
+  }
+}
+// 수면에서 양옆으로 갈라지는 포말과 연기 앞에서 깜박이는 잔불.
+function drawSeaSpray(c) {
+  if (!hotSpots.length || LITE || seaMotion?.matches) return;
+  c.save(); resetT(c);
+  for (const h of hotSpots) {
+    camP(CAM,h.x,h.y,0,_a);
+    if (_a.k<=0 || !onScreen(_a.x,_a.y,80)) continue;
+    const u=h.t/.47, k=_a.k*h.power;
+    c.save(); c.translate(_a.x,_a.y); c.scale(k,k);
+    if (u<1) {
+      c.globalAlpha=.85*(1-u*u);
+      for (const side of [-1,1]) {
+        for (let j=0;j<6;j++) {
+          const d=side*(13+u*(22+j*4)), y=-4*u*(1-u)*(13+8*Math.sin(j*2.3)+j*2);
+          c.fillStyle=j%2 ? "#91e1ff" : "#e9fcff";
+          c.beginPath(); c.moveTo(d,y);
+          c.quadraticCurveTo(d-side*4,y+2,side*(11+u*20),3);
+          c.quadraticCurveTo(d-side*3,y+10,d+side*2,y+4); c.fill();
+          c.beginPath(); c.arc(d+side*4,y-5,1.25,0,Math.PI*2); c.fill();
+        }
+      }
+    }
+    c.restore();
+    camP(CAM,h.x,h.y,h.z,_a);
+    c.save(); c.translate(_a.x,_a.y); c.scale(k,k);
+    c.globalCompositeOperation="lighter";
+    const fade=Math.min(1,(h.life-h.t)*3);
+    for (let j=0;j<7;j++) {
+      const f=(h.t*1.65+j/7)%1, x=Math.sin(7.3*j)*f*19, y=-30*f;
+      c.globalAlpha=fade*(1-f);
+      c.fillStyle=j%2 ? "#ff6915" : "#ffbe38";
+      c.beginPath(); c.ellipse(x,y,1.5,3.4,Math.sin(j)*.42,0,Math.PI*2); c.fill();
+    }
+    c.restore();
+  }
+  c.restore();
+}
+function coolHits(dt) {
+  lightTime+=dt;
+  if (seaMotion?.matches || !JUICE) { hotSpots.length=0; return; }
+  for (let i=hotSpots.length-1;i>=0;i--) {
+    const h=hotSpots[i]; h.t+=dt;
+    if (h.t>=h.life) { hotSpots.splice(i,1); continue; }
+    if (h.t<h.next) continue;
+    h.next=h.t+(LITE ? .24 : .135);
+    const f=(1-h.t/h.life)*h.power, x=h.x+Math.sin(h.t*19)*4;
+    part(x,h.y,h.z,1,{spd:9,up:25,life:.86,r:3+3*f,grow:10,cols:["#455163","#66717c","#343540"]});
+    if (f<.18) continue;
+    glow(x,h.y,h.z,14*f,.18,"255,105,24");
+    part(x,h.y,h.z,0,{spd:7,up:25,life:.24,r:4*f,grow:-1,cols:["#ff7024","#ffb139"]});
+    burst(x,h.y,h.z,LITE?1:3,4,{spd:29,up:54,life:.48,r:1.45,g:48,cols:["#ff7629","#ffd063"]});
+  }
+}
+
 function splash(x, y, sz, noRing) {   // v0.5 물기둥: 흰 원뿔 + 위로 솟았다 떨어지는 물방울 + 흰 물안개 + 물결 고리
   col(x, y, 13 * sz, 2.2 * sz, .75); burst(x, y, 2, Math.round(5 * sz), 2, { spd: 18 * sz, up: 120 * Math.sqrt(sz), life: 1, r: 1.6 * sz, cols: WATER_C });
   part(x, y, 4, 1, { spd: 8, up: 18, life: 1, r: 4 * sz, grow: 9, g: -4, cols: ["#eef7fc"] }); if (!noRing) ring(x, y, "rgba(230,245,255,.8)", 16 * sz, .45, 2); }
@@ -3858,7 +3974,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   if (kind === "local") { m = newMatch(seed, ro); mems = m.ships.map(() => ({})); view = m; if (FREE && save.inf && !AUTO) m.ships[me].inf = 1; }
   else if (kind === "host") { m = mm; view = m; }
   else { m = null; view = viewFromRoster(ro); }
-  while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.cards = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
+  while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.cards = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); shellLight.clear(); hotSpots.length=0; lightTime=0; fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
   seaIdx = QS.has("sea") ? +QS.get("sea") | 0 : ((seed >>> 0) * 2654435761 >>> 0) % SEA2D.length; if (G3D_OK) G3D.setSea(seaIdx);   // v1.9 바다 테마: 판 시드로 골라 온라인도 같은 바다
@@ -3905,6 +4021,7 @@ function onEv(k, d) {
     if (JUICE && mine && !onMe) dmgPop(d);   // v0.9 내 탄 명중: 잦은 작은 피해는 0.4초 안에 한 숫자로 합쳐 크게(피해가 클수록 큰 글자)
     else if (mine || onMe) { if (d.d >= 1 || d.strong) pop(d.x, d.y, "−" + Math.round(d.d), col, d.strong); }   // 치명타(강한 상성)는 크게·노랗게(글자 접두 없음)
     const s = shipAt(d.i), z = s ? LOOK[s.s].hh + 3 : 6, small = d.w === "mg" || d.w === "shot" || d.w === "flame" || d.w === "drone" || d.w === "bomb";
+    seaHit(d,z,small);
     // v2.6 명중 이펙트: 흰 중심광(50-90ms) + 방향성 불꽃
     glow(d.x, d.y, z, small ? 10 : 16, .07, "255,255,255");   // 흰 중심 섬광(70ms)
     burst(d.x, d.y, z, (small ? 2 : d.strong ? 8 : 5) + (mine && !small ? 3 : 0), 4, { spd: 140, up: 80, life: .22, r: 1.4, cols: ["#fff6d0", "#ffd166", "#ff8a3d"] });   // 방향성 불꽃(150-250ms)
@@ -4094,6 +4211,7 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 function fxStep(dt) {
+  coolHits(dt);
   for (let i = fx.parts.length - 1; i >= 0; i--) { const p = fx.parts[i]; p.life -= dt;
     if (p.life <= 0 || (p.z < -1 && (p.k === 2 || p.k === 3))) { fx.parts[i] = fx.parts[fx.parts.length - 1]; fx.parts.pop(); fx.free.push(p); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt; const dr = p.k === 1 ? .97 : .94; p.vx *= dr; p.vy *= dr; p.r += p.grow * dt; }
@@ -4501,6 +4619,8 @@ function draw(T, dt) {
   for (const g of fx.glows) { camP(CAM, g.x, g.y, g.z, _a); const u = g.t / g.dur, r = g.r * _a.k * (1 + u * .6); const gr = c.createRadialGradient(_a.x, _a.y, 0, _a.x, _a.y, r); gr.addColorStop(0, `rgba(${g.col},${.85 * (1 - u)})`); gr.addColorStop(1, `rgba(${g.col},0)`); c.fillStyle = gr; c.beginPath(); c.arc(_a.x, _a.y, r, 0, 6.283); c.fill(); }
   c.globalCompositeOperation = "source-over";
   }
+  drawSeaSpray(c);
+  drawShellLight(c,myTeam);
   // 6) 머리 위: 체력 막대 · 내 표시 · 사람 이름 · 숫자
   const fam = FAM;
   for (const s of view.ships) { if (s.dead || (s.dive && s.team !== myTeam) || !seen(s)) continue; const L = LOOK[s.s]; camP(CAM, s.x, s.y, L.hh + (L.sup[L.sup.length - 1] || [0, 0, 0, 8])[3] + 16, _a); if (!onScreen(_a.x, _a.y)) continue;
