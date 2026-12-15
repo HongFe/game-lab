@@ -5163,7 +5163,7 @@ function goldFly(n) { const c = $("gold"); if (!c) return; const f = document.cr
 function shopTick() {   // 매 프레임: 금화 칩 · 시트 자동 열고 닫기 · 바뀐 것만 다시 그림
   const me = meShip(), chip = $("gold");
   if (goldAnim) { const u = Math.min(1, (performance.now() - goldAnim.t0) / 450), v = Math.round(goldAnim.from + (goldAnim.to - goldAnim.from) * (1 - (1 - u) ** 3)); goldAnim.v = v; $("goldN").textContent = v; const sg = document.querySelector("#shop .sh-gn"); if (sg) sg.textContent = v; if (u >= 1) { goldAnim = null; hudGold = -1; } }
-  if (!me) { if (!chip.hidden) chip.hidden = true; if (shopOn) closeShop(); return; }
+  if (!me || (view && view.noShop)) { if (!chip.hidden) chip.hidden = true; if (shopOn) closeShop(); return; }
   if (chip.hidden) chip.hidden = false;
   const g = Math.floor(me.gold || 0), ready = shopReady(me);
   if (g !== hudGold && !goldAnim) { hudGold = g; $("goldN").textContent = me.inf ? "∞" : g; }
@@ -5174,7 +5174,7 @@ function shopTick() {   // 매 프레임: 금화 칩 · 시트 자동 열고 닫
   if (me.dead > 0 && !shopOn && !me._shopped) { me._shopped = 1; openShop(true); }
   if (!me.dead) me._shopped = 0;
   if (shopOn && shopAuto && !me.dead) closeShop();
-  const padNow = ready && !me.dead && !shopOn;   // v0.6 부두·시장 안이면 상점 패드 줄(근·중·장·특수·조선)
+  const padNow = ready && !me.dead && !shopOn && !(view && view.noShop);   // v2.9: noShop이면 패드도 안 나옴
   if (padNow !== padsOn) { padsOn = padNow; const pe = $("pads"); if (padNow && !pe.childElementCount) { pe.innerHTML = PAD_DEF.slice(0, 5).map(d => `<button data-pad="${d[0]}" style="--pc:${d[2]}" aria-label="${d[3]}">${I(d[1])}${d[3].slice(0, 3)}</button>`).join(""); pe.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => { audio(); SFX.click(); if (GF) GF.bump(b, 1.08); openQuickBar(b.dataset.pad, b); }); } pe.hidden = !padNow; if (!padNow) closeQuickBar(); $("game").classList.toggle("pads", padNow); }
   if (shopOn) { const sig = [g, me.L, me.sec, (me.mods || []).join(), me.hull, ready, view.t >= ECON.magicAt, view.ships.map(o => o.team === me.team ? o.sec : "").join()].join("|"); if (sig !== shopSig && !shopBusy()) { shopSig = sig; renderShop(); } }
 }
