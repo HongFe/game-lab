@@ -208,7 +208,7 @@ function buildLegend(k, team) {
     const dome = add(new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), shell, -L * .05, hh, 0); dome.scale.set(L * .95, 11, W * .95);
     add(box(L * 1.85, 1.4, W * 1.98), teamM, -L * .05, hh + .3, 0);   // 등딱지 아래 팀색 띠
     const spk = new THREE.ConeGeometry(.7, 3, 4); for (let a = 0; a < 6; a++) for (let ring = .35; ring < 1; ring += .3) { const x = Math.cos(a * 1.047 + ring) * L * .9 * ring, z = Math.sin(a * 1.047 + ring) * W * .9 * ring, y = hh + 11 * Math.sqrt(Math.max(0, 1 - ring * ring)); add(spk, gold, x - L * .05, y + 1.2, z); }
-    add(box(7, 5, 4.4), std("#c9452e"), L * 1.02, hh + 3, 0); add(new THREE.ConeGeometry(2.2, 5, 5), gold, L * 1.32, hh + 3.6, 0, 0, -Math.PI / 2);   // 용머리
+    add(box(7, 5, 4.4), std("#c9452e"), L * 1.02, hh + 3, 0); add(new THREE.ConeGeometry(2.2, 7, 5), gold, L * 1.4, hh + 4, 0, 0, 0, -Math.PI / 2);   // v3: 용머리 — rz로 앞 방향
     for (let j = -2; j <= 2; j++) for (const sd of [-1, 1]) add(box(1, .7, 9), wood, j * L * .32, hh - 2, sd * (W + 3.5), sd * .2);
   } else if (k === "air" || k === "cv" || k === "enterprise_e") {   // 공중지원함(헬기 갑판 순양함) / 항공모함(긴 비행갑판 · 오른쪽 함교 · 함재기)
     const cv = k === "cv" || k === "enterprise_e", L = R0 * (cv ? 1.75 : 1.4), W = R0 * (cv ? .62 : .5), hh = cv ? 12 : 9, grey = std("#9aa4ad", { roughness: .6 }), deck = std("#3c4248", { roughness: .9 }), white = std("#f2f4f6");
