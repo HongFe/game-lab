@@ -3954,6 +3954,10 @@ let frameN = 0, menuDrawn = false, hudB = 52, warmShown = -1;
 // v0.9 3D 준비 막대(메뉴·출전 준비 위쪽 얇은 줄): 셰이더를 뒤에서 데우는 동안만. 눌러도 되고, 판 소개 동안 마저 끝난다
 function warmBar() { const v = G3D_OK && mode !== "play" ? G3D.warm() : 1, k = v >= 1 ? 1 : Math.round(v * 20) / 20; if (k === warmShown) return; warmShown = k; const b = $("warmBar"); if (!b) return; b.hidden = k >= 1; b.style.setProperty("--w", (k * 100).toFixed(0) + "%"); }
 function loop(t) {
+  try { _loop(t); } catch (e) { console.error("loop error:", e); }   // v2.9.8: rAF 체인 끊김 방지
+  requestAnimationFrame(loop);
+}
+function _loop(t) {
   const dtR = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t; frameN++;
   hudB = hudBottom();   // DOM 을 고치기 전에 한 번만 읽는다(그리는 중에 읽으면 강제 레이아웃)
   if (online) online.tick(dtR);
@@ -3993,7 +3997,6 @@ function loop(t) {
   else if (showKey) { fxStep(dtR); resetT(ctx); ctx.clearRect(0, 0, VW, VH); G3D.showcase({ key: showKey, T: t / 1000, dt: dtR, y: showY, x: showX, fx, vw: VW, vh: VH, sl: sailOf(shipKey(save.lo)) }); }
   else if (!menuDrawn) { menuScene(); menuDrawn = !G3D_OK || G3D.warm() >= 1; }
   warmBar();
-  requestAnimationFrame(loop);
 }
 function fxStep(dt) {
   for (let i = fx.parts.length - 1; i >= 0; i--) { const p = fx.parts[i]; p.life -= dt;
@@ -5567,6 +5570,9 @@ function selftest() {
 FAM = getComputedStyle(document.body).fontFamily || FAM;
 // 3D 화면(three.js). WebGL 이 안 되면 같은 카메라로 캔버스 2D 대체 화면을 쓴다
 const BOOT = { t0: Math.round(performance.now()) };   // v0.9 로딩 시간 기록(자체 검사·성능 표)
+// v2.9.8: WebGL context lost 복구 — GPU 과부하 시 화면 멈춤 방지
+$("gl").addEventListener("webglcontextlost", function(e) { e.preventDefault(); console.warn("WebGL context lost — 2D fallback"); G3D_OK = false; $("gl").hidden = true; resize(); }, false);
+$("gl").addEventListener("webglcontextrestored", function() { console.log("WebGL context restored"); }, false);
 if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS, legBase: Object.fromEntries(Object.keys(LEG).map(k => [k, LEG[k].c])), shipImg: Object.fromEntries(NEW_SHIPS.map(k => [k, SHIPS[k].img])) }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
 BOOT.init = Math.round(performance.now() - BOOT.t0);
 if (!G3D_OK) $("gl").hidden = true;
