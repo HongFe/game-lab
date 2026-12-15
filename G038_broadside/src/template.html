@@ -3757,6 +3757,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   if (kind === "local") { m = newMatch(seed, ro); mems = m.ships.map(() => ({})); view = m; if (FREE && save.inf && !AUTO) m.ships[me].inf = 1; }
   else if (kind === "host") { m = mm; view = m; }
   else { m = null; view = viewFromRoster(ro); }
+  if (m && !TEST && !AUTO && !QS.has("shop")) m.noShop = true;   // v2.9: 모든 경로에서 상점 비활성화
   while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.cards = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
   mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; if (m && m.noShop) { $("gold").hidden = true; $("qBar").hidden = true; } sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
