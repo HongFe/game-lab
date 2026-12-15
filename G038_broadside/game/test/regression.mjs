@@ -125,7 +125,7 @@ async function runtime() {
     await send("Runtime.enable"); await send("Page.enable");
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true });
-    await send("Page.navigate", { url: "file://" + gameHtml + "?online=0" }); await sleep(4000);
+    await send("Page.navigate", { url: "file://" + gameHtml + "?online=0&shop" }); await sleep(4000);
     const start = async seed => { await ev(`(()=>{startLocal(${seed});introT=0;save.drag=1;})()`); await sleep(1200);
       const rd = await ev(`(async()=>{const t0=view.t;for(let i=0;i<60&&view.t<=t0+.05;i++)await new Promise(r=>setTimeout(r,50));return view.t>t0+.05})()`);
       if (!rd) { ok("RS" + seed, false, "판 시작: 3초 안에 판 시계가 움직임(Codex 재검수 — 못 움직이면 그 뒤 검사는 믿을 수 없음)", "판 시계 멈춤"); throw new Error("판 시작 실패 " + seed); } return rd; };   // 판이 실제로 걸음을 시작할 때까지(부하로 프레임이 밀려도)

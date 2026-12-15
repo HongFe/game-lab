@@ -1652,6 +1652,7 @@ function fortStep(m, on) {
 
 // 보급 상자: 대칭 두 자리에 같이 뜬다
 function crateStep(m) {
+  if (m.noShop) return;   // v2.9: 상점 없으면 크레이트도 안 나옴
   m.crateT -= DT; if (m.crateT > 0) return;
   m.crateT = CRATE.every;
   if (m.crates.filter(c => !c.cen).length > CRATE.max - 2) return;
@@ -3748,6 +3749,7 @@ function startLocal(seed) {
   const ro = [{ id: myId, name: save.name, team: 0, lo: Object.assign({}, lo, { sl: sailOf(shipKey(lo)) }), bot: AUTO, q: .8 }];
   const easyQ = save.matches < 2 ? .45 : save.matches < 5 ? .55 : .62;   // v2.4: 첫 2판은 쉬운 봇(0.45), 5판까지 중간(0.55), 이후 정상(0.62) — 첫 성공·재플레이 유도
   botRosterFill(ro, R, easyQ);
+  if (!TEST && !AUTO && !QS.has("shop")) ro.noShop = true;   // v2.9: 판 중 상점 비활성화 (?shop으로 복원 가능)
   beginMatch("local", seed || Math.floor(R() * 1e6), ro, 0, null);
 }
 function beginMatch(kind, seed, ro, me, mm) {
@@ -3757,7 +3759,7 @@ function beginMatch(kind, seed, ro, me, mm) {
   else { m = null; view = viewFromRoster(ro); }
   while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.cards = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
-  mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
+  mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; if (m && m.noShop) $("gold").hidden = true; sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
   seaIdx = QS.has("sea") ? +QS.get("sea") | 0 : ((seed >>> 0) * 2654435761 >>> 0) % SEA2D.length; if (G3D_OK) G3D.setSea(seaIdx);   // v1.9 바다 테마: 판 시드로 골라 온라인도 같은 바다
   closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; shopPick = null; buyFx = null; goldAnim = null; cmpOpen = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
   const S = SHIPS[ro[me].lo.s]; $("skT").textContent = S.skn + (ro[me].lo.v && VARS[ro[me].lo.s].ch ? "×2" : ""); $("skIco").setAttribute("href", "#i-" + SKILL_ICON[S.sk]);
