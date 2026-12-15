@@ -5089,7 +5089,7 @@ function newMatch(seed, roster) {
         shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
     }
   }
-  if (roster.noShop) m.noShop = true;
+  if (roster.noShop) m.noShop = true;   // 하위 호환
   return m;
 }
 const enemyOf = (m, sh) => m.ships.filter(o => o.team !== sh.team && !o.dead);
@@ -5396,7 +5396,7 @@ function fortStep(m, on) {
 
 // 보급 상자: 대칭 두 자리에 같이 뜬다
 function crateStep(m) {
-  if (m.noShop) return;   // v2.9: 상점 없으면 크레이트도 안 나옴
+  // v2.9: 크레이트 살림: 상점 없으면 크레이트도 안 나옴
   m.crateT -= DT; if (m.crateT > 0) return;
   m.crateT = CRATE.every;
   if (m.crates.filter(c => !c.cen).length > CRATE.max - 2) return;
@@ -5491,7 +5491,7 @@ function give(m, sh, g) { sh.gold += g; sh.earn += g; }
 // 사기·팔기 한 번(방장 권위: 판을 돌리는 쪽만 부른다). a = { k: "buy"|"sell", it }. 돌려주는 값: "" = 됨, 아니면 SHOP_WHY 의 까닭
 function shopCheck(m, sh, a) {
   if (!a || (a.k !== "buy" && a.k !== "sell")) return "bad";
-  if (m.noShop) return "bad";
+  // v2.9: 구매 살림
   const it = a.it;
   if (!canShop(sh) && (LEG[it] || m.noRemote)) return "away";
   if (LEG[it] && LEG[it].mk && !inMarket(sh) && sh.dead <= 0) return "away";
@@ -5613,7 +5613,7 @@ function botPlan(m, sh, mem) {
 }
 // 봇이 지금 살 것(살 수 있으면 하나). 마법 차례인데 팀에 이미 있으면 다른 마법, 그것도 있으면 무지개 곡사포
 function botBuy(m, sh, mem) {
-  if (m.noShop || m.t < (mem.buyT || 0)) return null;
+  if (m.t < (mem.buyT || 0)) return null;
   mem.buyT = m.t + .25;
   const at = canShop(sh), dk = dockOf(sh.team);
   if (!at && (m.noRemote || hyp(dk.x - sh.x, dk.y - sh.y) < ECON.near)) return null;   // v0.9 부두가 가까우면 가서 제값에, 멀면 원격 보급(×1.2)
@@ -5638,7 +5638,7 @@ function botBuy(m, sh, mem) {
 // 한 걸음. inputs[i] = {mx,my(−1~1), sk(bool), buy({k,it}, 상점 — 방장·혼자 판에서만 반영)}
 function step(m, inputs, on) {
   if (m.over) return;
-  m.t += DT; m.tick = (m.tick || 0) + 1; const payNow = !m.noShop && m.tick % 15 === 0;   // 시간 수입은 0.5초마다 한 번에(계산 가볍게)
+  m.t += DT; m.tick = (m.tick || 0) + 1; const payNow = m.tick % 15 === 0;   // 시간 수입은 0.5초마다 한 번에(계산 가볍게)
   for (const sh of m.ships) {
     const S = SHIPS[sh.s];
     if (sh.flash > 0) sh.flash -= DT;
@@ -5695,9 +5695,9 @@ function step(m, inputs, on) {
     // 보급 상자 줍기
     if (m.crates.length) for (let j = 0; j < m.crates.length; j++) { const c = m.crates[j]; if (hyp(c.x - sh.x, c.y - sh.y) < CRATE.r + sh.r) {
       if (c.k === "rep") sh.hp = Math.min(sh.max, sh.hp + CRATE.rep); else if (c.k === "pow") sh.pow = CRATE.pow;
-      else if (c.k === "gold") { if (!m.noShop) { give(m, sh, CENTER.gold); for (const o of m.ships) if (o !== sh && o.team === sh.team) give(m, o, CENTER.ally); } }   // 중앙 금괴: 주운 배 큰 돈 + 우리 편도 조금
+      else if (c.k === "gold") { { give(m, sh, CENTER.gold); for (const o of m.ships) if (o !== sh && o.team === sh.team) give(m, o, CENTER.ally); } }   // 중앙 금괴: 주운 배 큰 돈 + 우리 편도 조금
       else { sh.hp = sh.max; sh.pow = CENTER.elite; }   // 정예 보급: 수리 가득 + 연사 오래
-      m.crates.splice(j--, 1); if (!m.noShop) give(m, sh, ECON.crate); if (on) on("crate", { x: c.x, y: c.y, i: sh.i, w: c.k }); } }
+      m.crates.splice(j--, 1); give(m, sh, ECON.crate); if (on) on("crate", { x: c.x, y: c.y, i: sh.i, w: c.k }); } }
   }
   // 배끼리 밀어내기
   for (let a = 0; a < m.ships.length; a++) for (let b = a + 1; b < m.ships.length; b++) {
@@ -5970,7 +5970,7 @@ function botInput(m, sh, mem) {
   for (const I of OBST) { const dx = sh.x - I[0], dy = sh.y - I[1], d = hyp(dx, dy); if (d < I[2] + sh.r + 22) { mx += dx / d * 1.2; my += dy / d * 1.2; } }
   if (sh.x < 40) mx += .8; if (sh.x > AW - 40) mx -= .8; if (sh.y < 40) my += .8; if (sh.y > AH - 40) my -= .8;
   // 장보기: 다음 품목을 살 금화가 있고 다쳤으면 부두로(가까울 때) — 사람처럼 '돌아가서 산다'
-  if (!m.noShop && mem.plan && mem.pi < mem.plan.length) { const it = mem.plan[mem.pi], saving = mem.leg && sh.L !== mem.leg && mem.pi >= (LEG[mem.leg].cost >= 540 ? 1 : 2) && m.t < MATCH_T - 60, c = saving ? LEG[mem.leg].cost - legTrade(sh) : it === "hull" ? (HULL[sh.hull + 1] || {}).cost : it === "MAGIC" ? 250 : itemCost(it), dk = dockOf(sh.team), d = hyp(dk.x - sh.x, dk.y - sh.y) || 1;
+  if (mem.plan && mem.pi < mem.plan.length) { const it = mem.plan[mem.pi], saving = mem.leg && sh.L !== mem.leg && mem.pi >= (LEG[mem.leg].cost >= 540 ? 1 : 2) && m.t < MATCH_T - 60, c = saving ? LEG[mem.leg].cost - legTrade(sh) : it === "hull" ? (HULL[sh.hull + 1] || {}).cost : it === "MAGIC" ? 250 : itemCost(it), dk = dockOf(sh.team), d = hyp(dk.x - sh.x, dk.y - sh.y) || 1;
     const late = m.t > MATCH_T - 80 && sh.gold >= MODS.dolphin.cost;   // 막바지: 무엇이든 살 돈이 있으면 장보기
     // v0.9 품목은 원격 보급이 있어 가까울 때만 부두로, 전설 배는 멀어도 돌아감
     if (c && (sh.gold >= c || late) && (saving ? d < 1200 : d < ECON.near + 60)) { mx += (dk.x - sh.x) / d * 1.1; my += (dk.y - sh.y) / d * 1.1; } }
@@ -6166,7 +6166,8 @@ function partyHint(los) {
 function botRosterFill(roster, R, q = .7) { // 팀마다 3칸이 차도록 봇
   const cnt = [0, 0]; roster.forEach(p => cnt[p.team]++);
   let k = 0;
-  for (const team of [0, 1]) while (cnt[team] < TEAM_N) { const c = COMBOS[Math.floor(R() * COMBOS.length)]; roster.push({ id: "bot" + team + (k++), name: "AI", team, lo: { s: c.s, w: c.w }, bot: true, q }); cnt[team]++; }
+  const BASE_SHIPS = ["dd", "ff", "bb", "ss", "cr"];   // v2.9.5: 봇도 기본배만 — 돈 모으면 업그레이드
+  for (const team of [0, 1]) while (cnt[team] < TEAM_N) { const s = BASE_SHIPS[Math.floor(R() * BASE_SHIPS.length)], w = SHIP_DEFAULT_W[s] || "gun"; roster.push({ id: "bot" + team + (k++), name: "AI", team, lo: { s, w }, bot: true, q }); cnt[team]++; }
   return roster;
 }
 
@@ -7493,7 +7494,7 @@ function startLocal(seed) {
   const ro = [{ id: myId, name: save.name, team: 0, lo: Object.assign({}, lo, { sl: sailOf(shipKey(lo)) }), bot: AUTO, q: .8 }];
   const easyQ = save.matches < 2 ? .45 : save.matches < 5 ? .55 : .62;   // v2.4: 첫 2판은 쉬운 봇(0.45), 5판까지 중간(0.55), 이후 정상(0.62) — 첫 성공·재플레이 유도
   botRosterFill(ro, R, easyQ);
-  if (!TEST && !AUTO && !QS.has("shop")) ro.noShop = true;   // v2.9: 판 중 상점 비활성화 (?shop으로 복원 가능)
+  // v2.9.5: noMapShop으로 대체 (beginMatch에서 설정)   // v2.9: 판 중 상점 비활성화 (?shop으로 복원 가능)
   beginMatch("local", seed || Math.floor(R() * 1e6), ro, 0, null);
 }
 function beginMatch(kind, seed, ro, me, mm) {
@@ -7501,10 +7502,10 @@ function beginMatch(kind, seed, ro, me, mm) {
   if (kind === "local") { m = newMatch(seed, ro); mems = m.ships.map(() => ({})); view = m; if (FREE && save.inf && !AUTO) m.ships[me].inf = 1; }
   else if (kind === "host") { m = mm; view = m; }
   else { m = null; view = viewFromRoster(ro); }
-  if (m && !TEST && !AUTO && !QS.has("shop")) { m.noShop = true; if (G3D_OK && G3D.setShopVisible) G3D.setShopVisible(false); }   // v2.9: 모든 경로에서 상점 비활성화 (2D+3D)
+  if (m && !TEST && !AUTO && !QS.has("shop")) { m.noMapShop = true; if (G3D_OK && G3D.setShopVisible) G3D.setShopVisible(false); }   // v2.9: 모든 경로에서 상점 비활성화 (2D+3D)
   while (fx.parts.length) fx.free.push(fx.parts.pop()); fx.pops = []; fx.rings = []; fx.cards = []; fx.glows = []; fx.wrecks = []; fx.wakes = {}; fx.aim = {}; fx.trails.clear(); fx.whist.clear(); acc = 0; perfA = []; fortTipDone = warnTipDone = moveTip2Done = false;
   { const s0 = view.ships[me]; CAM.flip = s0.team === 1; CAM.x = s0.x; CAM.y = s0.y + (CAM.flip ? 200 : -200); miniCache = null; const f = $("feed"); if (f) f.innerHTML = ""; }
-  mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false; if (m && m.noShop) { $("gold").hidden = true; $("qBar").hidden = true; } sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
+  mode = "play"; $("ov").classList.remove("on", "show", "lo"); $("hud").hidden = false; $("sk").hidden = false; $("snd").hidden = false;  sndIcon(); dragT = 0; guideSaid = false; firstWin = false; handShow(!save.drag && !TEST && !AUTO);
   seaIdx = QS.has("sea") ? +QS.get("sea") | 0 : ((seed >>> 0) * 2654435761 >>> 0) % SEA2D.length; if (G3D_OK) G3D.setSea(seaIdx);   // v1.9 바다 테마: 판 시드로 골라 온라인도 같은 바다
   closeShop(); fx.slowT = 0; fx.slowK = 1; shopFirstOpen = true; magicSaid = false; shopTab = MAIN_TAB[ro[me].lo.w] === "mid" ? "short" : "mid"; pendBuy = null; shopPick = null; buyFx = null; goldAnim = null; cmpOpen = null; hudGold = -1; hudReadyShop = hudRec = null; hudSc = [-1, -1]; hudTrack = ""; fx.cols = []; fx.zaps = []; fx.ciws = []; fx.dmgT = {}; fx.chip = {}; fx.hmarks = []; shakeT = 0; fx.rails = []; fx.coil = {}; fx.strafes = []; fx.later = []; fx.pings = []; fx.flash = 0; fx.dark = 0; fx.darkT = 0; hudL = null; padsOn = null;
   const S = SHIPS[ro[me].lo.s]; $("skT").textContent = S.skn + (ro[me].lo.v && VARS[ro[me].lo.s].ch ? "×2" : ""); $("skIco").setAttribute("href", "#i-" + SKILL_ICON[S.sk]);
@@ -8176,7 +8177,7 @@ function iconImg(name, color) { const k = name + color; if (icImgs[k]) return ic
 function badge(c, x, y, z, ic, col, sc = 1) { camP(CAM, x, y, z, _a); if (!onScreen(_a.x, _a.y, 30)) return; const r = 13 * sc * Math.min(1.3, Math.max(.75, _a.k * 1.2)); c.fillStyle = "rgba(10,26,44,.82)"; c.beginPath(); c.arc(_a.x, _a.y, r, 0, 6.283); c.fill(); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); const im = iconImg(ic, col); if (im.complete && im.naturalWidth) c.drawImage(im, _a.x - r * .62, _a.y - r * .62, r * 1.24, r * 1.24); }
 function groundFill(c, x, y, r, fill, stroke, lw) { camP(CAM, x, y, 0, _a); if (!onScreen(_a.x, _a.y, r * _a.k + 40)) return false; gCircle(c, x, y, r); c.fillStyle = fill; c.fill(); if (stroke) { c.lineWidth = (lw || 2) / CAM.s0; c.strokeStyle = stroke; c.stroke(); } resetT(c); return true; }
 function drawV6Ground(c, T, me, myTeam) {
-  if (!view.noShop) {
+  if (!view.noMapShop) {
   REPAIR.at.forEach((R0, t) => { if (groundFill(c, R0[0], R0[1], REPAIR.r, t === myTeam ? `rgba(125,255,154,${.1 + .05 * Math.sin(T * 3)})` : "rgba(255,120,120,.06)", t === myTeam ? "rgba(125,255,154,.6)" : "rgba(255,120,120,.3)")) badge(c, R0[0], R0[1], 30, "wrench", t === myTeam ? "#7dff9a" : "#ff8a8a"); });
   for (const p of view.posts || []) { const own = p.owner < 0 ? null : p.owner === myTeam, col = own == null ? "233,238,242" : own ? "77,155,255" : "255,93,93";
     if (!(ZONE_RINGS ? groundFill(c, p.x, p.y, POST.r, `rgba(${col},.1)`, `rgba(${col},.55)`) : zoneOn(p.x, p.y, POST.r))) continue;
@@ -8315,7 +8316,7 @@ function drawMini(c, myTeam) {
     if (f.lock > 0) { c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, hs + 2.5, -Math.PI / 2, -Math.PI / 2 + f.lock / (f.lockMax || FORT.lock) * 6.283); c.stroke(); } }
   for (const cr of view.crates || []) { const [x, y] = miniXY(r, cr.x, cr.y); if (cr.cen) { c.fillStyle = `rgba(255,207,77,${.6 + .4 * tP})`; c.beginPath(); c.arc(x, y, 4 + tP * 1.5, 0, 6.283); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1; c.stroke(); } else { c.fillStyle = "#ffcf4d"; c.fillRect(x - 2, y - 2, 4, 4); } }
   for (const p of view.posts || []) { const [x, y] = miniXY(r, p.x, p.y); c.fillStyle = p.owner < 0 ? "#e9eef2" : p.owner === myTeam ? TEAMC[0] : TEAMC[1]; c.fillRect(x - 2.5, y - 2.5, 5, 5); c.strokeStyle = "#ffcf4d"; c.lineWidth = 1; c.strokeRect(x - 2.5, y - 2.5, 5, 5); }
-  if (!view.noShop) for (const q of MARKETS) { const [x, y] = miniXY(r, q[0], q[1]); c.fillStyle = "#c084fc"; c.beginPath(); c.moveTo(x, y - 3.5); c.lineTo(x + 3.5, y); c.lineTo(x, y + 3.5); c.lineTo(x - 3.5, y); c.closePath(); c.fill(); }
+  if (!view.noMapShop) for (const q of MARKETS) { const [x, y] = miniXY(r, q[0], q[1]); c.fillStyle = "#c084fc"; c.beginPath(); c.moveTo(x, y - 3.5); c.lineTo(x + 3.5, y); c.lineTo(x, y + 3.5); c.lineTo(x - 3.5, y); c.closePath(); c.fill(); }
   { const R0 = REPAIR.at[myTeam], [x, y] = miniXY(r, R0[0], R0[1]); c.fillStyle = "#7dff9a"; c.fillRect(x - 3, y - 1, 6, 2); c.fillRect(x - 1, y - 3, 2, 6); }
   if (ZONE_RINGS && view.cenT != null && view.cenT < CENTER.warn) { const ca = CENTER.at[(view.cenN || 0) % 2], [x, y] = miniXY(r, ca[0], ca[1]); c.strokeStyle = `rgba(255,207,77,${.5 + .5 * tP})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 5 + tP * 2, 0, 6.283); c.stroke(); }
   for (const p of view.proj) if (p.k === "nuke") { const [x, y] = miniXY(r, p.x, p.y); c.strokeStyle = p.team === myTeam ? "#ffcf4d" : "#ff3b3b"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, LSK.nuke.rad / AW * r.w, 0, 6.283); c.stroke(); }
@@ -8746,7 +8747,7 @@ let shopPick = null, buyFx = null, goldAnim = null, cmpOpen = null, shopSess = 0
 let remoteSaid = false, shopOn = false, shopAuto = false, shopTab = "mid", shopSay = null, shopSig = "", sellArm = null, pendBuy = null, shopFirstOpen = true, magicSaid = false, lpTimer = 0, lpFired = false, shopDetail = null, atMarketShop = false, lockedTab = null;
 const meShip = () => view && mode === "play" ? view.ships[meIdx] : null;
 const shopReady = s => !!s && canShop(s);   // 부두·시장(제값·전설 배·상점 패드)
-const shopOpen = s => !!s && !!view && !view.noShop;   // v0.9 원격 보급: 살아 있으면 어디서든 시트를 연다
+const shopOpen = s => !!s && !!view;   // v0.9 원격 보급: 살아 있으면 어디서든 시트를 연다
 const itemTab = it => ITEM[it] ? ITEM[it].tab : "mod";
 function symHtml(it) {   // 상성 기호(글 대신): 무기 = 강한 배 ▲ / 약한 배 ▼, 막는 모듈 = 막는 것 ▼
   const M = MULT[it];
@@ -8908,7 +8909,7 @@ function goldFly(n) { const c = $("gold"); if (!c) return; const f = document.cr
 function shopTick() {   // 매 프레임: 금화 칩 · 시트 자동 열고 닫기 · 바뀐 것만 다시 그림
   const me = meShip(), chip = $("gold");
   if (goldAnim) { const u = Math.min(1, (performance.now() - goldAnim.t0) / 450), v = Math.round(goldAnim.from + (goldAnim.to - goldAnim.from) * (1 - (1 - u) ** 3)); goldAnim.v = v; $("goldN").textContent = v; const sg = document.querySelector("#shop .sh-gn"); if (sg) sg.textContent = v; if (u >= 1) { goldAnim = null; hudGold = -1; } }
-  if (!me || (view && view.noShop)) { if (!chip.hidden) chip.hidden = true; if (shopOn) closeShop(); return; }
+  if (!me) { if (!chip.hidden) chip.hidden = true; if (shopOn) closeShop(); return; }
   if (chip.hidden) chip.hidden = false;
   const g = Math.floor(me.gold || 0), ready = shopReady(me);
   if (g !== hudGold && !goldAnim) { hudGold = g; $("goldN").textContent = me.inf ? "∞" : g; }
@@ -8919,7 +8920,7 @@ function shopTick() {   // 매 프레임: 금화 칩 · 시트 자동 열고 닫
   if (me.dead > 0 && !shopOn && !me._shopped) { me._shopped = 1; openShop(true); }
   if (!me.dead) me._shopped = 0;
   if (shopOn && shopAuto && !me.dead) closeShop();
-  const padNow = ready && !me.dead && !shopOn && !(view && view.noShop);   // v2.9: noShop이면 패드도 안 나옴
+  const padNow = ready && !me.dead && !shopOn && !(view && view.noMapShop);   // v2.9: noShop이면 패드도 안 나옴
   if (padNow !== padsOn) { padsOn = padNow; const pe = $("pads"); if (padNow && !pe.childElementCount) { pe.innerHTML = PAD_DEF.slice(0, 5).map(d => `<button data-pad="${d[0]}" style="--pc:${d[2]}" aria-label="${d[3]}">${I(d[1])}${d[3].slice(0, 3)}</button>`).join(""); pe.querySelectorAll("[data-pad]").forEach(b => b.onclick = () => { audio(); SFX.click(); if (GF) GF.bump(b, 1.08); openQuickBar(b.dataset.pad, b); }); } pe.hidden = !padNow; if (!padNow) closeQuickBar(); $("game").classList.toggle("pads", padNow); }
   if (shopOn) { const sig = [g, me.L, me.sec, (me.mods || []).join(), me.hull, ready, view.t >= ECON.magicAt, view.ships.map(o => o.team === me.team ? o.sec : "").join()].join("|"); if (sig !== shopSig && !shopBusy()) { shopSig = sig; renderShop(); } }
 }
