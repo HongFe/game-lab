@@ -5179,7 +5179,7 @@ function useSkill(m, sh, on) {
   if (sh.L) { const k = LEG[sh.L].sk; if (!legSkill(m, sh, k, on)) return false; sh.scd = cd; if (on) on("skill", { i: sh.i, sk: k, x: sh.x, y: sh.y }); return true; }
   if (S.sk === "dash") sh.dash = SKILL.dash.t;
   else if (S.sk === "heal") { const self = V ? V.heal : SKILL.heal.hp; let any = sh.hp < sh.max;
-    if (V) for (const o of m.ships) if (o !== sh && o.team === sh.team && !o.dead && o.hp < o.max && hyp(o.x - sh.x, o.y - sh.y) < V.rad) { o.hp = Math.min(o.max, o.hp + V.ally); any = true; }
+    if (V) for (const o of m.ships) if (o !== sh && o.team === sh.team && !o.dead && !o.gone && o.hp < o.max && hyp(o.x - sh.x, o.y - sh.y) < V.rad) { o.hp = Math.min(o.max, o.hp + V.ally); any = true; }
     if (!any) return false; sh.hp = Math.min(sh.max, sh.hp + self); }
   else if (S.sk === "wall") sh.wall = V ? V.wall : SKILL.wall.t;
   else if (S.sk === "dive") { sh.dive = SKILL.dive.t;
@@ -5198,7 +5198,7 @@ function useSkill2(m, sh, on) {
   else if (k === "wall") sh.wall = SKILL.wall.t * 1.2;
   else if (k === "dive") sh.dive = SKILL.dive.t;
   else if (k === "heal") { let any = sh.hp < sh.max;
-    for (const o of m.ships) if (o !== sh && o.team === sh.team && !o.dead && o.hp < o.max && hyp(o.x - sh.x, o.y - sh.y) < SK2H.rad) { o.hp = Math.min(o.max, o.hp + SK2H.ally); any = true; }
+    for (const o of m.ships) if (o !== sh && o.team === sh.team && !o.dead && !o.gone && o.hp < o.max && hyp(o.x - sh.x, o.y - sh.y) < SK2H.rad) { o.hp = Math.min(o.max, o.hp + SK2H.ally); any = true; }
     if (!any) return false; sh.hp = Math.min(sh.max, sh.hp + SK2H.self); }
   else return false;
   sh.scd2 = Q.cd * (1 - (sh.cdK || 0));
@@ -5207,7 +5207,7 @@ function useSkill2(m, sh, on) {
 }
 // v0.6 전설 배 스킬. false = 쓸 곳이 없음(대기 시간을 쓰지 않는다)
 function legSkill(m, sh, k, on) {
-  const P = LSK[k], foes = m.ships.filter(o => o.team !== sh.team && !o.dead && o.dive <= 0 && !hidden(o, sh) && spotted(m, sh.team, o));
+  const P = LSK[k], foes = m.ships.filter(o => o.team !== sh.team && !o.dead && !o.gone && o.dive <= 0 && !hidden(o, sh) && spotted(m, sh.team, o));
   if (k === "phase") { sh.ph = sh.dive = P.t; sh.boost = 0; return true; }
   if (k === "ram") { sh.ram = P.t; sh.rammed = []; return true; }
   if (k === "volley") { const ax = Math.cos(sh.a), ay = Math.sin(sh.a);   // 양옆으로 4발씩 — 현측(옆구리) 포 일제사격
@@ -5215,12 +5215,12 @@ function legSkill(m, sh, k, on) {
       lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + ax * al - ay * side * r, sh.y + ay * al + ax * side * r, P.T + m.R() * .2, P.dmg, P.rad, 70); }
     sh.seen = SUB.reveal; return true; }
   if (k === "storm") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832; m.proj.push({ id: m.nextId++, k: "storm", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: Math.cos(a) * P.spd, vy: Math.sin(a) * P.spd, life: P.rng / P.spd, age: 0, dmg: P.dmg }); }
-    for (const o of m.ships) if (o.team !== sh.team && !o.dead && o.dive <= 0 && hyp(o.x - sh.x, o.y - sh.y) < P.core + o.r) damage(m, sh, o, P.coreD, "storm", on);
+    for (const o of m.ships) if (o.team !== sh.team && !o.dead && !o.gone && o.dive <= 0 && hyp(o.x - sh.x, o.y - sh.y) < P.core + o.r) damage(m, sh, o, P.coreD, "storm", on);
     sh.seen = SUB.reveal; return true; }
   if (k === "torp3" || k === "torp5") { const W = WEAPONS.torp, ta = sh.a; for (let j = 0; j < P.n; j++) { const aj = ta + (j - (P.n - 1) / 2) * P.fan, sp = W.spd * P.spdK;   // v1.9 어뢰 연사(3)·어뢰 폭풍(5): 전방 부채꼴
       m.proj.push({ id: m.nextId++, k: "torp", team: sh.team, o: sh.i, x: sh.x + Math.cos(aj) * sh.r, y: sh.y + Math.sin(aj) * sh.r, vx: Math.cos(aj) * sp, vy: Math.sin(aj) * sp, life: W.rng * 1.25 / sp, age: 0, dmg: W.dmg * P.dmgK }); }
     sh.seen = SUB.reveal; return true; }
-  if (k === "fleet") { let n = 0; for (const o of m.ships) if (o.team === sh.team && !o.dead && !o.tower && hyp(o.x - sh.x, o.y - sh.y) < P.rad) { if (o.hp < o.max) n++; o.hp = Math.min(o.max, o.hp + o.max * P.k); }   // v1.9 함대 수리: 둘레 150 아군 전체 +35%
+  if (k === "fleet") { let n = 0; for (const o of m.ships) if (o.team === sh.team && !o.dead && !o.gone && !o.tower && hyp(o.x - sh.x, o.y - sh.y) < P.rad) { if (o.hp < o.max) n++; o.hp = Math.min(o.max, o.hp + o.max * P.k); }   // v1.9 함대 수리: 둘레 150 아군 전체 +35%
     return n > 0; }
   if (k === "ring8") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832; lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + Math.cos(a) * P.r, sh.y + Math.sin(a) * P.r, P.T, P.dmg, P.rad, 80); }   // v1.9 전방위 8발
     sh.seen = SUB.reveal; return true; }
@@ -5232,7 +5232,7 @@ function legSkill(m, sh, k, on) {
       lob(m, "vol", sh.team, sh.i, sh.x, sh.y, sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r, .55 + (j % 4) * .12, P.dmg, P.rad, 50).fire = 1; } sh.seen = SUB.reveal; return true; }
   if (k === "dash2" || k === "ram2") { sh.ram = P.t; sh.rammed = []; if (k === "ram2") { sh.dash = .7; sh.inv = .5; } return true; }   // v2.0 바이킹 돌격 · 노 연속추진(충각 + 가속)
   if (k === "rush2") { let t = null, bd = 260; for (const o of foes) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; t = o; } } sh.ram = sh.zig = P.t; sh.inv = P.t; sh.zigT = t ? t.i : -1; sh.rammed = []; return true; }   // v2.0 수면 질주: 무적 지그재그 돌격
-  if (k === "jam2") { let n = 0; for (const o of m.ships) if (o.team !== sh.team && !o.dead && hyp(o.x - sh.x, o.y - sh.y) < P.rad) { o.blind = P.t; n++; }   // v2.0 전자방해: 둘레 적 조준 무력화 + 적 유도탄·드론 표적 잃음
+  if (k === "jam2") { let n = 0; for (const o of m.ships) if (o.team !== sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < P.rad) { o.blind = P.t; n++; }   // v2.0 전자방해: 둘레 적 조준 무력화 + 적 유도탄·드론 표적 잃음
     for (const q of m.proj) if (q.team !== sh.team && hyp(q.x - sh.x, q.y - sh.y) < P.rad) { if (q.k === "drone" || q.k === "jet") { q.jam = P.t; q.jt = -1; } else if (q.tg != null) q.tg = -1; }
     return n > 0; }
   if (k === "swarm2") { for (let j = 0; j < P.n; j++) { const a = sh.a + j / P.n * 6.2832, J = LSK.jets;   // v2.0 드론 폭격대: 전방위 10기
@@ -5285,7 +5285,7 @@ function setLegend(sh, k) {
 // v0.6 맵: 수리 도크 · 자원 거점(점령 → 수입) · 중앙 거점 수입 · 중앙 보급(3분마다)
 function mapStep(m, on) {
   for (const sh of m.ships) { if (sh.dead) { sh.rep = 0; continue; } const R0 = REPAIR.at[sh.team]; sh.rep = hyp(sh.x - R0[0], sh.y - R0[1]) < REPAIR.r && sh.hp < sh.max ? 1 : 0; if (sh.rep) sh.hp = Math.min(sh.max, sh.hp + REPAIR.hps * DT); }
-  for (const p of m.posts) { const n = [0, 0]; for (const o of m.ships) if (!o.dead && hyp(o.x - p.x, o.y - p.y) < POST.r) n[o.team]++; const lead = n[0] - n[1];
+  for (const p of m.posts) { const n = [0, 0]; for (const o of m.ships) if (!o.dead && !o.gone && hyp(o.x - p.x, o.y - p.y) < POST.r) n[o.team]++; const lead = n[0] - n[1];
     if (!lead) continue; const dir = lead > 0 ? 1 : -1; p.prog = clamp(p.prog + dir * DT / POST.capT, -1, 1);
     if ((p.owner === 1 && p.prog >= 0) || (p.owner === 0 && p.prog <= 0)) p.owner = -1;
     const t = p.prog >= 1 ? 0 : p.prog <= -1 ? 1 : -1; if (t >= 0 && p.owner !== t) { p.owner = t; if (on) on("post", { x: p.x, y: p.y, by: p.i, d: t }); } }
@@ -5365,7 +5365,7 @@ function fortStep(m, on) {
   for (const f of m.forts) {
     if (f.lock > 0) f.lock = push ? 0 : Math.max(0, f.lock - DT);
     const n = [0, 0];
-    for (const s of m.ships) if (!s.dead && hyp(s.x - f.x, s.y - f.y) < FORT.cap) n[s.team]++;
+    for (const s of m.ships) if (!s.dead && !s.gone && hyp(s.x - f.x, s.y - f.y) < FORT.cap) n[s.team]++;
     f.n = n;
     // v0.4.1: 수가 많은 쪽이 민다(적이 있어도 더 많으면 천천히 진행: 차이만큼). 같으면 멈춤
     const can0 = n[0] && canAttack(m, 0, f.i), can1 = n[1] && canAttack(m, 1, f.i), lead = n[0] - n[1];
@@ -5381,11 +5381,11 @@ function fortStep(m, on) {
     const home = HOME.includes(f.i) && !fwdLost(m, f.owner), rng = home ? FORT.homeRng : HOME.includes(f.i) ? FORT.exposedRng : FORT.rng;   // 본진 이점은 전진 등대가 있을 때만
     if (f.owner >= 0) {   // 우리 등대: 사거리 안 가장 가까운 적에게 미사일(본진은 더 빠르고 세게)
       let best = null, bd = rng;
-      for (const o of m.ships) if (o.team !== f.owner && !o.dead && o.dive <= 0 && !hidden(o, f)) { const d = hyp(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; best = o; } }
+      for (const o of m.ships) if (o.team !== f.owner && !o.dead && !o.gone && o.dive <= 0 && !hidden(o, f)) { const d = hyp(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; best = o; } }
       if (best) { const a = Math.atan2(best.y - f.y, best.x - f.x); m.proj.push({ id: m.nextId++, k: "fm", team: f.owner, o: -1, tg: best.i, x: f.x, y: f.y, vx: Math.cos(a) * FORT.mspd, vy: Math.sin(a) * FORT.mspd, spd: FORT.mspd, turn: FORT.turn, life: FORT.life, age: 0, dmg: home ? FORT.homeDmg : FORT.dmg }); f.cd = home ? FORT.homeRof : FORT.rof; if (on) on("fire", { i: -1, by: f.i, w: "fm", x: f.x, y: f.y, a }); }
       else f.cd = .25;
     } else {              // 중립 등대: 근처 배 아무에게나 곡사 포탄(양 팀 모두 맞는다)
-      const near = m.ships.filter(o => !o.dead && o.dive <= 0 && hyp(o.x - f.x, o.y - f.y) < FORT.nz);
+      const near = m.ships.filter(o => !o.dead && !o.gone && o.dive <= 0 && hyp(o.x - f.x, o.y - f.y) < FORT.nz);
       if (near.length) { const o = near[Math.floor(m.R() * near.length)], T = FORT.nT, cx = o.x + o.vx * T * .8, cy = o.y + o.vy * T * .8;
         for (let j = 0; j < FORT.nB; j++) { const a = m.R() * 6.283, r = j ? FORT.nSpread * (.6 + m.R() * .4) : m.R() * 10; lob(m, "sh", -1, -1, f.x, f.y, cx + Math.cos(a) * r, cy + Math.sin(a) * r, T + j * .12, FORT.nDmg, FORT.nRad, FORT.nH); }
         f.cd = FORT.nRof; if (on) on("fire", { i: -1, by: f.i, w: "sh", x: f.x, y: f.y, a: Math.atan2(o.y - f.y, o.x - f.x) }); }
@@ -5529,16 +5529,16 @@ function losBlocked(x1, y1, x2, y2) {
 //   연막 = 다쳤고(85% 아래) 적이 가까울 때 내 자리에 구름 · 전자전 = 나·우리 편을 노리는 적 유도탄이 가까울 때(없으면 다쳤고 적이 가까울 때)
 //   소나 = 320 안에 적이 있으면(숨은 잠수함·잠항한 배 포함) · 수리 드론 = 240 안 우리 배(나 포함) 중 80% 아래로 가장 다친 배에게
 function supFire(m, sh, W, on) {
-  const k = sh.sec, near = r => m.ships.some(o => o.team !== sh.team && !o.dead && hyp(o.x - sh.x, o.y - sh.y) < r);
+  const k = sh.sec, near = r => m.ships.some(o => o.team !== sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < r);
   if (k === "smoke") { if (sh.hp > sh.max * .85 || !near(W.rng)) return false;
     m.proj.push({ id: m.nextId++, k: "smoke", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: 0, vy: 0, life: W.t, age: 0 }); return true; }
   if (k === "jam") { const thr = m.proj.some(p => p.team !== sh.team && ((p.tg != null && JAMMABLE.has(p.k)) || ((p.k === "drone" || p.k === "jet") && p.jt >= 0)) && hyp(p.x - sh.x, p.y - sh.y) < W.rad + 60);
     if (!thr && (sh.hp > sh.max * .7 || !near(W.rng))) return false;
     m.proj.push({ id: m.nextId++, k: "jam", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: 0, vy: 0, life: W.t, age: 0 }); return true; }
-  if (k === "sonar") { const hit = m.ships.filter(o => o.team !== sh.team && !o.dead && hyp(o.x - sh.x, o.y - sh.y) < W.rng); if (!hit.length) return false;
+  if (k === "sonar") { const hit = m.ships.filter(o => o.team !== sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < W.rng); if (!hit.length) return false;
     for (const o of hit) { o.mark = W.mark; o.dive = 0; }   // 잠항한 배는 떠오른다
     sh.seen = SUB.reveal; if (on) on("ping", { x: sh.x, y: sh.y, i: sh.i, d: hit.length }); return true; }
-  if (k === "repd") { let t = null, lo = .8; for (const o of m.ships) if (o.team === sh.team && !o.dead && hyp(o.x - sh.x, o.y - sh.y) < W.rng && o.hp / o.max < lo) { lo = o.hp / o.max; t = o; } if (!t) return false;
+  if (k === "repd") { let t = null, lo = .8; for (const o of m.ships) if (o.team === sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < W.rng && o.hp / o.max < lo) { lo = o.hp / o.max; t = o; } if (!t) return false;
     m.proj.push({ id: m.nextId++, k: "repd", team: sh.team, o: sh.i, ht: t.i, x: sh.x, y: sh.y, tx: t.x, ty: t.y, vx: 0, vy: 0, life: 1.6 + W.t, heal: 0, age: 0 }); return true; }
   return false;
 }
@@ -5548,7 +5548,7 @@ function fireSub(m, sh, on) {
   if (sh.sec === "snipe") {   // 같은 적이 보이고 사거리 안이면 모은다. 놓치거나 섬에 가리면 0부터
     const rng = W.rng + (W.rngMax - W.rng) * Math.min(1, sh.chg / W.chg);
     let t = sh.ctg >= 0 ? m.ships[sh.ctg] : null;
-    const okT = o => o && !o.dead && o.dive <= 0 && o.team !== sh.team && !hidden(o, sh) && hyp(o.x - sh.x, o.y - sh.y) <= rng && !losBlocked(sh.x, sh.y, o.x, o.y);
+    const okT = o => o && !o.dead && !o.gone && o.dive <= 0 && o.team !== sh.team && !hidden(o, sh) && hyp(o.x - sh.x, o.y - sh.y) <= rng && !losBlocked(sh.x, sh.y, o.x, o.y);
     if (!okT(t)) { sh.chg = 0; sh.ctg = -1; t = null; let bd = W.rng; for (const o of m.ships) if (okT(o)) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d <= bd) { bd = d; t = o; } } if (t) sh.ctg = t.i; return; }
     sh.chg += DT / magK(sh); sh.seen = SUB.reveal;   // v0.8 탄약 확장이면 빨리 모음 · 모으는 동안은 조준선이 보이므로 숨지 못한다
     if (sh.chg >= W.chg) { const p = lead(sh.x, sh.y, t, W.spd), a = Math.atan2(p.y - sh.y, p.x - sh.x), dmg = W.d1;
@@ -5644,9 +5644,10 @@ function step(m, inputs, on) {
     if (sh.flash > 0) sh.flash -= DT;
     // 금화: 시간 수입(3점 이상 지는 팀은 ×1.3) · 상점(부두 안이거나 가라앉아 기다리는 동안)
     if (payNow) { const behind = m.score[1 - sh.team] - m.score[sh.team] >= ECON.cbGap; give(m, sh, ECON.perSec * DT * 15 * (behind ? ECON.cbK : 1)); }
+    if (sh.gone) continue;   // v2.9.5: 침몰 완료된 noRespawn 배 skip (O(n²) 방지)
     const inp0 = inputs[sh.i]; if (inp0 && inp0.buy) shopDo(m, sh, inp0.buy, on);
     if (sh.dead > 0) {
-      if (sh.noRespawn) sh.dead = Math.max(.001, sh.dead - DT);   // v1.7 부활 없는 배(미니언·포탑·기함)도 시간이 흘러야 3D 침몰이 끝나고 사라진다(전엔 dead 가 멈춰 잔해가 판 끝까지 떠 있었음)
+      if (sh.noRespawn) { sh.dead = Math.max(.001, sh.dead - DT); if (sh.dead <= .001) sh.gone = true; }   // v2.9.5: gone=true → 모든 루프 skip
       if (!sh.noRespawn) {   // v1.5 noRespawn: 미니언·포탑은 부활 없음
         sh.dead -= DT;
         if (sh.dead <= 0) { const sp = spawnPos(sh.team, sh.k); Object.assign(sh, { dead: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, hp: sh.max, inv: SPAWN_INV, boost: BOOST.t, pow: 0, cd: .5, cd2: .5, a: sh.team === 0 ? -Math.PI / 2 : Math.PI / 2, bub: hasMod(sh, "bubble") ? 1 : 0, lastHit: m.t, burn: 0, tow: 0, mark: 0, smk: 0, shb: 0, ob: 0 }); if (on) on("respawn", { i: sh.i, x: sp.x, y: sp.y }); }
@@ -5688,7 +5689,7 @@ function step(m, inputs, on) {
     // 자동 사격: 사거리 안 가장 가까운 적(잠항 중이면 못 쏘고, 잠항한 적은 못 노린다)
     if (sh.cd <= 0 && sh.dive <= 0) {
       let best = null, bd = WEAPONS[sh.w].rng;
-      for (const o of m.ships) if (o.team !== sh.team && !o.dead && o.dive <= 0 && !hidden(o, sh)) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d <= bd) { bd = d; best = o; } }
+      for (const o of m.ships) if (o.team !== sh.team && !o.dead && !o.gone && o.dive <= 0 && !hidden(o, sh)) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d <= bd) { bd = d; best = o; } }
       if (best) { fire(m, sh, best, on); sh.cd = WEAPONS[sh.w].rof * (sh.pow > 0 ? CRATE.powK : 1); sh.seen = SUB.reveal; sh.boost = 0; } else sh.cd = .1;
     }
     if (sh.sec && sh.dive <= 0) fireSub(m, sh, on);   // 보조 무기(상점)
@@ -5734,7 +5735,7 @@ function step(m, inputs, on) {
       p.t -= DT; if (p.t > 0) { if (t0 && !t0.dead) keep.push(p); continue; }
       const W = SUBW.fish, hitL = []; let cur = t0 && !t0.dead && t0.dive <= 0 ? t0 : null, px = own ? own.x : p.x, py = own ? own.y : p.y;
       for (let j = 0; j < W.d.length && cur; j++) { if (on) on("zap", { x: px, y: py, i: cur.i, by: p.o }); hitL.push(cur); damage(m, own, cur, W.d[j], "fish", on); cur.slow = W.slow * resK(cur); px = cur.x; py = cur.y;
-        let nx = null, nd = W.hop; for (const o of m.ships) if (o.team !== p.team && !o.dead && o.dive <= 0 && !hitL.includes(o)) { const d = hyp(o.x - px, o.y - py); if (d < nd) { nd = d; nx = o; } } cur = nx; }
+        let nx = null, nd = W.hop; for (const o of m.ships) if (o.team !== p.team && !o.dead && !o.gone && o.dive <= 0 && !hitL.includes(o)) { const d = hyp(o.x - px, o.y - py); if (d < nd) { nd = d; nx = o; } } cur = nx; }
       continue;
     }
     if (p.k === "clam") {   // 소용돌이 조개: 0.5초 날아가(떨어질 자리 예고) 반경 90 소용돌이 2.5초, 안의 적을 가운데로
@@ -5770,7 +5771,7 @@ function step(m, inputs, on) {
       const W = SUBW.drone; p.life -= DT; if (p.life <= 0 || !own || own.dead) { if (on) on("boom", { x: p.x, y: p.y, k: "drone", d: 0 }); continue; }
       let t = p.jt >= 0 ? m.ships[p.jt] : null;
       if (p.jam > 0) { p.jam -= DT; t = null; p.jt = -1; }
-      else if (!t || t.dead || t.dive > 0 || hyp(t.x - own.x, t.y - own.y) > W.leash) { t = null; let bd = W.leash; for (const o of m.ships) if (o.team !== p.team && !o.dead && o.dive <= 0 && !hidden(o, own)) { const d = hyp(o.x - own.x, o.y - own.y); if (d < bd) { bd = d; t = o; } } p.jt = t ? t.i : -1; }
+      else if (!t || t.dead || t.dive > 0 || hyp(t.x - own.x, t.y - own.y) > W.leash) { t = null; let bd = W.leash; for (const o of m.ships) if (o.team !== p.team && !o.dead && !o.gone && o.dive <= 0 && !hidden(o, own)) { const d = hyp(o.x - own.x, o.y - own.y); if (d < bd) { bd = d; t = o; } } p.jt = t ? t.i : -1; }
       const oa = p.age * 2.4 + p.id, cx = t ? t.x : own.x, cy = t ? t.y : own.y, R0 = t ? W.orbit : 40, gx = cx + Math.cos(oa) * R0, gy = cy + Math.sin(oa) * R0;
       const want = Math.atan2(gy - p.y, gx - p.x), cur = Math.atan2(p.vy, p.vx); let da = want - cur; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
       const na = cur + clamp(da, -4.5 * DT, 4.5 * DT), sp = p.jam > 0 ? W.spd * .6 : W.spd; p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp; p.x = clamp(p.x + p.vx * DT, 4, AW - 4); p.y = clamp(p.y + p.vy * DT, 4, AH - 4);
@@ -5783,7 +5784,7 @@ function step(m, inputs, on) {
       keep.push(p); continue; }
     if (p.k === "smoke") {   // 연막: 구름 안의 배(양 팀)는 60 밖에서 조준되지 않음
       const W = SUBW.smoke; p.life -= DT; if (p.life <= 0) continue;
-      for (const o of m.ships) if (!o.dead && hyp(o.x - p.x, o.y - p.y) < W.rad) o.smk = .2;
+      for (const o of m.ships) if (!o.dead && !o.gone && hyp(o.x - p.x, o.y - p.y) < W.rad) o.smk = .2;
       keep.push(p); continue; }
     if (p.k === "jam") {   // 전자전 교란: 쏜 배를 따라다니는 원. 들어온 적 유도탄은 표적을 잃고 옆으로 빗나감, 드론·함재기는 1.5초 길을 잃음
       const W = SUBW.jam; p.life -= DT; if (!own || own.dead || p.life <= 0) continue; p.x = own.x; p.y = own.y;
@@ -5809,7 +5810,7 @@ function step(m, inputs, on) {
       const J = LSK.jets; p.life -= DT; if (p.life <= 0 || !own || own.dead) { if (on) on("boom", { x: p.x, y: p.y, k: "jet", d: 0 }); continue; }
       let t = p.jt >= 0 ? m.ships[p.jt] : null;
       if (p.jam > 0) { p.jam -= DT; t = null; p.jt = -1; }   // v0.7 전자전에 걸리면 잠깐 길을 잃음
-      else if (!t || t.dead || t.dive > 0 || hyp(t.x - own.x, t.y - own.y) > J.rng * 1.3) { t = null; let bd = J.rng; for (const o of m.ships) if (o.team !== p.team && !o.dead && o.dive <= 0 && !hidden(o, own)) { const d = hyp(o.x - own.x, o.y - own.y); if (d < bd) { bd = d; t = o; } } p.jt = t ? t.i : -1; }
+      else if (!t || t.dead || t.dive > 0 || hyp(t.x - own.x, t.y - own.y) > J.rng * 1.3) { t = null; let bd = J.rng; for (const o of m.ships) if (o.team !== p.team && !o.dead && !o.gone && o.dive <= 0 && !hidden(o, own)) { const d = hyp(o.x - own.x, o.y - own.y); if (d < bd) { bd = d; t = o; } } p.jt = t ? t.i : -1; }
       const oa = p.age * 1.7 + p.id, gx = t ? t.x : own.x + Math.cos(oa) * J.orbit, gy = t ? t.y : own.y + Math.sin(oa) * J.orbit;
       const want = Math.atan2(gy - p.y, gx - p.x), cur = Math.atan2(p.vy, p.vx); let da = want - cur; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
       const na = cur + clamp(da, -3.2 * DT, 3.2 * DT); p.vx = Math.cos(na) * J.spd; p.vy = Math.sin(na) * J.spd; p.x = clamp(p.x + p.vx * DT, 4, AW - 4); p.y = clamp(p.y + p.vy * DT, 4, AH - 4);
@@ -5827,7 +5828,7 @@ function step(m, inputs, on) {
     if (p.k === "mine") {
       if (p.fly > 0) { p.fly -= DT; const u = 1 - Math.max(0, p.fly) / MINE.fly; p.x = p.sx + (p.tx - p.sx) * u; p.y = p.sy + (p.ty - p.sy) * u; if (p.fly <= 0 && on) on("splash", { x: p.x, y: p.y }); keep.push(p); continue; }
       if (p.arm > 0) { p.arm -= DT; keep.push(p); continue; }
-      let trig = false; for (const o of m.ships) if (o.team !== p.team && !o.dead && hyp(o.x - p.x, o.y - p.y) < (p.trig || MINE.trig) + o.r * .5) { trig = true; break; }
+      let trig = false; for (const o of m.ships) if (o.team !== p.team && !o.dead && !o.gone && hyp(o.x - p.x, o.y - p.y) < (p.trig || MINE.trig) + o.r * .5) { trig = true; break; }
       if (trig) {
         for (const o of m.ships) if (o.team !== p.team && !o.dead) { const d = hyp(o.x - p.x, o.y - p.y); if (d < MINE.rad + o.r) damage(m, own, o, p.dmg * (1 - .4 * Math.min(1, d / MINE.rad)), "mine", on); }
         if (on) on("boom", { x: p.x, y: p.y, k: "mine", d: 2 });
@@ -5885,7 +5886,7 @@ function botGoal(m, sh, mem) {   // 줄다리기: 상자(가까우면) → 위�
     if (near(f) < 1100 && (mates < 2 || HOME.includes(f.i))) return { x: f.x, y: f.y, orbit: 90 }; }
   const fi = frontOf(m, t), tf = fi >= 0 ? F[fi] : null;
   if (hpF < .45) { const R0 = REPAIR.at[t]; if (hyp(R0[0] - sh.x, R0[1] - sh.y) < 600) return { x: R0[0], y: R0[1], orbit: 20 }; }   // v0.6: 수리 도크가 가까우면 고치러
-  if (sh.k === 2 && (!tf || near(tf) > 450)) for (const p of m.posts) if (p.owner !== t && hyp(p.x - sh.x, p.y - sh.y) < 340 && !m.ships.some(o => o.team !== t && !o.dead && hyp(o.x - p.x, o.y - p.y) < 220)) return { x: p.x, y: p.y, orbit: 30 };   // v0.6: 팀에 한 척만 가는 길의 빈 자원 거점을 챙긴다(셋 다 가면 전선이 빔)
+  if (sh.k === 2 && (!tf || near(tf) > 450)) for (const p of m.posts) if (p.owner !== t && hyp(p.x - sh.x, p.y - sh.y) < 340 && !m.ships.some(o => o.team !== t && !o.dead && !o.gone && hyp(o.x - p.x, o.y - p.y) < 220)) return { x: p.x, y: p.y, orbit: 30 };   // v0.6: 팀에 한 척만 가는 길의 빈 자원 거점을 챙긴다(셋 다 가면 전선이 빔)
   if (tf && canAttack(m, t, fi)) return { x: tf.x, y: tf.y, orbit: 95 };
   // 공격할 등대가 잠겨 있음 → 보이는 적 사냥, 없으면 앞줄(우리가 가진 가장 앞 등대)과 잠긴 등대 사이에서 기다림
   let e = null, ed = 700; for (const o of m.ships) if (o.team !== t && !o.dead && spotted(m, t, o)) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < ed) { ed = d; e = o; } }
@@ -5895,6 +5896,7 @@ function botGoal(m, sh, mem) {   // 줄다리기: 상자(가까우면) → 위�
 }
 const BOTMEM = new WeakMap();   // v1.3 판 중간에 생기는 배(지원 전함)는 호출 쪽 mems 배열에 자리가 없어 배별로 따로 둔다
 function botInput(m, sh, mem) {
+  if (sh.gone) return { mx: 0, my: 0 };   // v2.9.5: gone 배 skip
   if (!mem) { mem = BOTMEM.get(sh); if (!mem) BOTMEM.set(sh, mem = {}); }
   if (!mem.R) { mem.R = mulberry32(m.seed * 31 + sh.i * 977 + 5); mem.next = 0; mem.side = mem.R() < .5 ? 1 : -1; mem.flip = 2; mem.out = { mx: 0, my: 0 }; mem.lane = (sh.team === 0 ? [1, 0, 2] : [2, 0, 1])[sh.k % 3]; }
   if (sh.tower) return { mx: 0, my: 0 };   // v1.5 포탑: 이동 없음
@@ -5902,7 +5904,7 @@ function botInput(m, sh, mem) {
     if (sh.dead) return { mx: 0, my: 0 };
     const goal = { x: AW / 2, y: sh.team === 0 ? 100 : AH - 100 };
     let best = null, bd = 300;
-    for (const o of m.ships) { if (o.team !== sh.team && !o.dead && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; best = o; } } }
+    for (const o of m.ships) { if (o.team !== sh.team && !o.dead && !o.gone && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd) { bd = d; best = o; } } }
     const tg = best || goal; const dx = tg.x - sh.x, dy = tg.y - sh.y, d = hyp(dx, dy);
     if (!best && d < 80) { sh.dead = 3; return { mx: 0, my: 0 }; }   // 적 기지 도달 → 소멸
     // v1.7 섬 피하기: 전엔 목표로 직진해 가운데 거점 섬(800,1200)에 정면으로 박혀 못 빠져나옴 → 다른 봇처럼 steer + 막히면 옆으로 비켜 가기
@@ -5915,7 +5917,7 @@ function botInput(m, sh, mem) {
     if (sh.dead) return { mx: 0, my: 0 };
     const goal2 = { x: AW / 2, y: sh.team === 0 ? 300 : AH - 300 };
     let best2 = null, bd2 = 600;
-    for (const o of m.ships) { if (o.team !== sh.team && !o.dead && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd2) { bd2 = d; best2 = o; } } }
+    for (const o of m.ships) { if (o.team !== sh.team && !o.dead && !o.gone && o.dive <= 0 && !o.tower) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d < bd2) { bd2 = d; best2 = o; } } }
     const tg2 = best2 || goal2; const dx2 = tg2.x - sh.x, dy2 = tg2.y - sh.y, d2 = hyp(dx2, dy2) || 1;
     return { mx: dx2 / d2 * 0.5, my: dy2 / d2 * 0.5 };
   }
@@ -5986,7 +5988,7 @@ function botInput(m, sh, mem) {
     else if (K2 === "strike" && fd < LSK.strike.rng) sk2 = true;
     else if (K2 === "toma" && fd < LSK.toma.rng) sk2 = true;
     else if ((K2 === "torp3" || K2 === "torp5") && fd < 230) sk2 = true;
-    else if (K2 === "fleet" && m.ships.some(o => o.team === sh.team && !o.dead && o.hp < o.max * .6 && hyp(o.x - sh.x, o.y - sh.y) < LSK.fleet.rad)) sk2 = true;
+    else if (K2 === "fleet" && m.ships.some(o => o.team === sh.team && !o.dead && !o.gone && o.hp < o.max * .6 && hyp(o.x - sh.x, o.y - sh.y) < LSK.fleet.rad)) sk2 = true;
     else if ((K2 === "ring8" || K2 === "depth") && fd < 150) sk2 = true;
     else if (K2 === "zig" && fd < 160) sk2 = true;
     else if (K2 === "bigshot" && fd < LSK.bigshot.rng) sk2 = true;
@@ -7285,7 +7287,7 @@ let SHIP_IMGS = {};
 const shipImgOk = k => { const im = SHIP_IMGS[k]; return im && im.complete && im.naturalWidth > 0 ? im : null; };
 // v2.0.6 지시 #164: 그림 배 포탑 — 그림 이름별 [앞뒤 위치(r 배수), 크기(r 배수)]. 범선·갈레이·정크·롱쉽·항공모함은 없음
 const IMG_TUR = { v2_destroyer: [[.6, .25]], v2_battleship: [[.7, .25], [.3, .25], [-.7, .25]], v2_railgun: [[.8, .35]] };
-const turAim = s => { let best = null, bd = 520; for (const o of view.ships) if (!o.dead && o.team !== s.team && !o.dive) { const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < bd) { bd = d; best = o; } }   // 가까운 적 → 없으면 마지막 쏜 방향
+const turAim = s => { let best = null, bd = 520; for (const o of view.ships) if (!o.dead && !o.gone && o.team !== s.team && !o.dive) { const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < bd) { bd = d; best = o; } }   // 가까운 적 → 없으면 마지막 쏜 방향
   return (best ? Math.atan2(best.y - s.y, best.x - s.x) : fx.aim[s.i] != null ? fx.aim[s.i] : s.a) - s.a; };
 function drawImgShip(c, im, r, col, me, ta = 0, k) { const L = r * 2.9, W = L * im.naturalHeight / im.naturalWidth;
   c.fillStyle = "rgba(0,10,20,.35)"; c.beginPath(); c.ellipse(2, 3, L * .5, W * .42, 0, 0, 6.283); c.fill();
@@ -7384,7 +7386,7 @@ function myInput() {
 function noTargetHint() {
   const me = meShip(); if (!me || me.dead || (me.scd || 0) > 0) return;
   const k = me.L ? LEG[me.L].sk : SHIPS[me.s].sk, P = LSK[k]; if (!P || (k !== "nuke" && k !== "strike" && k !== "jets" && k !== "volley" && k !== "bigshot" && k !== "storm" && k !== "fleet" && k !== "jam2")) return;   // v2.1.10: 사거리·표적 기반 스킬 전부(전설 배 + 일반 배)
-  const rng = k === "jets" ? P.rng + 120 : k === "fleet" || k === "jam2" ? P.rad : P.rng || 300, any = k === "fleet" ? view.ships.some(o => o.team === me.team && !o.dead && o.hp < o.max && Math.hypot(o.x - me.x, o.y - me.y) < rng) : view.ships.some(o => o.team !== me.team && !o.dead && o.dive <= 0 && spotted(view, me.team, o) && Math.hypot(o.x - me.x, o.y - me.y) < rng);
+  const rng = k === "jets" ? P.rng + 120 : k === "fleet" || k === "jam2" ? P.rad : P.rng || 300, any = k === "fleet" ? view.ships.some(o => o.team === me.team && !o.dead && !o.gone && o.hp < o.max && Math.hypot(o.x - me.x, o.y - me.y) < rng) : view.ships.some(o => o.team !== me.team && !o.dead && !o.gone && o.dive <= 0 && spotted(view, me.team, o) && Math.hypot(o.x - me.x, o.y - me.y) < rng);
   if (any) return; UI.toast("사거리 안 적 없음", 1100, "top"); SFX.lose1(); if (GF) GF.bump($("sk"), .92);
 }
 // ───────── 한 줄 안내 (동시에 하나) ─────────
@@ -7793,6 +7795,12 @@ function firstSuccess(txt, x, y) {
 let fortTipDone = false, warnTipDone = false, moveTip2Done = false, hudSc = [-1, -1], hudRing = "", hudReady = null, hudTrack = "", hudL2 = null, hudRing2 = "", hudReady2 = null;
 function hud(dt) {
   if (!view) return;
+  // v2.9.5 디버그 모드: ?debug URL 파라미터
+  if (QS.has("debug") && m) {
+    let dbg = $("dbg"); if (!dbg) { dbg = document.createElement("div"); dbg.id = "dbg"; dbg.style.cssText = "position:fixed;top:52px;right:8px;z-index:99;background:rgba(0,0,0,.7);color:#0f0;font:bold 12px monospace;padding:4px 8px;border-radius:4px;pointer-events:none"; document.body.appendChild(dbg); }
+    const alive = m.ships.filter(s => !s.gone && !s.dead).length, total = m.ships.length, gone = m.ships.filter(s => s.gone).length;
+    dbg.textContent = `FPS ${Math.round(fpsEma)} | ships ${alive}/${total} (gone ${gone}) | proj ${m.proj.length} | t ${m.t.toFixed(0)}s`;
+  }
   if (view.score[0] !== hudSc[0]) { hudSc[0] = view.score[0]; $("scB").textContent = hudSc[0]; } if (view.score[1] !== hudSc[1]) { hudSc[1] = view.score[1]; $("scR").textContent = hudSc[1]; }
   const left = view.ot ? Math.max(0, MATCH_T + OT_T - view.t) : Math.max(0, MATCH_T - view.t), txt = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
   if (txt !== clockShown) { clockShown = txt; $("clockT").textContent = txt; $("clock").classList.toggle("ot", !!view.ot); if (left <= 10 && left > 0) SFX.tick(); }
