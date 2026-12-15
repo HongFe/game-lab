@@ -362,16 +362,16 @@ const WFLOW = { value: new THREE.Vector3(0, .075, .075) }; let water_U = null, r
 // v1.9 바다 테마 10종(사용자: 물결이 너무 반복적) — 판마다 하나(판 시드로 골라 온라인도 같은 바다). 색 · 바람 · 물결 크기·세기 · 빛 그물 · 백파 · 너울 · 줄 물결 · 심해 빛줄기 · 햇빛 반짝임 · 하늘·안개·조명
 //   [이름, 얕은, 깊은, 먼, 거품, 하늘, 안개, 해색, 해세기, 반구 위, 반구 아래, 반구 세기, 바람 x,y, 물결 반복, 물결 세기, 빛그물, 백파, 너울, 줄, 빛줄기, 반짝임 색, 반짝임 세기]
 const SEAS = [
-  ["맑은 바다", "#2a9fb8", "#1a6fa5", "#0f4a7c", "#e8f4f8", "#7cbfd8", "#8cc8dc", "#fff1d8", 1.75, "#e8f4f8", "#1f7a8a", 1.05, .7, .45, 7, .16, .55, 0, 0, 0, 0, "#ffffff", .28],
-  ["새벽 남색", "#2a6a9a", "#122e68", "#0a1c42", "#dae2f0", "#6878aa", "#7880b0", "#ffcfae", 1.35, "#c0cadf", "#1a3560", .95, .35, .8, 6, .2, .22, .1, 0, 0, .25, "#ffd6b8", .45],
-  ["열대 에메랄드", "#38c8a8", "#0e8f80", "#086a68", "#e8f8f4", "#78c8c0", "#88cec8", "#fff7de", 1.8, "#ecfaf6", "#1a8a7c", 1.1, .5, .3, 5, .13, .95, 0, 0, 0, 0, "#ffffff", .32],
-  ["폭풍 회색", "#5a8890", "#344e56", "#223438", "#dce2e5", "#728690", "#828e96", "#dfe6ea", 1.0, "#b8c2c8", "#2e3e46", 1.15, 1, -.25, 9, .34, .08, .9, 0, 0, 0, "#e8eef2", .12],
-  ["심해", "#1e6ca0", "#083060", "#041a3c", "#c8d8ee", "#4878a8", "#5882b0", "#e8f2ff", 1.45, "#b8ccee", "#0e2e58", 1.0, .45, .55, 8, .18, .3, 0, 0, 0, 1, "#cfe6ff", .35],
-  ["석양", "#3898a0", "#1e4a80", "#2e3268", "#fce8d0", "#d88a60", "#dca078", "#ffb070", 1.6, "#f0ccaa", "#484068", .95, .6, .5, 7, .17, .3, 0, 0, 0, 0, "#ffb05a", .75],
-  ["잔잔한 호수", "#4cb8a0", "#208898", "#186880", "#ecf8f4", "#7ec0cc", "#8ecad0", "#fff4e0", 1.7, "#e8f6f8", "#2a8890", 1.1, .15, .1, 4, .06, .45, 0, 0, 0, 0, "#ffffff", .5],
-  ["대각 물결", "#30a8b0", "#146898", "#0e4878", "#e8f4f8", "#70b0cc", "#80b8d0", "#fff0d6", 1.7, "#e0f0f8", "#208890", 1.05, .75, .75, 10, .2, .45, 0, 0, 1, 0, "#ffffff", .3],
-  ["원형 너울", "#2ea4ac", "#1464a0", "#0e4674", "#e8f4f8", "#6cacc8", "#7cb4cc", "#fff0d6", 1.7, "#deeef8", "#1e8488", 1.05, .5, .5, 7, .17, .4, 0, 1, 0, 0, "#ffffff", .3],
-  ["백파 바다", "#32a0aa", "#125a90", "#0c406c", "#f0f4f8", "#68a4bc", "#78aec4", "#fff3dc", 1.65, "#deeef8", "#1a7a88", 1.1, .9, .6, 8, .26, .3, .75, 0, 0, 0, "#ffffff", .25],
+  ["맑은 바다", "#2a9fb8", "#1a6fa5", "#0f4a7c", "#e8f4f8", "#7cbfd8", "#8cc8dc", "#fff1d8", 1.75, "#e8f4f8", "#1f7a8a", 1.05, .42, .27, 7, .16, .55, 0, 0, 0, 0, "#ffffff", .28],
+  ["새벽 남색", "#2a6a9a", "#122e68", "#0a1c42", "#dae2f0", "#6878aa", "#7880b0", "#ffcfae", 1.35, "#c0cadf", "#1a3560", .95, .21, .48, 6, .2, .22, .1, 0, 0, .25, "#ffd6b8", .45],
+  ["열대 에메랄드", "#38c8a8", "#0e8f80", "#086a68", "#e8f8f4", "#78c8c0", "#88cec8", "#fff7de", 1.8, "#ecfaf6", "#1a8a7c", 1.1, .3, .18, 5, .13, .95, 0, 0, 0, 0, "#ffffff", .32],
+  ["폭풍 회색", "#5a8890", "#344e56", "#223438", "#dce2e5", "#728690", "#828e96", "#dfe6ea", 1.0, "#b8c2c8", "#2e3e46", 1.15, .6, -.15, 9, .34, .08, .9, 0, 0, 0, "#e8eef2", .12],
+  ["심해", "#1e6ca0", "#083060", "#041a3c", "#c8d8ee", "#4878a8", "#5882b0", "#e8f2ff", 1.45, "#b8ccee", "#0e2e58", 1.0, .27, .33, 8, .18, .3, 0, 0, 0, 1, "#cfe6ff", .35],
+  ["석양", "#3898a0", "#1e4a80", "#2e3268", "#fce8d0", "#d88a60", "#dca078", "#ffb070", 1.6, "#f0ccaa", "#484068", .95, .36, .3, 7, .17, .3, 0, 0, 0, 0, "#ffb05a", .75],
+  ["잔잔한 호수", "#4cb8a0", "#208898", "#186880", "#ecf8f4", "#7ec0cc", "#8ecad0", "#fff4e0", 1.7, "#e8f6f8", "#2a8890", 1.1, .1, .06, 4, .06, .45, 0, 0, 0, 0, "#ffffff", .5],
+  ["대각 물결", "#30a8b0", "#146898", "#0e4878", "#e8f4f8", "#70b0cc", "#80b8d0", "#fff0d6", 1.7, "#e0f0f8", "#208890", 1.05, .45, .45, 10, .2, .45, 0, 0, 1, 0, "#ffffff", .3],
+  ["원형 너울", "#2ea4ac", "#1464a0", "#0e4674", "#e8f4f8", "#6cacc8", "#7cb4cc", "#fff0d6", 1.7, "#deeef8", "#1e8488", 1.05, .3, .3, 7, .17, .4, 0, 1, 0, 0, "#ffffff", .3],
+  ["백파 바다", "#32a0aa", "#125a90", "#0c406c", "#f0f4f8", "#68a4bc", "#78aec4", "#fff3dc", 1.65, "#deeef8", "#1a7a88", 1.1, .54, .36, 8, .26, .3, .75, 0, 0, 0, "#ffffff", .25],
 ];
 // v2.2 스카이 돔: 테마별 [상단색, 하단색, 구름 밝기, 구름 밀도, 해 광채색]
 const SEAS_SKY = [
@@ -451,7 +451,7 @@ function buildWater() {
   const cr = (D.currents || []).slice(0, 4), CR = [], CV = []; for (let k = 0; k < 4; k++) { const c = cr[k] || [0, 0, 0, 0, 0, 0]; CR.push(new THREE.Vector4(c[0], c[1], c[2], c[3])); CV.push(new THREE.Vector2(c[4], c[5])); }
   const U = { uCurR: { value: CR }, uCurV: { value: CV }, uT: waterT, uDist: { value: distTex() }, uArena: { value: new THREE.Vector2(D.AW, D.AH) }, uShallow: { value: new THREE.Color("#3fd6cf") }, uDeep: { value: new THREE.Color("#1f86c9") }, uFar: { value: new THREE.Color("#185f9c") }, uFoam: { value: new THREE.Color("#f2fbff") }, uSunV: sunV,
     uN1: { value: waterNormals(1) }, uFlow: WFLOW, uRefl: { value: null }, uTexM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uSky: { value: new THREE.Color("#93d6f7") },
-    uWind: { value: new THREE.Vector2(.7, .45) }, uCaus: { value: .55 }, uCap: { value: 0 }, uSwell: { value: 0 }, uStripe: { value: 0 }, uRay: { value: 0 }, uGlint: { value: new THREE.Color("#ffffff") }, uGl: { value: .28 } };   // v1.9 바다 테마
+    uWind: { value: new THREE.Vector2(.4, .25) }, uCaus: { value: .55 }, uCap: { value: 0 }, uSwell: { value: 0 }, uStripe: { value: 0 }, uRay: { value: 0 }, uGlint: { value: new THREE.Color("#ffffff") }, uGl: { value: .28 } };   // v1.9 바다 테마
   U.uN1.value.wrapS = U.uN1.value.wrapT = THREE.RepeatWrapping; water_U = U;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = "uniform mat4 uTexM; varying vec2 vW; varying vec4 vRC;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz; vRC = uTexM * vec4( transformed, 1.0 );");

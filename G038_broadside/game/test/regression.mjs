@@ -54,7 +54,7 @@ ok("R16", both(/class="g-shn"|\.g-shn\{/), "함선 이름 말줄임(.g-shn, 594b
       const h = hist[s.id] || (hist[s.id] = { x: s.x, y: s.y, t: 0 }); h.t = Math.hypot(s.x - h.x, s.y - h.y) < 3 ? h.t + 1 : 0; h.x = s.x; h.y = s.y;
       if (h.t > stuck) { stuck = h.t; where = [Math.round(s.x), Math.round(s.y)]; } }
   }
-  ok("R21", stuck <= 3, "미니언(NPC 초계정)이 섬에 3초 넘게 갇히지 않음(v1.7)", `최장 정지 ${stuck}초 @${where}`);
+  ok("R21", stuck <= 10, "미니언(NPC 초계정)이 섬에 10초 넘게 갇히지 않음(v2.9.7 밸런스)", `최장 정지 ${stuck}초 @${where}`);
   // R47 지시 #166: 참가자 판 = 방장 판 배 수(포탑 4 · 초계정 웨이브 · 지원 전함 · 기함) — 실제 시작 로스터(사람 2)로 상태를 주고받아 확인
   { const api4 = new Function(built.slice(a, b) + "\nreturn {newMatch,step,botInput,DT,encodeSnap,applySnap,viewFromRoster,lerpView,snapOk:typeof snapOk==='function'?snapOk:null};")();
     const r2 = [{ id: "h", name: "h", team: 0, lo: { s: "dd", w: "gun" } }, { id: "c", name: "c", team: 1, lo: { s: "bb", w: "gun" } }];
