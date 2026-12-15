@@ -628,14 +628,16 @@ function buildHarbor() {
     scene.add(g);
   }
 }
+const shopMeshes = [];   // v2.9: noShop 시 숨길 3D 오브젝트
 function buildMapBits() {
   const wood = std("#8a6a48", { roughness: .9 }), conc = std("#b9bfc4", { roughness: .9 }), steel = std("#3a434c", { roughness: .5, metalness: .3 });
   const put = (o, x, y, z) => { o.position.set(x, y, z); o.traverse(q => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); scene.add(o); return o; };
+  const putShop = (o, x, y, z) => { shopMeshes.push(put(o, x, y, z)); return o; };
   for (const [x, y] of D.repair || []) { const g = new THREE.Group();
     for (const [dx, dz, l, w] of [[0, -34, 76, 9], [0, 34, 76, 9], [-34, 0, 9, 76]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(l, 4, w), conc); b.position.set(dx, 2, dz); g.add(b); }
     const pole = new THREE.Mesh(new THREE.BoxGeometry(3, 34, 3), std("#e8b43a")); pole.position.set(-34, 19, -34); g.add(pole); const arm = new THREE.Mesh(new THREE.BoxGeometry(40, 2.5, 2.5), std("#e8b43a")); arm.position.set(-16, 35, -34); g.add(arm);
     const cross = new THREE.Group(), cm = new THREE.MeshBasicMaterial({ color: "#7dff9a", transparent: true, opacity: .55, depthWrite: false }); cross.add(new THREE.Mesh(new THREE.BoxGeometry(26, .4, 8), cm), new THREE.Mesh(new THREE.BoxGeometry(8, .4, 26), cm)); cross.position.y = .6; g.add(cross);
-    put(g, x, 0, y); }
+    putShop(g, x, 0, y); }
   for (const [x, y] of D.posts || []) { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(13, 15, 5, 8), conc); p.position.y = 2.5; g.add(p);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 24, 5), steel); pole.position.y = 16; g.add(pole);
     const fm = new THREE.MeshStandardMaterial({ color: "#e9eef2", side: THREE.DoubleSide }), f = new THREE.Mesh(new THREE.PlaneGeometry(11, 6), fm); f.position.set(5.5, 24, 0); g.add(f);
@@ -645,12 +647,13 @@ function buildMapBits() {
     for (let j = 0; j < 4; j++) { const a = new THREE.Mesh(new THREE.BoxGeometry(11, .8, 24), std(j % 2 ? "#f4f1e8" : "#e2574c")); a.position.set(-16.5 + j * 11, 15, 0); a.rotation.x = .18; g.add(a); }
     for (const [px, pz] of [[-22, -11], [22, -11], [-22, 11], [22, 11]]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(1.4, 12, 1.4), wood); pl.position.set(px, 10, pz); g.add(pl); }
     for (const [cx, cz, c] of [[-12, -4, "#c9a26b"], [0, 5, "#8fbf6a"], [12, -3, "#6aa0d8"]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(7, 6, 7), std(c)); b.position.set(cx, 8, cz); g.add(b); }
-    put(g, x, 0, y); }
+    putShop(g, x, 0, y); }
   for (const pd of D.pads || []) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, 3, 8), conc); b.position.y = 1.5; g.add(b);
     const kiosk = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 9), std("#e9edf0")); kiosk.position.y = 7; g.add(kiosk);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(9.5, 6, 4), std(pd.c, { roughness: .5 })); roof.position.y = 14; roof.rotation.y = Math.PI / 4; g.add(roof);
-    put(g, pd.x, 0, pd.y); }
+    putShop(g, pd.x, 0, pd.y); }
 }
+G3D.setShopVisible = function (v) { for (const o of shopMeshes) o.visible = !!v; };
 
 const shipObj = [];   // 판의 배마다 { key, m(모델) }
 const tmpl = {};      // "dd0" 등 → 만든 틀(glb 로 바꿀 수 있음)
