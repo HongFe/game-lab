@@ -175,11 +175,21 @@ window.CATALOG = [
   "path": "../G038_broadside/game/index.html",
   "color": "#2f8fff",
   "icon": "🚢",
-  "version": "2026-12-08 17:57",
-  "note": "중앙 시장 배 구매 후 상점 자동 닫기 (v1.5)",
-  "updated": "2026-12-08",
-  "ver": "1.3.0",
+  "version": "2026-12-15 17:08",
+  "note": "v2.9.8 — HP 밸런스 + 잔잔한 바다 + 상점 맵 제거 + freeze 수정",
+  "updated": "2026-12-15",
+  "ver": "2.9.8",
   "history": [
+   {
+    "d": "2026-12-15",
+    "v": "2.9.8",
+    "t": "HP 밸런스 (DD/FF/CR/BB/SS 증가), 점령 시간 4초, 물결 잔잔하게, 상점 맵 아이콘 제거, freeze GC 수정, v3 모듈 구조"
+   },
+   {
+    "d": "2026-12-14",
+    "v": "2.9",
+    "t": "상점 비활성화, 봇 기본배, 경제 시스템 살림, 카툰 바다 테마"
+   },
    {
     "d": "2026-12-08",
     "v": "1.5",
@@ -242,7 +252,7 @@ window.CATALOG = [
    }
   ],
   "rating": null,
-  "hot": false,
+  "hot": true,
   "pop": null,
   "coin_cost": 0
  },
