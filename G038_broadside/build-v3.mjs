@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // 1. core/ 모듈 읽기
-const coreFiles = ["types.js", "camera.js", "state.js", "input.js", "engine.js"];
+const coreFiles = ["types.js", "camera.js", "state.js", "input.js", "engine.js", "audio.js"];
 const coreCode = coreFiles.map(f => {
   let code = fs.readFileSync(path.join(here, "src/v3/core", f), "utf8");
   // export/import 제거 (inline 번들)
