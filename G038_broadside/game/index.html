@@ -196,7 +196,7 @@ canvas#gl{pointer-events:none}
 .vs-n{font:900 72px/1 var(--ui-font);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);animation:vsN .5s ease-out}
 @keyframes vsN{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
 /* 덤덤항 상점 시트 */
-#shop{max-height:56vh;display:flex;flex-direction:column;gap:var(--ui-s2);padding:var(--ui-s3) var(--ui-s3) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,#183553,#122a44);z-index:60;position:fixed;right:0;top:0;bottom:0;width:340px;max-height:100vh;border-radius:12px 0 0 0;transform:translateX(100%);transition:transform .3s ease}#shop.on{transform:none}
+#shop{max-height:56vh;display:flex;flex-direction:column;gap:var(--ui-s2);padding:var(--ui-s3) var(--ui-s3) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,#183553,#122a44);z-index:60}
 #shop .sh-top{display:flex;align-items:center;gap:var(--ui-s2);min-height:52px}
 #shop .sh-face{width:48px;height:48px;flex:none}
 #shop .sh-say{flex:1;min-width:0;font:700 var(--ui-t2)/1.35 var(--ui-font);color:var(--ui-text);background:rgba(255,255,255,.07);border-radius:var(--ui-r2);padding:var(--ui-s2) var(--ui-s3);position:relative}
@@ -7251,6 +7251,7 @@ const seaMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const shellLight = new Map(), hotSpots = [];
 let lightTime = 0;
 function drawShellLight(c, myTeam) {
+  shellLight.clear(); return;   // v2.8.2 성능 문제로 비활성화
   if (!JUICE || seaMotion?.matches) { shellLight.clear(); return; }
   const ttl = LITE ? .105 : .17, limit = LITE ? 8 : 20;
   for (const p of view.proj) {
@@ -7293,6 +7294,7 @@ function drawShellLight(c, myTeam) {
 
 // 한 지점에 여러 번 맞아도 물보라와 잔불을 중첩시키지 않는다.
 function seaHit(d,z,small) {
+  return;   // v2.8.2 성능 문제로 비활성화
   if (!JUICE || seaMotion?.matches || !(d.d>0) || hotSpots.length >= (LITE?3:6)) return;
   camP(CAM,d.x,d.y,0,_a);
   if (_a.k<=0 || !onScreen(_a.x,_a.y,70)) return;
@@ -7310,6 +7312,7 @@ function seaHit(d,z,small) {
 }
 // 수면에서 양옆으로 갈라지는 포말과 연기 앞에서 깜박이는 잔불.
 function drawSeaSpray(c) {
+  return;   // v2.8.2 성능 문제로 비활성화
   if (!hotSpots.length || LITE || seaMotion?.matches) return;
   c.save(); resetT(c);
   for (const h of hotSpots) {
