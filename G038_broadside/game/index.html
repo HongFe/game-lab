@@ -4975,7 +4975,7 @@ const classOf = (s, v, L) => CLASS[classKey(s, v, L)];
 for (const w of Object.keys(MULT)) fillNew(MULT[w]); fillNew(SHIP_CLASS);   // v2.0 새 배는 기준 함종의 상성·클래스
 const VAR_KEYS = SHIP_KEYS.filter(k => VARS[k]);   // 변형 배가 있는 함종(새 배 8종은 없음)
 // v2.0.1 지시 #158 출전 준비: 시작 4척(갈레온·드래카르·거북선·유령 해적선)만 고를 수 있고 6척은 잠금 표시. 카드 그림 = v2 스프라이트(정사각), 테두리 = 황금여명(amber) / 철의황혼(보라 네온)
-const PICK_SHIPS = ["dd", "ff", "bb", "ss"], PICK_OPEN = new Set(["dd", "ff", "bb", "ss"]);   // v2.1 사용자 요청: 기본 4척(구축함·호위함·전함·잠수함)만 선택, 모두 무료 개방
+const PICK_SHIPS = ["dd", "ff", "bb", "ss", "cr", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "gbk", "gcor"], PICK_OPEN = new Set(["dd", "ff", "bb", "ss", "cr", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "gbk", "gcor"]);   // v3: 모든 배 선택 가능 (소형 함선 제외)
 const SHIP_PRICE = { gbk: 300, gcor: 300, dd: 350, bb: 450, stlth: 550, rg: 600, cv: 1400 };   // 나머지는 메달로 구매(save.ships 에 기록, 새 필드)
 const shipOpen = k => PICK_OPEN.has(k) || !!(save.ships && save.ships[k]);
 const SHIP_THUMB = { gal: "v2t_galleon", drak: "v2t_drakkar", gbk: "v2t_turtle", gcor: "v2t_blackpearl", tri: "v2t_trireme", junk: "v2t_junk", dd: "v2t_destroyer", bb: "v2t_battleship", stlth: "v2t_stealth", rg: "v2t_railgun", cv: "v2t_carrier", ff: "ship_ff", ss: "ship_submarine" };   // v2.1 ff·ss 썸네일 추가
