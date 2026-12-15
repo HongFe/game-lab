@@ -196,7 +196,7 @@ canvas#gl{pointer-events:none}
 .vs-n{font:900 72px/1 var(--ui-font);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);animation:vsN .5s ease-out}
 @keyframes vsN{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
 /* 덤덤항 상점 시트 */
-#shop{max-height:56vh;display:flex;flex-direction:column;gap:var(--ui-s2);padding:var(--ui-s3) var(--ui-s3) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,#183553,#122a44);z-index:60}
+#shop{max-height:56vh;display:flex;flex-direction:column;gap:var(--ui-s2);padding:var(--ui-s3) var(--ui-s3) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,#183553,#122a44);z-index:60;position:fixed;right:0;top:0;bottom:0;width:340px;max-height:100vh;border-radius:12px 0 0 0;transform:translateX(100%);transition:transform .3s ease}#shop.on{transform:none}
 #shop .sh-top{display:flex;align-items:center;gap:var(--ui-s2);min-height:52px}
 #shop .sh-face{width:48px;height:48px;flex:none}
 #shop .sh-say{flex:1;min-width:0;font:700 var(--ui-t2)/1.35 var(--ui-font);color:var(--ui-text);background:rgba(255,255,255,.07);border-radius:var(--ui-r2);padding:var(--ui-s2) var(--ui-s3);position:relative}
@@ -5471,7 +5471,7 @@ function crateStep(m) {
 
 // ───────── 판 안 상점 (v0.4 · brief '상점·인벤토리·배 성장 설계' 2·3절) ─────────
 // 금화: 판마다 시작 60에서. 시간·격침·도움·포대·상자·현상금으로 번다. 덤덤항 부두(우리 출발점 둘레) 안이거나 가라앉아 기다리는 동안만 산다
-const ECON = { start: 105, perSec: 1.0, kill: 40, assist: 18, assistT: 4, cap: 30, crate: 10, bAt: 3, bBase: 30, bStep: 10, bMax: 60, cbGap: 3, cbK: 1.3, sell: .6, dock: 160, magicAt: 60, remote: 1.25, near: 350 };   // v2.4 kill 35→40 assist 15→18 cap 25→30(상점 활용 유도) remote 1.35→1.25(부두 밖 값 완화, 상점 무시 73% 대응) · v2.3 perSec .85→1.0(판 7분 보상) · v0.9 remote: 부두 밖 값 배수 · near: 이만큼 가까우면 봇은 부두까지 가서 제값에 산다
+const ECON = { start: 9999, perSec: 1.0, kill: 40, assist: 18, assistT: 4, cap: 30, crate: 10, bAt: 3, bBase: 30, bStep: 10, bMax: 60, cbGap: 3, cbK: 1.3, sell: .6, dock: 160, magicAt: 60, remote: 1.25, near: 350 };   // v2.4 kill 35→40 assist 15→18 cap 25→30(상점 활용 유도) remote 1.35→1.25(부두 밖 값 완화, 상점 무시 73% 대응) · v2.3 perSec .85→1.0(판 7분 보상) · v0.9 remote: 부두 밖 값 배수 · near: 이만큼 가까우면 봇은 부두까지 가서 제값에 산다
 // 보조 무기 칸(1칸): 주무기와 따로, 사거리 안 가장 가까운 적을 자동으로. 마법은 팀마다 같은 것 1개, 60초 뒤부터
 const SUBW = {
   shot: { cost: 150, cls: "short", rng: 130, rof: 1.1, dmg: 2.3, nb: 5, fan: .42, spd: 420 },
@@ -6399,7 +6399,7 @@ function makeOnline(tp, opt) {
     M.roster.forEach((p, i) => { M.seen[i] = clock(); if (!p.bot) M.mems[i] = {}; });
     M.ch.send("start", { roster: M.roster, seed: M.seed });
     // 클라이언트 메시지 도달 시간 고려해 1.5초 후 호스트도 시작 → VS 화면 동시 출력
-    setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: true }), 1500);
+    setTimeout(() => on("start", { roster: M.roster, me: M.roster.findIndex(x => x.id === me.id), host: true }), 100);
   }
   // 방장: 판 한 걸음(30Hz)을 돌리고 초당 10번 상태를 보낸다. 입력이 4초 끊긴 사람 배는 봇이 맡는다
   O.hostStep = function (myInput, onEv) {
@@ -7252,7 +7252,7 @@ const shellLight = new Map(), hotSpots = [];
 let lightTime = 0;
 function drawShellLight(c, myTeam) {
   if (!JUICE || seaMotion?.matches) { shellLight.clear(); return; }
-  const ttl = LITE ? .105 : .17, limit = LITE ? 12 : 32;
+  const ttl = LITE ? .105 : .17, limit = LITE ? 8 : 20;
   for (const p of view.proj) {
     if (!p.lob || p.id == null || !Number.isFinite(p.u + p.H)) continue;
     const u = clamp(p.u, 0, 1), z = 4 * p.H * u * (1-u) + (G3D_OK ? 3 : 4);
@@ -7293,7 +7293,7 @@ function drawShellLight(c, myTeam) {
 
 // 한 지점에 여러 번 맞아도 물보라와 잔불을 중첩시키지 않는다.
 function seaHit(d,z,small) {
-  if (!JUICE || seaMotion?.matches || !(d.d>0) || hotSpots.length >= (LITE?4:10)) return;
+  if (!JUICE || seaMotion?.matches || !(d.d>0) || hotSpots.length >= (LITE?3:6)) return;
   camP(CAM,d.x,d.y,0,_a);
   if (_a.k<=0 || !onScreen(_a.x,_a.y,70)) return;
   if (hotSpots.some(h=>h.t<.22 && Math.hypot(h.x-d.x,h.y-d.y)<22)) return;
@@ -7320,12 +7320,10 @@ function drawSeaSpray(c) {
     if (u<1) {
       c.globalAlpha=.85*(1-u*u);
       for (const side of [-1,1]) {
-        for (let j=0;j<6;j++) {
-          const d=side*(13+u*(22+j*4)), y=-4*u*(1-u)*(13+8*Math.sin(j*2.3)+j*2);
+        for (let j=0;j<3;j++) {
+          const d=side*(13+u*(22+j*8)), y=-4*u*(1-u)*(13+8*Math.sin(j*2.3)+j*4);
           c.fillStyle=j%2 ? "#91e1ff" : "#e9fcff";
-          c.beginPath(); c.moveTo(d,y);
-          c.quadraticCurveTo(d-side*4,y+2,side*(11+u*20),3);
-          c.quadraticCurveTo(d-side*3,y+10,d+side*2,y+4); c.fill();
+          c.beginPath(); c.arc(d,y,2.5+u*2,0,Math.PI*2); c.fill();
           c.beginPath(); c.arc(d+side*4,y-5,1.25,0,Math.PI*2); c.fill();
         }
       }
@@ -7924,11 +7922,15 @@ function loop(t) {
     else if (fx.stop > 0) fx.stop -= dtR;
     else if (matchKind === "local") {
       if (fx.slowT > 0) { fx.slowT -= dtR; acc += dtR * (fx.slowK || 1); } else acc += dtR;
-      while (acc >= DT) { acc -= DT; keepPrev(m); const mine = AUTO ? botInput(m, m.ships[meIdx], mems[meIdx]) : myInput(); const inp = m.ships.map((s, i) => i === meIdx ? mine : botInput(m, s, mems[i])); step(m, inp, onEv); if (m.over) break; }
+      if (acc > DT * 8) acc = DT * 2;  // v2.8.1 탭 복귀 시 누적 시간 폭주 방지
+      let stepCap = 0;
+      while (acc >= DT && stepCap < 8) { stepCap++; acc -= DT; keepPrev(m); const mine = AUTO ? botInput(m, m.ships[meIdx], mems[meIdx]) : myInput(); const inp = m.ships.map((s, i) => i === meIdx ? mine : botInput(m, s, mems[i])); step(m, inp, onEv); if (m.over) break; }
       if (m.over) finishMatch({ win: m.win, score: m.score.slice(), h: null });
     } else if (matchKind === "host") {
       acc += dtR;
-      while (acc >= DT && online && online.match) { acc -= DT; keepPrev(online.match.m); const mm = online.hostStep(myInput(), onEv); if (!mm || mm.over) break; }
+      if (acc > DT * 8) acc = DT * 2;
+      let hCap = 0;
+      while (acc >= DT && online && online.match && hCap < 8) { hCap++; acc -= DT; keepPrev(online.match.m); const mm = online.hostStep(myInput(), onEv); if (!mm || mm.over) break; }
     } else if (matchKind === "client" && online && online.match) {
       online.clientInput(myInput());
       const M = online.match;
