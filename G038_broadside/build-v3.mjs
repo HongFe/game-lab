@@ -5,27 +5,57 @@ import path from "path";
 import { fileURLToPath } from "url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-// 1. core/ 모듈 읽기
-const coreFiles = ["types.js", "camera.js", "state.js", "input.js", "engine.js", "audio.js"];
-const coreCode = coreFiles.map(f => {
-  let code = fs.readFileSync(path.join(here, "src/v3/core", f), "utf8");
-  // export/import 제거 (inline 번들)
-  code = code.replace(/^export\s+/gm, "");
-  code = code.replace(/^import\s+.*;\s*$/gm, "// [bundled]");
-  return `// ── core/${f} ──\n${code}`;
+// 1. 모듈 읽기 헬퍼
+const stripModule = code => code.replace(/^export\s+/gm, "").replace(/^import\s+.*;\s*$/gm, "// [bundled]");
+const readMods = (dir, files) => files.filter(f => fs.existsSync(path.join(here, dir, f))).map(f => {
+  return `// ── ${dir.replace("src/v3/","")}/${f} ──\n${stripModule(fs.readFileSync(path.join(here, dir, f), "utf8"))}`;
 }).join("\n\n");
+
+// 1a. core/ 모듈 (logic:start 위에 인라인)
+const coreFiles = ["types.js", "camera.js", "state.js", "input.js", "engine.js", "audio.js"];
+const coreCode = readMods("src/v3/core", coreFiles);
+
+// 1b. logic 모듈 (logic:start 안에 인라인 — 테스트 하네스가 이 블록을 떼어 쓴다)
+const logicModules = [
+  ["src/v3/core", ["utils.js"]],
+  ["src/v3/data", ["constants.js"]],
+  ["src/v3/entities", ["ship.js", "fort.js", "projectile.js"]],
+  ["src/v3/systems", ["combat.js", "ai.js", "economy.js", "spawn.js"]],
+];
+const logicCode = logicModules.map(([dir, files]) => readMods(dir, files)).filter(Boolean).join("\n\n");
+
+// 1c. DOM 모듈 (logic:end 밖에 인라인)
+const domModules = [
+  ["src/v3/ui", ["hud.js", "effects.js", "shop.js"]],
+  ["src/v3/scenes", ["menu.js", "play.js", "result.js"]],
+  ["src/v3/net", ["online.js"]],
+];
+const domCode = domModules.map(([dir, files]) => readMods(dir, files)).filter(Boolean).join("\n\n");
 
 // 2. legacy.js 읽기
 let legacy = fs.readFileSync(path.join(here, "src/v3/legacy.js"), "utf8");
-// import 문 제거 (이미 core 코드가 위에 인라인됨)
 legacy = legacy.replace(/^import\s+.*;\s*$/gm, "// [bundled]");
-// 첫 줄 주석 제거
 legacy = legacy.replace(/^\/\/ FightShip v3.*\n\/\/ 원본.*\n/, "");
 
-// 3. 합치기
+// 3. logic 모듈을 logic:start 직후에 삽입
+if (logicCode) {
+  legacy = legacy.replace(
+    /(\/\/ ── logic:start[^\n]*\n)/,
+    `$1\n// ── extracted logic modules ──\n${logicCode}\n\n`
+  );
+}
+// DOM 모듈을 logic:end 직후에 삽입
+if (domCode) {
+  legacy = legacy.replace(
+    /(\/\/ ── logic:end[^\n]*\n)/,
+    `$1\n// ── extracted DOM modules ──\n${domCode}\n\n`
+  );
+}
+
+// 4. 합치기
 const script = `"use strict";\n${coreCode}\n\n// ── legacy ──\n${legacy}`;
 
-// 4. index.html 에서 script 삽입
+// 5. index.html 에서 script 삽입
 let html = fs.readFileSync(path.join(here, "src/v3/index.html"), "utf8");
 // <script type="module" src="legacy.js"></script> → 인라인
 html = html.replace(
@@ -33,7 +63,7 @@ html = html.replace(
   `<script>\n${script}\n</script>`
 );
 
-// 5. three.js 번들 주입 (기존 build.mjs와 동일)
+// 6. three.js 번들 주입 (기존 build.mjs와 동일)
 try {
   const { createRequire } = await import("module");
   const tools = path.resolve(here, "../tools/js");
@@ -59,7 +89,7 @@ try {
   console.warn("three.js 번들 스킵:", e.message);
 }
 
-// 6. 공용 블록 복사 (기존 game/index.html에서)
+// 7. 공용 블록 복사 (기존 game/index.html에서)
 const curPath = path.join(here, "game/index.html");
 if (fs.existsSync(curPath)) {
   const cur = fs.readFileSync(curPath, "utf8");
@@ -70,7 +100,7 @@ if (fs.existsSync(curPath)) {
   }
 }
 
-// 7. 출력
+// 8. 출력
 const out = process.env.G038_OUT || path.join(here, "game/index-v3.html");
 fs.writeFileSync(out, html);
 const kb = Math.round(Buffer.byteLength(html) / 1024);

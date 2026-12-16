@@ -1,10 +1,2 @@
-// FightShip v3 — 메뉴 화면 (Phase 5: 뼈대)
-// GPT 담당 파일
-
-export function showMenu() {
-  // Phase 6: legacy.js menu() 이동 예정
-}
-
-export function showLoadout() {
-  // Phase 6: legacy.js loadout() 이동 예정
-}
+// FightShip v3 — menu.js (Phase 6: 뼈대)
+// DOM 코드는 legacy.js에 유지 (향후 추출 예정)

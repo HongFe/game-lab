@@ -1,6 +1,2 @@
-// FightShip v3 — 투사체 엔티티 (Phase 5: 뼈대)
-// Claude 담당 파일
-
-export function createProjectile(opts) {
-  // Phase 6
-}
+// FightShip v3 — 투사체 엔티티 (Phase 6)
+// 투사체 로직은 step() 안에 인라인 (legacy.js)
