@@ -11,14 +11,14 @@ export const TOWER_POS_REL = [[625, 275], [1375, 275]];
 export const BOSS_T = 180;
 export const BOOST = { t: 5, k: 1.6 };
 export const SHIPS = {
-  dd: { n: "DD Viper", cls: "구축함", spd: 90, hp: 91, r: 11, sk: "dash", cd: 5, skn: "가속" },
-  cr: { n: "CG Sentinel", cls: "순양함", spd: 95, hp: 120, r: 13, sk: "heal", cd: 13, skn: "수리" },
-  bb: { n: "BB Ironclad", cls: "전함", spd: 98, hp: 258, r: 16, sk: "wall", cd: 9, skn: "방호" },
-  ss: { n: "SS Phantom", cls: "잠수함", spd: 104, hp: 144, r: 11, sk: "dive", cd: 7, skn: "잠항" },
-  ff: { n: "FF Arrow", cls: "호위함", spd: 114, hp: 96, r: 11, sk: "dash", cd: 5, skn: "함속 가속" },
-  mn: { n: "MN Monitor", cls: "모니터함", spd: 65, hp: 210, r: 15, sk: "wall", cd: 10, skn: "철갑 방호" },
-  pt: { n: "PT Hornet", cls: "어뢰정", spd: 136, hp: 66, r: 9, sk: "dash", cd: 4, skn: "함속 가속" },
-  bs: { n: "BS Yamato", cls: "초중전함", spd: 48, hp: 288, r: 17, sk: "wall", cd: 12, skn: "철갑 방호" },
+  dd: { n: "DD Viper", cls: "구축함", spd: 90, hp: 91, r: 11, sk: "dash", cd: 5, skn: "가속", img: "ship_dd_gen" },
+  cr: { n: "CG Sentinel", cls: "순양함", spd: 95, hp: 120, r: 13, sk: "heal", cd: 13, skn: "수리", img: "ship_cr_gen" },
+  bb: { n: "BB Ironclad", cls: "전함", spd: 98, hp: 258, r: 16, sk: "wall", cd: 9, skn: "방호", img: "ship_bb_gen" },
+  ss: { n: "SS Phantom", cls: "잠수함", spd: 104, hp: 144, r: 11, sk: "dive", cd: 7, skn: "잠항", img: "ship_ss_gen" },
+  ff: { n: "FF Arrow", cls: "호위함", spd: 114, hp: 96, r: 11, sk: "dash", cd: 5, skn: "함속 가속", img: "ship_ff_gen" },
+  mn: { n: "MN Monitor", cls: "모니터함", spd: 65, hp: 210, r: 15, sk: "wall", cd: 10, skn: "철갑 방호", img: "ship_mn_gen" },
+  pt: { n: "PT Hornet", cls: "어뢰정", spd: 136, hp: 66, r: 9, sk: "dash", cd: 4, skn: "함속 가속", img: "ship_pt_gen" },
+  bs: { n: "BS Yamato", cls: "초중전함", spd: 48, hp: 288, r: 17, sk: "wall", cd: 12, skn: "철갑 방호", img: "ship_bs_gen" },
   gal: { n: "갈레온", cls: "범선", spd: 72, hp: 180, r: 15, sk: "volley", cd: 11, skn: "측면 일제포", img: "v2_galleon", b: "bb", era: "역사" },
   drak: { n: "드래카르", cls: "롱쉽", spd: 118, hp: 88, r: 10, sk: "dash", cd: 5, skn: "돌격", img: "v2_drakkar", b: "pt", era: "역사" },
   tri: { n: "삼단갈레이", cls: "갈레이", spd: 105, hp: 112, r: 12, sk: "ram", cd: 8, skn: "충각 돌격", img: "v2_trireme", b: "ff", era: "역사" },
