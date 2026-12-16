@@ -118,7 +118,7 @@ function tiltImg(md, s) {
 //   모델이 없거나 읽기 실패면 아래 buildImg(외곽선 선체 + 기울인 그림 갑판) 그대로
 const hfKey = name => "hf_" + String(name || "").replace(/^v2_/, "");
 let HF_RING = null;
-const HF_BASE = { dd: "hf_destroyer", bb: "hf_battleship" };   // 기본 배도 출전 카드 그림(v2)과 같은 3D 모델로
+const HF_BASE = { dd: "hf_dd", cr: "hf_cr", bb: "hf_bb", ss: "hf_ss", ff: "hf_ff", mn: "hf_mn", pt: "hf_pt", bs: "hf_bs", ctr: "hf_ctr", skf: "hf_skf", smb: "hf_smb", cv: "hf_cv", drc: "hf_drc", hov: "hf_hov", gal: "hf_gal", drak: "hf_drak", tri: "hf_tri", junk: "hf_junk", stlth: "hf_stlth", rg: "hf_rg", gbk: "hf_gbk", gcor: "hf_gcor" };   // v3.4 TripoSR 3D 모델 전 배종
 function buildHf(k, team, key) {
   const R0 = D.ships[k].r * D.vs, len = R0 * 2.9, g = new THREE.Group(), body = new THREE.Group(), m = glbScene[key].clone(true), mats = []; g.add(body); body.add(m);
   m.scale.setScalar(len);
