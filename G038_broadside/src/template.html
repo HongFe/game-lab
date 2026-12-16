@@ -1239,7 +1239,7 @@ const SHIP_TONE = { gal: "gold", drak: "gold", gbk: "gold", gcor: "gold", tri: "
 const SHIP_DEFAULT_W = { dd: "msl", cr: "gun", bb: "torp", ss: "mine", ff: "msl", mn: "torp", pt: "torp", bs: "coil" };   // v1.5 배별 기본 무기
 Object.assign(SHIP_DEFAULT_W, { gal: "gun", drak: "torp", tri: "scatter", junk: "gun", stlth: "msl", rg: "coil", hov: "msl", drc: "torp", gbk: "gun", gcor: "scatter", cv: "msl", ctr: "scatter", skf: "torp", smb: "gun" });   // v2.0 + v2.5 소형 함선
 const skOf = sh => sh.L ? LEG[sh.L].sk : SHIPS[sh.s].sk;
-const wsOf = sh => sh.L ? LEG[sh.L].ws : 1;
+const wsOf = sh => sh.L ? LEG[sh.L].ws : 2;   // v3.3 보조무기 2슬롯 (기존 1 → 2)
 const SKILL = { dash: { t: 1.2, k: 2.2 }, heal: { hp: 20 },   // v0.9 수리 18→20(같은 조합 3척 리그 CG+기뢰 15% → 20%)
   wall: { t: 2.5, k: .3 }, dive: { t: 3, k: .8, regen: 2 } };
 // 잠수정 숨기: 최근 쏘지 않았으면 SUB.far 보다 먼 적에게는 안 보인다(자동 조준이 못 잡음)
@@ -1320,7 +1320,7 @@ function newMatch(seed, roster) {
       x: sp.x, y: sp.y, vx: 0, vy: 0, a: p.team === 0 ? -Math.PI / 2 : Math.PI / 2, hp: hp0, max: hp0, dead: 0, inv: SPAWN_INV,
       v: V ? 1 : 0, sl: p.lo.sl | 0, hp0, spd0: V && V.spd || S.spd, cd0: V && V.cd || S.cd, ch: V && V.ch ? V.ch : 0,
       cd: .6 + m.R() * .4, scd: 1.5, scd2: 12, dash: 0, wall: 0, dive: 0, boost: BOOST.t, pow: 0, kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0, flash: 0,
-      gold: ECON.start, earn: ECON.start, spent: 0, buys: 0, firstBuy: -1, sec: null, mods: [], hull: 1, cd2: 0, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: p.plan || null,
+      gold: ECON.start, earn: ECON.start, spent: 0, buys: 0, firstBuy: -1, sec: null, sec2: null, mods: [], hull: 1, cd2: 0, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: p.plan || null,
       hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0, rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0, shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
     if (p.kit) { const sh = m.ships[m.ships.length - 1]; if (p.kit.L) setLegend(sh, p.kit.L); if (p.kit.hull) sh.hull = p.kit.hull; if (p.kit.sec) sh.sec = p.kit.sec; if (p.kit.mods) sh.mods = p.kit.mods.slice(); applyStats(sh); sh.hp = sh.max; if (hasMod(sh, "bubble")) sh.bub = 1; }   // 검사용: 미리 산 상태로 시작
   });
@@ -1338,7 +1338,7 @@ function newMatch(seed, roster) {
         v: 0, sl: 0, hp0: 500, spd0: 0, cd0: 1.8, ch: 0,
         cd: 1.8 + j * 0.3, cd2: 0, scd: 0, dash: 0, wall: 0, dive: 0, boost: 0, pow: 0,
         kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0, flash: 0,
-        gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1, sec: null, mods: [],
+        gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1, sec: null, sec2: null, mods: [],
         hull: 2, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: null,
         hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0,
         rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0,
@@ -1575,7 +1575,7 @@ function mapStep(m, on) {
           v: 0, sl: 0, hp0: MINION.hp, spd0: SHIPS[ms].spd, cd0: SHIPS[ms].cd || SHIPS[MINION.s].cd, ch: 0,
           cd: 0.5 + k * 0.1, cd2: 0, scd: 0, dash: 0, wall: 0, dive: 0, boost: 1, pow: 0,
           kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0,
-          gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1, sec: null, mods: [],
+          gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1, sec: null, sec2: null, mods: [],
           hull: 1, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: null,
           hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0,
           rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0,
@@ -1615,7 +1615,7 @@ function mapStep(m, on) {
         max: 200, hp: 200, dead: 0, inv: 1.5, flash: 0, v: 0, sl: 0, hp0: 200, spd0: SHIPS[ps].spd * 0.8, cd0: SHIPS[ps].cd || 1,
         ch: 0, cd: 0.5, cd2: 0, scd: 0, dash: 0, wall: 0, dive: 0, boost: 0, pow: 0,
         kills: 0, deaths: 0, dmg: 0, lastBy: -1, mines: 0, gold: 0, earn: 0, spent: 0, buys: 0, firstBuy: -1,
-        sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: null,
+        sec: null, sec2: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, lastHit: -99, aaT: 0, slow: 0, streak: 0, hitBy: {}, plan: null,
         hpK: 0, spdK: 0, cdK: 0, dr: 0, L: null, def: 0, fk: 1, ph: 0, ram: 0,
         rammed: null, burn: 0, burnBy: -1, tow: 0, towBy: -1, smk: 0, mark: 0, shb: 0, shbCd: 0, ob: 0, obCd: 0, capT: 0 });
     }
@@ -1770,12 +1770,14 @@ function shopCheck(m, sh, a) {
   const it = a.it;
   if (!canShop(sh) && (LEG[it] || m.noRemote)) return "away";
   if (LEG[it] && LEG[it].mk && !inMarket(sh) && sh.dead <= 0) return "away";
-  if (a.k === "sell") { if (it === "sec") return sh.sec ? "" : "bad"; return hasMod(sh, it) ? "" : "bad"; }
+  if (a.k === "sell") { if (it === "sec") return sh.sec ? "" : "bad"; if (it === "sec2") return sh.sec2 ? "" : "bad"; return hasMod(sh, it) ? "" : "bad"; }
   if (LEG[it]) { if (a.k !== "buy") return "bad"; if (sh.L === it) return "dup"; return sh.gold + legTrade(sh) >= LEG[it].cost ? "" : "poor"; }
   if (it === "hull") { if (sh.hull >= 3) return "max"; if (a.lv !== sh.hull + 1) return Number.isInteger(a.lv) && a.lv <= sh.hull ? "dup" : "seq";   /* Codex 검수: lv 필수(빠지거나 이상하면 거부) */ return sh.gold >= priceOf(sh, HULL[sh.hull + 1].cost) ? "" : "poor"; }   // v2.1.2 P1-A 회귀 R37: 카드 단계(lv)를 요청에 실어 현재+1 이 아니면 거부
-  if (SUBW[it]) { const W = SUBW[it]; if (sh.sec === it) return "dup"; if (!wsOf(sh)) return "full";
-    if (W.magic) { if (m.t < ECON.magicAt) return "early"; if (m.ships.some(o => o !== sh && o.team === sh.team && o.sec === it)) return "magic1"; }
-    const refund = sh.sec ? Math.floor(SUBW[sh.sec].cost * ECON.sell) : 0; return sh.gold + refund >= priceOf(sh, W.cost) ? "" : "poor"; }
+  if (SUBW[it]) { const W = SUBW[it]; if (sh.sec === it || sh.sec2 === it) return "dup"; if (!wsOf(sh)) return "full";
+    if (W.magic) { if (m.t < ECON.magicAt) return "early"; if (m.ships.some(o => o !== sh && o.team === sh.team && (o.sec === it || o.sec2 === it))) return "magic1"; }
+    const slot = !sh.sec ? 1 : wsOf(sh) >= 2 && !sh.sec2 ? 2 : 1;   /* v3.3 빈 슬롯이 있으면 그곳에, 없으면 1슬롯 교체 */
+    const refund = slot === 1 && sh.sec ? Math.floor(SUBW[sh.sec].cost * ECON.sell) : slot === 2 && sh.sec2 ? Math.floor(SUBW[sh.sec2].cost * ECON.sell) : 0;
+    return sh.gold + refund >= priceOf(sh, W.cost) ? "" : "poor"; }
   if (MODS[it]) { if (hasMod(sh, it)) return "dup"; if (sh.mods.length >= slotsOf(sh)) return "full"; return sh.gold >= priceOf(sh, MODS[it].cost) ? "" : "poor"; }
   return "bad";
 }
@@ -1783,10 +1785,15 @@ function shopDo(m, sh, a, on) {
   const why = shopCheck(m, sh, a);
   if (!why) {
     const it = a.it;
-    if (a.k === "sell") { const c = it === "sec" ? SUBW[sh.sec].cost : MODS[it].cost; sh.gold += Math.floor(c * ECON.sell); sh.spent -= c; if (it === "sec") { sh.sec = null; sh.chg = 0; sh.ctg = -1; } else sh.mods = sh.mods.filter(x => x !== it); }
+    if (a.k === "sell") { if (it === "sec2") { const c = SUBW[sh.sec2].cost; sh.gold += Math.floor(c * ECON.sell); sh.spent -= c; sh.sec2 = null; }
+      else { const c = it === "sec" ? SUBW[sh.sec].cost : MODS[it].cost; sh.gold += Math.floor(c * ECON.sell); sh.spent -= c; if (it === "sec") { sh.sec = null; sh.chg = 0; sh.ctg = -1; } else sh.mods = sh.mods.filter(x => x !== it); } }
     else if (LEG[it]) { const tr = legTrade(sh); if (sh.L) sh.spent -= LEG[sh.L].cost; sh.gold += tr - LEG[it].cost; sh.spent += LEG[it].cost; sh.buys++; setLegend(sh, it); }
     else if (it === "hull") { const pc = priceOf(sh, HULL[sh.hull + 1].cost); sh.hull++; sh.gold -= pc; sh.spent += HULL[sh.hull].cost; sh.buys++; }
-    else if (SUBW[it]) { if (sh.sec) { sh.gold += Math.floor(SUBW[sh.sec].cost * ECON.sell); sh.spent -= SUBW[sh.sec].cost; } sh.sec = it; sh.gold -= priceOf(sh, SUBW[it].cost); sh.spent += SUBW[it].cost; sh.cd2 = .5; sh.chg = 0; sh.ctg = -1; sh.buys++; }
+    else if (SUBW[it]) { /* v3.3 보조무기 2슬롯: 빈 슬롯이면 추가, 아니면 1슬롯 교체 */
+      const slot2 = sh.sec && wsOf(sh) >= 2 && !sh.sec2;
+      if (slot2) { sh.sec2 = it; sh.gold -= priceOf(sh, SUBW[it].cost); sh.spent += SUBW[it].cost; sh.cd3 = .5; }
+      else { if (sh.sec) { sh.gold += Math.floor(SUBW[sh.sec].cost * ECON.sell); sh.spent -= SUBW[sh.sec].cost; } sh.sec = it; sh.gold -= priceOf(sh, SUBW[it].cost); sh.spent += SUBW[it].cost; sh.cd2 = .5; sh.chg = 0; sh.ctg = -1; }
+      sh.buys++; }
     else { sh.mods.push(it); sh.gold -= priceOf(sh, MODS[it].cost); sh.spent += MODS[it].cost; if (it === "bubble") { sh.bub = 1; } sh.buys++; }
     if (sh.firstBuy < 0 && a.k === "buy") sh.firstBuy = m.t;
     applyStats(sh);
@@ -1936,7 +1943,7 @@ function step(m, inputs, on) {
     if (sh.inf && sh.gold < 50000) sh.gold = 99999;   // v1.0 테스트: 내 크레딧 무제한(혼자 판)
     if (sh.dive > 0) sh.hp = Math.min(sh.max, sh.hp + SKILL.dive.regen * DT);
     sh.dash = Math.max(0, sh.dash - DT); sh.wall = Math.max(0, sh.wall - DT); sh.dive = Math.max(0, sh.dive - DT); sh.boost = Math.max(0, sh.boost - DT); sh.pow = Math.max(0, sh.pow - DT);
-    sh.slow = Math.max(0, sh.slow - DT); sh.cd2 -= DT; sh.aaT -= DT; sh.ph = Math.max(0, (sh.ph || 0) - DT); sh.ram = Math.max(0, (sh.ram || 0) - DT);
+    sh.slow = Math.max(0, sh.slow - DT); sh.cd2 -= DT; if (sh.cd3 > 0) sh.cd3 -= DT; sh.aaT -= DT; sh.ph = Math.max(0, (sh.ph || 0) - DT); sh.ram = Math.max(0, (sh.ram || 0) - DT);
     sh.smk = Math.max(0, (sh.smk || 0) - DT); sh.mark = Math.max(0, (sh.mark || 0) - DT);
     if (sh.mods.length) { sh.shb = Math.max(0, (sh.shb || 0) - DT); sh.shbCd = (sh.shbCd || 0) - DT; sh.ob = Math.max(0, (sh.ob || 0) - DT); sh.obCd = (sh.obCd || 0) - DT; sh.capT = (sh.capT || 0) - DT; }   // v0.8 모듈 타이머
     if (sh.burn > 0) {   // v0.7 불붙음: 0.5초마다 피해(잠항하면 꺼짐)
@@ -1970,7 +1977,8 @@ function step(m, inputs, on) {
       for (const o of m.ships) if (o.team !== sh.team && !o.dead && !o.gone && o.dive <= 0 && !hidden(o, sh)) { const d = hyp(o.x - sh.x, o.y - sh.y); if (d <= bd) { bd = d; best = o; } }
       if (best) { fire(m, sh, best, on); sh.cd = WEAPONS[sh.w].rof * (sh.pow > 0 ? CRATE.powK : 1); sh.seen = SUB.reveal; sh.boost = 0; } else sh.cd = .1;
     }
-    if (sh.sec && sh.dive <= 0) fireSub(m, sh, on);   // 보조 무기(상점)
+    if (sh.sec && sh.dive <= 0) fireSub(m, sh, on);   // 보조 무기 1(상점)
+    if (sh.sec2 && sh.dive <= 0) { const _s = sh.sec; sh.sec = sh.sec2; const _cd = sh.cd2; sh.cd2 = sh.cd3 || 0; fireSub(m, sh, on); sh.cd3 = sh.cd2; sh.cd2 = _cd; sh.sec = _s; }   // v3.3 보조 무기 2
     // 보급 상자 줍기
     if (m.crates.length) for (let j = 0; j < m.crates.length; j++) { const c = m.crates[j]; if (hyp(c.x - sh.x, c.y - sh.y) < CRATE.r + sh.r) {
       if (c.k === "rep") sh.hp = Math.min(sh.max, sh.hp + CRATE.rep); else if (c.k === "pow") sh.pow = CRATE.pow;
@@ -2351,7 +2359,7 @@ const XMAX = 1024;   // Codex 검수: 10분 판이면 웨이브·지원으로 10
 const XNAME = (rl, id, t) => rl & 1 ? (t === 0 ? "아군 포탑" : "적 포탑") : rl & 2 ? "초계정" : rl & 4 ? "기함 야마토" : /^rf/.test(id) ? "지원 전함" : "배";
 function shipMeta(s) { return [s.id, s.i, s.team, s.s, s.w, XROLE.reduce((b, k, j) => b | (s[k] ? 1 << j : 0), 0), s.r, s.max]; }   // 이름은 보내지 않음(역할로 만듦, 대역폭)
 function shipFromMeta(a) { const [id, i, team, sk, w, rl, r, max] = a, name = typeof a[8] === "string" ? a[8] : XNAME(rl, id, team); const S = SHIPS[sk] || SHIPS.bb;
-  const o = { i, id, name, team, s: SHIPS[sk] ? sk : "bb", w, v: 0, sl: 0, cd0: S.cd, bot: true, noRespawn: rl ? true : false, r, max, hp: max, x: 0, y: 0, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: 0, earn: 0, buys: 0, sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 };
+  const o = { i, id, name, team, s: SHIPS[sk] ? sk : "bb", w, v: 0, sl: 0, cd0: S.cd, bot: true, noRespawn: rl ? true : false, r, max, hp: max, x: 0, y: 0, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: 0, earn: 0, buys: 0, sec: null, sec2: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 };
   XROLE.forEach((k, j) => { if (rl & 1 << j) o[k] = true; }); return o; }
 // 참가자 쪽: 받은 상태 두 개 사이를 보간한 '보이는 판'
 function applySnap(view, sn) {
@@ -2391,7 +2399,7 @@ function lerpView(out, A, B, u) { // A·B: applySnap 결과. 배·탄 위치 보
   out.crates = B.crates; out.posts.forEach((p, i) => Object.assign(p, B.posts[i])); out.cenT = B.cenT; out.cenN = B.cenN;
   out.t = A.t + (B.t - A.t) * u; out.score = B.score; out.ot = B.ot; out.over = B.over; out.win = B.win;
 }
-function viewFromRoster(roster) { return { nR: roster.length, t: 0, score: [0, 0], ships: roster.map((p, i) => ({ i, id: p.id, name: p.name, team: p.team, s: p.lo.s, w: p.lo.w, v: p.lo.v ? 1 : 0, sl: p.lo.sl | 0, cd0: p.lo.v && VARS[p.lo.s].cd || SHIPS[p.lo.s].cd, bot: !!p.bot, r: SHIPS[p.lo.s].r, max: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, hp: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, x: spawnPos(p.team, 0).x, y: spawnPos(p.team, 0).y, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: ECON.start, earn: ECON.start, buys: 0, sec: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 })), proj: [], forts: FORT_AT.map(([x, y], i) => { const o = i < 2 ? 0 : (i === 3 || i === 4) ? 1 : -1; return { i, x, y, owner: o, prog: o === 0 ? 1 : o === 1 ? -1 : 0, lock: 0, n: [0, 0] }; }), crates: [], posts: POSTS.map(([x, y], i) => ({ i, x, y, owner: -1, prog: 0 })), cenT: CENTER.first, cenN: 0 }; }
+function viewFromRoster(roster) { return { nR: roster.length, t: 0, score: [0, 0], ships: roster.map((p, i) => ({ i, id: p.id, name: p.name, team: p.team, s: p.lo.s, w: p.lo.w, v: p.lo.v ? 1 : 0, sl: p.lo.sl | 0, cd0: p.lo.v && VARS[p.lo.s].cd || SHIPS[p.lo.s].cd, bot: !!p.bot, r: SHIPS[p.lo.s].r, max: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, hp: p.lo.v && VARS[p.lo.s].hp || SHIPS[p.lo.s].hp, x: spawnPos(p.team, 0).x, y: spawnPos(p.team, 0).y, vx: 0, vy: 0, a: 0, dead: 0, dive: 0, wall: 0, dash: 0, inv: 0, flash: 0, pow: 0, boost: 0, scd: 0, kills: 0, deaths: 0, dmg: 0, gold: ECON.start, earn: ECON.start, buys: 0, sec: null, sec2: null, mods: [], hull: 1, chg: 0, ctg: -1, bub: 0, slow: 0, streak: 0 })), proj: [], forts: FORT_AT.map(([x, y], i) => { const o = i < 2 ? 0 : (i === 3 || i === 4) ? 1 : -1; return { i, x, y, owner: o, prog: o === 0 ? 1 : o === 1 ? -1 : 0, lock: 0, n: [0, 0] }; }), crates: [], posts: POSTS.map(([x, y], i) => ({ i, x, y, owner: -1, prog: 0 })), cenT: CENTER.first, cenN: 0 }; }
 
 // ───────── 카메라 (고정 각도 쿼터뷰: 내 배를 따라가며 비스듬히 내려다본다 — 그림·자체 검사가 같이 쓴다) ─────────
 // 바다를 땅(z=0)으로 보는 원근 투영. 카메라는 늘 '내 진영 → 적 진영'을 위쪽으로 본다(빨강 팀이면 180° 돌림)
@@ -2779,7 +2787,7 @@ function selftestRun(only) {
     m.ships.forEach(s => s.gold = 999); m.t = 30; const e1 = shopDo(m, m.ships[0], { k: "buy", it: "fish" }); m.t = ECON.magicAt;
     ok(e1 === "early" && shopDo(m, m.ships[0], { k: "buy", it: "fish" }) === "" && shopDo(m, m.ships[1], { k: "buy", it: "fish" }) === "magic1" && shopDo(m, m.ships[2], { k: "buy", it: "fish" }) === "", `마법: ${ECON.magicAt}초 뒤부터 · 팀마다 같은 마법 1개(상대 팀은 따로)`);
     // 상한
-    const capS = { s: "dd", w: "gun", sec: null, mods: ["dolphin", "whale", "wind", "bubble"], hull: 3, hp: 84, max: 84, dead: 0 }; applyStats(capS);
+    const capS = { s: "dd", w: "gun", sec: null, sec2: null, mods: ["dolphin", "whale", "wind", "bubble"], hull: 3, hp: 84, max: 84, dead: 0 }; applyStats(capS);
     ok(capS.hpK <= CAPS.hp && capS.spdK <= CAPS.spd && capS.dr <= CAPS.dr && capS.cdK <= CAPS.cd, "상한: 장갑 +35% · 속도 +20% · 피해 감소 −40% · 스킬 대기 −30% 안", `장갑 +${(capS.hpK * 100).toFixed(0)}% · 속도 +${(capS.spdK * 100).toFixed(0)}% · 감소 ${(capS.dr * 100).toFixed(0)}% · 대기 −${(capS.cdK * 100).toFixed(0)}%`);
     m = mk({ s: "cr", w: "gun" }, { s: "bb", w: "gun" }, null, { mods: ["whale"] }); const wb = m.ships[1]; wb.inv = 0; wb.wall = 1; const dw = damage(m, m.ships[0], wb, 20, "torp");
     ok(Math.abs(dw - Math.round(20 * MULT.torp.bb * SKILL.wall.k * 10) / 10) < .11, "방벽과 Reactive Armor은 곱하지 않고 큰 쪽만", `${dw}`);
@@ -5186,6 +5194,7 @@ function renderShop() {
   const slots = slotsOf(me), mods = me.mods || [];
   let inv = `<span class="sh-slot main" title="${WEAPONS[me.w].n}">${icMain(me.w)}</span>`;
   inv += !wsOf(me) ? `<span class="sh-slot lock" aria-label="보조 무기 칸 없음">${I("lock")}</span>` : me.sec ? `<button class="sh-slot${sellArm === "sec" ? " arm" : ""}" data-sell="sec" aria-label="되팔기">${icItem(me.sec)}${sellArm === "sec" ? `<span class="sell">+${Math.floor(SUBW[me.sec].cost * ECON.sell)}</span>` : ""}</button>` : `<button class="sh-slot empty" data-go="${me.t < ECON.magicAt ? "mid" : "magic"}" aria-label="보조 무기 칸"></button>`;
+  if (wsOf(me) >= 2) inv += me.sec2 ? `<button class="sh-slot${sellArm === "sec2" ? " arm" : ""}" data-sell="sec2" aria-label="보조 2 되팔기">${icItem(me.sec2)}${sellArm === "sec2" ? `<span class="sell">+${Math.floor(SUBW[me.sec2].cost * ECON.sell)}</span>` : ""}</button>` : `<button class="sh-slot empty" data-go="${me.t < ECON.magicAt ? "mid" : "magic"}" aria-label="보조 무기 2칸"></button>`;
   inv += `<span class="sh-sep"></span>`;
   for (let k = 0; k < 4; k++) { const md = mods[k];
     if (k >= slots) inv += `<button class="sh-slot lock" data-go="hull" aria-label="잠긴 칸">${I("lock")}</button>`;
