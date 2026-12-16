@@ -4883,7 +4883,7 @@ const WEAPONS = {
   coil: { n: "코일건", rng: 295, rof: 2.8, dmg: 24, spd: 560, nb: 1 },   // 초장거리 단발 고속탄
 };
 const SHIP_KEYS = ["dd", "cr", "bb", "ss", "ff", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc", "gbk", "gcor", "ctr", "skf", "smb"], WEAP_KEYS = ["gun", "torp", "msl", "mine", "scatter", "coil"];   // v2.5 소형 함선 3종 추가
-const PK = ["gun", "torp", "msl", "mine", "scatter", "coil", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam", "rkt", "laser", "jet", "air", "nuke", "storm", "vol", "flame", "harp", "drone", "plasma", "atorp", "cruise", "cluster", "bomb", "howz", "smoke", "jam", "repd"];   // v0.7 새 무기 12종 탄은 뒤에 붙임(앞 번호 그대로)   // v0.6: 새 무기·전설 배 스킬 탄은 뒤에 붙임   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
+const PK = ["gun", "torp", "msl", "mine", "scatter", "coil", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam", "rkt", "laser", "jet", "air", "nuke", "storm", "vol", "flame", "harp", "drone", "plasma", "atorp", "cruise", "cluster", "bomb", "howz", "smoke", "jam", "repd", "toma"];   // v0.7 새 무기 12종 탄은 뒤에 붙임(앞 번호 그대로)   // v0.6: 새 무기·전설 배 스킬 탄은 뒤에 붙임   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
 // 상성(가위바위보): 무기 × 배 피해 배수. 각 무기는 배 하나에 강하고(≥1.2) 하나에 약하다(≤0.85). 포대 탄은 모두 1
 const MULT = {
   gun: { dd: 1, cr: 1.2, bb: .55, ss: 1.1, ff: 1.0, mn: .6, pt: 1.0, bs: .5 },
@@ -5452,6 +5452,7 @@ const SUBW = {
   jam: { cost: 240, cls: "magic", magic: 1, sup: 1, rng: 240, rof: 10, rad: 170, t: 3.5 },           // 전자전 교란: 3.5초 내 둘레 — 들어온 적 유도탄·드론·함재기가 표적을 잃음
   sonar: { cost: 200, cls: "magic", magic: 1, sup: 1, rng: 320, rof: 7.5, mark: 4, amp: .15 },        // 소나 핑: 320 안 적을 4초 표시(숨기·잠항 풀림, 받는 피해 +15% · v0.9 +12→+15·연사 9→7.5)
   repd: { cost: 260, cls: "magic", magic: 1, sup: 1, rng: 240, rof: 11, heal: 12, t: 3, spd: 220 },  // 수리 드론: 가장 다친 우리 배(나 포함)에게 날아가 3초 동안 +12
+  toma: { cost: 280, cls: "long", rng: 680, min: 300, rof: 8, dmg: 42, spd: 240, turn: 2.8, life: 4.4, far: 1 },   // v3.2 토마호크: 초장거리 순항 미사일, 시야 안 적만 — 하늘로 솟아 날아감
 };
 const JAMMABLE = new Set(["msl", "fm", "cruise"]);   // 전자전에 표적을 잃는 유도탄(음향 어뢰는 소리로 쫓아서 안 걸림)
 const SUB_KEYS = Object.keys(SUBW);
@@ -5596,6 +5597,9 @@ function fireSub(m, sh, on) {
   else if (sh.sec === "cruise") { sh.cside = -(sh.cside || -1); const a = ang + sh.cside * W.bend; m.proj.push({ id: m.nextId++, k: "cruise", team: sh.team, o: sh.i, tg: best.i, x: sh.x, y: sh.y, vx: Math.cos(a) * W.spd, vy: Math.sin(a) * W.spd, spd: W.spd, turn: W.turn, life: W.life, age: 0, dmg: W.dmg }); }
   else if (sh.sec === "cluster") { const q = { x: best.x + best.vx * W.T * .7, y: best.y + best.vy * W.T * .7 }; lob(m, "cluster", sh.team, sh.i, sh.x, sh.y, q.x + (m.R() - .5) * 16, q.y + (m.R() - .5) * 16, W.T, 0, W.spread, W.H); }
   else if (sh.sec === "howz") { const q = { x: best.x + best.vx * W.T * .5, y: best.y + best.vy * W.T * .5 }; lob(m, "howz", sh.team, sh.i, sh.x, sh.y, q.x + (m.R() - .5) * 20, q.y + (m.R() - .5) * 20, W.T, W.dmg, W.rad, W.H); }
+  else if (sh.sec === "toma") { /* v3.2 토마호크: 시야 안 가장 먼 적에게 순항 미사일 — 하늘로 솟아 날아감 */
+    const a = Math.atan2(best.y - sh.y, best.x - sh.x);
+    m.proj.push({ id: m.nextId++, k: "cruise", tm: 1, team: sh.team, o: sh.i, tg: best.i, x: sh.x, y: sh.y, vx: Math.cos(a) * W.spd, vy: Math.sin(a) * W.spd, spd: W.spd, turn: W.turn, life: W.life, age: 0, dmg: W.dmg }); }
   else if (sh.sec === "fish") m.proj.push({ id: m.nextId++, k: "fish", team: sh.team, o: sh.i, tg: best.i, x: best.x, y: best.y, vx: 0, vy: 0, t: W.warn, life: W.warn + 1, age: 0 });
   else if (sh.sec === "clam") { const tx = best.x + best.vx * W.warn, ty = best.y + best.vy * W.warn; m.proj.push({ id: m.nextId++, k: "clam", team: sh.team, o: sh.i, x: sh.x, y: sh.y, sx: sh.x, sy: sh.y, tx: clamp(tx, 4, AW - 4), ty: clamp(ty, 4, AH - 4), fly: W.warn, life: W.warn + W.t, age: 0 }); }
   sh.cd2 = W.rof * magK(sh); sh.seen = SUB.reveal; sh.boost = 0;   // v0.8 탄약 확장 · 보조 무기도 쏘면 잠수정이 드러나고 항진이 끝난다
@@ -8727,6 +8731,7 @@ const ITEM = {   // v0.5: 실제 함정 장비 용어(일반 구경·등급 + �
   jam: { n: "EW Jammer Mk.1", s: "유도탄이 빗나감", c: "전자전 교란 장비. 잠깐 내 둘레에 들어온 적 미사일·드론·함재기가 표적을 잃는다.", ic: "w-jam", tab: "magic", sym: [["미사일", 0]] },
   sonar: { n: "Sonar Ping", s: "숨은 적을 드러냄", c: "강한 음파를 쏜다. 둘레의 적이 4초 동안 드러나고(잠항도 풀림) 조금 더 아프게 맞는다.", ic: "w-sonar", tab: "magic", sym: [["잠수함", 0]] },
   repd: { n: "Repair Drone", s: "다친 아군 수리", c: "가장 다친 우리 배(나 포함)에게 수리 드론이 날아가 3초 동안 고친다.", ic: "w-repd", tab: "magic" },
+  toma: { n: "Tomahawk", s: "초장거리 순항 미사일", c: "시야에 보이는 가장 먼 적에게 하늘을 날아가는 순항 미사일을 발사한다. 사거리 680.", ic: "w-cruise", tab: "long" },
   whale: { n: "Reactive Armor", s: "모든 피해 조금 감소", c: "반응 장갑판. 모든 피해를 조금씩 덜 받고, 작은 탄은 더 잘 막는다.", ic: "m-whale", tab: "mod", sym: [["기관포", 0]] },
   bubble: { n: "Chaff Decoy", s: "첫 공격 한 번 회피", c: "채프와 플레어를 뿌려 첫 공격 한 번을 빗나가게 한다. 잠시 뒤 다시 장전된다.", ic: "m-bubble", tab: "mod", sym: [["어뢰", 0]] },
   dolphin: { n: "Gas Turbine Boost", s: "평소 속도 증가", c: "가스 터빈 출력을 올려 평소 속도가 빨라진다.", ic: "m-dolphin", tab: "mod" },
