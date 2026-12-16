@@ -8452,10 +8452,12 @@ const ART_OF = { gun: "wpn_naval_gun", torp: "wpn_torpedo", msl: "wpn_antiship_m
 const SHIP_ART = { dd: "ship_destroyer", cr: "ship_cruiser", bb: "ship_battleship", ss: "ship_submarine",
   ff: "ship_ff", mn: "ship_monitor", pt: "ship_pt", bs: "ship_yamato" };
 for (const k of NEW_SHIPS) SHIP_ART[k] = SHIPS[k].img;   // v2.0 위에서 본 그림(뱃머리 오른쪽)
+for (const k of SHIP_KEYS) if (SHIPS[k].img) SHIP_ART[k] = SHIPS[k].img;   // v3.2 기본 배 img 오버라이드
 const ART_URL = {}, artImgs = [];
 try { for (const [k, b] of Object.entries(window.G038_ART || {})) { const bin = atob(b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   ART_URL[k] = URL.createObjectURL(new Blob([u8], { type: "image/webp" })); const im = new Image(); im.src = ART_URL[k]; artImgs.push(im); } } catch (e) { }
 for (const k of NEW_SHIPS) if (ART_URL[SHIPS[k].img]) { const im = new Image(); im.src = ART_URL[SHIPS[k].img]; SHIP_IMGS[k] = im; }   // v2.0 그림 배 미리 읽기
+for (const k of SHIP_KEYS) if (!SHIP_IMGS[k] && SHIPS[k].img && ART_URL[SHIPS[k].img]) { const im = new Image(); im.src = ART_URL[SHIPS[k].img]; SHIP_IMGS[k] = im; }   // v3.2 기본 배도 img 스프라이트 사용
 const artOk = () => artImgs.length > 0 && artImgs.every(im => im.complete && im.naturalWidth > 0);
 const artTag = (n, cls) => ART_URL[n] ? `<img class="g-art${cls ? " " + cls : ""}" src="${ART_URL[n]}" alt="" draggable="false">` : "";
 const icItem = (it, cls) => artTag(ART_OF[it], cls) || I(ITEM[it] ? ITEM[it].ic : it === "hull" ? "hull" : "ship", cls);   // v2.1.2: ITEM 에 없는 키(hull·배)도 예외 없이
@@ -9359,7 +9361,7 @@ const BOOT = { t0: Math.round(performance.now()) };   // v0.9 로딩 시간 기�
 // v2.9.8: WebGL context lost 복구 — GPU 과부하 시 화면 멈춤 방지
 $("gl").addEventListener("webglcontextlost", function(e) { e.preventDefault(); console.warn("WebGL context lost — 2D fallback"); G3D_OK = false; $("gl").hidden = true; resize(); }, false);
 $("gl").addEventListener("webglcontextrestored", function() { console.log("WebGL context restored"); }, false);
-if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS, legBase: Object.fromEntries(Object.keys(LEG).map(k => [k, LEG[k].c])), shipImg: Object.fromEntries(NEW_SHIPS.map(k => [k, SHIPS[k].img])) }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
+if (window.G3D && !QS.has("no3d")) { try { G3D_OK = G3D.init($("gl"), { AW, AH, isles: ISL, look: LOOK, ships: SHIPS, vs: VS, RESPAWN, rocks: ROCKS, reefs: REEFS, currents: CURRENTS, whirls: WHIRLS, posts: POSTS, repair: REPAIR.at, markets: MARKETS, pads: PADS, legBase: Object.fromEntries(Object.keys(LEG).map(k => [k, LEG[k].c])), shipImg: Object.fromEntries(SHIP_KEYS.filter(k => SHIPS[k].img).map(k => [k, SHIPS[k].img])) }); if (G3D_OK && LITE) G3D.setLite(true); if (G3D_OK && window.G038_GLB && !QS.has("noglb")) G3D.useGlb(window.G038_GLB).then(() => { menuDrawn = false; }, () => {}); } catch (e) { G3D_OK = false; } }
 BOOT.init = Math.round(performance.now() - BOOT.t0);
 if (!G3D_OK) $("gl").hidden = true;
 resize(); BOOT.resize = Math.round(performance.now());
