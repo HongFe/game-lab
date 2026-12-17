@@ -19,7 +19,10 @@ if (fs.existsSync(adir)) for (const f of fs.readdirSync(adir).filter(f => f.ends
 // 1.1 배 질감(game/assets/ship_*.png, art/make_ship_tex.py 로 생성) → base64
 const tdir = path.join(here, "game/assets"), tex = {};
 if (fs.existsSync(tdir)) for (const f of fs.readdirSync(tdir).filter(f => /^ship_\w+\.png$/.test(f)).sort()) tex[f.slice(5, -4)] = fs.readFileSync(path.join(tdir, f)).toString("base64");
-const glbJs = `window.G038_GLB=${JSON.stringify(glb)};window.G038_ART=${JSON.stringify(art)};window.G038_TEX=${JSON.stringify(tex)};`;
+// v3.5 AI SFX (sfx/*.mp3) → base64
+const sfxDir = path.join(here, "sfx"), sfx = {};
+if (fs.existsSync(sfxDir)) for (const f of fs.readdirSync(sfxDir).filter(f => f.endsWith(".mp3")).sort()) sfx[f.slice(0, -4)] = fs.readFileSync(path.join(sfxDir, f)).toString("base64");
+const glbJs = `window.G038_GLB=${JSON.stringify(glb)};window.G038_ART=${JSON.stringify(art)};window.G038_TEX=${JSON.stringify(tex)};window.G038_SFX=${JSON.stringify(sfx)};`;
 const code = (glbJs + "\n" + r.outputFiles[0].text).replace(/<\/script/gi, "<\\/script");
 let html = fs.readFileSync(path.join(here, "src/template.html"), "utf8");
 { const curP = fs.existsSync(out) ? out : path.join(here, "game/index.html"), cur = fs.readFileSync(curP, "utf8");

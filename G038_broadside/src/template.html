@@ -3276,27 +3276,40 @@ let ac = null, noiseBuf = null, master = null;
 function audio() {
   if (ac) return ac;
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = save.mute ? 0 : .7; master.connect(ac.destination);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); setTimeout(() => { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }, 0); } catch (e) { ac = null; }   // v0.9 첫 터치 반응: 잡음 버퍼 채우기는 터치 처리 뒤로
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); setTimeout(() => { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; loadSfxSamples(); }, 0); } catch (e) { ac = null; }   // v0.9 첫 터치 반응: 잡음 버퍼 채우기는 터치 처리 뒤로 · v3.5 AI SFX 로드
   return ac;
 }
 const vary = (k = .08) => 1 + (Math.random() - .5) * 2 * k;
+// v3.5 AI SFX 샘플 로더 — mp3 base64 → AudioBuffer
+const sfxBuf = {};
+function loadSfxSamples() {
+  if (!ac || !window.G038_SFX) return;
+  for (const [k, b64] of Object.entries(window.G038_SFX)) {
+    try { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      ac.decodeAudioData(u8.buffer.slice(0), buf => { sfxBuf[k] = buf; }); } catch (e) {} }
+}
+function playSample(key, vol = 1) {
+  if (!ac || !sfxBuf[key]) return false;
+  try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sfxBuf[key]; g.gain.value = Math.min(1, vol); s.connect(g); g.connect(master); s.start(); } catch (e) {}
+  return true;
+}
 function tone(f, d, type = "sine", v = .05, w = 0, f2) { if (!ac) return; try { const t = ac.currentTime + w, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02); } catch (e) {} }
 function noise(d, v = .08, lp = 1200, w = 0, lp2) { if (!ac) return; try { const t = ac.currentTime + w, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = "lowpass"; f.frequency.setValueAtTime(lp, t); if (lp2) f.frequency.exponentialRampToValueAtTime(lp2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + d + .02); } catch (e) {} }
 const SFX = {
-  gun(v) { noise(.05, .05 * v, 2400 * vary()); tone(120 * vary(), .08, "sine", .07 * v, 0, 60); },
-  torp(v) { noise(.35, .05 * v, 500, 0, 140); tone(70 * vary(), .3, "sine", .05 * v, 0, 45); },
-  msl(v) { tone(380 * vary(), .16, "sawtooth", .025 * v, 0, 900); noise(.12, .03 * v, 3000); },
+  gun(v) { if (playSample("gun", v * .7)) return; noise(.05, .05 * v, 2400 * vary()); tone(120 * vary(), .08, "sine", .07 * v, 0, 60); },
+  torp(v) { if (playSample("torp", v * .6)) return; noise(.35, .05 * v, 500, 0, 140); tone(70 * vary(), .3, "sine", .05 * v, 0, 45); },
+  msl(v) { if (playSample("msl", v * .7)) return; tone(380 * vary(), .16, "sawtooth", .025 * v, 0, 900); noise(.12, .03 * v, 3000); },
   mine(v) { tone(300 * vary(), .1, "triangle", .05 * v, 0, 180); },
-  hit(v, strong) { noise(.12, .09 * v, strong ? 1800 : 900); tone((strong ? 240 : 160) * vary(.1), .1, "square", .03 * v, 0, 80); },
-  boom(v) { noise(.6, .16 * v, 900, 0, 80); tone(70 * vary(), .5, "sine", .14 * v, 0, 30); },
-  kill() { SFX.boom(1); tone(523, .12, "triangle", .05, .12); tone(784, .18, "triangle", .05, .2); },
+  hit(v, strong) { if (playSample("hit", v * .5)) return; noise(.12, .09 * v, strong ? 1800 : 900); tone((strong ? 240 : 160) * vary(.1), .1, "square", .03 * v, 0, 80); },
+  boom(v) { if (playSample("boom", v * .6)) return; noise(.6, .16 * v, 900, 0, 80); tone(70 * vary(), .5, "sine", .14 * v, 0, 30); },
+  kill() { if (playSample("kill", .8)) return; SFX.boom(1); tone(523, .12, "triangle", .05, .12); tone(784, .18, "triangle", .05, .2); },
   hurt() { noise(.2, .14, 700, 0, 200); tone(110, .2, "square", .04, 0, 55); },
-  skill(k) { if (k === "dash") { noise(.3, .06, 600, 0, 3000); tone(300, .25, "sawtooth", .03, 0, 900); } else if (k === "heal") { [523, 659, 784].forEach((f, i) => tone(f, .14, "triangle", .05, i * .07)); } else if (k === "wall") { tone(220, .35, "triangle", .06, 0, 440); tone(660, .3, "sine", .03, .05); } else { tone(300, .5, "sine", .06, 0, 90); noise(.4, .05, 400, 0, 120); } },
-  splash() { noise(.18, .05, 1400, 0, 300); },
+  skill(k) { if (playSample("skill", .6)) return; if (k === "dash") { noise(.3, .06, 600, 0, 3000); tone(300, .25, "sawtooth", .03, 0, 900); } else if (k === "heal") { [523, 659, 784].forEach((f, i) => tone(f, .14, "triangle", .05, i * .07)); } else if (k === "wall") { tone(220, .35, "triangle", .06, 0, 440); tone(660, .3, "sine", .03, .05); } else { tone(300, .5, "sine", .06, 0, 90); noise(.4, .05, 400, 0, 120); } },
+  splash() { if (playSample("splash", .4)) return; noise(.18, .05, 1400, 0, 300); },
   respawn() { tone(392, .1, "triangle", .05); tone(523, .14, "triangle", .05, .08); },
   ready() { tone(880, .06, "triangle", .04); },
   crate() { [660, 880, 1320].forEach((f, i) => tone(f, .1, "triangle", .05, i * .05)); },
-  cap() { [392, 523, 659, 784].forEach((f, i) => tone(f, .16, "triangle", .06, i * .08)); noise(.4, .04, 1600, 0, 400); },
+  cap() { if (playSample("cap", .6)) return; [392, 523, 659, 784].forEach((f, i) => tone(f, .16, "triangle", .06, i * .08)); noise(.4, .04, 1600, 0, 400); },
   lose1() { tone(330, .18, "triangle", .05); tone(247, .26, "triangle", .05, .12); },
   whistle() { tone(1500 * vary(.05), .55, "sine", .022, 0, 520); },
   lock() { tone(1180, .05, "square", .02); tone(1180, .05, "square", .02, .09); },
@@ -3318,7 +3331,7 @@ const SFX = {
   // v0.6
   rkt(v) { noise(.16, .045 * v, 2600 * vary(), 0, 600); tone(260 * vary(), .12, "sawtooth", .02 * v, 0, 700); },
   laser(v) { tone(1900 * vary(.04), .42, "sawtooth", .018 * v, 0, 1500); tone(950, .42, "square", .012 * v, 0, 760); noise(.4, .02 * v, 6000, 0, 2500); },
-  rail(v) { noise(.25, .12 * v, 5200, 0, 400); tone(95, .35, "sine", .11 * v, 0, 38); tone(2600, .09, "square", .025 * v, 0, 900); },
+  rail(v) { if (playSample("rail", v * .7)) return; noise(.25, .12 * v, 5200, 0, 400); tone(95, .35, "sine", .11 * v, 0, 38); tone(2600, .09, "square", .025 * v, 0, 900); },
   charge(u) { tone(300 + 900 * u, .08, "sine", .012 + .015 * u); },
   jet(v) { noise(.7, .04 * v, 900, 0, 3200); tone(140 * vary(), .6, "sawtooth", .012 * v, 0, 260); },
   air(v) { noise(.5, .05 * v, 1500, 0, 300); tone(600, .5, "sine", .02 * v, 0, 160); },
