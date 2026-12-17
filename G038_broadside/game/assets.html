@@ -157,13 +157,41 @@ const LG={
 };
 
 const CLN={sh:"근거리",mi:"중거리",lo:"장거리",mg:"특수"};
+const FX={
+  shot:{fire:"💥 포구섬광×5",proj:"⟶ 5발 부채꼴",hit:"💫 착탄 불꽃",sfx:"scatter ✅"},
+  mg:{fire:"💥 포구 빛",proj:"⟶ 단발 직선",hit:"💫 작은 불꽃",sfx:"mg ✅"},
+  arc:{fire:"💨 고각 발사",proj:"⌒ 곡사 궤적",hit:"💥 착탄 폭발+물보라",sfx:"arc ✅"},
+  snipe:{fire:"⚡ 충전 빛줄→짜직!",proj:"━ 초고속 직선 잔상",hit:"💥 관통+물보라+히트스톱",sfx:"rail.mp3 ✅"},
+  rkt:{fire:"🔥 포구 불꽃×2",proj:"⟶ 4연발 로켓",hit:"💥 연속 폭발",sfx:"rkt ✅"},
+  laser:{fire:"⚡ 포구 빛",proj:"━ 즉시 빔 0.5초",hit:"✨ 지속 타격",sfx:"laser ✅"},
+  flame:{fire:"🔥 화염 콘",proj:"🌊 부채꼴 화염",hit:"🔥 불붙음 2.5초",sfx:"flame ✅"},
+  harp:{fire:"⟶ 작살 발사",proj:"━ 직선 작살+줄",hit:"⬅ 적 끌어당김",sfx:"harp ✅"},
+  drone:{fire:"🛩️ 2대 발진",proj:"↺ 적 추적 비행",hit:"💥 연속 사격",sfx:"drone ✅"},
+  plasma:{fire:"🟣 보라 구체",proj:"⟶ 느린 큰 탄",hit:"💫 관통 70%",sfx:"plasma ✅"},
+  atorp:{fire:"💨 수중 발사",proj:"⟶ 유도 느린 어뢰",hit:"💥 수중 폭발",sfx:"atorp ✅"},
+  cruise:{fire:"🚀 연기 발사",proj:"↷ 옆으로 꺾여 돌아옴",hit:"💥 대폭발",sfx:"cruise ✅"},
+  cluster:{fire:"💨 고각 발사",proj:"⌒ 곡사→6분할",hit:"💥💥💥 6발 착탄",sfx:"cluster ✅"},
+  howz:{fire:"💨 거대 고각",proj:"⌒ 초장거리 대형",hit:"💥 큰 착탄+물기둥",sfx:"howz ✅"},
+  toma:{fire:"🚀 하늘로 솟음",proj:"↷ 순항 미사일 궤적",hit:"💥 대폭발",sfx:"❌ 없음"},
+  fish:{fire:"🐟 수면 도약",proj:"⌒ 물 위 호프",hit:"💫 감속 연쇄",sfx:"fish ✅"},
+  clam:{fire:"🌀 중력장 생성",proj:"◎ 2.5초 흡인",hit:"⬅ 적 끌림",sfx:"clam ✅"},
+  smoke:{fire:"💨 연막 투하",proj:"☁️ 5초 구름",hit:"👻 은폐",sfx:"smoke ✅"},
+  jam:{fire:"📡 전자 파동",proj:"◎ 3.5초 교란",hit:"❌ 유도탄 무력화",sfx:"❌ 합성"},
+  sonar:{fire:"📡 소나 핑",proj:"◎ 파동 확산",hit:"👁️ 4초 표시+피해↑",sfx:"❌ 합성"},
+  repd:{fire:"🛩️ 드론 발진",proj:"⟶ 아군에게 비행",hit:"💚 3초 수리",sfx:"❌ 합성"},
+  chain:{fire:"⚡ 번개 발사",proj:"⟶ 직선→연쇄 3회",hit:"⚡⚡⚡ 적→적→적 전이",sfx:"chain.mp3 ✅"},
+  vortex:{fire:"🌀 소용돌이 생성",proj:"◎ 3초 범위 흡인",hit:"⬅ 끌림+지속 피해",sfx:"vortex.mp3 ✅"},
+  shield:{fire:"🛡️ 보호막 전개",proj:"◎ 4초 돔 형태",hit:"⬇ 아군 피해-40%",sfx:"❌ 없음"},
+  freeze:{fire:"❄️ 빙결광선",proj:"⟶ 파란 직선",hit:"🧊 3초 속도↓60%",sfx:"freeze.mp3 ✅"},
+  emp:{fire:"⚡ EMP 폭발",proj:"◎ 범위 전자기파",hit:"🚫 스킬봉인+교란",sfx:"emp.mp3 ✅"},
+};
 const bar=(v,mx,c)=>`<div class="b"><i style="width:${Math.min(100,v/mx*100)}%;background:${c}"></i></div>`;
 const img=k=>I[k]?`<img src="${I[k]}" alt="" onerror="this.outerHTML='<div class=e>🚢</div>'">`:'<div class="e">🚢</div>';
 
 const R={
 ships(){return`<div class="hdr">🚢 함선 <span class="cnt">22척 · 3D 모델 22개</span></div><div class="grid">${Object.entries(S).map(([k,s])=>`<div class="card"><div class="th">${img(k)}${has3D.has(k)?'<span class="badge3d">3D</span>':''}</div><div class="nm">${s.n}</div><div class="cl">${s.c}</div><div class="tg">${s.era?`<span class="t era">${s.era}</span>`:''}</div><div class="br"><span class="l">HP</span><div class="b"><i style="width:${s.hp/340*100}%;background:#4ade80"></i></div><span class="v">${s.hp}</span></div><div class="br"><span class="l">속도</span><div class="b"><i style="width:${s.spd/142*100}%;background:#60a5fa"></i></div><span class="v">${s.spd}</span></div><div class="ds">🎯 ${s.sk}</div></div>`).join('')}</div>`;},
 wpn(){return`<div class="hdr">🔫 주무기 <span class="cnt">6종</span></div><div class="grid">${Object.entries(W).map(([k,w])=>`<div class="card"><div class="th"><div class="e">${{gun:'💥',torp:'🐟',msl:'🚀',mine:'💣',scatter:'🔥',coil:'⚡'}[k]}</div></div><div class="nm">${w.n}</div><div class="tg"><span class="t dm">피해 ${w.d}</span><span class="t rn">사거리 ${w.rng}</span><span class="t sp">${w.rof}s</span></div><div class="ds">${w.ds}</div></div>`).join('')}</div>`;},
-sub(){return`<div class="hdr">💣 보조무기 <span class="cnt">26종 · 슬롯 4개</span></div><div class="grid">${Object.entries(SB).map(([k,w])=>`<div class="card"><div class="th"><div class="e"><span class="t ${w.cl}">${CLN[w.cl]}</span></div></div><div class="nm">${w.n}${w.nw?'<span class="t new" style="margin-left:4px">NEW</span>':''}</div><div class="tg"><span class="t co">💰${w.co}</span>${w.d?`<span class="t dm">피해 ${w.d}</span>`:''}<span class="t rn">${w.rng}</span></div><div class="ds">${w.ds}</div></div>`).join('')}</div>`;},
+sub(){return`<div class="hdr">💣 보조무기 <span class="cnt">26종 · 슬롯 4개</span></div><div class="grid">${Object.entries(SB).map(([k,w])=>{const f=FX[k]||{};return`<div class="card"><div class="th"><div class="e"><span class="t ${w.cl}">${CLN[w.cl]}</span></div></div><div class="nm">${w.n}${w.nw?'<span class="t new" style="margin-left:4px">NEW</span>':''}</div><div class="tg"><span class="t co">💰${w.co}</span>${w.d?`<span class="t dm">피해 ${w.d}</span>`:''}<span class="t rn">${w.rng}</span></div><div class="ds">${w.ds}</div>${f.fire?`<div class="ds" style="margin-top:4px;border-top:1px solid var(--s2);padding-top:4px"><b>발사</b> ${f.fire}<br><b>궤적</b> ${f.proj}<br><b>명중</b> ${f.hit}<br><b>소리</b> ${f.sfx}</div>`:''}</div>`;}).join('')}</div>`;},
 mod(){return`<div class="hdr">🔧 모듈 <span class="cnt">15종</span></div><div class="grid">${Object.entries(MD).map(([k,m])=>`<div class="card"><div class="th"><div class="e">🔧</div></div><div class="nm">${m.n}</div><div class="tg"><span class="t co">💰${m.co}</span></div><div class="ds">${m.ds}</div></div>`).join('')}</div>`;},
 leg(){return`<div class="hdr">⭐ 전설 배 <span class="cnt">13척</span></div><div class="grid">${Object.entries(LG).map(([k,l])=>`<div class="card"><div class="th"><div class="e">⭐</div></div><div class="nm">${l.n}</div><div class="cl">바탕: ${l.c.toUpperCase()}</div><div class="tg"><span class="t co">💰${l.co}</span></div><div class="br"><span class="l">HP</span><div class="b"><i style="width:${l.hp/270*100}%;background:#4ade80"></i></div><span class="v">${l.hp}</span></div><div class="br"><span class="l">속도</span><div class="b"><i style="width:${l.spd/146*100}%;background:#60a5fa"></i></div><span class="v">${l.spd}</span></div><div class="ds">🎯 ${l.sk} · ${l.ds}</div></div>`).join('')}</div>`;}
 };
