@@ -7026,15 +7026,27 @@ function audio() {
 const vary = (k = .08) => 1 + (Math.random() - .5) * 2 * k;
 // v3.5 AI SFX 샘플 로더 — mp3 base64 → AudioBuffer
 const sfxBuf = {};
+let sfxLoaded = false;
 function loadSfxSamples() {
-  if (!ac || !window.G038_SFX) return;
+  if (sfxLoaded || !ac || !window.G038_SFX) return;
+  sfxLoaded = true;
   for (const [k, b64] of Object.entries(window.G038_SFX)) {
-    try { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      ac.decodeAudioData(u8.buffer.slice(0), buf => { sfxBuf[k] = buf; }); } catch (e) {} }
+    try {
+      const bin = atob(b64), buf = new ArrayBuffer(bin.length), u8 = new Uint8Array(buf);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      ac.decodeAudioData(buf, decoded => { sfxBuf[k] = decoded; }, () => {});
+    } catch (e) {}
+  }
 }
 function playSample(key, vol = 1) {
+  if (!sfxLoaded) loadSfxSamples();   // lazy load on first play
   if (!ac || !sfxBuf[key]) return false;
-  try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sfxBuf[key]; g.gain.value = Math.min(1, vol); s.connect(g); g.connect(master); s.start(); } catch (e) {}
+  try {
+    const s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = sfxBuf[key];
+    g.gain.value = Math.min(1, vol) * (save.mute ? 0 : 1);
+    s.connect(g); g.connect(master); s.start();
+  } catch (e) {}
   return true;
 }
 function tone(f, d, type = "sine", v = .05, w = 0, f2) { if (!ac) return; try { const t = ac.currentTime + w, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02); } catch (e) {} }
