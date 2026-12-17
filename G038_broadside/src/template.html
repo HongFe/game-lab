@@ -2051,6 +2051,9 @@ function step(m, inputs, on) {
         let nx = null, nd = W.hop; for (const o of m.ships) if (o.team !== p.team && !o.dead && !o.gone && o.dive <= 0 && !hitL.includes(o)) { const d = hyp(o.x - px, o.y - py); if (d < nd) { nd = d; nx = o; } } cur = nx; }
       continue;
     }
+    if (p.k === "vortex") {   // v4.1 소용돌이: 3초 흡인+피해
+      if (p.age > 0) for (const o of m.ships) if (o.team !== p.team && !o.dead && !o.gone && o.dive <= 0) { const d = hyp(o.x - p.x, o.y - p.y); if (d < p.rad && d > 5) { const f = p.pull * DT / d; o.vx += (p.x - o.x) * f; o.vy += (p.y - o.y) * f; if (Math.floor(p.age * 5) !== Math.floor((p.age - DT) * 5)) damage(m, own, o, 2, "vortex", on); } }
+      keep.push(p); continue; }
     if (p.k === "clam") {   // 소용돌이 조개: 0.5초 날아가(떨어질 자리 예고) 반경 90 소용돌이 2.5초, 안의 적을 가운데로
       const W = SUBW.clam; p.life -= DT;
       if (p.fly > 0) { p.fly -= DT; const u = 1 - Math.max(0, p.fly) / W.warn; p.x = p.sx + (p.tx - p.sx) * u; p.y = p.sy + (p.ty - p.sy) * u; if (p.fly <= 0 && on) on("clam", { x: p.x, y: p.y, by: p.o }); keep.push(p); continue; }
@@ -2159,7 +2162,15 @@ function step(m, inputs, on) {
     let gone = false;
     for (const o of m.ships) {
       if (o.team === p.team || o.dead || (o.dive > 0 && p.k !== "atorp")) continue;   // 잠항한 배 위로는 지나간다(음향 어뢰는 잠항한 배도 맞힘)
-      if (hyp(o.x - p.x, o.y - p.y) < o.r + (p.k === "torp" || p.k === "atorp" ? 4 : 3)) { damage(m, own, o, p.dmg, p.k, on); if (on && p.k !== "mg" && p.k !== "shot") on("boom", { x: p.x, y: p.y, k: p.k, d: 2, tm: p.tm }); gone = true; break; }
+      if (hyp(o.x - p.x, o.y - p.y) < o.r + (p.k === "torp" || p.k === "atorp" ? 4 : 3)) {
+        damage(m, own, o, p.dmg, p.k, on);
+        /* v4.1 체인 라이트닝: 맞으면 근처 적에게 연쇄 */
+        if (p.k === "chain" && p.bounce > 0) { p.hit = p.hit || []; p.hit.push(o.i); let bn = p.bounce;
+          const near = m.ships.filter(q => q.team !== p.team && !q.dead && !q.gone && q !== o && !p.hit.includes(q.i) && hyp(q.x - o.x, q.y - o.y) < p.bRng).sort((a, b) => hyp(a.x - o.x, a.y - o.y) - hyp(b.x - o.x, b.y - o.y));
+          for (const q of near.slice(0, bn)) { damage(m, own, q, p.dmg * .7, "chain", on); p.hit.push(q.i); if (on) on("zap", { x: o.x, y: o.y, i: q.i }); } }
+        /* v4.1 냉동광선: 맞으면 감속 */
+        if (p.k === "freeze" && p.slowT) { o.slow = Math.max(o.slow || 0, p.slowT); }
+        if (on && p.k !== "mg" && p.k !== "shot") on("boom", { x: p.x, y: p.y, k: p.k, d: 2, tm: p.tm }); gone = true; break; }
     }
     if (!gone) keep.push(p);
   }
@@ -3992,6 +4003,14 @@ function onEv(k, d) {
   else if (k === "split") { glow(d.x, d.y, 40, 24, .18, "255,220,150"); glow(d.x, d.y, 40, 9, .08, "255,255,255"); burst(d.x, d.y, 40, 6, 4, { spd: 90, up: 20, life: .3, r: 1.4, cols: ["#fff6c8", "#ffd166"] }); part(d.x, d.y, 42, 1, { spd: 6, life: 1, r: 4, grow: 8, g: -2, cols: ["#4a5056"] }); if (near > .2 && sfxGate("split", 80)) SFX.split(Math.max(.4, near)); }
   else if (k === "jammed") { burst(d.x, d.y, 14, 3, 4, { spd: 80, up: 20, life: .2, r: 1.2, cols: ["#ffffff", "#ffe0a0"] }); glow(d.x, d.y, 14, 9, .1, "255,220,160"); if (near > .2 && sfxGate("jammed", 90)) SFX.jammed(Math.max(.4, near)); }
   else if (k === "ping") { ring(d.x, d.y, "rgba(110,255,220,.95)", SUBW.sonar.rng, .9, 4); ring(d.x, d.y, "rgba(200,255,240,.7)", SUBW.sonar.rng * .6, .7, 2); glow(d.x, d.y, 10, 20, .2, "120,255,220"); fx.pings.push({ x: d.x, y: d.y, t: 0 }); }
+  else if (k === "emp") { /* v4.1 EMP 폭발: 전자기 파동 고리 */
+    ring(d.x, d.y, "rgba(100,180,255,.95)", d.rad || 140, .8, 5); ring(d.x, d.y, "rgba(200,220,255,.7)", (d.rad || 140) * .6, .6, 3);
+    glow(d.x, d.y, 20, 40, .3, "130,180,255"); burst(d.x, d.y, 15, 12, 4, { spd: 100, up: 40, life: .4, r: 1.5, cols: ["#bfe6ff", "#7fc8ff", "#ffffff"] });
+    if (mine || near > .3) SFX.empS && SFX.empS(mine ? .8 : near * .5); if (mine) kick(4, 200); }
+  else if (k === "shield") { /* v4.1 보호막 발생기: 금빛 돔 */
+    ring(d.x, d.y, "rgba(255,215,100,.9)", d.rad || 90, 1.2, 4); glow(d.x, d.y, 30, 50, .5, "255,215,100");
+    burst(d.x, d.y, 20, 8, 1, { spd: 20, up: 60, life: 1, r: 3, grow: 6, cols: ["#ffe08a", "#fff4d6"] });
+    if (mine || near > .3) SFX.skill && SFX.skill("wall"); }
   else if (k === "repdone") { const s = shipAt(d.i); ring(d.x, d.y, "rgba(125,255,154,.85)", 30, .45, 3); burst(d.x, d.y, 14, 5, 4, { spd: 40, up: 60, life: .5, r: 1.5, g: -10, cols: ["#7dff9a", "#c8ffd4", "#ffffff"] });
     if (s && meS && s.team === meS.team && (d.i === meIdx || d.by === meIdx)) { pop(d.x, d.y, "+" + d.d, "#7dff9a", d.i === meIdx); if (d.i === meIdx) SFX.heal(); } }
   else if (k === "nukeBoom") nukeFx(d, near);
