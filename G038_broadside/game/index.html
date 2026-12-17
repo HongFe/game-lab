@@ -111,7 +111,7 @@ canvas#gl{pointer-events:none}
 /* ── v0.4: 판 밖 화면 = 실제 3D 배 위에 (흐림 막 없음, 아래쪽만 어둡게) ── */
 #ov.dim.show{background:linear-gradient(180deg,rgba(8,22,38,0) 0%,rgba(8,22,38,0) 30%,rgba(8,22,38,.72) 52%,rgba(8,22,38,.93) 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
 #ov.show #box{margin-top:auto;margin-bottom:0}
-#ov.show.lo #box{margin-top:22vh}
+#ov.show.lo #box{margin-top:0}
 /* v0.9 기준 v2 화면: 출전 준비 '출전' 버튼은 화면 아래 고정(375×667 에서도 스크롤 없이 보임) · 가로 화면은 배 미리보기 왼쪽, 고르기 오른쪽 */
 .g-gobar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;padding:var(--ui-s6) var(--ui-s4) max(var(--ui-s3),env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,22,38,0),rgba(8,22,38,.9) 42%);pointer-events:none}
 .g-gobar .ui-btn{pointer-events:auto;width:100%;max-width:420px}
@@ -419,7 +419,7 @@ img.lo-img{object-fit:contain;width:58px;height:34px}
 .g-tile.lo-row[aria-pressed="true"] .lo-radio{box-shadow:inset 0 0 0 2px var(--gold)}
 .g-tile.lo-row[aria-pressed="true"] .lo-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold)}
 .lo-rec{position:absolute;top:-7px;right:10px;font:800 10px/1 var(--ui-font);color:var(--ui-on-accent);background:var(--gold);border-radius:999px;padding:3px 7px}
-#ov.show.lo #box{margin-top:22vh}
+#ov.show.lo #box{margin-top:0}
 @media (max-height:720px) and (orientation:portrait){#ov.show.lo #box{margin-top:12vh}}
 @media (orientation:landscape) and (max-height:540px){#ov.show.lo #box{margin-top:0}.g-tile.lo-row{min-height:44px;padding:4px 8px}#ov.show.lo .g-tile.lo-row{min-height:44px}}
 .lo-wpn{font-size:11px;color:var(--ui-muted);display:flex;align-items:center;gap:3px;margin-top:1px}
@@ -8746,7 +8746,7 @@ function loadout() {
   if (!PICK_SHIPS.includes(save.lo.s) || !shipOpen(save.lo.s) || save.lo.v) { const k0 = PICK_SHIPS.find(shipOpen) || PICK_SHIPS[0]; save.lo.s = k0; save.lo.v = 0; const dw = SHIP_DEFAULT_W[k0]; if (dw && WEAPONS[dw]) save.lo.w = dw; persist(); }   // v2.1 회귀 R36: 목록 밖 예전 저장 배 → 목록 첫 열린 배
   openOv(`<div class="g-top"><button class="ui-btn icon" id="bBack" aria-label="뒤로">${I("chevron-left")}</button><span class="ui-h">출전 준비</span><span class="ui-spacer"></span>${FREE && NETMODE === "off" && QS.has("dev") ? `<button class="ui-chip g-inf" id="bInf" aria-pressed="${!!save.inf}" aria-label="테스트: 크레딧 무제한">${I("coins")}${save.inf ? "∞" : "기본"}</button>` : ""}${srvChip()}</div>
   ${pickHtml()}
-  <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`, { key: save.lo.s + "0", y: .15, lo: 1 });
+  <div class="g-gobar"><button class="ui-btn primary" id="bGo">${I("play")}${NETMODE === "off" ? "출전" : "빠른 매칭"}</button></div>`);
   bindPick(() => { if (online) online.setLoadout(save.lo); });
   $("bBack").onclick = () => { SFX.click(); menu(); };
   if ($("bSrv")) $("bSrv").onclick = serverSheet;
