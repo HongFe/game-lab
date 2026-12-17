@@ -366,6 +366,9 @@ canvas#gl{pointer-events:none}
 .lo-opb{flex:none;font:900 11px/1 var(--ui-font);letter-spacing:.06em;color:#fff;background:var(--red);border-radius:5px;padding:4px 6px}
 .lo-op b{font:800 var(--ui-t3)/1.2 var(--ui-font);color:var(--ui-text);white-space:nowrap}
 .lo-goal{margin-left:auto;font:700 12px/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap}
+.lo-tabs{display:flex;gap:4px;margin:8px 0 4px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.lo-cat{padding:6px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);font:600 12px/1.2 inherit;white-space:nowrap;cursor:pointer;transition:.2s}
+.lo-cat.on{background:var(--ui-accent,#3b82f6);color:#fff;border-color:var(--ui-accent,#3b82f6)}
 .lo-list{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:var(--ui-s2)}
 .g-tile.lo-row{position:relative;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:58px;padding:7px 10px;width:100%;box-sizing:border-box;text-align:left;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:var(--ui-surface);box-shadow:none}
 .g-tile.lo-row[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,207,77,.05);box-shadow:0 0 0 1px var(--gold)}
@@ -8560,14 +8563,23 @@ function loDet(k) {
   <div class="lo-bars">${st("체력", S.hp, B && B.hp, mx.hp, "#5ee08a")}${st("속도", S.spd, B && B.spd, mx.spd, "#5aa9ff")}${st("화력", R.fp, base ? LO_ROWS[base].fp : null, 100, "#ff6b6b")}</div>
   ${B ? `<p class="lo-vs">${LO_ROWS[base].id} 대비</p>` : ""}<p class="lo-nx">${next}</p>`;
 }
+const PICK_CAT = [
+  { id: "basic", n: "기본 함선", ships: ["dd", "ff", "bb", "ss"] },
+  { id: "adv", n: "고급 함선", ships: ["cr", "mn", "pt", "bs"] },
+  { id: "hist", n: "역사 함선", ships: ["gal", "drak", "tri", "junk", "gbk", "gcor"] },
+  { id: "future", n: "미래 함선", ships: ["stlth", "rg", "hov"] },
+];
+let pickCat = 0;
 function pickHtml() {
-  // v1.5: 4종 함선만 표시, 무기 선택 제거, 인벤토리 슬롯 6개 추가
-  // v1.6: 배 카드 간결화 — 무기 텍스트 제거, 함종 특징 2태그로 교체
   const lo = save.lo;
-  // v1.7(지시 #143): 미션 브리핑 — 세로 목록 4행(실루엣 · ID+역할+특성 · 속도/HP/화력 미니 막대 · 라디오), CG 추천
-  const shipCards = PICK_SHIPS.map(k => {
+  // 현재 선택된 배가 어느 카테고리인지 찾아서 기본 탭 설정
+  const curCat = PICK_CAT.findIndex(c => c.ships.includes(lo.s));
+  if (curCat >= 0 && pickCat !== curCat) pickCat = curCat;
+  const cat = PICK_CAT[pickCat];
+  const tabs = PICK_CAT.map((c, i) => `<button class="lo-cat${i === pickCat ? " on" : ""}" data-cat="${i}">${c.n}</button>`).join("");
+  const shipCards = cat.ships.map(k => {
     const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
-    const bar = (lb, v, c) => `<span class="lo-bar"><span>${lb}</span><i><b style="width:${v}%;background:${c}"></b></i></span>`;
+    if (!R) return "";
     const lk = !shipOpen(k), pr = SHIP_PRICE[k] || 0;
     return `<button class="g-tile lo-row t-${SHIP_TONE[k] || "gold"}${lk ? " locked" : ""}" data-s="${k}" data-dw="${dw}"${lk ? ` data-lock="1" aria-disabled="true"` : ""} aria-pressed="${lo.s === k && !lo.v}" style="--rc:${R.c}" aria-label="${R.id} ${R.role} ${R.tr}${lk ? " 잠김" : ""}"><span class="lo-th"><img src="${loThumb(k)}" alt="" draggable="false"><span class="lo-role">${R.role}</span>${lk ? I("lock") : ""}</span><span class="lo-id"><b>${R.id}</b>${lk ? `<span class="lo-st">${SHELL_IC}${pr}</span>` : `<span class="lo-st own">${I("check")}</span>`}</span></button>`;
   }).join("");
@@ -8579,7 +8591,7 @@ function pickHtml() {
     }
     return `<span class="lo-inv-slot">${I("lock")}</span>`;
   }).join("");
-  return `<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
+  return `<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-tabs">${tabs}</div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
 }
 const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 수치, 실제 능력치는 SHIPS)
   dd: { id: "DD", role: "기동", tr: "빠름·이동 특화", spd: 90, hp: 35, fp: 40, c: "#5aa9ff", sil: "M2 20h48l-4 5H7zM19 14h11v6H19zM24 8h1.6v6H24zM35 17h6v3h-6zM41 18h6v1.2h-6z" },
@@ -8607,6 +8619,10 @@ function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화�
   return `<div class="g-clsrow">${clsBadge(lo.s, lo.v)}<span>${SHIPS[lo.s].cls}</span></div>${statHtml(shipStat(lo.s, lo.v))}<div class="g-wsym">${icMain(lo.w, "ui-icon")}${symHtml(lo.w)}</div>`;
 }
 function bindPick(onChange) {
+  // v4.0 카테고리 탭 클릭
+  document.querySelectorAll(".lo-cat").forEach(b => b.onclick = () => {
+    pickCat = +b.dataset.cat; const list = $("box"); if (list) { list.innerHTML = pickHtml(); bindPick(onChange); }
+  });
   loRot();
   document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
