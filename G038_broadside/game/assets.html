@@ -3,71 +3,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FightShip — 에셋 카탈로그</title>
+<title>FightShip v4 — 에셋 카탈로그</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0c1929;--surface:#152238;--surface2:#1d2d47;--text:#e2e8f0;--dim:#94a3b8;--accent:#3b82f6;--gold:#f59e0b;--red:#ef4444;--green:#22c55e;--purple:#a855f7}
-body{font-family:'Segoe UI','Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:16px}
-h1{text-align:center;font-size:24px;margin:16px 0;background:linear-gradient(135deg,#3b82f6,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.tabs{display:flex;gap:6px;justify-content:center;margin:16px 0;flex-wrap:wrap}
-.tab{padding:8px 16px;border-radius:20px;border:1px solid var(--surface2);background:var(--surface);color:var(--dim);cursor:pointer;font:600 13px/1.2 inherit;transition:.2s}
-.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:30px}
-.card{background:var(--surface);border-radius:10px;padding:12px;border:1px solid var(--surface2);transition:.2s;cursor:default}
-.card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
-.thumb{width:100%;aspect-ratio:1;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px}
-.thumb img{max-width:92%;max-height:92%;object-fit:contain;image-rendering:auto}
-.thumb .ph{font-size:40px;opacity:.4}
-.name{font-weight:700;font-size:14px;margin-bottom:2px}
-.cls{font-size:11px;color:var(--dim);margin-bottom:6px}
-.tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
-.tag{font-size:10px;padding:1px 7px;border-radius:6px;font-weight:600}
-.tag.hp{background:rgba(34,197,94,.15);color:#4ade80}
-.tag.spd{background:rgba(59,130,246,.15);color:#60a5fa}
-.tag.dmg{background:rgba(239,68,68,.15);color:#f87171}
-.tag.rng{background:rgba(249,115,22,.15);color:#fb923c}
-.tag.cost{background:rgba(249,115,22,.15);color:#fbbf24}
-.tag.short{background:rgba(239,68,68,.12);color:#f87171}
-.tag.mid{background:rgba(59,130,246,.12);color:#60a5fa}
-.tag.long{background:rgba(249,115,22,.12);color:#fb923c}
-.tag.magic{background:rgba(168,85,247,.12);color:#c084fc}
-.tag.era{background:rgba(234,179,8,.12);color:#fde047}
-.bar-row{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:10px;color:var(--dim)}
-.bar-row .lb{width:28px;text-align:right}
-.bar-row .v{width:26px;font-weight:700;color:var(--text);text-align:right}
-.br{height:5px;border-radius:3px;background:var(--surface2);flex:1;overflow:hidden}
-.br i{display:block;height:100%;border-radius:3px}
-.desc{font-size:11px;color:var(--dim);margin-top:6px;line-height:1.4}
-.section{display:none}.section.on{display:block}
-.count{font-size:12px;color:var(--accent);font-weight:700}
-.hdr{font-size:17px;font-weight:700;margin:20px 0 12px;display:flex;align-items:center;gap:8px}
+:root{--bg:#0a1628;--s1:#13223d;--s2:#1a2e50;--tx:#e2e8f0;--dim:#7c8da5;--ac:#3b82f6;--gd:#f59e0b;--rd:#ef4444;--gn:#22c55e;--pp:#a855f7}
+body{font-family:system-ui,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding:12px}
+h1{text-align:center;font-size:22px;margin:12px 0;background:linear-gradient(135deg,#60a5fa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.tabs{display:flex;gap:5px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.tab{padding:7px 14px;border-radius:18px;border:1px solid var(--s2);background:var(--s1);color:var(--dim);cursor:pointer;font:600 12px/1 inherit;transition:.15s}
+.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:24px}
+.card{background:var(--s1);border-radius:10px;padding:10px;border:1px solid var(--s2);transition:.15s}
+.card:hover{border-color:var(--ac);transform:translateY(-1px)}
+.th{width:100%;aspect-ratio:1;border-radius:8px;background:var(--s2);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px;position:relative}
+.th img{max-width:92%;max-height:92%;object-fit:contain}
+.th .e{font-size:36px;opacity:.4}
+.th .badge3d{position:absolute;top:4px;right:4px;font-size:9px;padding:2px 6px;border-radius:6px;background:rgba(52,211,153,.2);color:#34d399;font-weight:700}
+.nm{font-weight:700;font-size:13px;margin-bottom:2px}
+.cl{font-size:10px;color:var(--dim);margin-bottom:5px}
+.tg{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}
+.t{font-size:9px;padding:1px 6px;border-radius:5px;font-weight:600}
+.t.hp{background:rgba(34,197,94,.12);color:#4ade80}
+.t.sp{background:rgba(59,130,246,.12);color:#60a5fa}
+.t.dm{background:rgba(239,68,68,.12);color:#f87171}
+.t.rn{background:rgba(249,115,22,.12);color:#fb923c}
+.t.co{background:rgba(249,115,22,.12);color:#fbbf24}
+.t.sh{background:rgba(239,68,68,.1);color:#f87171}
+.t.mi{background:rgba(59,130,246,.1);color:#60a5fa}
+.t.lo{background:rgba(249,115,22,.1);color:#fb923c}
+.t.mg{background:rgba(168,85,247,.1);color:#c084fc}
+.t.era{background:rgba(234,179,8,.1);color:#fde047}
+.t.new{background:rgba(52,211,153,.15);color:#34d399}
+.br{display:flex;align-items:center;gap:5px;margin:2px 0;font-size:9px;color:var(--dim)}
+.br .l{width:24px;text-align:right}
+.br .v{width:22px;font-weight:700;color:var(--tx);text-align:right}
+.br .b{height:4px;border-radius:2px;background:var(--s2);flex:1;overflow:hidden}
+.br .b i{display:block;height:100%;border-radius:2px}
+.ds{font-size:10px;color:var(--dim);margin-top:5px;line-height:1.4}
+.sec{display:none}.sec.on{display:block}
+.hdr{font-size:16px;font-weight:700;margin:16px 0 10px;display:flex;align-items:center;gap:6px}
+.cnt{font-size:11px;color:var(--ac);font-weight:700}
 </style>
 </head>
 <body>
-<h1>⚓ FightShip v3.4 에셋 카탈로그</h1>
+<h1>⚓ FightShip v4.1 에셋 카탈로그</h1>
 <div class="tabs" id="tabs">
-<div class="tab on" data-t="ships">🚢 배</div>
-<div class="tab" data-t="wpn">🔫 주무기</div>
-<div class="tab" data-t="sub">💣 보조무기</div>
-<div class="tab" data-t="mod">🔧 모듈</div>
-<div class="tab" data-t="leg">⭐ 전설</div>
+<div class="tab on" data-t="ships">🚢 배 22척</div>
+<div class="tab" data-t="wpn">🔫 주무기 6종</div>
+<div class="tab" data-t="sub">💣 보조무기 26종</div>
+<div class="tab" data-t="mod">🔧 모듈 15종</div>
+<div class="tab" data-t="leg">⭐ 전설 13척</div>
 </div>
-<div id="content"></div>
-
+<div id="ct"></div>
 <script>
-const IMG = {
-  dd:"assets/ship_dd_new.png", cr:"assets/ship_cr_new.png", bb:"assets/ship_bb_new.png",
-  ss:"assets/ship_ss_new.png", ff:"assets/ship_ff_new.png", mn:"assets/ship_mn_new.png",
-  pt:"assets/ship_pt_new.png", bs:"assets/ship_bs_new.png",
-  gal:"../art/web/v2_galleon.webp", drak:"../art/web/v2_drakkar.webp",
-  tri:"../art/web/v2_trireme.webp", junk:"../art/web/v2_junk.webp",
-  stlth:"../art/web/v2_stealth.webp", rg:"../art/web/v2_railgun.webp",
-  hov:"../art/web/ship_hover.webp", gbk:"../art/web/v2_turtle.webp",
-  gcor:"../art/web/v2_blackpearl.webp", cv:"../art/web/v2_carrier.webp",
+const I={
+  dd:"assets/ship_dd_new.png",cr:"assets/ship_cr_new.png",bb:"assets/ship_bb_new.png",
+  ss:"assets/ship_ss_new.png",ff:"assets/ship_ff_new.png",mn:"assets/ship_mn_new.png",
+  pt:"assets/ship_pt_new.png",bs:"assets/ship_bs_new.png",
+  gal:"../art/web/v2_galleon.webp",drak:"../art/web/v2_drakkar.webp",
+  tri:"../art/web/v2_trireme.webp",junk:"../art/web/v2_junk.webp",
+  stlth:"../art/web/v2_stealth.webp",rg:"../art/web/v2_railgun.webp",
+  hov:"../art/web/ship_hover.webp",gbk:"../art/web/v2_turtle.webp",
+  gcor:"../art/web/v2_blackpearl.webp",cv:"../art/web/v2_carrier.webp",
   drc:"../art/web/ship_drone.webp",
 };
+const has3D=new Set(["dd","cr","bb","ss","ff","mn","pt","bs","gal","drak","tri","junk","stlth","rg","hov","gbk","gcor","cv","drc","ctr","skf","smb"]);
 
-const SHIPS={
+const S={
   dd:{n:"DD Viper",c:"구축함",spd:90,hp:120,r:11,sk:"가속"},
   cr:{n:"CG Sentinel",c:"순양함",spd:90,hp:140,r:13,sk:"수리"},
   bb:{n:"BB Ironclad",c:"전함",spd:78,hp:300,r:16,sk:"방호"},
@@ -91,127 +93,81 @@ const SHIPS={
   skf:{n:"쾌속정",c:"쾌속정",spd:142,hp:54,r:8,sk:"부스트",era:"미래"},
   smb:{n:"삼판",c:"소형 범선",spd:108,hp:78,r:9,sk:"가속",era:"역사"},
 };
-
-const WPN={
-  gun:{n:"127mm 함포",d:3.1,rng:215,rof:.57,desc:"곡사 3발, 착탄 예고 원"},
-  torp:{n:"중어뢰",d:25,rng:245,rof:1.6,desc:"직선 2발, 큰 피해"},
-  msl:{n:"대함 미사일",d:3.9,rng:205,rof:1.1,desc:"유도 2발, 회전 접근"},
-  mine:{n:"기뢰",d:42,rng:170,rof:1.2,desc:"설치형, 적 접근 시 폭발"},
-  scatter:{n:"산탄포",d:1.9,rng:120,rof:.72,desc:"근거리 5발 부채꼴"},
-  coil:{n:"코일건",d:24,rng:295,rof:2.8,desc:"초장거리 단발 고속"},
+const W={
+  gun:{n:"127mm 함포",d:3.1,rng:215,rof:.57,ds:"곡사 3발 착탄 예고"},
+  torp:{n:"중어뢰",d:25,rng:245,rof:1.6,ds:"직선 2발 큰 피해"},
+  msl:{n:"대함 미사일",d:3.9,rng:205,rof:1.1,ds:"유도 2발 회전 접근"},
+  mine:{n:"기뢰",d:42,rng:170,rof:1.2,ds:"설치형 접근 폭발"},
+  scatter:{n:"산탄포",d:1.9,rng:120,rof:.72,ds:"근거리 5발 부채꼴"},
+  coil:{n:"코일건",d:24,rng:295,rof:2.8,ds:"초장거리 단발 고속"},
+};
+const SB={
+  shot:{n:"산탄",co:150,cl:"sh",d:2.3,rng:130,ds:"5발 근거리"},
+  mg:{n:"기관포",co:120,cl:"mi",d:1.25,rng:180,ds:"빠른 연사"},
+  arc:{n:"곡사포",co:170,cl:"lo",d:24,rng:320,ds:"고각 대형 포탄"},
+  snipe:{n:"레일건",co:180,cl:"lo",d:22,rng:380,ds:"충전→관통+반동"},
+  rkt:{n:"로켓 포드",co:140,cl:"sh",d:3.4,rng:150,ds:"4연발"},
+  laser:{n:"레이저",co:185,cl:"mi",d:1.5,rng:200,ds:"즉시 빔 0.5초"},
+  flame:{n:"화염방사기",co:150,cl:"sh",d:1.6,rng:115,ds:"부채꼴+불붙음"},
+  harp:{n:"작살",co:130,cl:"sh",d:10,rng:170,ds:"끌어당김"},
+  drone:{n:"공격 드론",co:190,cl:"mi",d:1.3,rng:240,ds:"2대 7초 추적"},
+  plasma:{n:"플라스마",co:170,cl:"mi",d:8.5,rng:215,ds:"느린 관통탄"},
+  atorp:{n:"음향 어뢰",co:160,cl:"mi",d:8.5,rng:230,ds:"유도+잠수함"},
+  cruise:{n:"순항 미사일",co:210,cl:"lo",d:15,rng:430,ds:"꺾여 돌아옴"},
+  cluster:{n:"집속탄",co:180,cl:"lo",d:6.5,rng:340,ds:"6발 갈라짐"},
+  howz:{n:"장거리 곡사포",co:190,cl:"lo",d:34,rng:560,ds:"초장거리 대형"},
+  toma:{n:"토마호크",co:280,cl:"lo",d:42,rng:680,ds:"초장거리 시야 내"},
+  fish:{n:"날치 어뢰",co:250,cl:"mg",d:14,rng:230,ds:"물 위로 뛰며"},
+  clam:{n:"조개 폭탄",co:220,cl:"mg",d:0,rng:220,ds:"중력장 흡인"},
+  smoke:{n:"연막",co:220,cl:"mg",d:0,rng:200,ds:"5초 은폐"},
+  jam:{n:"전자전",co:240,cl:"mg",d:0,rng:240,ds:"유도탄 무력화"},
+  sonar:{n:"소나 핑",co:200,cl:"mg",d:0,rng:320,ds:"숨은 적 표시"},
+  repd:{n:"수리 드론",co:260,cl:"mg",d:0,rng:240,ds:"아군 수리"},
+  chain:{n:"체인 라이트닝",co:200,cl:"mi",d:6,rng:220,ds:"연쇄 번개 3회 전이",nw:1},
+  vortex:{n:"소용돌이",co:250,cl:"mg",d:2,rng:280,ds:"3초 범위 흡인+피해",nw:1},
+  shield:{n:"보호막 발생기",co:180,cl:"mg",d:0,rng:200,ds:"4초 아군 피해-40%",nw:1},
+  freeze:{n:"냉동광선",co:160,cl:"sh",d:2,rng:160,ds:"3초 속도 60%↓",nw:1},
+  emp:{n:"EMP 폭탄",co:220,cl:"mi",d:0,rng:250,ds:"스킬 봉인+교란",nw:1},
+};
+const MD={
+  whale:{n:"고래가죽",co:140,ds:"피해 −8%"},bubble:{n:"거품 방패",co:150,ds:"첫 공격 차단"},
+  dolphin:{n:"돌핀 엔진",co:130,ds:"속도 +8%"},wind:{n:"바람 충전",co:130,ds:"스킬 쿨 −20%"},
+  barnacle:{n:"따개비 수리",co:140,ds:"자동 회복"},aa:{n:"대공포",co:160,ds:"미사일 격추"},
+  sboost:{n:"보호막 부스터",co:150,ds:"위기 시 보호막"},cap:{n:"에너지 충전팩",co:130,ds:"타격 시 쿨↓"},
+  buoy:{n:"소나 부표",co:110,ds:"탐지↑"},foam:{n:"화재 진압",co:110,ds:"불·감속 −65%"},
+  afterb:{n:"추진기 과급",co:120,ds:"피격 시 속도↑"},mag:{n:"탄약 확장",co:140,ds:"보조무기 쿨 −18%"},
+  plate:{n:"강화 선체",co:150,ds:"HP +12%"},salvage:{n:"인양 크레인",co:120,ds:"보상 +40%"},
+  fcs:{n:"사격 통제",co:160,ds:"피해 +8%"},
+};
+const LG={
+  ghost:{n:"플라잉 더치맨",c:"dd",co:240,hp:64,spd:122,sk:"유령화",ds:"빠르지만 약함"},
+  pan:{n:"판옥선",c:"cr",co:270,hp:165,spd:74,sk:"일제포",ds:"칸 많고 튼튼"},
+  turtle:{n:"거북선",c:"bb",co:320,hp:180,spd:80,sk:"충각 돌격",ds:"단단·느림"},
+  air:{n:"공중지원함",c:"cr",co:380,hp:125,spd:94,sk:"폭격",ds:"긴 쿨타임"},
+  cv:{n:"항공모함",c:"bb",co:470,hp:230,spd:78,sk:"함재기",ds:"전투기"},
+  black:{n:"블랙쉽",c:"cr",co:560,hp:235,spd:108,sk:"검은 포화",ds:"모두 우수"},
+  nuke:{n:"핵잠수함",c:"ss",co:640,hp:270,spd:110,sk:"핵 미사일",ds:"최강"},
+  bismarck:{n:"비스마르크",c:"bb",co:400,hp:250,spd:65,sk:"함포",ds:"무적"},
+  hood:{n:"후드함",c:"cr",co:330,hp:148,spd:120,sk:"고속",ds:"빠른 순양전함"},
+  pearl:{n:"블랙 펄",c:"dd",co:265,hp:68,spd:146,sk:"해적",ds:"최고속"},
+  enterprise_e:{n:"엔터프라이즈",c:"cr",co:450,hp:195,spd:86,sk:"전투기",ds:"항공모함"},
+  titan:{n:"타이탄함",c:"bs",co:530,hp:285,spd:50,sk:"위성 폭격",ds:"최강 미래"},
+  leviathan:{n:"레비아탄",c:"ss",co:490,hp:185,spd:102,sk:"심해",ds:"심해 괴물"},
 };
 
-const SUB={
-  shot:{n:"산탄",cost:150,cls:"short",d:2.3,rng:130,desc:"5발 근거리 산탄"},
-  mg:{n:"기관포",cost:120,cls:"mid",d:1.25,rng:180,desc:"빠른 연사 단발"},
-  arc:{n:"곡사포",cost:170,cls:"long",d:24,rng:320,desc:"고각 대형 포탄"},
-  snipe:{n:"레일건",cost:180,cls:"long",d:22,rng:380,desc:"충전→초고속 관통+반동"},
-  rkt:{n:"로켓 포드",cost:140,cls:"short",d:3.4,rng:150,desc:"4연발 로켓"},
-  laser:{n:"레이저",cost:185,cls:"mid",d:1.5,rng:200,desc:"즉시 빔 0.5초"},
-  flame:{n:"화염방사기",cost:150,cls:"short",d:1.6,rng:115,desc:"부채꼴 화염+불붙음"},
-  harp:{n:"작살",cost:130,cls:"short",d:10,rng:170,desc:"적을 끌어당김"},
-  drone:{n:"공격 드론",cost:190,cls:"mid",d:1.3,rng:240,desc:"2대 추적 7초"},
-  plasma:{n:"플라스마",cost:170,cls:"mid",d:8.5,rng:215,desc:"느린 관통탄"},
-  atorp:{n:"음향 어뢰",cost:160,cls:"mid",d:8.5,rng:230,desc:"유도, 잠수함도 맞힘"},
-  cruise:{n:"순항 미사일",cost:210,cls:"long",d:15,rng:430,desc:"꺾여 돌아옴"},
-  cluster:{n:"집속탄",cost:180,cls:"long",d:6.5,rng:340,desc:"6발로 갈라짐"},
-  howz:{n:"장거리 곡사포",cost:190,cls:"long",d:34,rng:560,desc:"초장거리 대형"},
-  toma:{n:"토마호크",cost:280,cls:"long",d:42,rng:680,desc:"초장거리, 시야 내 적만"},
-  fish:{n:"날치 어뢰",cost:250,cls:"magic",d:14,rng:230,desc:"물 위로 뛰며 도달"},
-  clam:{n:"조개 폭탄",cost:220,cls:"magic",d:0,rng:220,desc:"중력장, 적 흡인"},
-  smoke:{n:"연막",cost:220,cls:"magic",d:0,rng:200,desc:"5초 은폐 구름"},
-  jam:{n:"전자전 교란",cost:240,cls:"magic",d:0,rng:240,desc:"유도탄·드론 무력화"},
-  sonar:{n:"소나 핑",cost:200,cls:"magic",d:0,rng:320,desc:"숨은 적 표시+피해↑"},
-  repd:{n:"수리 드론",cost:260,cls:"magic",d:0,rng:240,desc:"아군 수리 드론"},
+const CLN={sh:"근거리",mi:"중거리",lo:"장거리",mg:"특수"};
+const bar=(v,mx,c)=>`<div class="b"><i style="width:${Math.min(100,v/mx*100)}%;background:${c}"></i></div>`;
+const img=k=>I[k]?`<img src="${I[k]}" alt="" onerror="this.outerHTML='<div class=e>🚢</div>'">`:'<div class="e">🚢</div>';
+
+const R={
+ships(){return`<div class="hdr">🚢 함선 <span class="cnt">22척 · 3D 모델 22개</span></div><div class="grid">${Object.entries(S).map(([k,s])=>`<div class="card"><div class="th">${img(k)}${has3D.has(k)?'<span class="badge3d">3D</span>':''}</div><div class="nm">${s.n}</div><div class="cl">${s.c}</div><div class="tg">${s.era?`<span class="t era">${s.era}</span>`:''}</div><div class="br"><span class="l">HP</span><div class="b"><i style="width:${s.hp/340*100}%;background:#4ade80"></i></div><span class="v">${s.hp}</span></div><div class="br"><span class="l">속도</span><div class="b"><i style="width:${s.spd/142*100}%;background:#60a5fa"></i></div><span class="v">${s.spd}</span></div><div class="ds">🎯 ${s.sk}</div></div>`).join('')}</div>`;},
+wpn(){return`<div class="hdr">🔫 주무기 <span class="cnt">6종</span></div><div class="grid">${Object.entries(W).map(([k,w])=>`<div class="card"><div class="th"><div class="e">${{gun:'💥',torp:'🐟',msl:'🚀',mine:'💣',scatter:'🔥',coil:'⚡'}[k]}</div></div><div class="nm">${w.n}</div><div class="tg"><span class="t dm">피해 ${w.d}</span><span class="t rn">사거리 ${w.rng}</span><span class="t sp">${w.rof}s</span></div><div class="ds">${w.ds}</div></div>`).join('')}</div>`;},
+sub(){return`<div class="hdr">💣 보조무기 <span class="cnt">26종 · 슬롯 4개</span></div><div class="grid">${Object.entries(SB).map(([k,w])=>`<div class="card"><div class="th"><div class="e"><span class="t ${w.cl}">${CLN[w.cl]}</span></div></div><div class="nm">${w.n}${w.nw?'<span class="t new" style="margin-left:4px">NEW</span>':''}</div><div class="tg"><span class="t co">💰${w.co}</span>${w.d?`<span class="t dm">피해 ${w.d}</span>`:''}<span class="t rn">${w.rng}</span></div><div class="ds">${w.ds}</div></div>`).join('')}</div>`;},
+mod(){return`<div class="hdr">🔧 모듈 <span class="cnt">15종</span></div><div class="grid">${Object.entries(MD).map(([k,m])=>`<div class="card"><div class="th"><div class="e">🔧</div></div><div class="nm">${m.n}</div><div class="tg"><span class="t co">💰${m.co}</span></div><div class="ds">${m.ds}</div></div>`).join('')}</div>`;},
+leg(){return`<div class="hdr">⭐ 전설 배 <span class="cnt">13척</span></div><div class="grid">${Object.entries(LG).map(([k,l])=>`<div class="card"><div class="th"><div class="e">⭐</div></div><div class="nm">${l.n}</div><div class="cl">바탕: ${l.c.toUpperCase()}</div><div class="tg"><span class="t co">💰${l.co}</span></div><div class="br"><span class="l">HP</span><div class="b"><i style="width:${l.hp/270*100}%;background:#4ade80"></i></div><span class="v">${l.hp}</span></div><div class="br"><span class="l">속도</span><div class="b"><i style="width:${l.spd/146*100}%;background:#60a5fa"></i></div><span class="v">${l.spd}</span></div><div class="ds">🎯 ${l.sk} · ${l.ds}</div></div>`).join('')}</div>`;}
 };
-
-const MOD={
-  whale:{n:"고래가죽",cost:140,desc:"피해 −8%"},
-  bubble:{n:"거품 방패",cost:150,desc:"첫 공격 1회 차단"},
-  dolphin:{n:"돌핀 엔진",cost:130,desc:"속도 +8%"},
-  wind:{n:"바람 충전",cost:130,desc:"스킬 쿨 −20%"},
-  barnacle:{n:"따개비 수리",cost:140,desc:"7초 무피격 시 자동 회복"},
-  aa:{n:"대공포",cost:160,desc:"미사일 자동 격추"},
-  sboost:{n:"보호막 부스터",cost:150,desc:"HP 35%↓ 시 3초 보호막"},
-  cap:{n:"에너지 충전팩",cost:130,desc:"타격 시 스킬 쿨↓"},
-  buoy:{n:"소나 부표",cost:110,desc:"숨은 적 탐지↑"},
-  foam:{n:"화재 진압",cost:110,desc:"불·감속·끌림 −65%"},
-  afterb:{n:"추진기 과급",cost:120,desc:"피격 시 1.5초 속도↑"},
-  mag:{n:"탄약 확장",cost:140,desc:"보조무기 쿨 −18%"},
-  plate:{n:"강화 선체",cost:150,desc:"최대 HP +12%"},
-  salvage:{n:"인양 크레인",cost:120,desc:"격침 보상 +40%"},
-  fcs:{n:"사격 통제",cost:160,desc:"무기 피해 +8%"},
-};
-
-const LEG={
-  ghost:{n:"플라잉 더치맨",c:"dd",cost:240,hp:64,spd:122,sk:"유령화",desc:"빠르지만 약함"},
-  pan:{n:"판옥선",c:"cr",cost:270,hp:165,spd:74,sk:"일제포",desc:"칸 많고 튼튼"},
-  turtle:{n:"거북선",c:"bb",cost:320,hp:180,spd:80,sk:"충각 돌격",desc:"단단하지만 느림"},
-  air:{n:"공중지원함",c:"cr",cost:380,hp:125,spd:94,sk:"폭격",desc:"긴 쿨타임 폭격"},
-  cv:{n:"항공모함",c:"bb",cost:470,hp:230,spd:78,sk:"함재기",desc:"전투기 대신 싸움"},
-  black:{n:"블랙쉽",c:"cr",cost:560,hp:235,spd:108,sk:"검은 포화",desc:"모두 우수"},
-  nuke:{n:"핵잠수함",c:"ss",cost:640,hp:270,spd:110,sk:"핵 미사일",desc:"최강"},
-  bismarck:{n:"비스마르크",c:"bb",cost:400,hp:250,spd:65,sk:"함포 일제포",desc:"무적 함선"},
-  hood:{n:"후드함",c:"cr",cost:330,hp:148,spd:120,sk:"고속 전진",desc:"빠른 순양전함"},
-  pearl:{n:"블랙 펄",c:"dd",cost:265,hp:68,spd:146,sk:"해적 포격",desc:"최고속"},
-  enterprise_e:{n:"USS 엔터프라이즈",c:"cr",cost:450,hp:195,spd:86,sk:"전투기",desc:"항공모함"},
-  titan:{n:"타이탄함",c:"bs",cost:530,hp:285,spd:50,sk:"위성 폭격",desc:"최강 미래 전함"},
-  leviathan:{n:"레비아탄",c:"ss",cost:490,hp:185,spd:102,sk:"심해 위장",desc:"심해 괴물"},
-};
-
-const bar=(v,mx,col)=>`<div class="br"><i style="width:${Math.min(100,v/mx*100)}%;background:${col}"></i></div>`;
-const ph=e=>`<div class="ph">${e}</div>`;
-const img=(k)=>IMG[k]?`<img src="${IMG[k]}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'🚢'}))">`:ph('🚢');
-
-function renderShips(){
-  return `<div class="hdr">🚢 함선 <span class="count">${Object.keys(SHIPS).length}척</span></div><div class="grid">${Object.entries(SHIPS).map(([k,s])=>`<div class="card">
-<div class="thumb">${img(k)}</div>
-<div class="name">${s.n}</div>
-<div class="cls">${s.c}</div>
-<div class="tags">${s.era?`<span class="tag era">${s.era}</span>`:''}</div>
-<div class="bar-row"><span class="lb">HP</span>${bar(s.hp,340,'#4ade80')}<span class="v">${s.hp}</span></div>
-<div class="bar-row"><span class="lb">속도</span>${bar(s.spd,142,'#60a5fa')}<span class="v">${s.spd}</span></div>
-<div class="desc">🎯 ${s.sk}</div></div>`).join('')}</div>`;
-}
-
-function renderWpn(){
-  return `<div class="hdr">🔫 주무기 <span class="count">${Object.keys(WPN).length}종</span></div><div class="grid">${Object.entries(WPN).map(([k,w])=>`<div class="card">
-<div class="thumb">${ph({gun:'💥',torp:'🐟',msl:'🚀',mine:'💣',scatter:'🔥',coil:'⚡'}[k]||'🔫')}</div>
-<div class="name">${w.n}</div>
-<div class="tags"><span class="tag dmg">피해 ${w.d}</span><span class="tag rng">사거리 ${w.rng}</span><span class="tag spd">${w.rof}s</span></div>
-<div class="desc">${w.desc}</div></div>`).join('')}</div>`;
-}
-
-function renderSub(){
-  return `<div class="hdr">💣 보조무기 <span class="count">${Object.keys(SUB).length}종</span></div><div class="grid">${Object.entries(SUB).map(([k,w])=>`<div class="card">
-<div class="thumb"><div class="ph"><span class="tag ${w.cls}" style="font-size:14px">${w.cls}</span></div></div>
-<div class="name">${w.n}</div>
-<div class="tags"><span class="tag cost">💰${w.cost}</span>${w.d?`<span class="tag dmg">피해 ${w.d}</span>`:''}<span class="tag rng">사거리 ${w.rng}</span></div>
-<div class="desc">${w.desc}</div></div>`).join('')}</div>`;
-}
-
-function renderMod(){
-  return `<div class="hdr">🔧 모듈 <span class="count">${Object.keys(MOD).length}종</span></div><div class="grid">${Object.entries(MOD).map(([k,m])=>`<div class="card">
-<div class="thumb">${ph('🔧')}</div>
-<div class="name">${m.n}</div>
-<div class="tags"><span class="tag cost">💰${m.cost}</span></div>
-<div class="desc">${m.desc}</div></div>`).join('')}</div>`;
-}
-
-function renderLeg(){
-  return `<div class="hdr">⭐ 전설 배 <span class="count">${Object.keys(LEG).length}척</span></div><div class="grid">${Object.entries(LEG).map(([k,l])=>`<div class="card">
-<div class="thumb">${ph('⭐')}</div>
-<div class="name">${l.n}</div>
-<div class="cls">바탕: ${l.c.toUpperCase()}</div>
-<div class="tags"><span class="tag cost">💰${l.cost}</span></div>
-<div class="bar-row"><span class="lb">HP</span>${bar(l.hp,270,'#4ade80')}<span class="v">${l.hp}</span></div>
-<div class="bar-row"><span class="lb">속도</span>${bar(l.spd,146,'#60a5fa')}<span class="v">${l.spd}</span></div>
-<div class="desc">🎯 ${l.sk} · ${l.desc}</div></div>`).join('')}</div>`;
-}
-
-const RENDERS={ships:renderShips,wpn:renderWpn,sub:renderSub,mod:renderMod,leg:renderLeg};
 let cur='ships';
-const show=t=>{cur=t;document.getElementById('content').innerHTML=RENDERS[t]();document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));};
+const show=t=>{cur=t;document.getElementById('ct').innerHTML=R[t]();document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));};
 show('ships');
 document.getElementById('tabs').onclick=e=>{const t=e.target.closest('.tab');if(t)show(t.dataset.t);};
 </script>
