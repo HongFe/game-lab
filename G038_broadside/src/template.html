@@ -3803,6 +3803,7 @@ addEventListener("pagehide", () => { try { if (online) online.close(); if (hub &
 let mode = "menu", m = null, mems = [], meIdx = 0, roster = null, acc = 0, lastT = 0, isClient = false, view = null, matchKind = "local", resultShown = false, endInfo = null;
 let lastSkReady = true, clockShown = "", seenPeers = {};
 function startLocal(seed) {
+  audio(); loadSfxSamples();   // v4.0 SFX 미리 로드 보장
   const lo = save.lo, R = mulberry32((seed || Date.now()) % 1e9);
   const ro = [{ id: myId, name: save.name, team: 0, lo: Object.assign({}, lo, { sl: sailOf(shipKey(lo)) }), bot: AUTO, q: .8 }];
   const easyQ = save.matches < 2 ? .45 : save.matches < 5 ? .55 : .62;   // v2.4: 첫 2판은 쉬운 봇(0.45), 5판까지 중간(0.55), 이후 정상(0.62) — 첫 성공·재플레이 유도
@@ -4762,6 +4763,7 @@ function openOv(html, show) { const ov = $("ov"); ov.classList.remove("key"); $(
   const on3 = !!(show && G3D_OK); ov.classList.toggle("show", on3); ov.classList.toggle("lo", on3 && !!show.lo); showKey = on3 ? show.key : null; showY = show && show.y || .3; showX = show && show.x || .5; menuDrawn = false; }
 function srvChip() { if (NETMODE === "off") return ""; const o = ensureOnline(); const n = o.counts[o.server]; return `<button class="ui-btn ghost" id="bSrv" style="min-height:40px;padding:0 var(--ui-s3)">${I("server")}서버 ${o.server}<span class="ui-cap" id="srvN">${n != null ? " · " + n + "명" : ""}</span></button>`; }
 function menu() {
+  audio(); loadSfxSamples();   // v4.0 메뉴 진입 시 SFX 프리로드
   mode = "menu"; m = null; view = null; $("hud").hidden = true; $("sk").hidden = true; $("sk2").hidden = true; hudL2 = null; $("snd").hidden = true; handShow(false); hideTip();
   const key = ART_URL.keyart ? `<div class="g-key" aria-hidden="true" style="background-image:url(${ART_URL.keyart})"></div>` : "";
   openOv(`${key}<div class="g-top fix">${srvChip()}<span class="ui-spacer"></span>${shellChip()}${coinChip()}<button class="ui-btn icon" data-snd aria-label="소리" aria-pressed="${!save.mute}">${I(save.mute ? "volume-x" : "volume-2")}</button></div>
