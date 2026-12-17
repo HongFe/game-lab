@@ -4886,7 +4886,7 @@ const WEAPONS = {
   coil: { n: "코일건", rng: 295, rof: 2.8, dmg: 24, spd: 560, nb: 1 },   // 초장거리 단발 고속탄
 };
 const SHIP_KEYS = ["dd", "cr", "bb", "ss", "ff", "mn", "pt", "bs", "gal", "drak", "tri", "junk", "stlth", "rg", "hov", "drc", "gbk", "gcor", "ctr", "skf", "smb"], WEAP_KEYS = ["gun", "torp", "msl", "mine", "scatter", "coil"];   // v2.5 소형 함선 3종 추가
-const PK = ["gun", "torp", "msl", "mine", "scatter", "coil", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam", "rkt", "laser", "jet", "air", "nuke", "storm", "vol", "flame", "harp", "drone", "plasma", "atorp", "cruise", "cluster", "bomb", "howz", "smoke", "jam", "repd", "toma"];   // v0.7 새 무기 12종 탄은 뒤에 붙임(앞 번호 그대로)   // v0.6: 새 무기·전설 배 스킬 탄은 뒤에 붙임   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
+const PK = ["gun", "torp", "msl", "mine", "scatter", "coil", "sh", "fm", "shot", "mg", "arc", "snipe", "fish", "clam", "rkt", "laser", "jet", "air", "nuke", "storm", "vol", "flame", "harp", "drone", "plasma", "atorp", "cruise", "cluster", "bomb", "howz", "smoke", "jam", "repd", "toma", "chain", "vortex", "shield", "freeze", "emp"];   // v0.7 새 무기 12종 탄은 뒤에 붙임(앞 번호 그대로)   // v0.6: 새 무기·전설 배 스킬 탄은 뒤에 붙임   // v0.4: 보조 무기 6종은 뒤에 붙임(앞 번호 그대로)   // 투사체 종류(상태 압축 번호): 무기 4 + 중립 포대 포탄(sh) + 점령 포대 미사일(fm)
 // 상성(가위바위보): 무기 × 배 피해 배수. 각 무기는 배 하나에 강하고(≥1.2) 하나에 약하다(≤0.85). 포대 탄은 모두 1
 const MULT = {
   gun: { dd: 1, cr: 1.2, bb: .55, ss: 1.1, ff: 1.0, mn: .6, pt: 1.0, bs: .5 },
@@ -4910,6 +4910,7 @@ const MULT = {
   cruise: { dd: .85, cr: 1.2, bb: 1, ss: 1, ff: .85, mn: 1.0, pt: .85, bs: 1.0 }, cluster: { dd: 1.15, cr: 1, bb: .85, ss: 1, ff: 1.1, mn: .8, pt: 1.2, bs: .75 }, bomb: { dd: 1.15, cr: 1, bb: .85, ss: 1, ff: 1.1, mn: .8, pt: 1.15, bs: .8 }, howz: { dd: .7, cr: 1, bb: 1.3, ss: 1, ff: .75, mn: 1.2, pt: .7, bs: 1.3 },
   ram: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 }, vol: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 }, storm: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 },
   jet: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 }, air: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 }, nuke: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 },
+  chain: { dd: 1.2, cr: 1, bb: .8, ss: 1, ff: 1.15, mn: .85, pt: 1.2, bs: .75 }, freeze: { dd: .85, cr: 1, bb: 1.2, ss: .9, ff: .9, mn: 1.15, pt: .85, bs: 1.2 }, vortex: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 }, emp: { dd: 1, cr: 1, bb: 1, ss: 1, ff: 1, mn: 1, pt: 1, bs: 1 },
 };
 // 변형 배(덤덤항 조선대, 조개돈으로 산다): 기본 배와 스킬 하나만 다르고 더 세지 않다(맞바꾼 것이 있음) — brief 4절 · world.md
 const VARS = {
@@ -5455,7 +5456,13 @@ const SUBW = {
   jam: { cost: 240, cls: "magic", magic: 1, sup: 1, rng: 240, rof: 10, rad: 170, t: 3.5 },           // 전자전 교란: 3.5초 내 둘레 — 들어온 적 유도탄·드론·함재기가 표적을 잃음
   sonar: { cost: 200, cls: "magic", magic: 1, sup: 1, rng: 320, rof: 7.5, mark: 4, amp: .15 },        // 소나 핑: 320 안 적을 4초 표시(숨기·잠항 풀림, 받는 피해 +15% · v0.9 +12→+15·연사 9→7.5)
   repd: { cost: 260, cls: "magic", magic: 1, sup: 1, rng: 240, rof: 11, heal: 12, t: 3, spd: 220 },  // 수리 드론: 가장 다친 우리 배(나 포함)에게 날아가 3초 동안 +12
-  toma: { cost: 280, cls: "long", rng: 680, min: 300, rof: 8, dmg: 42, spd: 240, turn: 2.8, life: 4.4, far: 1 },   // v3.2 토마호크: 초장거리 순항 미사일, 시야 안 적만 — 하늘로 솟아 날아감
+  toma: { cost: 280, cls: "long", rng: 680, min: 300, rof: 8, dmg: 42, spd: 240, turn: 2.8, life: 4.4, far: 1 },   // v3.2 토마호크
+  // v4.1 신규 무기 5종 — 각각 독특한 메카닉
+  chain: { cost: 200, cls: "mid", rng: 220, rof: 3.5, dmg: 6, spd: 500, nb: 1, bounce: 3, bRng: 120 },   // 체인 라이트닝: 맞으면 근처 적 3명에게 연쇄 전이
+  vortex: { cost: 250, cls: "magic", magic: 1, sup: 1, rng: 280, rof: 14, rad: 110, t: 3, pull: 80, dmg: 2 },   // 소용돌이: 3초 동안 범위 적을 가운데로 끌어당기며 피해
+  shield: { cost: 180, cls: "magic", magic: 1, sup: 1, rng: 200, rof: 15, rad: 90, t: 4, dr: .4 },   // 보호막 발생기: 4초 둘레 아군 받는 피해 -40%
+  freeze: { cost: 160, cls: "short", rng: 160, rof: 2.5, dmg: 2, spd: 350, slow: 3, slowK: .4 },   // 냉동광선: 적 3초 동안 속도 60% 감소
+  emp: { cost: 220, cls: "mid", rng: 250, rof: 12, rad: 140, t: 2, jam: 1 },   // EMP: 범위 내 적 스킬 2초 봉인 + 유도탄 무력화
 };
 const JAMMABLE = new Set(["msl", "fm", "cruise"]);   // 전자전에 표적을 잃는 유도탄(음향 어뢰는 소리로 쫓아서 안 걸림)
 const SUB_KEYS = Object.keys(SUBW);
@@ -5570,6 +5577,15 @@ function supFire(m, sh, W, on) {
     sh.seen = SUB.reveal; if (on) on("ping", { x: sh.x, y: sh.y, i: sh.i, d: hit.length }); return true; }
   if (k === "repd") { let t = null, lo = .8; for (const o of m.ships) if (o.team === sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < W.rng && o.hp / o.max < lo) { lo = o.hp / o.max; t = o; } if (!t) return false;
     m.proj.push({ id: m.nextId++, k: "repd", team: sh.team, o: sh.i, ht: t.i, x: sh.x, y: sh.y, tx: t.x, ty: t.y, vx: 0, vy: 0, life: 1.6 + W.t, heal: 0, age: 0 }); return true; }
+  /* v4.1 신규 특수 무기 */
+  if (k === "vortex") { if (!near(W.rng)) return false;
+    m.proj.push({ id: m.nextId++, k: "vortex", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: 0, vy: 0, life: W.t, age: 0, rad: W.rad, pull: W.pull }); return true; }
+  if (k === "shield") { const allies = m.ships.filter(o => o.team === sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < W.rng); if (allies.length < 2) return false;
+    for (const o of allies) o.shb = Math.max(o.shb || 0, W.t); if (on) on("shield", { x: sh.x, y: sh.y, i: sh.i, rad: W.rad }); return true; }
+  if (k === "emp") { if (!near(W.rng)) return false;
+    for (const o of m.ships) if (o.team !== sh.team && !o.dead && !o.gone && hyp(o.x - sh.x, o.y - sh.y) < W.rad) { o.scd = Math.max(o.scd, W.t); o.scd2 = Math.max(o.scd2 || 0, W.t); o.blind = Math.max(o.blind || 0, W.t); }
+    for (const q of m.proj) if (q.team !== sh.team && hyp(q.x - sh.x, q.y - sh.y) < W.rad) { if (q.tg != null) q.tg = -1; if (q.k === "drone" || q.k === "jet") { q.jam = W.t; q.jt = -1; } }
+    if (on) on("emp", { x: sh.x, y: sh.y, i: sh.i, rad: W.rad }); return true; }
   return false;
 }
 // 보조 무기 쏘기 (step 안에서 배마다)
@@ -5608,9 +5624,14 @@ function fireSub(m, sh, on) {
   else if (sh.sec === "cruise") { sh.cside = -(sh.cside || -1); const a = ang + sh.cside * W.bend; m.proj.push({ id: m.nextId++, k: "cruise", team: sh.team, o: sh.i, tg: best.i, x: sh.x, y: sh.y, vx: Math.cos(a) * W.spd, vy: Math.sin(a) * W.spd, spd: W.spd, turn: W.turn, life: W.life, age: 0, dmg: W.dmg }); }
   else if (sh.sec === "cluster") { const q = { x: best.x + best.vx * W.T * .7, y: best.y + best.vy * W.T * .7 }; lob(m, "cluster", sh.team, sh.i, sh.x, sh.y, q.x + (m.R() - .5) * 16, q.y + (m.R() - .5) * 16, W.T, 0, W.spread, W.H); }
   else if (sh.sec === "howz") { const q = { x: best.x + best.vx * W.T * .5, y: best.y + best.vy * W.T * .5 }; lob(m, "howz", sh.team, sh.i, sh.x, sh.y, q.x + (m.R() - .5) * 20, q.y + (m.R() - .5) * 20, W.T, W.dmg, W.rad, W.H); }
-  else if (sh.sec === "toma") { /* v3.2 토마호크: 시야 안 가장 먼 적에게 순항 미사일 — 하늘로 솟아 날아감 */
-    const a = Math.atan2(best.y - sh.y, best.x - sh.x);
+  else if (sh.sec === "toma") { const a = Math.atan2(best.y - sh.y, best.x - sh.x);
     m.proj.push({ id: m.nextId++, k: "cruise", tm: 1, team: sh.team, o: sh.i, tg: best.i, x: sh.x, y: sh.y, vx: Math.cos(a) * W.spd, vy: Math.sin(a) * W.spd, spd: W.spd, turn: W.turn, life: W.life, age: 0, dmg: W.dmg }); }
+  else if (sh.sec === "chain") { /* v4.1 체인 라이트닝: 직선탄, 맞으면 연쇄 */
+    const p = lead(sh.x, sh.y, best, W.spd), a = Math.atan2(p.y - sh.y, p.x - sh.x);
+    m.proj.push({ id: m.nextId++, k: "chain", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: Math.cos(a) * W.spd, vy: Math.sin(a) * W.spd, life: W.rng / W.spd, age: 0, dmg: W.dmg, bounce: W.bounce, bRng: W.bRng, hit: [] }); }
+  else if (sh.sec === "freeze") { /* v4.1 냉동광선 */
+    const p = lead(sh.x, sh.y, best, W.spd), a = Math.atan2(p.y - sh.y, p.x - sh.x);
+    m.proj.push({ id: m.nextId++, k: "freeze", team: sh.team, o: sh.i, x: sh.x, y: sh.y, vx: Math.cos(a) * W.spd, vy: Math.sin(a) * W.spd, life: W.rng / W.spd, age: 0, dmg: W.dmg, slowT: W.slow, slowK: W.slowK }); }
   else if (sh.sec === "fish") m.proj.push({ id: m.nextId++, k: "fish", team: sh.team, o: sh.i, tg: best.i, x: best.x, y: best.y, vx: 0, vy: 0, t: W.warn, life: W.warn + 1, age: 0 });
   else if (sh.sec === "clam") { const tx = best.x + best.vx * W.warn, ty = best.y + best.vy * W.warn; m.proj.push({ id: m.nextId++, k: "clam", team: sh.team, o: sh.i, x: sh.x, y: sh.y, sx: sh.x, sy: sh.y, tx: clamp(tx, 4, AW - 4), ty: clamp(ty, 4, AH - 4), fly: W.warn, life: W.warn + W.t, age: 0 }); }
   sh.cd2 = W.rof * magK(sh); sh.seen = SUB.reveal; sh.boost = 0;   // v0.8 탄약 확장 · 보조 무기도 쏘면 잠수정이 드러나고 항진이 끝난다
@@ -8786,6 +8807,11 @@ const ITEM = {   // v0.5: 실제 함정 장비 용어(일반 구경·등급 + �
   sonar: { n: "Sonar Ping", s: "숨은 적을 드러냄", c: "강한 음파를 쏜다. 둘레의 적이 4초 동안 드러나고(잠항도 풀림) 조금 더 아프게 맞는다.", ic: "w-sonar", tab: "magic", sym: [["잠수함", 0]] },
   repd: { n: "Repair Drone", s: "다친 아군 수리", c: "가장 다친 우리 배(나 포함)에게 수리 드론이 날아가 3초 동안 고친다.", ic: "w-repd", tab: "magic" },
   toma: { n: "Tomahawk", s: "초장거리 순항 미사일", c: "시야에 보이는 가장 먼 적에게 하늘을 날아가는 순항 미사일을 발사한다. 사거리 680.", ic: "w-cruise", tab: "long" },
+  chain: { n: "체인 라이트닝", s: "연쇄 번개", c: "맞은 적에서 근처 적 3명에게 번개가 연쇄 전이된다. 군집한 적에게 효과적.", ic: "zap", tab: "mid" },
+  vortex: { n: "소용돌이", s: "범위 흡인", c: "3초 동안 거대한 소용돌이를 만들어 범위 내 적을 가운데로 끌어당기며 피해.", ic: "target", tab: "magic" },
+  shield: { n: "보호막 발생기", s: "아군 보호", c: "4초 동안 둘레 아군의 받는 피해를 40% 감소시키는 보호막.", ic: "shield", tab: "magic" },
+  freeze: { n: "냉동광선", s: "적 감속", c: "맞은 적의 속도를 3초 동안 60% 감소. 도주하는 적 잡기에 좋다.", ic: "snowflake", tab: "short" },
+  emp: { n: "EMP 폭탄", s: "전자전 폭발", c: "범위 내 적 스킬을 2초 봉인하고 유도 무기를 무력화. 대형 전투에서 판을 뒤엎는다.", ic: "zap", tab: "mid" },
   whale: { n: "Reactive Armor", s: "모든 피해 조금 감소", c: "반응 장갑판. 모든 피해를 조금씩 덜 받고, 작은 탄은 더 잘 막는다.", ic: "m-whale", tab: "mod", sym: [["기관포", 0]] },
   bubble: { n: "Chaff Decoy", s: "첫 공격 한 번 회피", c: "채프와 플레어를 뿌려 첫 공격 한 번을 빗나가게 한다. 잠시 뒤 다시 장전된다.", ic: "m-bubble", tab: "mod", sym: [["어뢰", 0]] },
   dolphin: { n: "Gas Turbine Boost", s: "평소 속도 증가", c: "가스 터빈 출력을 올려 평소 속도가 빨라진다.", ic: "m-dolphin", tab: "mod" },
