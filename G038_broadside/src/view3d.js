@@ -120,13 +120,23 @@ const hfKey = name => "hf_" + String(name || "").replace(/^v2_/, "");
 let HF_RING = null;
 const HF_BASE = { dd: "hf_dd", cr: "hf_cr", bb: "hf_bb", ss: "hf_ss", ff: "hf_ff", mn: "hf_mn", pt: "hf_pt", bs: "hf_bs", ctr: "hf_ctr", skf: "hf_skf", smb: "hf_smb", cv: "hf_cv", drc: "hf_drc", hov: "hf_hov", gal: "hf_gal", drak: "hf_drak", tri: "hf_tri", junk: "hf_junk", stlth: "hf_stlth", rg: "hf_rg", gbk: "hf_gbk", gcor: "hf_gcor" };   // v3.4 TripoSR 3D 모델 전 배종
 function buildHf(k, team, key) {
-  const R0 = D.ships[k].r * D.vs, len = R0 * 2.9, g = new THREE.Group(), body = new THREE.Group(), m = glbScene[key].clone(true), mats = []; g.add(body); body.add(m);
-  m.scale.setScalar(len);
-  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); o.material.roughness = Math.max(.45, o.material.roughness || 0); mats.push(o.material); } });
-  let wid = len * .4; { const bb = new THREE.Box3().setFromObject(m); wid = Math.max(R0, bb.max.z - bb.min.z); }
-  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(HF_RING || (HF_RING = new THREE.RingGeometry(.9, 1, 40)), ringM); rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .58, wid * .62 + R0 * .35, 1); rg.position.y = .6; body.add(rg);   // 팀 표시 고리(도형은 한 벌 공유)
+  const R0 = D.ships[k].r * D.vs, len = R0 * 2.9, wid = len * .5, g = new THREE.Group(), body = new THREE.Group(), mats = []; g.add(body);
+  // v5: GLB 대신 2D 아트 빌보드 스프라이트
+  const tex = imgTex(D.shipImg ? D.shipImg[k] || key.replace("hf_","") : key.replace("hf_",""));
+  const spriteMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(len * 1.1, len * 1.1), spriteMat);
+  plane.position.y = D.look[k] ? D.look[k].hh + 2 : 12;
+  plane.rotation.x = -Math.PI * 0.35;   // 약간 기울여서 3/4 뷰 느낌
+  body.add(plane); mats.push(spriteMat);
+  // 그림자용 바닥 원
+  const shadowM = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 });
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(len * .4, 20), shadowM);
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.5; body.add(shadow); mats.push(shadowM);
+  // 팀 표시 고리
+  const ringM = new THREE.MeshBasicMaterial({ color: TEAM[team] }), rg = new THREE.Mesh(HF_RING || (HF_RING = new THREE.RingGeometry(.9, 1, 40)), ringM);
+  rg.rotation.x = -Math.PI / 2; rg.scale.set(len * .5, len * .5, 1); rg.position.y = .6; body.add(rg);
   mats.push(ringM);
-  return { g, body, turs: [], mats, hullM: mats[0], sail: null, hf: 1 };
+  return { g, body, turs: [], mats, hullM: spriteMat, sail: null, hf: 1, billboard: plane };
 }
 const IMG_TUR = { v2_destroyer: [[.6, .25]], v2_battleship: [[.7, .25], [.3, .25], [-.7, .25]], v2_railgun: [[.8, .35]] };   // 템플릿 IMG_TUR 와 같은 값
 const IMG_SIDE = { v2_galleon: "#5a3620", v2_drakkar: "#6b3f22", v2_trireme: "#6a4224", v2_junk: "#5e2a1c", v2_turtle: "#4f3421", v2_blackpearl: "#1c1a20" };   // 없으면 강철
