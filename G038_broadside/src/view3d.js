@@ -82,6 +82,29 @@ function buildShip(s, team) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(tr * R0 * 2.2, 1.1, 1.1), darkM); bar.position.set(tr * R0 * 1.1, 2.2, 0); t.add(bar);
     body.add(t); turs.push(t); }
   if (s === "ss") { const p = new THREE.Mesh(new THREE.BoxGeometry(1, 6, .8), darkM); p.position.set(.12 * R0, L.hh + 14, 0); body.add(p); }
+  // v5: 디테일 추가 — 안테나, 갑판 레일, 선수 돌출, 포구 하이라이트
+  if (s !== "ss") {
+    // 선수 돌출 (뱃머리 첨예화)
+    const bowM = std("#4a5568", { roughness: .4, metalness: .5 });
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(R0 * .12, R0 * .6, 4), bowM);
+    bow.rotation.z = -Math.PI / 2; bow.position.set(R0 * 1.1, L.hh * .7, 0); body.add(bow);
+    // 갑판 레일 (양쪽)
+    const railM = std("#78838e", { roughness: .6 });
+    for (const z of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(R0 * 1.4, .6, .3), railM);
+      rail.position.set(0, L.hh + .6, z * R0 * .36); body.add(rail);
+    }
+    // 안테나/마스트
+    const antM = std("#5a636d", { roughness: .5 });
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(.3, .5, R0 * .8, 6), antM);
+    ant.position.set(-.1 * R0, L.hh + (L.sup[0] ? L.sup[0][3] : 10) + R0 * .3, 0); body.add(ant);
+    // 포탑 포구 하이라이트 (밝은 끝)
+    const glowM = std("#e8ecf0", { roughness: .3, metalness: .6 });
+    for (const t of turs) {
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(.8, 6, 4), glowM);
+      tip.position.set(R0 * .3, 2.5, 0); t.add(tip);
+    }
+  }
   body.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const mats = []; body.traverse(o => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); }); mats.forEach(mm => rimify(mm, team, mm === hullM ? { s, k: "hull" } : mm === deckM ? { s, k: "deck" } : null));
   return { g, body, turs, mats, hullM, sail: addSail(body, s) };

@@ -3510,12 +3510,14 @@ function kick(px, ms) { if (!JUICE || RMOT) return; const now = performance.now(
 function col(x, y, h, r, dur) { if (JUICE && fx.cols.length < (LITE ? 8 : 12)) fx.cols.push({ x, y, h, r, dur: dur || .8, t: 0 }); }
 // 묶음 효과
 const FIRE_C = ["#fff4c2", "#ffd166", "#ff9f3d", "#ff6a2b"], SMOKE_C = ["#3a3f44", "#2e3236", "#4a5056"], WATER_C = ["#ffffff", "#d8f0ff", "#a9d8f5"];
-function muzzle(x, y, z, a) {   // v2.6 포구: 따뜻한 섬광(40-70ms) + 반동 방향 불티 + 연기
-  glow(x + Math.cos(a) * 4, y + Math.sin(a) * 4, z, 22, .055, "255,240,190");   // 중심 섬광(55ms ≈ 40-70ms 범위)
-  glow(x + Math.cos(a) * 2, y + Math.sin(a) * 2, z, 11, .04, "255,255,240");   // 흰 심
-  burst(x + Math.cos(a) * 5, y + Math.sin(a) * 5, z, 3, 4, { spd: 90, life: .12, r: 1.4, cols: ["#fff6c8", "#ffd166", "#ffb347"] });   // 방향성 불티
-  for (let j = 0; j < 2; j++) part(x + Math.cos(a) * 6, y + Math.sin(a) * 6, z + 1, 1, { spd: 12, up: 5, life: .8, r: 3, grow: 8, g: -5, cols: ["#c0c8d0", "#a8b2ba"] });   // 연기
-  if (!LITE) burst(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 1, 2, 2, { spd: 20, up: 45, life: .4, r: 1, cols: WATER_C }); }   // 포구 물보라
+function muzzle(x, y, z, a) {   // v5 포구: 더 크고 밝은 섬광 + 충격 고리 + 연기
+  glow(x + Math.cos(a) * 5, y + Math.sin(a) * 5, z, 32, .07, "255,245,200");   // 큰 중심 섬광(70ms)
+  glow(x + Math.cos(a) * 3, y + Math.sin(a) * 3, z, 16, .05, "255,255,245");   // 흰 심
+  glow(x + Math.cos(a) * 2, y + Math.sin(a) * 2, z + 2, 8, .03, "255,200,100");   // 위로 올라가는 열기
+  burst(x + Math.cos(a) * 6, y + Math.sin(a) * 6, z, 5, 4, { spd: 120, life: .15, r: 1.6, cols: ["#fff6c8", "#ffd166", "#ffb347", "#ff8a3d"] });   // 방향성 불티 더 많이
+  ring(x + Math.cos(a) * 4, y + Math.sin(a) * 4, "rgba(255,230,170,.5)", 18, .12, 2);   // 충격 고리
+  for (let j = 0; j < 3; j++) part(x + Math.cos(a) * 7, y + Math.sin(a) * 7, z + 1, 1, { spd: 15, up: 8, life: 1, r: 3.5, grow: 9, g: -5, cols: ["#b8c2cc", "#9aa6b0", "#7d8a94"] });   // 연기 3겹
+  if (!LITE) burst(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 1, 3, 2, { spd: 25, up: 50, life: .45, r: 1.2, cols: WATER_C }); }   // 포구 물보라
 // v1.0 화려함: 스킬 오라(빛기둥 + 솟는 불티 + 겹 고리) · 격침 연쇄 폭발 · 결정 순간 느린 화면
 const AURA_C = { heal: ["#7dff9a", "#d6ffe0"], wall: ["#7fe3ff", "#e0f8ff"], dive: ["#9fb3c8", "#e6eef5"], dash: ["#ffcf4d", "#fff4c2"], phase: ["#9be8c6", "#e9fff5"], volley: ["#ffb347", "#fff0c8"], ram: ["#ff9a4d", "#ffe0b8"], strike: ["#ff6b6b", "#ffd0c8"], jets: ["#bfe6ff", "#ffffff"], storm: ["#ff8a3d", "#ffe08a"], nuke: ["#fff1c2", "#ffffff"] };
 function skillAura(s, k, mine, two) {
