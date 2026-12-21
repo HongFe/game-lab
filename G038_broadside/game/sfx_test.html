@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><body>
+<button id='btn'>Click to test SFX</button>
+<pre id='log'></pre>
+<script>
+const log = s => { document.getElementById('log').textContent += s + '
+'; console.log(s); };
+document.getElementById('btn').onclick = async () => {
+  try {
+    const ac = new AudioContext();
+    log('AudioContext: ' + ac.state + ' sr=' + ac.sampleRate);
+    
+    const b64 = '';
+    log('base64 length: ' + b64.length);
+    
+    const bin = atob(b64);
+    log('decoded length: ' + bin.length);
+    log('header: ' + bin.charCodeAt(0).toString(16) + ' ' + bin.charCodeAt(1).toString(16) + ' ' + bin.charCodeAt(2).toString(16));
+    
+    const buf = new ArrayBuffer(bin.length);
+    const u8 = new Uint8Array(buf);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    log('ArrayBuffer size: ' + buf.byteLength);
+    
+    const decoded = await ac.decodeAudioData(buf);
+    log('SUCCESS! duration=' + decoded.duration.toFixed(2) + 's channels=' + decoded.numberOfChannels);
+    
+    // Play it
+    const s = ac.createBufferSource();
+    s.buffer = decoded;
+    s.connect(ac.destination);
+    s.start();
+    log('Playing...');
+  } catch(e) {
+    log('ERROR: ' + e.message);
+  }
+};
+</script></body></html>

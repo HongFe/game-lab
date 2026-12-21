@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FightShip v5 — Phaser 2D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a1628;overflow:hidden;touch-action:none}
+#game{width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<script>
+// ═══════════════════════════════════════════
+// FightShip v5 — Phaser 2D 프로토타입
+// 기존 로직(step/botInput/damage) 재활용
+// ═══════════════════════════════════════════
+
+const AW = 2000, AH = 3000, DT = 1/30;
+
+// ── 미니 로직 (v4에서 추출) ──
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const hyp = (x,y) => Math.sqrt(x*x+y*y);
+
+const SHIPS = {
+  dd: { n:"DD Viper", spd:90, hp:120, r:11, color:0x5aa9ff },
+  cr: { n:"CG Sentinel", spd:90, hp:140, r:13, color:0x5fdc8a },
+  bb: { n:"BB Ironclad", spd:78, hp:300, r:16, color:0xff6b6b },
+  ss: { n:"SS Phantom", spd:100, hp:160, r:11, color:0xb3a6ff },
+};
+
+const FORT_AT = [[1000,2500],[600,1900],[1000,1500],[1400,1100],[1000,500]];
+
+// ── Phaser Scenes ──
+
+class BootScene extends Phaser.Scene {
+  constructor() { super('Boot'); }
+  preload() {
+    // AI 아트 스프라이트 로드
+    this.load.image('sea', 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect fill="#0c4a6e" width="64" height="64"/><rect fill="#0e5a82" x="0" y="32" width="64" height="2" opacity=".3"/></svg>'));
+    // 배 이미지 (실제로는 AI 아트 사용)
+    for (const k of Object.keys(SHIPS)) {
+      this.load.image('ship_'+k, '../../game/assets/ship_'+k+'_new.png');
+    }
+  }
+  create() { this.scene.start('Play'); }
+}
+
+class PlayScene extends Phaser.Scene {
+  constructor() { super('Play'); }
+
+  create() {
+    // 카메라
+    this.cameras.main.setBounds(0, 0, AW, AH);
+    this.cameras.main.setBackgroundColor('#0c4a6e');
+
+    // 바다 타일
+    const seaG = this.add.graphics();
+    seaG.fillStyle(0x0c4a6e);
+    seaG.fillRect(0, 0, AW, AH);
+    // 파도 줄
+    for (let y = 0; y < AH; y += 80) {
+      seaG.lineStyle(1, 0x1e6a9e, 0.15);
+      seaG.lineBetween(0, y + Math.sin(y*0.01)*10, AW, y + Math.sin(y*0.01+2)*10);
+    }
+
+    // 섬
+    const isles = [[800,1500,60],[400,1800,50],[1200,1200,45],[600,800,55],[1400,2200,40]];
+    for (const [x,y,r] of isles) {
+      const g = this.add.graphics();
+      g.fillStyle(0x2d5a27, 0.9); g.fillCircle(x, y, r);
+      g.fillStyle(0x3a7a30, 0.7); g.fillCircle(x-5, y-5, r*0.8);
+      g.lineStyle(2, 0x1a3a15, 0.5); g.strokeCircle(x, y, r);
+    }
+
+    // 거점
+    this.forts = [];
+    for (let i = 0; i < FORT_AT.length; i++) {
+      const [x,y] = FORT_AT[i];
+      const owner = i < 2 ? 0 : i > 2 ? 1 : -1;
+      const color = owner === 0 ? 0x3b82f6 : owner === 1 ? 0xef4444 : 0x888888;
+      const g = this.add.graphics();
+      g.lineStyle(3, color, 0.6); g.strokeCircle(x, y, 80);
+      g.fillStyle(color, 0.15); g.fillCircle(x, y, 80);
+      // 깃발
+      const flag = this.add.graphics();
+      flag.fillStyle(color); flag.fillRect(x-2, y-20, 4, 40);
+      flag.fillStyle(color, 0.8); flag.fillTriangle(x+2, y-20, x+2, y-8, x+16, y-14);
+      this.forts.push({ x, y, owner, g, flag });
+    }
+
+    // 배 생성
+    this.ships = [];
+    const shipKeys = ['dd','cr','bb','ss'];
+    for (let t = 0; t < 2; t++) {
+      for (let k = 0; k < 4; k++) {
+        const sk = shipKeys[k];
+        const S = SHIPS[sk];
+        const sx = 400 + k * 200;
+        const sy = t === 0 ? AH - 200 : 200;
+        const ship = this.createShip(sx, sy, sk, t, k === 0 && t === 0);
+        this.ships.push(ship);
+      }
+    }
+
+    // 카메라 내 배 따라가기
+    this.me = this.ships[0];
+    this.cameras.main.startFollow(this.me.sprite, true, 0.08, 0.08);
+    this.cameras.main.setZoom(1.2);
+
+    // 입력
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.wasd = this.input.keyboard.addKeys('W,A,S,D');
+
+    // 터치/마우스 조이스틱
+    this.stick = { x: 0, y: 0 };
+    this.input.on('pointermove', p => {
+      if (!p.isDown) return;
+      const dx = p.x - this.scale.width/2, dy = p.y - this.scale.height/2;
+      const d = Math.max(1, hyp(dx, dy));
+      this.stick.x = clamp(dx/d, -1, 1);
+      this.stick.y = clamp(dy/d, -1, 1);
+    });
+    this.input.on('pointerup', () => { this.stick.x = this.stick.y = 0; });
+
+    // 투사체 그룹
+    this.projectiles = this.add.group();
+
+    // HUD
+    this.hpBar = this.add.graphics().setScrollFactor(0).setDepth(100);
+    this.scoreText = this.add.text(this.scale.width/2, 16, '0 : 0', {
+      font: 'bold 24px sans-serif', color: '#ffffff', stroke: '#000', strokeThickness: 3
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(100);
+    this.timerText = this.add.text(this.scale.width/2, 44, '7:00', {
+      font: '16px sans-serif', color: '#94a3b8', stroke: '#000', strokeThickness: 2
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(100);
+
+    // 게임 상태
+    this.gameTime = 0;
+    this.score = [0, 0];
+  }
+
+  createShip(x, y, key, team, isMe) {
+    const S = SHIPS[key];
+    const container = this.add.container(x, y);
+
+    // 배 이미지 (AI 아트)
+    let sprite;
+    if (this.textures.exists('ship_'+key)) {
+      sprite = this.add.image(0, 0, 'ship_'+key);
+      sprite.setDisplaySize(S.r * 4, S.r * 4);
+    } else {
+      sprite = this.add.graphics();
+      sprite.fillStyle(team === 0 ? 0x3b82f6 : 0xef4444);
+      sprite.fillEllipse(0, 0, S.r * 3, S.r * 2);
+      sprite.fillStyle(0xffffff, 0.3);
+      sprite.fillRect(0, -S.r*0.3, S.r*1.5, S.r*0.6);
+    }
+    container.add(sprite);
+
+    // 팀 색 테두리
+    const ring = this.add.graphics();
+    ring.lineStyle(2, team === 0 ? 0x3b82f6 : 0xef4444, 0.6);
+    ring.strokeCircle(0, 0, S.r * 2);
+    container.add(ring);
+
+    // HP 바
+    const hpBg = this.add.graphics();
+    hpBg.fillStyle(0x000000, 0.5); hpBg.fillRect(-20, -S.r*2.5, 40, 4);
+    container.add(hpBg);
+    const hpFill = this.add.graphics();
+    hpFill.fillStyle(0x22c55e); hpFill.fillRect(-20, -S.r*2.5, 40, 4);
+    container.add(hpFill);
+
+    // 이름
+    if (isMe) {
+      const nameT = this.add.text(0, S.r*2.5, '나', {
+        font: 'bold 11px sans-serif', color: '#fff', stroke: '#000', strokeThickness: 2
+      }).setOrigin(0.5);
+      container.add(nameT);
+    }
+
+    return {
+      sprite: container, key, team, x, y,
+      vx: 0, vy: 0, a: team === 0 ? -Math.PI/2 : Math.PI/2,
+      hp: S.hp, max: S.hp, dead: 0, spd: S.spd,
+      cd: 1, r: S.r, hpFill, isMe,
+      s: key
+    };
+  }
+
+  update(time, delta) {
+    const dt = delta / 1000;
+    this.gameTime += dt;
+
+    // 입력
+    let mx = this.stick.x, my = this.stick.y;
+    if (this.cursors.left.isDown || this.wasd.A.isDown) mx = -1;
+    if (this.cursors.right.isDown || this.wasd.D.isDown) mx = 1;
+    if (this.cursors.up.isDown || this.wasd.W.isDown) my = -1;
+    if (this.cursors.down.isDown || this.wasd.S.isDown) my = 1;
+
+    // 배 이동
+    for (const sh of this.ships) {
+      if (sh.dead > 0) { sh.dead -= dt; continue; }
+
+      const isPlayer = sh.isMe;
+      let dx, dy;
+
+      if (isPlayer) {
+        dx = mx; dy = my;
+      } else {
+        // 간단한 봇 AI — 가장 가까운 적 거점으로 이동
+        const target = FORT_AT.find(([fx,fy], i) => {
+          const owner = this.forts[i].owner;
+          return owner !== sh.team;
+        });
+        if (target) {
+          const tdx = target[0] - sh.x, tdy = target[1] - sh.y;
+          const td = hyp(tdx, tdy) || 1;
+          dx = tdx/td; dy = tdy/td;
+        } else { dx = 0; dy = 0; }
+      }
+
+      if (dx || dy) {
+        const d = hyp(dx, dy) || 1;
+        sh.a = Math.atan2(dy/d, dx/d);
+        sh.vx = dx/d * sh.spd * dt;
+        sh.vy = dy/d * sh.spd * dt;
+      } else {
+        sh.vx *= 0.9; sh.vy *= 0.9;
+      }
+
+      sh.x = clamp(sh.x + sh.vx, 10, AW-10);
+      sh.y = clamp(sh.y + sh.vy, 10, AH-10);
+      sh.sprite.setPosition(sh.x, sh.y);
+      sh.sprite.setRotation(sh.a + Math.PI/2);
+
+      // 자동 발사
+      sh.cd -= dt;
+      if (sh.cd <= 0) {
+        const foes = this.ships.filter(o => o.team !== sh.team && o.dead <= 0);
+        const nearest = foes.reduce((best, o) => {
+          const d = hyp(o.x - sh.x, o.y - sh.y);
+          return d < best.d ? { d, o } : best;
+        }, { d: 999, o: null });
+
+        if (nearest.o && nearest.d < 250) {
+          this.fireProjectile(sh, nearest.o);
+          sh.cd = 0.8;
+        }
+      }
+    }
+
+    // 투사체 이동
+    this.projectiles.getChildren().forEach(p => {
+      p.x += p.getData('vx') * dt;
+      p.y += p.getData('vy') * dt;
+      p.setData('life', p.getData('life') - dt);
+
+      if (p.getData('life') <= 0) { p.destroy(); return; }
+
+      // 충돌
+      for (const sh of this.ships) {
+        if (sh.team === p.getData('team') || sh.dead > 0) continue;
+        if (hyp(sh.x - p.x, sh.y - p.y) < sh.r * 2) {
+          sh.hp -= p.getData('dmg');
+          // 명중 이펙트
+          this.hitFx(p.x, p.y);
+          if (sh.hp <= 0) {
+            sh.hp = 0; sh.dead = 4;
+            sh.sprite.setAlpha(0.2);
+            this.score[1 - sh.team]++;
+            this.killFx(sh.x, sh.y);
+            this.time.delayedCall(4000, () => {
+              sh.hp = sh.max; sh.dead = 0;
+              sh.sprite.setAlpha(1);
+              sh.x = 400 + Math.random()*200;
+              sh.y = sh.team === 0 ? AH - 200 : 200;
+            });
+          }
+          // HP 바 업데이트
+          sh.hpFill.clear();
+          sh.hpFill.fillStyle(sh.hp > sh.max*.5 ? 0x22c55e : sh.hp > sh.max*.25 ? 0xf59e0b : 0xef4444);
+          sh.hpFill.fillRect(-20, -sh.r*2.5, 40 * (sh.hp/sh.max), 4);
+          p.destroy();
+          break;
+        }
+      }
+    });
+
+    // HUD
+    this.scoreText.setText(this.score[0] + ' : ' + this.score[1]);
+    const left = Math.max(0, 420 - this.gameTime);
+    this.timerText.setText(Math.floor(left/60) + ':' + String(Math.floor(left%60)).padStart(2,'0'));
+
+    // 내 HP 바
+    this.hpBar.clear();
+    const me = this.me;
+    if (me) {
+      const w = 200, h = 12, x = this.scale.width/2 - w/2, y = this.scale.height - 60;
+      this.hpBar.fillStyle(0x000000, 0.6); this.hpBar.fillRoundedRect(x-2, y-2, w+4, h+4, 4);
+      this.hpBar.fillStyle(me.hp > me.max*.5 ? 0x22c55e : me.hp > me.max*.25 ? 0xf59e0b : 0xef4444);
+      this.hpBar.fillRoundedRect(x, y, w * (me.hp/me.max), h, 3);
+    }
+  }
+
+  fireProjectile(sh, target) {
+    const a = Math.atan2(target.y - sh.y, target.x - sh.x);
+    const spd = 300;
+    const bullet = this.add.circle(sh.x, sh.y, 3, sh.team === 0 ? 0x60a5fa : 0xf87171);
+    bullet.setData('vx', Math.cos(a) * spd);
+    bullet.setData('vy', Math.sin(a) * spd);
+    bullet.setData('life', 1.5);
+    bullet.setData('team', sh.team);
+    bullet.setData('dmg', 8);
+    this.projectiles.add(bullet);
+
+    // 포구 섬광
+    const flash = this.add.circle(sh.x + Math.cos(a)*sh.r*2, sh.y + Math.sin(a)*sh.r*2, 8, 0xfff6c8, 0.8);
+    this.tweens.add({ targets: flash, alpha: 0, scale: 2, duration: 100, onComplete: () => flash.destroy() });
+  }
+
+  hitFx(x, y) {
+    for (let i = 0; i < 6; i++) {
+      const p = this.add.circle(x, y, 2, 0xffd166);
+      const a = Math.random() * 6.28, spd = 40 + Math.random() * 80;
+      this.tweens.add({ targets: p, x: x + Math.cos(a)*spd, y: y + Math.sin(a)*spd, alpha: 0, scale: 0.3, duration: 300, onComplete: () => p.destroy() });
+    }
+    const glow = this.add.circle(x, y, 12, 0xffffff, 0.6);
+    this.tweens.add({ targets: glow, alpha: 0, scale: 3, duration: 150, onComplete: () => glow.destroy() });
+  }
+
+  killFx(x, y) {
+    // 큰 폭발
+    for (let i = 0; i < 20; i++) {
+      const c = [0xff6030, 0xffa020, 0xffdd60, 0x2b3138][Math.floor(Math.random()*4)];
+      const p = this.add.circle(x, y, 2+Math.random()*4, c);
+      const a = Math.random() * 6.28, spd = 60 + Math.random() * 150;
+      this.tweens.add({ targets: p, x: x+Math.cos(a)*spd, y: y+Math.sin(a)*spd, alpha: 0, scale: 0.2, duration: 500+Math.random()*500, onComplete: () => p.destroy() });
+    }
+    // 충격파 링
+    const ring = this.add.circle(x, y, 10, 0xffffff, 0).setStrokeStyle(3, 0xffcf4d, 0.8);
+    this.tweens.add({ targets: ring, scale: 8, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+    // 화면 흔들림
+    this.cameras.main.shake(200, 0.01);
+  }
+}
+
+// ── Phaser 설정 ──
+const config = {
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: window.innerWidth,
+  height: window.innerHeight,
+  backgroundColor: '#0a1628',
+  scale: {
+    mode: Phaser.Scale.RESIZE,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  scene: [BootScene, PlayScene],
+  physics: { default: 'arcade' },
+};
+
+const game = new Phaser.Game(config);
+</script>
+</body>
+</html>
