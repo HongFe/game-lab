@@ -1261,27 +1261,56 @@ const PREF = { gun: 150, torp: 200, msl: 190, mine: 135 };     // 봇이 지키�
 const comboKey = lo => lo.s + "-" + lo.w;
 const COMBOS = []; for (const s of SHIP_KEYS) for (const w of WEAP_KEYS) COMBOS.push({ s, w });
 
-// ───────── 지도 (v0.4: 줄다리기 등대 5곳 + 좁은 물길·암초·바위·해류·소용돌이) ─────────
-// 가운데(800,1200)를 축으로 180° 돌려도 같은 모양(양 팀 공평). 섬 [x, y, 반지름, 높이]: 배·어뢰·곧은 탄을 막고, 곡사 포탄·미사일은 넘어간다
+// ───────── 지도 3종 로테이션 (v5) ─────────
 const MID = { x: AW / 2, y: AH / 2 };
 const sym = list => list.concat(list.filter(a => !(a[0] === MID.x && a[1] === MID.y)).map(a => [AW - a[0], AH - a[1]].concat(a.slice(2))));
-// 등대 5곳(줄다리기, 파랑 쪽부터): 0 파랑 본진 · 1 파랑 전진 · 2 가운데 · 3 빨강 전진 · 4 빨강 본진
-const FORT_AT = [[800, 1985], [420, 1600], [800, 1200], [1180, 800], [800, 415], [280, 1200], [1320, 1200]];   // v1.3 idx 5·6: 측면 거점(항상 쟁탈 가능)
-const ISLES = sym([[800, 1200, 28, 28], [800, 1985, 26, 26], [420, 1600, 24, 22], [280, 1200, 20, 18],   // v1.3 측면 거점 섬   // 등대 섬은 작게(등대 원 안 싸움에서 어뢰가 섬에 막히지 않게)
-  [672, 1545, 66, 28], [928, 1545, 66, 28],                         // 가운데 좁은 물길(두 섬 사이 약 120)
-  [1255, 1975, 62, 26], [1460, 1745, 66, 28], [1215, 1660, 48, 22], [1430, 1430, 54, 24],   // 동쪽 굽은 물길
-  [195, 2030, 56, 22], [170, 1340, 42, 16], [575, 1330, 34, 14], [1035, 2185, 38, 16],
-  [400, 560, 54, 22], [1200, 560, 54, 22]]);   // v1.6 레인 분리 섬(좌·우 통로 형성, sym으로 하단 대칭 생성)
-// 바위(낮음): 배·어뢰만 막고 포탄·탄은 넘어간다 [x, y, 반지름]
-const ROCKS = sym([[525, 1880, 18], [1100, 1340, 16], [300, 1455, 20], [985, 1790, 15], [705, 1385, 16], [640, 2090, 14], [1325, 1555, 14]]);
-// 암초 얕은 물: 큰 배(순양함·전함)는 느려지고(×0.55), 구축함·잠수정은 그대로 [x, y, 반지름]
-const REEFS = sym([[325, 1820, 95], [1235, 1245, 85], [1110, 1880, 60]]);
-// 해류: 띠 안의 배를 민다 [x0, y0, x1, y1, vx, vy] (180° 돌리면 방향도 반대 → 서로 자기 쪽 측면이 '빠른 길')
+
+const MAPS = [
+  { // 맵 0: 군도 (기본 — 섬 많고 좁은 물길)
+    name: "군도 해역", sea: 0,
+    forts: [[800, 1985], [420, 1600], [800, 1200], [1180, 800], [800, 415], [280, 1200], [1320, 1200]],
+    isles: sym([[800, 1200, 28, 28], [800, 1985, 26, 26], [420, 1600, 24, 22], [280, 1200, 20, 18],
+      [672, 1545, 66, 28], [928, 1545, 66, 28],
+      [1255, 1975, 62, 26], [1460, 1745, 66, 28], [1215, 1660, 48, 22], [1430, 1430, 54, 24],
+      [195, 2030, 56, 22], [170, 1340, 42, 16], [575, 1330, 34, 14], [1035, 2185, 38, 16],
+      [400, 560, 54, 22], [1200, 560, 54, 22]]),
+    rocks: sym([[525, 1880, 18], [1100, 1340, 16], [300, 1455, 20], [985, 1790, 15], [705, 1385, 16], [640, 2090, 14], [1325, 1555, 14]]),
+    reefs: sym([[325, 1820, 95], [1235, 1245, 85], [1110, 1880, 60]]),
+    whirls: sym([[505, 1215, 66, 24]]),
+  },
+  { // 맵 1: 열린 바다 (섬 적고 넓은 교전)
+    name: "열린 바다", sea: 1,
+    forts: [[1000, 2600], [500, 1800], [1000, 1500], [1500, 1200], [1000, 400], [300, 1500], [1700, 1500]],
+    isles: sym([[1000, 1500, 32, 30], [1000, 2600, 28, 24], [500, 1800, 22, 20], [300, 1500, 18, 16],
+      [700, 2200, 45, 24], [1400, 900, 50, 26]]),
+    rocks: sym([[800, 2100, 14], [1200, 1100, 12], [600, 1300, 16]]),
+    reefs: sym([[400, 2000, 70], [1300, 1000, 65]]),
+    whirls: sym([[1000, 1500, 80, 30]]),
+  },
+  { // 맵 2: 해협 (좁은 통로 + 큰 섬)
+    name: "해협", sea: 2,
+    forts: [[1000, 2700], [600, 2000], [1000, 1500], [1400, 1000], [1000, 300], [200, 1500], [1800, 1500]],
+    isles: sym([[1000, 1500, 25, 25], [1000, 2700, 24, 22], [600, 2000, 22, 20], [200, 1500, 18, 16],
+      [400, 1500, 120, 40], [1000, 2100, 90, 35],   // 큰 섬 → 해협 형성
+      [700, 1100, 80, 30], [300, 2300, 55, 24], [1500, 700, 60, 26]]),
+    rocks: sym([[500, 1700, 20], [900, 1300, 18], [1100, 1700, 16], [700, 2400, 14]]),
+    reefs: sym([[350, 1500, 100], [800, 1800, 80]]),
+    whirls: sym([[600, 1200, 55, 20], [1200, 1800, 55, 20]]),
+  },
+];
+
+// 맵 선택 (판마다 랜덤)
+let curMap = MAPS[0];
+let FORT_AT = curMap.forts;
+let ISLES = curMap.isles;
+let ROCKS = curMap.rocks;
+let REEFS = curMap.reefs;
 const CUR0 = [[55, 1300, 175, 2200, 0, -34], [1000, 1250, 1150, 1480, 30, 0]];
-const CURRENTS = CUR0.concat(CUR0.map(c => [AW - c[2], AH - c[3], AW - c[0], AH - c[1], -c[4], -c[5]]));
-// 소용돌이: 반경 안의 배를 가운데로 천천히 끈다 [x, y, 반지름, 힘]
-const WHIRLS = sym([[505, 1215, 66, 24]]);
-const OBST = ISLES.concat(ROCKS.map(r => [r[0], r[1], r[2], 4]));   // 배가 못 지나가는 것 전부(섬 + 바위)
+let CURRENTS = CUR0.concat(CUR0.map(c => [AW - c[2], AH - c[3], AW - c[0], AH - c[1], -c[4], -c[5]]));
+let WHIRLS = curMap.whirls;
+function setMap(idx) { curMap = MAPS[idx % MAPS.length]; FORT_AT = curMap.forts; ISLES = curMap.isles; ROCKS = curMap.rocks; REEFS = curMap.reefs; WHIRLS = curMap.whirls; }
+let OBST = ISLES.concat(ROCKS.map(r => [r[0], r[1], r[2], 4]));
+const _origSetMap = setMap; setMap = function(idx) { _origSetMap(idx); OBST = ISLES.concat(ROCKS.map(r => [r[0], r[1], r[2], 4])); };   // 배가 못 지나가는 것 전부(섬 + 바위)
 const FORT = { cap: 150, capT: 7, rng: 300, rof: 1.5, dmg: 7, mspd: 165, turn: 2.1, life: 2.6, nz: 220, nRof: 1.3, nDmg: 6, nRad: 26, nT: 1.35, nH: 120, nB: 3, nSpread: 34, lock: 30, homeRof: .85, homeDmg: 9, homeRng: 340, relock: 20, exposedRng: 300, contK: .5, fwdLostRespawn: 4, pushT: 90, pushCap: 1.5 };
 // v0.4.1 '끝나는 판': 두 번째부터 잠김 짧게(relock) · 전진 등대를 잃은 팀은 본진 포대 이점 없음(보통 등대와 같음)·부활 늦게(+fwdLostRespawn초) · 마지막 pushT초는 '최후 돌격'(잠김 없음, 점령 빠르게 ×pushCap)
 const HOME = [0, 4], HOMES_OF = t => t === 0 ? 0 : 4;
@@ -1799,7 +1828,7 @@ function shopCheck(m, sh, a) {
   if (it === "hull") { if (sh.hull >= 3) return "max"; if (a.lv !== sh.hull + 1) return Number.isInteger(a.lv) && a.lv <= sh.hull ? "dup" : "seq";   /* Codex 검수: lv 필수(빠지거나 이상하면 거부) */ return sh.gold >= priceOf(sh, HULL[sh.hull + 1].cost) ? "" : "poor"; }   // v2.1.2 P1-A 회귀 R37: 카드 단계(lv)를 요청에 실어 현재+1 이 아니면 거부
   if (SUBW[it]) { const W = SUBW[it]; if (!wsOf(sh)) return "full";
     if (W.magic) { if (m.t < ECON.magicAt) return "early"; if (m.ships.some(o => o !== sh && o.team === sh.team && [o.sec, o.sec2, o.sec3, o.sec4].includes(it))) return "magic1"; }
-    const hasEmpty = allSec.length < wsOf(sh);
+    const allSec2 = [sh.sec, sh.sec2, sh.sec3, sh.sec4].filter(Boolean); const hasEmpty = allSec2.length < wsOf(sh);
     const refund = hasEmpty ? 0 : (sh.sec ? Math.floor(SUBW[sh.sec].cost * ECON.sell) : 0);
     return sh.gold + refund >= priceOf(sh, W.cost) ? "" : "poor"; }
   if (MODS[it]) { if (hasMod(sh, it)) return "dup"; if (sh.mods.length >= slotsOf(sh)) return "full"; return sh.gold >= priceOf(sh, MODS[it].cost) ? "" : "poor"; }
@@ -3889,7 +3918,8 @@ addEventListener("pagehide", () => { try { if (online) online.close(); if (hub &
 let mode = "menu", m = null, mems = [], meIdx = 0, roster = null, acc = 0, lastT = 0, isClient = false, view = null, matchKind = "local", resultShown = false, endInfo = null;
 let lastSkReady = true, clockShown = "", seenPeers = {};
 function startLocal(seed) {
-  audio(); loadSfxSamples();   // v4.0 SFX 미리 로드 보장
+  audio(); loadSfxSamples();
+  setMap(Math.floor(Math.random() * MAPS.length));   // v5 맵 로테이션
   const lo = save.lo, R = mulberry32((seed || Date.now()) % 1e9);
   const ro = [{ id: myId, name: save.name, team: 0, lo: Object.assign({}, lo, { sl: sailOf(shipKey(lo)) }), bot: AUTO, q: .8 }];
   const easyQ = save.matches < 2 ? .45 : save.matches < 5 ? .55 : .62;   // v2.4: 첫 2판은 쉬운 봇(0.45), 5판까지 중간(0.55), 이후 정상(0.62) — 첫 성공·재플레이 유도

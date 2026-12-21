@@ -145,17 +145,17 @@ export const COMBOS = []; for (const s of SHIP_KEYS) for (const w of WEAP_KEYS) 
 // ───────── 지도 ─────────
 export const MID = { x: AW / 2, y: AH / 2 };
 export const sym = list => list.concat(list.filter(a => !(a[0] === MID.x && a[1] === MID.y)).map(a => [AW - a[0], AH - a[1]].concat(a.slice(2))));
-export const FORT_AT = [[800, 1985], [420, 1600], [800, 1200], [1180, 800], [800, 415], [280, 1200], [1320, 1200]];
-export const ISLES = sym([[800, 1200, 28, 28], [800, 1985, 26, 26], [420, 1600, 24, 22], [280, 1200, 20, 18],
+export let FORT_AT = [[800, 1985], [420, 1600], [800, 1200], [1180, 800], [800, 415], [280, 1200], [1320, 1200]];
+export let ISLES = sym([[800, 1200, 28, 28], [800, 1985, 26, 26], [420, 1600, 24, 22], [280, 1200, 20, 18],
   [672, 1545, 66, 28], [928, 1545, 66, 28],
   [1255, 1975, 62, 26], [1460, 1745, 66, 28], [1215, 1660, 48, 22], [1430, 1430, 54, 24],
   [195, 2030, 56, 22], [170, 1340, 42, 16], [575, 1330, 34, 14], [1035, 2185, 38, 16],
   [400, 560, 54, 22], [1200, 560, 54, 22]]);
-export const ROCKS = sym([[525, 1880, 18], [1100, 1340, 16], [300, 1455, 20], [985, 1790, 15], [705, 1385, 16], [640, 2090, 14], [1325, 1555, 14]]);
-export const REEFS = sym([[325, 1820, 95], [1235, 1245, 85], [1110, 1880, 60]]);
+export let ROCKS = sym([[525, 1880, 18], [1100, 1340, 16], [300, 1455, 20], [985, 1790, 15], [705, 1385, 16], [640, 2090, 14], [1325, 1555, 14]]);
+export let REEFS = sym([[325, 1820, 95], [1235, 1245, 85], [1110, 1880, 60]]);
 const CUR0 = [[55, 1300, 175, 2200, 0, -34], [1000, 1250, 1150, 1480, 30, 0]];
 export const CURRENTS = CUR0.concat(CUR0.map(c => [AW - c[2], AH - c[3], AW - c[0], AH - c[1], -c[4], -c[5]]));
-export const WHIRLS = sym([[505, 1215, 66, 24]]);
+export let WHIRLS = sym([[505, 1215, 66, 24]]);
 export const OBST = ISLES.concat(ROCKS.map(r => [r[0], r[1], r[2], 4]));
 export const FORT = { cap: 150, capT: 2.5, rng: 300, rof: 1.5, dmg: 7, mspd: 165, turn: 2.1, life: 2.6, nz: 220, nRof: 1.3, nDmg: 6, nRad: 26, nT: 1.35, nH: 120, nB: 3, nSpread: 34, lock: 30, homeRof: .85, homeDmg: 9, homeRng: 340, relock: 20, exposedRng: 300, contK: .5, fwdLostRespawn: 4, pushT: 90, pushCap: 1.5 };
 export const HOME = [0, 4], HOMES_OF = t => t === 0 ? 0 : 4;
