@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
-<meta name="version" content="3.2.0">
+<meta name="version" content="5.0.0">
 <title>파이트쉽</title>
 <style>
 :root{--sea:#0b2238;--blue:#4d9bff;--red:#ff5d5d;--gold:#ffcf4d}
@@ -4909,7 +4909,7 @@ function menu() {
     ${G3D_OK ? "" : `<div class="g-hero ui-enter"><span id="heroC"></span></div>`}
     <h1 class="g-titleL ui-enter">파이트쉽</h1>
     <p class="ui-sub ui-enter-2">적 기지를 점령하라</p>
-    <p class="ui-sub ui-enter-2" style="font-size:11px;opacity:.45;margin-top:-4px">v4.2 · 배 22척 · 무기 36종</p>
+    <p class="ui-sub ui-enter-2" style="font-size:11px;opacity:.45;margin-top:-4px">v5.0 · 2026-12-21 · 배 22척 · 무기 36종 · 맵 3종</p>
     <button class="ui-btn primary ui-enter-3" id="bGo">${I("play")}출전</button>
     ${NETMODE !== "off" ? `<button class="ui-btn ghost ui-enter-3" id="bFriend">${I("users")}친구와 함께</button>` : ""}
     <button class="ui-btn ghost ui-enter-3" id="bYard">${I("anchor")}조선소</button>
@@ -4964,11 +4964,7 @@ let pickCat = 0;
 function pickHtml() {
   const lo = save.lo;
   // 현재 선택된 배가 어느 카테고리인지 찾아서 기본 탭 설정
-  const curCat = PICK_CAT.findIndex(c => c.ships.includes(lo.s));
-  if (curCat >= 0 && pickCat !== curCat) pickCat = curCat;
-  const cat = PICK_CAT[pickCat];
-  const tabs = PICK_CAT.map((c, i) => `<button class="lo-cat${i === pickCat ? " on" : ""}" data-cat="${i}">${c.n}</button>`).join("");
-  const shipCards = cat.ships.map(k => {
+  const shipCards = PICK_SHIPS.map(k => {
     const dw = SHIP_DEFAULT_W[k] || "gun", R = LO_ROWS[k];
     if (!R) return "";
     const lk = !shipOpen(k), pr = SHIP_PRICE[k] || 0;
@@ -4984,7 +4980,7 @@ function pickHtml() {
   }).join("");
   const artSrc = SHIP_ART[lo.s] && ART_URL[SHIP_ART[lo.s]] ? ART_URL[SHIP_ART[lo.s]] : "";
   const heroArt = artSrc ? `<div data-hero style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;margin:0 0 12px;box-shadow:0 8px 32px rgba(0,0,0,.4)"><img src="${artSrc}" alt="${SHIPS[lo.s].n}" style="width:100%;height:100%;object-fit:cover;transition:opacity .2s"><div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,22,38,.85) 100%)"></div><div data-hname style="position:absolute;bottom:12px;left:16px;color:#fff;font:800 22px/1 inherit;text-shadow:0 2px 8px rgba(0,0,0,.7)">${SHIPS[lo.s].n}</div><div data-hcls style="position:absolute;bottom:12px;right:16px;color:#94a3b8;font:600 12px/1 inherit">${SHIPS[lo.s].cls}</div></div>` : "";
-  return `${heroArt}<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-tabs">${tabs}</div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
+  return `${heroArt}<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
 }
 const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 수치, 실제 능력치는 SHIPS)
   dd: { id: "DD", role: "기동", tr: "빠름·이동 특화", spd: 90, hp: 35, fp: 40, c: "#5aa9ff", sil: "M2 20h48l-4 5H7zM19 14h11v6H19zM24 8h1.6v6H24zM35 17h6v3h-6zM41 18h6v1.2h-6z" },
@@ -5012,10 +5008,6 @@ function loInfo(lo) { // v0.6: 배 능력치 막대(체력·속도·방어·화�
   return `<div class="g-clsrow">${clsBadge(lo.s, lo.v)}<span>${SHIPS[lo.s].cls}</span></div>${statHtml(shipStat(lo.s, lo.v))}<div class="g-wsym">${icMain(lo.w, "ui-icon")}${symHtml(lo.w)}</div>`;
 }
 function bindPick(onChange) {
-  // v4.0 카테고리 탭 클릭
-  document.querySelectorAll(".lo-cat").forEach(b => b.onclick = () => {
-    pickCat = +b.dataset.cat; const list = $("box"); if (list) { list.innerHTML = pickHtml(); bindPick(onChange); }
-  });
   loRot();
   document.querySelectorAll("[data-mc]").forEach(el => { const [k, v] = el.dataset.mc.split(":"); el.replaceWith(k === "s" ? shipArt(v) : miniCanvas(k, v)); });
   document.querySelectorAll(".g-tile").forEach(b => b.onclick = () => {
