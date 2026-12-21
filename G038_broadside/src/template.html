@@ -1797,7 +1797,7 @@ function shopCheck(m, sh, a) {
   if (a.k === "sell") { if (["sec","sec2","sec3","sec4"].includes(it)) return sh[it] ? "" : "bad"; return hasMod(sh, it) ? "" : "bad"; }
   if (LEG[it]) { if (a.k !== "buy") return "bad"; if (sh.L === it) return "dup"; return sh.gold + legTrade(sh) >= LEG[it].cost ? "" : "poor"; }
   if (it === "hull") { if (sh.hull >= 3) return "max"; if (a.lv !== sh.hull + 1) return Number.isInteger(a.lv) && a.lv <= sh.hull ? "dup" : "seq";   /* Codex 검수: lv 필수(빠지거나 이상하면 거부) */ return sh.gold >= priceOf(sh, HULL[sh.hull + 1].cost) ? "" : "poor"; }   // v2.1.2 P1-A 회귀 R37: 카드 단계(lv)를 요청에 실어 현재+1 이 아니면 거부
-  if (SUBW[it]) { const W = SUBW[it]; const allSec = [sh.sec, sh.sec2, sh.sec3, sh.sec4].filter(Boolean); if (allSec.includes(it)) return "dup"; if (!wsOf(sh)) return "full";
+  if (SUBW[it]) { const W = SUBW[it]; if (!wsOf(sh)) return "full";
     if (W.magic) { if (m.t < ECON.magicAt) return "early"; if (m.ships.some(o => o !== sh && o.team === sh.team && [o.sec, o.sec2, o.sec3, o.sec4].includes(it))) return "magic1"; }
     const hasEmpty = allSec.length < wsOf(sh);
     const refund = hasEmpty ? 0 : (sh.sec ? Math.floor(SUBW[sh.sec].cost * ECON.sell) : 0);
