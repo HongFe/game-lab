@@ -4983,7 +4983,7 @@ function pickHtml() {
     return `<span class="lo-inv-slot">${I("lock")}</span>`;
   }).join("");
   const artSrc = SHIP_ART[lo.s] && ART_URL[SHIP_ART[lo.s]] ? ART_URL[SHIP_ART[lo.s]] : "";
-  const heroArt = artSrc ? `<div style="text-align:center;margin:8px 0"><img src="${artSrc}" alt="${SHIPS[lo.s].n}" style="max-width:200px;max-height:160px;border-radius:12px;filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))"></div>` : "";
+  const heroArt = artSrc ? `<div style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;margin:0 0 12px;box-shadow:0 8px 32px rgba(0,0,0,.4)"><img src="${artSrc}" alt="${SHIPS[lo.s].n}" style="width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,22,38,.85) 100%)"></div><div style="position:absolute;bottom:12px;left:16px;color:#fff;font:800 22px/1 inherit;text-shadow:0 2px 8px rgba(0,0,0,.7)">${SHIPS[lo.s].n}</div><div style="position:absolute;bottom:12px;right:16px;color:#94a3b8;font:600 12px/1 inherit">${SHIPS[lo.s].cls}</div></div>` : "";
   return `${heroArt}<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-tabs">${tabs}</div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
 }
 const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 수치, 실제 능력치는 SHIPS)
