@@ -4983,7 +4983,7 @@ function pickHtml() {
     return `<span class="lo-inv-slot">${I("lock")}</span>`;
   }).join("");
   const artSrc = SHIP_ART[lo.s] && ART_URL[SHIP_ART[lo.s]] ? ART_URL[SHIP_ART[lo.s]] : "";
-  const heroArt = artSrc ? `<div style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;margin:0 0 12px;box-shadow:0 8px 32px rgba(0,0,0,.4)"><img src="${artSrc}" alt="${SHIPS[lo.s].n}" style="width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,22,38,.85) 100%)"></div><div style="position:absolute;bottom:12px;left:16px;color:#fff;font:800 22px/1 inherit;text-shadow:0 2px 8px rgba(0,0,0,.7)">${SHIPS[lo.s].n}</div><div style="position:absolute;bottom:12px;right:16px;color:#94a3b8;font:600 12px/1 inherit">${SHIPS[lo.s].cls}</div></div>` : "";
+  const heroArt = artSrc ? `<div data-hero style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;margin:0 0 12px;box-shadow:0 8px 32px rgba(0,0,0,.4)"><img src="${artSrc}" alt="${SHIPS[lo.s].n}" style="width:100%;height:100%;object-fit:cover;transition:opacity .2s"><div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,22,38,.85) 100%)"></div><div data-hname style="position:absolute;bottom:12px;left:16px;color:#fff;font:800 22px/1 inherit;text-shadow:0 2px 8px rgba(0,0,0,.7)">${SHIPS[lo.s].n}</div><div data-hcls style="position:absolute;bottom:12px;right:16px;color:#94a3b8;font:600 12px/1 inherit">${SHIPS[lo.s].cls}</div></div>` : "";
   return `${heroArt}<div class="lo-op"><span class="lo-opb">OP</span><b>해역 제압</b><span class="lo-goal">적 기함 격침 / 10분</span></div><div class="lo-tabs">${tabs}</div><div class="lo-list">${shipCards}</div><div class="lo-det" id="loDet">${loDet(loLook || lo.s)}</div><p class="g-sec">장착 무기 슬롯</p><div class="lo-inv">${invSlots}</div>`;
 }
 const LO_ROWS = {   // v1.7 출전 준비 목록 표시값(지시 #143 고정 수치, 실제 능력치는 SHIPS)
@@ -5031,6 +5031,7 @@ function bindPick(onChange) {
     document.querySelectorAll(".g-tile").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.s ? x.dataset.s === save.lo.s && !!x.dataset.v === !!save.lo.v : x.dataset.w === save.lo.w)));
     document.querySelectorAll(".lo-inv-slot.has").forEach(x => x.classList.toggle("sel", x.dataset.invW === save.lo.w));
     if ($("loInfo")) $("loInfo").innerHTML = loInfo(save.lo); if ($("loDet")) $("loDet").innerHTML = loDet(save.lo.s); if (GF) GF.bump(b, 1.06);
+    /* v5 히어로 이미지 업데이트 */ if (b.dataset.s) { const hk = save.lo.s, ha = SHIP_ART[hk] && ART_URL[SHIP_ART[hk]]; const hd = $("box") && $("box").querySelector("[data-hero]"); if (hd && ha) { hd.querySelector("img").src = ha; hd.querySelector("[data-hname]").textContent = SHIPS[hk].n; hd.querySelector("[data-hcls]").textContent = SHIPS[hk].cls; } }
     if (showKey && b.dataset.s) { showKey = save.lo.s + "0"; const A = G3D.showAt; burst(A.x, A.y, 2, 14, 2, { spd: 40, up: 110, life: .9, r: 2.4, cols: WATER_C }); ring(A.x, A.y, "rgba(230,245,255,.8)", 46, .5, 2); SFX.splash(); }
     if (onChange) onChange();
   });
