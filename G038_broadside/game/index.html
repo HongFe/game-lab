@@ -7222,7 +7222,7 @@ const PART_HI = 400, PART_LO = 160;
 let PART_MAX = LITE ? PART_LO : PART_HI;
 const POOL = []; for (let i = 0; i < PART_HI; i++) POOL.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, r: 1, grow: 0, k: 0, c: "#fff", g: 0 });
 const RAIL_COIL = .3;
-const RECOIL_GUN = .6, HMARK_T = .2, CHIP_WAIT = .35, SINK_N = 20, SINK_C = ["#fffdf4", "#fff1b8", "#ffe27a"];   // 1.2 손맛 값(#124) — 격침 불티 20개 · 명중 X 0.2초 · 깎인 체력 흰 조각 0.35초   // 1.2 주포 반동 세기(× 5 월드 단위 ≈ 휴대폰 3px) — 줄어드는 빠르기 6/초라 0.1초에 제자리   // v0.8 레일건 발사 직전 코일 충전 연출(초)
+const RECOIL_GUN = 1.2, HMARK_T = .25, CHIP_WAIT = .35, SINK_N = 28, SINK_C = ["#fffdf4", "#fff1b8", "#ffe27a", "#ff9a3d"];   // v5 반동 2배 + 격침 불티 28개   // 1.2 손맛 값(#124) — 격침 불티 20개 · 명중 X 0.2초 · 깎인 체력 흰 조각 0.35초   // 1.2 주포 반동 세기(× 5 월드 단위 ≈ 휴대폰 3px) — 줄어드는 빠르기 6/초라 0.1초에 제자리   // v0.8 레일건 발사 직전 코일 충전 연출(초)
 const fx = { coil: {}, parts: [], free: POOL.slice(), pops: [], rings: [], cards: [], glows: [], wrecks: [], cols: [], zaps: [], ciws: [], rails: [], strafes: [], later: [], pings: [], flash: 0, dark: 0, darkT: 0, dmgT: {}, stop: 0, edge: 0, wakes: {}, recoil: {}, chip: {}, hmarks: [], aim: {}, trails: new Map(), locks: new Set(), whist: new Set() };
 // k: 0 불꽃(더해 그림) · 1 연기 · 2 물보라 · 3 파편 · 4 불똥
 function part(x, y, z, k, o) {
@@ -7706,11 +7706,17 @@ function onEv(k, d) {
     if (JUICE && mine && !onMe) dmgPop(d);   // v0.9 내 탄 명중: 잦은 작은 피해는 0.4초 안에 한 숫자로 합쳐 크게(피해가 클수록 큰 글자)
     else if (mine || onMe) { if (d.d >= 1 || d.strong) pop(d.x, d.y, "−" + Math.round(d.d), col, d.strong); }   // 치명타(강한 상성)는 크게·노랗게(글자 접두 없음)
     const s = shipAt(d.i), z = s ? LOOK[s.s].hh + 3 : 6, small = d.w === "mg" || d.w === "shot" || d.w === "flame" || d.w === "drone" || d.w === "bomb";
-    // v2.6 명중 이펙트: 흰 중심광(50-90ms) + 방향성 불꽃
-    glow(d.x, d.y, z, small ? 10 : 16, .07, "255,255,255");   // 흰 중심 섬광(70ms)
-    burst(d.x, d.y, z, (small ? 2 : d.strong ? 8 : 5) + (mine && !small ? 3 : 0), 4, { spd: 140, up: 80, life: .22, r: 1.4, cols: ["#fff6d0", "#ffd166", "#ff8a3d"] });   // 방향성 불꽃(150-250ms)
-    if (JUICE && d.strong && !small) { ring(d.x, d.y, "rgba(255,207,77,.95)", 30, .3, 4); glow(d.x, d.y, z, 26, .14, "255,207,77"); }   // v1.0 상성 치명타: 금빛 고리
-    if (d.w === "snipe") { glow(d.x, d.y, z, 16, .14, "200,240,255"); ring(d.x, d.y, "rgba(200,240,255,.9)", 18, .25, 3); burst(d.x, d.y, z, 5, 4, { spd: 170, up: 50, life: .3, r: 1.3, cols: ["#ffffff", "#bfe6ff", "#ffd166"] }); part(d.x, d.y, z, 1, { spd: 4, up: 16, life: .9, r: 3, grow: 6, g: -5, cols: ["#3a3f44"] }); }   // v0.8 레일건 관통
+    // v5 명중 이펙트: 큰 섬광 + 많은 불꽃 + 연기 + 히트스톱
+    glow(d.x, d.y, z, small ? 14 : 24, .09, "255,255,255");   // 흰 중심 섬광(90ms)
+    glow(d.x, d.y, z + 2, small ? 8 : 16, .06, "255,200,120");   // 주황 열기
+    burst(d.x, d.y, z, (small ? 3 : d.strong ? 12 : 7) + (mine && !small ? 5 : 0), 4, { spd: 180, up: 100, life: .28, r: 1.8, cols: ["#fff6d0", "#ffd166", "#ff8a3d", "#ff5a30"] });   // 방향성 불꽃
+    if (!small) { /* 큰 무기: 연기 + 금속 파편 */
+      for (let j = 0; j < 2; j++) part(d.x + (Math.random()-.5)*8, d.y + (Math.random()-.5)*8, z+2, 1, { spd: 6, up: 15, life: .8, r: 3, grow: 7, g: -4, cols: ["#4a5056", "#3a3f44"] });
+      burst(d.x, d.y, z, 3, 3, { spd: 220, up: 60, life: .18, r: 1, cols: ["#8a9199", "#5a636d"] }); }
+    if (JUICE && d.strong && !small) { ring(d.x, d.y, "rgba(255,207,77,.95)", 36, .35, 5); glow(d.x, d.y, z, 32, .16, "255,207,77"); burst(d.x, d.y, z+4, 6, 4, { spd: 100, up: 180, life: .4, r: 2, cols: ["#ffcf4d", "#fff"] }); }   // 상성 치명타: 금빛 고리 + 솟는 불꽃
+    if (d.w === "snipe") { glow(d.x, d.y, z, 22, .16, "200,240,255"); ring(d.x, d.y, "rgba(200,240,255,.95)", 24, .3, 4); burst(d.x, d.y, z, 8, 4, { spd: 200, up: 60, life: .35, r: 1.5, cols: ["#ffffff", "#bfe6ff", "#ffd166"] }); for (let j = 0; j < 3; j++) part(d.x, d.y, z+j*3, 1, { spd: 5, up: 20, life: 1, r: 3.5, grow: 7, g: -5, cols: ["#2b3138", "#3a3f44"] }); }   // 레일건 관통: 큰 섬광 + 연기 3겹
+    if (d.w === "torp" && !small) { splash(d.x, d.y, 1.8, false); glow(d.x, d.y, 2, 30, .12, "255,255,255"); }   // 어뢰 명중: 물기둥
+    if (mine && d.d >= 5 && JUICE) { fx.stop = Math.max(fx.stop || 0, .03); }   // 큰 명중: 짧은 히트스톱
     if (!small) { burst(d.x, d.y, z, 2, 0, { spd: 20, up: 20, life: .3, r: 3, g: -20, cols: FIRE_C }); glow(d.x, d.y, z, 14, .08); }
     if (JUICE && mine && !onMe) { hitMark(d.x, d.y, z, d.strong);
       glow(d.x, d.y, z, d.d >= 6 ? 30 : 18, .08, "255,255,255"); if (d.d >= 4 || sfxGate("hring", 160)) ring(d.x, d.y, "rgba(255,255,255,.95)", d.d >= 6 ? 26 : 16, .18, 3);   // 맞은 배 흰 번쩍임
@@ -7721,15 +7727,23 @@ function onEv(k, d) {
   }
   else if (k === "kill") {
     const s = shipAt(d.i);
-    explode(d.x, d.y, 4, 3.2); splash(d.x, d.y, 2.8, true); killFx(d.x, d.y, mine);
-    if (JUICE && !LITE) { /* v3.2 격침 강화: 추가 불기둥 + 큰 물보라 */
-      glow(d.x, d.y, 20, 50, .2, "255,200,100"); burst(d.x, d.y, 12, 6, 0, { spd: 40, up: 200, life: 1, r: 3, g: 20, cols: ["#ff6030", "#ffa020", "#ffdd60"] }); }
+    explode(d.x, d.y, 4, 3.8); splash(d.x, d.y, 3.2, true); killFx(d.x, d.y, mine);
+    if (JUICE) { /* v5 격침 초강화: 대형 폭발 + 불기둥 + 파편 비 + 물기둥 */
+      glow(d.x, d.y, 24, 65, .25, "255,210,110");   // 큰 주황 빛
+      glow(d.x, d.y, 30, 35, .15, "255,255,240");   // 흰 중심
+      burst(d.x, d.y, 15, 10, 0, { spd: 50, up: 250, life: 1.2, r: 3.5, g: 25, cols: ["#ff5020", "#ff9020", "#ffdd50"] });   // 불기둥
+      burst(d.x, d.y, 8, 15, 3, { spd: 300, up: 100, life: .6, r: 2, cols: ["#2b3138", "#5a636d", "#8a4420"] });   // 파편 비
+      if (!LITE) {
+        for (let j = 0; j < 4; j++) part(d.x + (Math.random()-.5)*20, d.y + (Math.random()-.5)*20, 10+j*5, 1, { spd: 5, up: 15, life: 2, r: 6, grow: 12, g: -3, cols: ["#1a1e22", "#2a2e33", "#3a3f44"] });   // 검은 연기 4겹
+        ring(d.x, d.y, "rgba(255,160,60,.8)", 50, .6, 5);   // 큰 충격파
+        ring(d.x, d.y, "rgba(255,255,255,.5)", 30, .4, 3);   // 흰 내부 충격파
+        splash(d.x + 15, d.y + 10, 1.5, false); splash(d.x - 12, d.y - 8, 1.2, false); } }   // 주변 물기둥 2개
     if (JUICE && s) fx.wrecks.push({ x: d.x, y: d.y, s: d.s, team: d.team, t: 0, a: s.a, smoke: 0 });
     feedAdd(d.by, d.i, d.w);
     if (mine && !firstWin && !save.fs1) firstSuccess("첫 격침!", d.x, d.y);
-    if (mine) { SFX.kill(); fx.stop = .06; kick(5, 260); if (GF) GF.scorePop($("gold"), "+" + ECON.kill, { color: "#ffcf4d" }); pop(d.x, d.y, "격침!", "#ffcf4d", true); buzz([15, 30, 15]); if (GF) GF.bump($(view.ships[meIdx].team === 0 ? "scB" : "scR"), 1.25); }
-    else if (onMe) { SFX.boom(1); kick(6, 300); pop(d.x, d.y, "침몰", "#ff8a8a", true); buzz(60); }
-    else if (near > .1) { SFX.boom(near * .7); if (near > .6) kick(3, 140); }
+    if (mine) { SFX.kill(); fx.stop = .09; kick(7, 320); slowMo(.5, .3); if (GF) GF.scorePop($("gold"), "+" + ECON.kill, { color: "#ffcf4d" }); pop(d.x, d.y, "격침!", "#ffcf4d", true); buzz([15, 30, 15]); if (GF) GF.bump($(view.ships[meIdx].team === 0 ? "scB" : "scR"), 1.25); }
+    else if (onMe) { SFX.boom(1); kick(8, 350); pop(d.x, d.y, "침몰", "#ff8a8a", true); buzz(60); }
+    else if (near > .1) { SFX.boom(near * .7); if (near > .5) kick(4, 180); }
   }
   else if (k === "boom") {
     const kk = d.k;
