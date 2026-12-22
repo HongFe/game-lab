@@ -1098,7 +1098,7 @@ UI.toast=function(m,ms,pos){var t=document.getElementById('ui-toast');if(!t){t=d
 // ── logic:start ── (규칙·전투·봇·리그·통신 규약: DOM 없음, node 단위 테스트가 이 구간만 떼어 돌린다)
 // ───────── 상수 ─────────
 const AW = 2000, AH = 3000, DT = 1 / 30;           // v2.5 맵 확장(1600×2400→2000×3000, 약 56% 넓어짐) · 시뮬레이션 30Hz
-const MATCH_T = 600, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 4;
+const MATCH_T = 300, OT_T = 30, RESPAWN = 4, SPAWN_INV = 1.5, TEAM_N = 4;   // v5 매치 10분→5분
 const REINFORCE = { t: 180 };   // v1.3 3분마다 강화 지원 전함 출격
 const MINION = { t: 25, n: 4, s: "ff", w: "gun", hp: 60 };   // v1.5 30초마다 초계정 웨이브
 const MINION_POOL = ["ff", "ctr", "skf", "smb", "pt"];   // v2.5 웨이브 소형 함선 풀
@@ -3944,6 +3944,13 @@ function beginMatch(kind, seed, ro, me, mm) {
   emit("level_start", { level: ci, mode: kind === "local" ? "local" : "online", ship: ro[me].lo.s, weapon: ro[me].lo.w, humans: ro.filter(p => !p.bot).length, ver: VER });
   startIntro();
   if (!save.tips && !introT) showTip("move", MOVE_TIP_HTML, 8);
+  // v5 첫 판 튜토리얼: 순차 가이드
+  if (save.matches <= 1) {
+    setTimeout(() => { if (mode === "play") showTip("tut1", `${UI.icon("target")}거점을 점령하세요! 원 안에 서 있으면 점령됩니다`, 6); }, 15000);
+    setTimeout(() => { if (mode === "play") showTip("tut2", `${UI.icon("cart")}상점에서 보조무기를 구매하세요 — 화면 하단`, 5); }, 30000);
+    setTimeout(() => { if (mode === "play") showTip("tut3", `${UI.icon("zap")}스킬 버튼(스페이스바)으로 특수 능력 사용!`, 5); }, 50000);
+    setTimeout(() => { if (mode === "play") showTip("tut4", `${UI.icon("sparkles")}2번째 스킬(E키)도 있어요!`, 4); }, 70000);
+  }
 }
 const SKILL_ICON = { dash: "zap", heal: "wrench", wall: "shield", dive: "eye-off", phase: "eye-off", volley: "flame", ram: "chevrons-up", strike: "target", jets: "jet", storm: "sparkles", nuke: "nuke", toma: "w-cruise", torp3: "w-torp", torp5: "w-torp", fleet: "wrench", ring8: "flame", depth: "w-mine", zig: "chevrons-up", bigshot: "target", yamato: "zap", fire2: "flame", burn2: "flame", dash2: "chevrons-up", ram2: "chevrons-up", rush2: "zap", jam2: "w-jam", beam2: "zap", swarm2: "jet" };
 
